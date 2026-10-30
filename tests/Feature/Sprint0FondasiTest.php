@@ -11,7 +11,9 @@ use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Enums\StatusAkun;
 use App\Modules\Shared\Models\LogAktivitas;
 use App\Modules\Shared\Services\AuditLogService;
+use App\Modules\Shared\Services\LogAktivitasService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class Sprint0FondasiTest extends TestCase
@@ -126,5 +128,21 @@ class Sprint0FondasiTest extends TestCase
         $this->assertSame($dataBaru, $log->data_baru);
         $this->assertNull($log->updated_at);
         $this->assertNotNull($log->created_at);
+    }
+
+    public function test_log_aktivitas_service_alias_and_role_middleware(): void
+    {
+        $logService = new LogAktivitasService;
+        $this->assertInstanceOf(AuditLogService::class, $logService);
+
+        Route::get('/test-admin-only', function () {
+            return 'OK Admin';
+        })->middleware(['web', 'role:Admin']);
+
+        $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+
+        $this->actingAs($freelancer)->get('/test-admin-only')->assertForbidden();
+        $this->actingAs($admin)->get('/test-admin-only')->assertOk();
     }
 }
