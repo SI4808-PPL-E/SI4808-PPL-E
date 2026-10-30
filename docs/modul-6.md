@@ -1,25 +1,138 @@
-# Modul 6 - Ulasan, Reputasi, Escrow, dan Dompet
+# Modul 6 - Pengumuman, Reputasi, Escrow, dan Dompet
 
-> **PIC**: I Gede Satriya (PBI-M6-01 s.d. M6-04), Galih (PBI-M6-05)
+> **PIC**: I Gede Satriya (PBI-M6-01 s.d. M6-04), Galih Hirpana (PBI-M6-05)
 
 ## PBI
-| Kode | Judul | Sprint | PIC |
-|---|---|---|---|
-| PBI-M6-01 | Pengisian Ulasan & Rating Dua Arah (Klien <-> Freelancer) | 1 | I Gede Satriya |
-| PBI-M6-02 | Moderasi Ulasan oleh Admin | 1 | I Gede Satriya |
-| PBI-M6-03 | Pengelolaan Dompet Virtual & Riwayat Transaksi | 1 | I Gede Satriya |
-| PBI-M6-04 | Setoran (*Deposit*) & Penarikan Dana (*Withdrawal*) | 2 | I Gede Satriya |
-| PBI-M6-05 | Laporan Kendala, Sengketa & Pengembalian Dana (*Refund*) | 2 | Galih |
+| Kode | Judul | PIC | Sprint | UC |
+|---|---|---|---|---|
+| PBI-M6-01 | Kelola pengumuman | I Gede | 1 | UC-26 |
+| PBI-M6-02 | Ulasan dan rating | I Gede | 1 | UC-27 |
+| PBI-M6-03 | Tagihan escrow dan setor dana (simulasi) | I Gede | 1 | UC-28, UC-29 |
+| PBI-M6-04 | Pelepasan dana dan dompet virtual | I Gede | 2 | UC-24, UC-30 |
+| PBI-M6-05 | Laporan kendala dan pengembalian dana | Galih | 2 | UC-31, UC-32 |
 
 ---
 
-## Kebutuhan & Aturan Utama (NFR & TR Terkait)
-- **NFR-09**:
-  - Semua kolom nominal uang (saldo, biaya layanan, nilai proyek, jumlah penarikan) **wajib menggunakan tipe data `NUMERIC(15,2)`**, dilarang menggunakan integer biasa atau float.
-- **NFR-14**:
-  - Ulasan hanya dapat diberikan 1 kali per proyek yang telah selesai.
-  - Pengeditan ulasan maksimal 7 hari kalender setelah ulasan dikirimkan.
-- **NFR-15**:
-  - Setiap operasi setoran (*deposit*), pelepasan (*release escrow*), pengembalian (*refund*), dan penarikan (*withdrawal*) wajib dieksekusi dalam **1 transaksi database atomik** disertai **row-level locking** (`SELECT ... FOR UPDATE`).
-  - Saldo dompet tidak boleh bernilai negatif (`saldo >= 0` check constraint).
-  - Sistem pencegahan tagihan ganda (*idempotency / duplicate processing guard*).
+## Aturan Transaksi Keuangan (Wajib untuk Seluruh PBI Modul 6)
+1. **Tipe Data `NUMERIC`**: Semua kolom nilai nominal uang (saldo, biaya layanan, nilai proyek, jumlah penarikan) **wajib menggunakan tipe data `NUMERIC(15,2)`**. Dilarang menggunakan integer biasa atau float.
+2. **Lingkungan Simulasi Penuh**: Platform ini **TIDAK MENGGUNAKAN PAYMENT GATEWAY RIIL**; seluruh transaksi setoran dan penarikan bersifat **simulasi internal**.
+3. **Transaksi Atomik & Kunci Baris (Row-Level Locking)**:
+   - Setiap operasi transaksi (Setoran, Pelepasan Escrow, Pengembalian Dana/Refund, Penarikan Saldo) **WAJIB berada dalam 1 blok transaksi database atomik (`DB::transaction`) disertai *row locking* (`lockForUpdate()`)**.
+   - Saldo tidak boleh tercatat sebagian atau bernilai negatif (`saldo >= 0` database constraint).
+   - Mencegah *race condition* dan memastikan **satu tagihan tidak dapat diproses secara ganda**.
+4. **Audit Mutasi & Log**:
+   - Setiap mutasi saldo wajib mencatat baris baru di `mutasi_dompet` dengan nilai `saldo_sesudah`.
+   - Setiap aksi keuangan penting wajib dicatat ke `log_aktivitas`.
+5. **Daftar Status Tagihan (Invoice)**:
+   - `Belum Dibayar`
+   - `Dana Ditahan` (Escrow aktif)
+   - `Dilepas` (Dana berhasil ditransfer ke Freelancer)
+   - `Dikembalikan` (Refund ke Klien akibat sengketa/pembatalan)
+   - `Dibatalkan` (Kadaluwarsa batas setoran atau dibatalkan Klien)
+6. **Struktur Biaya Layanan**:
+   - Nilai tagihan invoice = Nominal Proyek + Biaya Layanan Klien + Biaya Layanan Freelancer.
+   - Persentase biaya layanan dibaca dari konfigurasi (`pengaturan_sistem`), **dilarang di-hardcode**.
+
+---
+
+## PBI-M6-01 Pengumuman (UC-26) - Aktor: Admin kelola; Klien dan Freelancer lihat
+- Admin dapat membuat pengumuman (judul, konten teks, gambar banner, target pembaca: `Semua`/`Klien`/`Freelancer`, dan periode tanggal tayang).
+- Admin dapat mengubah, menonaktifkan, atau menghapus pengumuman.
+- Pengumuman tampil di dashboard pengguna sesuai target peran dan periode tayang yang aktif.
+- **3a Isian atau format banner tidak valid**: tolak dengan validasi.
+- **5a Di luar periode tayang atau berstatus nonaktif**: pengumuman otomatis tidak ditampilkan.
+- Berkas gambar banner disimpan di disk privat Laravel (`banner_path`).
+
+---
+
+## PBI-M6-02 Ulasan dan Rating (UC-27)
+- **Prakondisi**: Proyek berstatus `Selesai` dan pengguna belum pernah memberikan ulasan pada proyek tersebut.
+- Pengguna memberikan rating bintang (skala 1 - 5) dan komentar ulasan.
+- Sistem menghitung ulang rata-rata rating penerima ulasan secara otomatis -> ditampilkan pada profil publik Freelancer (Modul 1) atau informasi profil Klien di detail lowongan.
+- **3a Sudah pernah mengulas proyek**: sistem menolak ulasan ganda (**maksimal 1 ulasan per pemberi per proyek**).
+- **4a Batas Waktu Sunting Ulasan**: ulasan hanya dapat diubah dalam kurun waktu **maksimal 7 hari kalender** sejak pertama kali dikirimkan; setelah 7 hari pengubahan ditolak.
+- **5a Moderasi Admin**: Admin memiliki hak menghapus ulasan yang melanggar norma/ketentuan platform menggunakan mekanisme *Soft Deletes* (`deleted_at`).
+
+---
+
+## PBI-M6-03 Tagihan dan Setoran Dana Simulasi (UC-28, UC-29)
+
+### UC-28 Manajemen Tagihan:
+- Klien dan Freelancer dapat melihat daftar tagihan miliknya (Admin dapat melihat seluruh tagihan di sistem).
+- Rincian invoice memuat: nominal proyek, persentase dan nominal biaya layanan, total pembayaran, batas waktu jatuh tempo, dan status tagihan.
+- Klien dapat membatalkan tagihan yang berstatus `Belum Dibayar`.
+- **3a Sudah disetor**: pembatalan ditolak sistem.
+- **3b Dibatalkan**: status proyek ikut berubah menjadi `Dibatalkan` dan terlihat oleh Freelancer di daftar proyeknya.
+
+### UC-29 Setor Dana Escrow (Simulasi oleh Klien):
+- Tagihan berstatus `Belum Dibayar` dan masih berada dalam rentang batas waktu setoran (dari konfigurasi sistem, usulan awal: 2 hari kerja).
+- Klien membuka rincian tagihan -> klik tombol **Setor Dana (Simulasi)** -> konfirmasi modal -> sistem mengubah status tagihan menjadi `Dana Ditahan`, status proyek berubah menjadi `Berjalan`, dan ruang kerja (workspace) proyek otomatis aktif.
+- **6a Batas waktu setoran lewat**: tagihan dan proyek otomatis dibatalkan oleh sistem melalui Laravel Scheduler (cron); status pembatalan langsung terlihat di halaman terkait tanpa notifikasi.
+
+---
+
+## PBI-M6-04 Pelepasan Dana dan Dompet Virtual (UC-24, UC-30)
+
+### UC-24 Pelepasan Dana Escrow (Proses Sistem / Di-trigger dari UC-23):
+- Sistem memotong biaya layanan platform untuk Freelancer sesuai persentase konfigurasi.
+- Menghitung nominal bersih yang menjadi hak Freelancer.
+- Menambahkan saldo bersih ke akun `dompet` Freelancer.
+- Mengubah status tagihan menjadi `Dilepas`.
+- Mencatat baris baru di `mutasi_dompet` beserta `saldo_sesudah`.
+- **Aturan Transaksi**: Seluruh langkah di atas wajib berada dalam **SATU transaksi database atomik**. Jika salah satu langkah gagal -> sistem melakukan `rollback` penuh, dan dana tetap berstatus `Dana Ditahan`.
+
+### UC-30 Pengelolaan Dompet Virtual (Aktor: Freelancer):
+- Freelancer dapat melihat saldo aktif dan riwayat mutasi dompet secara transparan.
+- Fitur **Tarik Saldo (Simulasi)**: Freelancer memasukkan nominal penarikan dan rekening tujuan simulasi -> sistem memvalidasi nominal -> jika valid, saldo berkurang dan record mutasi penarikan dicatat.
+- **4a Nominal penarikan melebihi saldo atau tidak valid**: sistem menolak penarikan.
+- **Aturan Pembentukan Dompet**: Dompet virtual dibuat otomatis saat registrasi akun Freelancer dengan saldo awal `0` (keputusan tim di Modul 1).
+
+---
+
+## PBI-M6-05 Laporan Kendala dan Pengembalian Dana (UC-31, UC-32) - PIC: Galih Hirpana
+
+### UC-31 Lapor Kendala / Sengketa (Aktor: Klien):
+- Saat proyek berstatus `Berjalan`, Klien dapat menekan tombol **Laporkan Kendala**.
+- Klien memilih kategori kendala dan menuliskan deskripsi permasalahan yang dihadapi.
+- Laporan disimpan dengan status `Dilaporkan` dan masuk ke antrean investigasi Admin.
+- **4a Deskripsi kosong**: ditolak validasi form.
+
+### UC-32 Penanganan Laporan oleh Admin:
+- Admin membuka antrean laporan kendala -> melihat rincian bukti kerja, percakapan di diskusi proyek, dan timeline pengerjaan.
+- Admin memutuskan salah satu tindakan:
+  - **Opsi A - Kembalikan Dana (Refund)**: status proyek diubah menjadi `Dihentikan`, status tagihan escrow berubah menjadi `Dikembalikan` (dana dikembalikan ke Klien via transaksi atomik).
+  - **Opsi B - Lanjutkan Proyek**: laporan ditutup dengan status `Ditolak/Selesai`, dan proyek berlanjut seperti biasa.
+- **4a Tanggapan wajib**: Admin **wajib mengisi teks tanggapan keputusan**; jika kosong sistem menolak penyimpanan.
+- Seluruh keputusan Admin dicatat ke dalam `log_aktivitas`.
+
+---
+
+## Skema Data Modul 6
+| Tabel | Keterangan Kolom |
+|---|---|
+| `ulasan` | id, proyek_id (FK), pemberi_id (FK users), penerima_id (FK users), rating (integer 1-5), komentar, timestamps, deleted_at |
+| `laporan_kendala` | id, proyek_id (FK), pelapor_id (FK users), kategori, deskripsi, tanggapan_admin, keputusan (`Kembalikan Dana`/`Lanjutkan Proyek`), status (`Dilaporkan`/`Diproses`/`Selesai`), timestamps |
+| `invoice` | id, proyek_id (FK unik, 1:1), nominal_proyek (`NUMERIC`), biaya_klien (`NUMERIC`), biaya_freelancer (`NUMERIC`), total (`NUMERIC`), jatuh_tempo, waktu_bayar, waktu_lepas, waktu_kembali, status (`Belum Dibayar`/`Dana Ditahan`/`Dilepas`/`Dikembalikan`/`Dibatalkan`), timestamps |
+| `dompet` | id, freelancer_profile_id (FK unik, 1:1), saldo (`NUMERIC`), timestamps |
+| `mutasi_dompet` | id, dompet_id (FK), invoice_id (FK nullable), tipe (`kredit`/`debit`), nominal (`NUMERIC`), saldo_sesudah (`NUMERIC`), keterangan, timestamps |
+| `pengumuman` | id, admin_id (FK users), judul, isi, banner_path, target (`Semua`/`Klien`/`Freelancer`), tanggal_mulai, tanggal_selesai, status (aktif/nonaktif), timestamps |
+
+---
+
+## Ketergantungan Lintas Modul
+- Tagihan invoice pertama kali dibuat dari proses konfirmasi lamaran di **Modul 4 (UC-19)**.
+- Pembayaran setoran escrow mengaktifkan status proyek menjadi `Berjalan` di **Modul 5**.
+- Konfirmasi penyelesaian proyek (UC-23 di **Modul 5**) memanggil langsung fungsi pelepasan dana (UC-24 di **Modul 6**).
+- Persentase biaya layanan dan batas waktu jatuh tempo dibaca terpusat dari `pengaturan_sistem` (**Modul 2 - PBI-M2-03**).
+- Tabel `dompet` terikat 1:1 dengan `freelancer_profiles` (dibuat sejak registrasi di **Modul 1**).
+- Ulasan proyek mempengaruhi kalkulasi nilai rata-rata rating di profil publik Freelancer (**Modul 1**).
+
+---
+
+## Kriteria Selesai (Definition of Done)
+- [ ] Seluruh transaksi keuangan terbukti atomik dengan row-level locking; lolos uji konkurensi (satu tagihan tidak dapat diproses lebih dari satu kali).
+- [ ] Saldo dompet tidak pernah bernilai negatif; setiap mutasi dompet menyimpan nilai `saldo_sesudah` yang akurat; seluruh mutasi tercatat di `log_aktivitas`.
+- [ ] Dana escrow hanya dapat dilepaskan setelah adanya konfirmasi penyelesaian dari Klien; mekanisme `rollback` bekerja sempurna saat terjadi kendala sistem.
+- [ ] Tagihan yang tidak disetor dalam batas waktu jatuh tempo otomatis dibatalkan oleh Laravel Scheduler.
+- [ ] Aturan ulasan 1 kali per proyek dan pembatasan sunting maksimal 7 hari berjalan tepat.
+- [ ] Persentase biaya layanan platform dibaca dinamis dari konfigurasi sistem tanpa hardcoding di dalam kode.
