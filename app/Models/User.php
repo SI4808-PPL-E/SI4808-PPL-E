@@ -1,15 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Modules\Profil\Models\FreelancerProfile;
+use App\Modules\Profil\Models\KlienProfile;
+use App\Modules\Shared\Enums\Role;
+use App\Modules\Shared\Enums\StatusAkun;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /**
@@ -21,6 +29,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'status',
     ];
 
     /**
@@ -43,6 +53,33 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'role' => Role::class,
+            'status' => StatusAkun::class,
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === Role::ADMIN;
+    }
+
+    public function isKlien(): bool
+    {
+        return $this->role === Role::KLIEN;
+    }
+
+    public function isFreelancer(): bool
+    {
+        return $this->role === Role::FREELANCER;
+    }
+
+    public function freelancerProfile(): HasOne
+    {
+        return $this->hasOne(FreelancerProfile::class, 'user_id');
+    }
+
+    public function klienProfile(): HasOne
+    {
+        return $this->hasOne(KlienProfile::class, 'user_id');
     }
 }
