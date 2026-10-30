@@ -1,0 +1,104 @@
+# Modul 1 - Profil dan Portofolio (+ fitur wajib Autentikasi dan Dashboard)
+
+> **PIC**: M. Rafsanzani
+
+## PBI
+| Kode | Judul | Sprint | Referensi |
+|---|---|---|---|
+| PBI-M1-01 | Profil Freelancer (deskripsi dan foto) | 1 | FR-M1-01, UC-05 |
+| PBI-M1-02 | Pendidikan dan Pengalaman | 1 | FR-M1-02, UC-06 |
+| PBI-M1-03 | Portofolio | 2 | FR-M1-03, UC-07 |
+
+> **Catatan**: Fitur wajib (bukan PBI): **FR-AUTH-01** (UC-01 s.d. UC-03) dan **FR-AUTH-02** (UC-04 Dashboard).
+
+---
+
+## Fitur Wajib
+
+### UC-01 Registrasi
+- **Aktor**: Freelancer, Klien | **Prakondisi**: belum punya akun
+1. Pengguna membuka halaman registrasi dan memilih peran (Klien / Freelancer).
+2. Mengisi nama, email, kata sandi (Klien juga wajib mengisi nama organisasi).
+3. Sistem memvalidasi, membuat akun dan profil sesuai peran, lalu mengarahkan ke login.
+- **4a Email sudah terdaftar**: tolak dan tampilkan pesan kesalahan.
+- **4b Isian tidak valid**: pesan galat spesifik per kolom.
+- **Pascakondisi**: akun aktif; Freelancer berstatus belum terverifikasi (belum bisa melamar lowongan).
+- **Aturan tim**: Dompet virtual Freelancer dibuat otomatis saat registrasi dengan saldo awal `0` (bagian fitur wajib, bukan PBI).
+
+### UC-02 Login
+- **Aktor**: Semua peran (Admin, Klien, Freelancer)
+- Email + kata sandi -> verifikasi -> buat sesi di database -> arahkan ke dashboard sesuai peran.
+- **3a Kredensial salah**: tampilkan pesan galat. Jika 5 percobaan gagal berturut-turut dalam 1 menit -> login dibatasi sementara (rate limiting).
+- **3b Akun nonaktif**: ditolak dengan pesan kesalahan.
+
+### UC-03 Logout
+- Sesi diakhiri di database, arahkan pengguna kembali ke halaman login.
+- **1a**: Sesi otomatis berakhir jika tidak aktif selama 30 menit (NFR-03).
+
+### UC-04 Dashboard
+- Menampilkan ringkasan aktivitas sesuai peran, pengumuman sesuai target audiens dan periode tayang yang aktif, serta menu navigasi utama.
+- **3a**: Jika tidak ada pengumuman aktif -> bagian pengumuman menampilkan *empty state* yang rapi.
+
+---
+
+## Spesifikasi PBI
+
+### PBI-M1-01 Profil Freelancer (UC-05)
+- **Aktor**: Freelancer (kelola); Klien dan Admin (lihat profil publik).
+- **CRUD**:
+  - *Create*: isi bio/deskripsi diri dan unggah foto profil.
+  - *Read*: profil publik (tingkat pengalaman, rata-rata rating, portofolio).
+  - *Update*: ubah bio/deskripsi diri dan perbarui foto.
+  - *Delete*: hapus foto profil -> kembali menggunakan foto profil bawaan (*default avatar*).
+- **Alur**: Buka halaman profil -> isi/ubah deskripsi dan foto -> sistem validasi format dan ukuran -> simpan dan tampilkan.
+- **3a Format/ukuran foto tidak sesuai**: ditolak dengan pesan galat. Batas ukuran foto: `[cek]` (standar tim: maks 2 MB, format JPG/PNG/WEBP).
+
+### PBI-M1-02 Pendidikan dan Pengalaman (UC-06)
+- CRUD penuh riwayat pendidikan/bootcamp (institusi, jurusan, tahun lulus, jenis) dan pengalaman kerja (posisi, instansi, tanggal mulai, dan tanggal selesai).
+- **Aturan Perhitungan Pengalaman**:
+  - Setiap penambahan/perubahan/penghapusan: sistem menghitung ulang total durasi pengalaman (dalam bulan).
+  - Periode yang tumpang tindih (*overlapping periods*) hanya dihitung satu kali.
+  - Total durasi bulan ini menjadi dasar penetapan tingkat pengalaman oleh Admin.
+- **4a Tanggal selesai lebih awal dari tanggal mulai**: tolak dengan validasi.
+- **Aksi Hapus**: wajib menampilkan dialog konfirmasi terlebih dahulu.
+
+### PBI-M1-03 Portofolio (UC-07)
+- CRUD item portofolio (judul, deskripsi, tautan URL dan/atau berkas); tampil di halaman profil publik.
+- Berkas format PDF/JPG/PNG dengan ukuran maksimal 5 MB (NFR-07); berkas yang tidak memenuhi kriteria ditolak dengan pesan galat yang jelas.
+- **Aksi Hapus**: wajib menampilkan dialog konfirmasi terlebih dahulu. Jika data dihapus, berkas fisik di disk wajib ikut terhapus (Aturan Keras #7).
+
+---
+
+## Skema Data Modul 1
+
+| Tabel | Keterangan Isi Kolom |
+|---|---|
+| `users` | id, name, email (unik), password (ter-hash), role (admin/klien/freelancer), status (aktif/nonaktif), timestamps |
+| `klien_profiles` | id, user_id (FK), nama_organisasi, jenis_organisasi, alamat, timestamps |
+| `freelancer_profiles` | id, user_id (FK), bio, foto_path, status_verifikasi, total_bulan_pengalaman, tingkat_pengalaman_id (FK), timestamps |
+| `riwayat_pendidikan` | id, freelancer_profile_id (FK), institusi, jurusan, tahun_lulus, jenis, timestamps |
+| `pengalaman_kerja` | id, freelancer_profile_id (FK), posisi, instansi, tanggal_mulai, tanggal_selesai, timestamps |
+| `portofolio` | id, freelancer_profile_id (FK), judul, deskripsi, file_path, tautan, timestamps |
+| `tingkat_pengalaman` | id, nama (Pemula/Menengah/Lanjutan), rentang_bulan_min, rentang_bulan_max, kuota_lamaran_harian |
+
+**Relasi**:
+- `freelancer_profiles` **1 : N** `riwayat_pendidikan`, `pengalaman_kerja`, `portofolio`
+- `freelancer_profiles` **1 : 1** `dompet` (dibuat pada Modul 6)
+
+---
+
+## Ketergantungan Lintas Modul
+- Tingkat pengalaman dan total durasi bulan dibaca oleh **Modul 2** (Klasifikasi Admin) dan **Modul 4** (Pengecekan kuota harian pelamar).
+- Status verifikasi profil menentukan hak akses boleh/tidaknya melamar lowongan di **Modul 4**.
+- Rata-rata rating di profil publik dihitung dari ulasan pada **Modul 6**.
+
+---
+
+## Kriteria Selesai (Definition of Done) Modul 1
+- [ ] Registrasi Klien dan Freelancer berhasil; email ganda ditolak; pendaftaran Klien wajib mengisi nama organisasi.
+- [ ] Login, logout, pembatasan 5 percobaan gagal per menit (rate limiting), dan auto-logout 30 menit tidak aktif teruji.
+- [ ] Akun nonaktif tidak bisa login, dan sesinya langsung dihentikan jika sedang aktif.
+- [ ] CRUD profil, pendidikan, pengalaman kerja, dan portofolio teruji untuk alur normal maupun alur gagal.
+- [ ] Algoritma total durasi bulan pengalaman berjalan akurat (termasuk penanganan periode tumpang tindih).
+- [ ] Kebijakan otorisasi antar-peran dan antar-pengguna teruji (Freelancer tidak dapat melihat/mengubah data privat Freelancer lain).
+- [ ] Tidak ada fitur notifikasi; pull request telah ditinjau minimal 1 rekan; catatan di `log/` terisi.
