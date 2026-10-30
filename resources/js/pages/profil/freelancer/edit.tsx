@@ -302,7 +302,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
         deskripsi: '',
         tautan: '',
         berkas: null as File | null,
-        remove_berkas: false,
+        remove_berkas: false as boolean,
         _method: 'post',
     });
 
