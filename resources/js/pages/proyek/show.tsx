@@ -1,32 +1,13 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
-import {
-    AlertCircle,
-    Calendar,
-    CheckCircle2,
-    Clock,
-    DollarSign,
-    Edit2,
-    Lock,
-    Plus,
-    ShieldCheck,
-    Trash2,
-    User as UserIcon,
-} from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle2, Clock, DollarSign, Edit2, Lock, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface MilestoneData {
@@ -172,9 +153,13 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
     };
 
     const handleTandaiDone = (m: MilestoneData) => {
-        router.post(`/proyek/${proyek.id}/milestone/${m.id}/done`, {}, {
-            preserveScroll: true,
-        });
+        router.post(
+            `/proyek/${proyek.id}/milestone/${m.id}/done`,
+            {},
+            {
+                preserveScroll: true,
+            },
+        );
     };
 
     // Metrik Kalkulasi
@@ -192,43 +177,40 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Workspace Proyek #PRJ-${proyek.id}`} />
 
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6 max-w-7xl mx-auto w-full">
+            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-6">
                 {/* Header Proyek */}
                 <Card className="border-border shadow-sm">
                     <CardHeader className="pb-4">
-                        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                             <div className="space-y-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Badge
                                         className={
                                             proyek.is_berjalan
-                                                ? 'bg-teal-600 hover:bg-teal-700 text-white flex items-center gap-1.5'
+                                                ? 'flex items-center gap-1.5 bg-teal-600 text-white hover:bg-teal-700'
                                                 : 'bg-muted text-muted-foreground'
                                         }
                                     >
-                                        {proyek.is_berjalan && (
-                                            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                                        )}
+                                        {proyek.is_berjalan && <span className="h-2 w-2 animate-pulse rounded-full bg-white" />}
                                         Status: {proyek.status}
                                     </Badge>
-                                    <span className="text-xs text-muted-foreground font-mono">
+                                    <span className="text-muted-foreground font-mono text-xs">
                                         ID Kontrak: #PRJ-{proyek.id.toString().padStart(4, '0')}
                                     </span>
                                 </div>
-                                <CardTitle className="text-2xl font-bold tracking-tight text-foreground">
-                                    Proyek Kontrak Kerja #{proyek.id}
-                                </CardTitle>
+                                <CardTitle className="text-foreground text-2xl font-bold tracking-tight">Proyek Kontrak Kerja #{proyek.id}</CardTitle>
                                 <CardDescription className="text-sm">
-                                    Klien: <strong>{proyek.klien.nama_organisasi}</strong> ({proyek.klien.user_name}) • Freelancer: <strong>{proyek.freelancer.user_name}</strong>
+                                    Klien: <strong>{proyek.klien.nama_organisasi}</strong> ({proyek.klien.user_name}) • Freelancer:{' '}
+                                    <strong>{proyek.freelancer.user_name}</strong>
                                 </CardDescription>
                             </div>
 
                             {/* Escrow badge */}
-                            <div className="flex items-center gap-3 p-3 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 self-start">
-                                <ShieldCheck className="w-6 h-6 text-teal-600 shrink-0" />
+                            <div className="flex items-center gap-3 self-start rounded-xl border border-teal-200 bg-teal-50 p-3 text-teal-900 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-200">
+                                <ShieldCheck className="h-6 w-6 shrink-0 text-teal-600" />
                                 <div className="flex flex-col text-xs">
-                                    <span className="font-semibold uppercase tracking-wider text-[11px]">Rekening Bersama Escrow</span>
-                                    <span className="font-bold text-sm text-teal-700 dark:text-teal-300">
+                                    <span className="text-[11px] font-semibold tracking-wider uppercase">Rekening Bersama Escrow</span>
+                                    <span className="text-sm font-bold text-teal-700 dark:text-teal-300">
                                         {formatRupiah(proyek.harga_disepakati)} Terproteksi
                                     </span>
                                 </div>
@@ -236,32 +218,26 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                         </div>
 
                         {/* Ringkasan Keuangan & Milestone */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-border mt-4">
-                            <div className="p-3 rounded-lg bg-muted/40">
-                                <span className="text-xs text-muted-foreground block">Nilai Kontrak Disepakati</span>
-                                <span className="text-lg font-bold text-foreground">
-                                    {formatRupiah(proyek.harga_disepakati)}
-                                </span>
+                        <div className="border-border mt-4 grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-3">
+                            <div className="bg-muted/40 rounded-lg p-3">
+                                <span className="text-muted-foreground block text-xs">Nilai Kontrak Disepakati</span>
+                                <span className="text-foreground text-lg font-bold">{formatRupiah(proyek.harga_disepakati)}</span>
                             </div>
-                            <div className="p-3 rounded-lg bg-muted/40">
-                                <span className="text-xs text-muted-foreground block">Total Bobot Dialokasikan</span>
-                                <span className="text-lg font-bold text-teal-700 dark:text-teal-400">
-                                    {formatRupiah(proyek.total_bobot_nominal)}
-                                </span>
-                                <span className="text-[11px] text-muted-foreground block mt-0.5">
-                                    Sisa alokasi: {formatRupiah(sisaAnggaran)}
-                                </span>
+                            <div className="bg-muted/40 rounded-lg p-3">
+                                <span className="text-muted-foreground block text-xs">Total Bobot Dialokasikan</span>
+                                <span className="text-lg font-bold text-teal-700 dark:text-teal-400">{formatRupiah(proyek.total_bobot_nominal)}</span>
+                                <span className="text-muted-foreground mt-0.5 block text-[11px]">Sisa alokasi: {formatRupiah(sisaAnggaran)}</span>
                             </div>
-                            <div className="p-3 rounded-lg bg-muted/40">
-                                <span className="text-xs text-muted-foreground block">Penyelesaian Task</span>
-                                <span className="text-lg font-bold text-foreground">
-                                    {progressPercent}% <span className="text-xs font-normal text-muted-foreground">({doneMilestones}/{totalMilestones} Selesai)</span>
+                            <div className="bg-muted/40 rounded-lg p-3">
+                                <span className="text-muted-foreground block text-xs">Penyelesaian Task</span>
+                                <span className="text-foreground text-lg font-bold">
+                                    {progressPercent}%{' '}
+                                    <span className="text-muted-foreground text-xs font-normal">
+                                        ({doneMilestones}/{totalMilestones} Selesai)
+                                    </span>
                                 </span>
-                                <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden mt-1.5">
-                                    <div
-                                        className="h-full bg-teal-600 rounded-full transition-all"
-                                        style={{ width: `${progressPercent}%` }}
-                                    />
+                                <div className="bg-muted mt-1.5 h-1.5 w-full overflow-hidden rounded-full">
+                                    <div className="h-full rounded-full bg-teal-600 transition-all" style={{ width: `${progressPercent}%` }} />
                                 </div>
                             </div>
                         </div>
@@ -270,28 +246,25 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
 
                 {/* OVERLAY / KONDISI PROYEK BELUM BERJALAN */}
                 {!proyek.is_berjalan ? (
-                    <Card className="border-dashed border-2 border-muted p-8 text-center bg-muted/10">
-                        <CardContent className="flex flex-col items-center justify-center gap-3 max-w-lg mx-auto py-6">
-                            <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
-                                <Lock className="w-7 h-7" />
+                    <Card className="border-muted bg-muted/10 border-2 border-dashed p-8 text-center">
+                        <CardContent className="mx-auto flex max-w-lg flex-col items-center justify-center gap-3 py-6">
+                            <div className="bg-muted text-muted-foreground flex h-14 w-14 items-center justify-center rounded-full">
+                                <Lock className="h-7 w-7" />
                             </div>
-                            <h2 className="text-lg font-bold text-foreground">
-                                Workspace Proyek Terkunci (Status: {proyek.status})
-                            </h2>
-                            <p className="text-sm text-muted-foreground leading-relaxed">
-                                Pengelolaan task milestone dan pelacakan progres pengerjaan resmi hanya aktif ketika proyek berstatus <strong>Berjalan</strong> (setelah Klien menyelesaikan setoran escrow ke Rekening Bersama).
+                            <h2 className="text-foreground text-lg font-bold">Workspace Proyek Terkunci (Status: {proyek.status})</h2>
+                            <p className="text-muted-foreground text-sm leading-relaxed">
+                                Pengelolaan task milestone dan pelacakan progres pengerjaan resmi hanya aktif ketika proyek berstatus{' '}
+                                <strong>Berjalan</strong> (setelah Klien menyelesaikan setoran escrow ke Rekening Bersama).
                             </p>
                         </CardContent>
                     </Card>
                 ) : (
                     /* WORKSPACE AKTIF: PAPAN PROGRES 3 KOLOM */
                     <div className="flex flex-col gap-4">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                             <div>
-                                <h2 className="text-lg font-bold tracking-tight text-foreground">
-                                    Papan Milestone &amp; Task Proyek
-                                </h2>
-                                <p className="text-xs text-muted-foreground">
+                                <h2 className="text-foreground text-lg font-bold tracking-tight">Papan Milestone &amp; Task Proyek</h2>
+                                <p className="text-muted-foreground text-xs">
                                     {can.manage_task
                                         ? 'Kelola alokasi pembayaran dan tenggat waktu per task pengerjaan.'
                                         : 'Perbarui status task yang telah Anda selesaikan menjadi Done.'}
@@ -301,24 +274,22 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                             {can.manage_task && (
                                 <Button
                                     onClick={handleOpenCreate}
-                                    className="bg-teal-700 hover:bg-teal-800 text-white self-start sm:self-auto flex items-center gap-1.5"
+                                    className="flex items-center gap-1.5 self-start bg-teal-700 text-white hover:bg-teal-800 sm:self-auto"
                                 >
-                                    <Plus className="w-4 h-4" />
+                                    <Plus className="h-4 w-4" />
                                     <span>Tambah Milestone Baru</span>
                                 </Button>
                             )}
                         </div>
 
                         {/* 3 Kolom Datar */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-3">
                             {/* KOLOM 1: TO-DO */}
-                            <div className="flex flex-col gap-3 p-3 rounded-xl bg-muted/40 border border-border min-h-[360px]">
+                            <div className="bg-muted/40 border-border flex min-h-[360px] flex-col gap-3 rounded-xl border p-3">
                                 <div className="flex items-center justify-between px-1">
                                     <div className="flex items-center gap-2">
-                                        <Clock className="w-4 h-4 text-muted-foreground" />
-                                        <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
-                                            To-Do
-                                        </h3>
+                                        <Clock className="text-muted-foreground h-4 w-4" />
+                                        <h3 className="text-foreground text-sm font-bold tracking-wider uppercase">To-Do</h3>
                                     </div>
                                     <Badge variant="outline" className="text-xs font-semibold">
                                         {todoList.length}
@@ -327,7 +298,7 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
 
                                 <div className="flex flex-col gap-2.5">
                                     {todoList.length === 0 ? (
-                                        <div className="p-4 rounded-lg border border-dashed border-border text-center text-xs text-muted-foreground">
+                                        <div className="border-border text-muted-foreground rounded-lg border border-dashed p-4 text-center text-xs">
                                             Tidak ada task To-Do
                                         </div>
                                     ) : (
@@ -337,22 +308,22 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                             </div>
 
                             {/* KOLOM 2: PERLU PERBAIKAN */}
-                            <div className="flex flex-col gap-3 p-3 rounded-xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 min-h-[360px]">
+                            <div className="flex min-h-[360px] flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/40 p-3 dark:border-amber-900/40 dark:bg-amber-950/20">
                                 <div className="flex items-center justify-between px-1">
                                     <div className="flex items-center gap-2">
-                                        <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                                        <h3 className="text-sm font-bold text-amber-900 dark:text-amber-300 uppercase tracking-wider">
+                                        <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                                        <h3 className="text-sm font-bold tracking-wider text-amber-900 uppercase dark:text-amber-300">
                                             Perlu Perbaikan
                                         </h3>
                                     </div>
-                                    <Badge variant="outline" className="text-xs font-semibold border-amber-300 text-amber-800 dark:text-amber-300">
+                                    <Badge variant="outline" className="border-amber-300 text-xs font-semibold text-amber-800 dark:text-amber-300">
                                         {revisionList.length}
                                     </Badge>
                                 </div>
 
                                 <div className="flex flex-col gap-2.5">
                                     {revisionList.length === 0 ? (
-                                        <div className="p-4 rounded-lg border border-dashed border-amber-200 dark:border-amber-900 text-center text-xs text-muted-foreground">
+                                        <div className="text-muted-foreground rounded-lg border border-dashed border-amber-200 p-4 text-center text-xs dark:border-amber-900">
                                             Tidak ada task revisi
                                         </div>
                                     ) : (
@@ -362,22 +333,20 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                             </div>
 
                             {/* KOLOM 3: DONE */}
-                            <div className="flex flex-col gap-3 p-3 rounded-xl bg-teal-50/40 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-900/40 min-h-[360px]">
+                            <div className="flex min-h-[360px] flex-col gap-3 rounded-xl border border-teal-200 bg-teal-50/40 p-3 dark:border-teal-900/40 dark:bg-teal-950/20">
                                 <div className="flex items-center justify-between px-1">
                                     <div className="flex items-center gap-2">
-                                        <CheckCircle2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                                        <h3 className="text-sm font-bold text-teal-900 dark:text-teal-300 uppercase tracking-wider">
-                                            Done
-                                        </h3>
+                                        <CheckCircle2 className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                                        <h3 className="text-sm font-bold tracking-wider text-teal-900 uppercase dark:text-teal-300">Done</h3>
                                     </div>
-                                    <Badge variant="outline" className="text-xs font-semibold border-teal-300 text-teal-800 dark:text-teal-300">
+                                    <Badge variant="outline" className="border-teal-300 text-xs font-semibold text-teal-800 dark:text-teal-300">
                                         {doneList.length}
                                     </Badge>
                                 </div>
 
                                 <div className="flex flex-col gap-2.5">
                                     {doneList.length === 0 ? (
-                                        <div className="p-4 rounded-lg border border-dashed border-teal-200 dark:border-teal-900 text-center text-xs text-muted-foreground">
+                                        <div className="text-muted-foreground rounded-lg border border-dashed border-teal-200 p-4 text-center text-xs dark:border-teal-900">
                                             Belum ada task selesai
                                         </div>
                                     ) : (
@@ -396,9 +365,7 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                     <form onSubmit={submitCreate}>
                         <DialogHeader>
                             <DialogTitle>Tambah Milestone Baru</DialogTitle>
-                            <DialogDescription>
-                                Masukkan rincian milestone pengerjaan dan alokasi nilai pembayarannya.
-                            </DialogDescription>
+                            <DialogDescription>Masukkan rincian milestone pengerjaan dan alokasi nilai pembayarannya.</DialogDescription>
                         </DialogHeader>
 
                         <div className="grid gap-4 py-4">
@@ -411,9 +378,7 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                                     onChange={(e) => createForm.setData('judul', e.target.value)}
                                     required
                                 />
-                                {createForm.errors.judul && (
-                                    <span className="text-xs text-destructive">{createForm.errors.judul}</span>
-                                )}
+                                {createForm.errors.judul && <span className="text-destructive text-xs">{createForm.errors.judul}</span>}
                             </div>
 
                             <div className="space-y-1.5">
@@ -428,11 +393,11 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                                     onChange={(e) => createForm.setData('bobot_nominal', e.target.value)}
                                     required
                                 />
-                                <span className="text-[11px] text-muted-foreground block">
+                                <span className="text-muted-foreground block text-[11px]">
                                     Sisa batas alokasi kontrak: {formatRupiah(sisaAnggaran)}
                                 </span>
                                 {createForm.errors.bobot_nominal && (
-                                    <span className="text-xs text-destructive">{createForm.errors.bobot_nominal}</span>
+                                    <span className="text-destructive text-xs">{createForm.errors.bobot_nominal}</span>
                                 )}
                             </div>
 
@@ -445,26 +410,15 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                                     onChange={(e) => createForm.setData('deadline', e.target.value)}
                                     required
                                 />
-                                {createForm.errors.deadline && (
-                                    <span className="text-xs text-destructive">{createForm.errors.deadline}</span>
-                                )}
+                                {createForm.errors.deadline && <span className="text-destructive text-xs">{createForm.errors.deadline}</span>}
                             </div>
                         </div>
 
                         <DialogFooter>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setCreateDialogOpen(false)}
-                                disabled={createForm.processing}
-                            >
+                            <Button type="button" variant="outline" onClick={() => setCreateDialogOpen(false)} disabled={createForm.processing}>
                                 Batal
                             </Button>
-                            <Button
-                                type="submit"
-                                className="bg-teal-700 hover:bg-teal-800 text-white"
-                                disabled={createForm.processing}
-                            >
+                            <Button type="submit" className="bg-teal-700 text-white hover:bg-teal-800" disabled={createForm.processing}>
                                 Simpan Milestone
                             </Button>
                         </DialogFooter>
@@ -478,9 +432,7 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                     <form onSubmit={submitEdit}>
                         <DialogHeader>
                             <DialogTitle>Sunting Milestone</DialogTitle>
-                            <DialogDescription>
-                                Perbarui informasi judul, alokasi nominal, atau tenggat waktu milestone.
-                            </DialogDescription>
+                            <DialogDescription>Perbarui informasi judul, alokasi nominal, atau tenggat waktu milestone.</DialogDescription>
                         </DialogHeader>
 
                         <div className="grid gap-4 py-4">
@@ -492,9 +444,7 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                                     onChange={(e) => editForm.setData('judul', e.target.value)}
                                     required
                                 />
-                                {editForm.errors.judul && (
-                                    <span className="text-xs text-destructive">{editForm.errors.judul}</span>
-                                )}
+                                {editForm.errors.judul && <span className="text-destructive text-xs">{editForm.errors.judul}</span>}
                             </div>
 
                             <div className="space-y-1.5">
@@ -508,9 +458,7 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                                     onChange={(e) => editForm.setData('bobot_nominal', e.target.value)}
                                     required
                                 />
-                                {editForm.errors.bobot_nominal && (
-                                    <span className="text-xs text-destructive">{editForm.errors.bobot_nominal}</span>
-                                )}
+                                {editForm.errors.bobot_nominal && <span className="text-destructive text-xs">{editForm.errors.bobot_nominal}</span>}
                             </div>
 
                             <div className="space-y-1.5">
@@ -522,26 +470,15 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                                     onChange={(e) => editForm.setData('deadline', e.target.value)}
                                     required
                                 />
-                                {editForm.errors.deadline && (
-                                    <span className="text-xs text-destructive">{editForm.errors.deadline}</span>
-                                )}
+                                {editForm.errors.deadline && <span className="text-destructive text-xs">{editForm.errors.deadline}</span>}
                             </div>
                         </div>
 
                         <DialogFooter>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setEditDialogOpen(false)}
-                                disabled={editForm.processing}
-                            >
+                            <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)} disabled={editForm.processing}>
                                 Batal
                             </Button>
-                            <Button
-                                type="submit"
-                                className="bg-teal-700 hover:bg-teal-800 text-white"
-                                disabled={editForm.processing}
-                            >
+                            <Button type="submit" className="bg-teal-700 text-white hover:bg-teal-800" disabled={editForm.processing}>
                                 Simpan Perubahan
                             </Button>
                         </DialogFooter>
@@ -555,24 +492,16 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                     <DialogHeader>
                         <DialogTitle>Konfirmasi Hapus Milestone</DialogTitle>
                         <DialogDescription>
-                            Apakah Anda yakin ingin menghapus milestone &ldquo;{selectedMilestone?.judul}&rdquo;?
-                            Tindakan ini bersifat permanen dan akan dicatat ke dalam log audit aktivitas sistem.
+                            Apakah Anda yakin ingin menghapus milestone &ldquo;{selectedMilestone?.judul}&rdquo;? Tindakan ini bersifat permanen dan
+                            akan dicatat ke dalam log audit aktivitas sistem.
                         </DialogDescription>
                     </DialogHeader>
 
                     <DialogFooter className="gap-2 sm:gap-0">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setDeleteDialogOpen(false)}
-                        >
+                        <Button type="button" variant="outline" onClick={() => setDeleteDialogOpen(false)}>
                             Batal
                         </Button>
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            onClick={submitDelete}
-                        >
+                        <Button type="button" variant="destructive" onClick={submitDelete}>
                             Hapus Sekarang
                         </Button>
                     </DialogFooter>
@@ -584,40 +513,38 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
     // Helper render kartu milestone
     function renderMilestoneCard(m: MilestoneData) {
         return (
-            <Card key={m.id} className="bg-card shadow-sm border border-border p-3 flex flex-col gap-2.5">
+            <Card key={m.id} className="bg-card border-border flex flex-col gap-2.5 border p-3 shadow-sm">
                 <div className="flex items-start justify-between gap-2">
-                    <h4 className="text-sm font-semibold text-foreground leading-snug line-clamp-2">
-                        {m.judul}
-                    </h4>
+                    <h4 className="text-foreground line-clamp-2 text-sm leading-snug font-semibold">{m.judul}</h4>
                     {can.manage_task && (
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex shrink-0 items-center gap-1">
                             <button
                                 onClick={() => handleOpenEdit(m)}
-                                className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                                className="text-muted-foreground hover:text-foreground hover:bg-muted rounded p-1 transition-colors"
                                 title="Sunting task"
                                 type="button"
                             >
-                                <Edit2 className="w-3.5 h-3.5" />
+                                <Edit2 className="h-3.5 w-3.5" />
                             </button>
                             <button
                                 onClick={() => handleOpenDelete(m)}
-                                className="p-1 rounded text-destructive hover:bg-destructive/10 transition-colors"
+                                className="text-destructive hover:bg-destructive/10 rounded p-1 transition-colors"
                                 title="Hapus task"
                                 type="button"
                             >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="h-3.5 w-3.5" />
                             </button>
                         </div>
                     )}
                 </div>
 
-                <div className="flex items-center justify-between text-xs pt-1 border-t border-border/60">
-                    <div className="flex items-center gap-1 text-teal-700 dark:text-teal-400 font-semibold">
-                        <DollarSign className="w-3.5 h-3.5" />
+                <div className="border-border/60 flex items-center justify-between border-t pt-1 text-xs">
+                    <div className="flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-400">
+                        <DollarSign className="h-3.5 w-3.5" />
                         <span>{formatRupiah(m.bobot_nominal)}</span>
                     </div>
-                    <div className="flex items-center gap-1 text-muted-foreground">
-                        <Calendar className="w-3.5 h-3.5" />
+                    <div className="text-muted-foreground flex items-center gap-1">
+                        <Calendar className="h-3.5 w-3.5" />
                         <span>{m.deadline}</span>
                     </div>
                 </div>
@@ -627,9 +554,9 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                     <Button
                         size="sm"
                         onClick={() => handleTandaiDone(m)}
-                        className="w-full mt-1 bg-teal-600 hover:bg-teal-700 text-white text-xs h-8 flex items-center justify-center gap-1.5"
+                        className="mt-1 flex h-8 w-full items-center justify-center gap-1.5 bg-teal-600 text-xs text-white hover:bg-teal-700"
                     >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>Tandai Selesai (Done)</span>
                     </Button>
                 )}
@@ -637,4 +564,3 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
         );
     }
 }
-

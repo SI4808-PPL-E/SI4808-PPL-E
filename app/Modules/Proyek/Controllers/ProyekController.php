@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Proyek;
+namespace App\Modules\Proyek\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -96,4 +96,3 @@ class ProyekController extends Controller
         ]);
     }
 }
-

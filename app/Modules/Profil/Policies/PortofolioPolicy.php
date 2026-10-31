@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Policies;
+namespace App\Modules\Profil\Policies;
 
 use App\Models\User;
 use App\Modules\Profil\Models\Portofolio;

@@ -42,4 +42,3 @@ class MilestonePolicy
         return $user->isFreelancer() && $user->freelancerProfile?->id === $milestone->proyek->freelancer_profile_id;
     }
 }
-

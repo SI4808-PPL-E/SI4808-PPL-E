@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Profil;
+namespace App\Modules\Profil\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Profil\StorePengalamanKerjaRequest;
-use App\Http\Requests\Profil\UpdatePengalamanKerjaRequest;
 use App\Modules\Profil\Models\PengalamanKerja;
+use App\Modules\Profil\Requests\StorePengalamanKerjaRequest;
+use App\Modules\Profil\Requests\UpdatePengalamanKerjaRequest;
 use App\Modules\Profil\Services\PengalamanKerjaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

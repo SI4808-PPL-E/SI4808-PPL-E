@@ -7,5 +7,13 @@ return [
         'page_paths' => [
             resource_path('js/pages'),
         ],
+        'page_extensions' => [
+            'js',
+            'jsx',
+            'ts',
+            'tsx',
+            'vue',
+            'svelte',
+        ],
     ],
 ];

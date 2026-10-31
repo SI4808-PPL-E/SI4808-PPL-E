@@ -14,11 +14,15 @@ export interface NavGroup {
     items: NavItem[];
 }
 
+export type UserRole = 'Admin' | 'Klien' | 'Freelancer';
+
 export interface NavItem {
     title: string;
     url: string;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** Kosong = tampil untuk semua peran. */
+    roles?: UserRole[];
 }
 
 export interface SharedData {
@@ -36,6 +40,7 @@ export interface User {
     id: number;
     name: string;
     email: string;
+    role?: UserRole;
     avatar?: string;
     email_verified_at: string | null;
     created_at: string;
