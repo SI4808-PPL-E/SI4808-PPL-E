@@ -1,12 +1,21 @@
 import { type NavItem } from '@/types';
+import { Megaphone } from 'lucide-react';
 
 /**
- * Navigasi Modul 6 — Escrow, Pembayaran & Laporan.
+ * Navigasi Modul 6 — Pengumuman, Reputasi, Escrow, dan Dompet.
  * PIC: I Gede Satriya (M6-01..04), Galih Hirpana (M6-05)
  *
  * Tambahkan item menu di array ini.
  * JANGAN mengubah app-sidebar.tsx.
  */
-const navItems: NavItem[] = [];
+const navItems: NavItem[] = [
+    // PBI-M6-01 — Kelola pengumuman (khusus Admin)
+    {
+        title: 'Kelola Pengumuman',
+        url: '/admin/pengumuman',
+        icon: Megaphone,
+        roles: ['Admin'],
+    },
+];
 
 export default navItems;
