@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FreelancerProfile extends Model
 {
@@ -43,5 +44,33 @@ class FreelancerProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function tingkatPengalaman(): BelongsTo
+    {
+        return $this->belongsTo(TingkatPengalaman::class, 'tingkat_id');
+    }
+
+    public function riwayatPendidikan(): HasMany
+    {
+        return $this->hasMany(RiwayatPendidikan::class, 'freelancer_profile_id');
+    }
+
+    public function pengalamanKerja(): HasMany
+    {
+        return $this->hasMany(PengalamanKerja::class, 'freelancer_profile_id');
+    }
+
+    public function portofolio(): HasMany
+    {
+        return $this->hasMany(Portofolio::class, 'freelancer_profile_id');
+    }
+
+    /**
+     * Accessor alias for cross-module compatibility (tingkat_pengalaman_id).
+     */
+    public function getTingkatPengalamanIdAttribute(): ?int
+    {
+        return $this->tingkat_id;
     }
 }
