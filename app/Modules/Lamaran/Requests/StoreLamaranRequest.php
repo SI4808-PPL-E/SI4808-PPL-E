@@ -20,7 +20,7 @@ class StoreLamaranRequest extends FormRequest
     {
         return [
             'lowongan_id' => ['required', 'integer', 'min:1'],
-            'proposal' => ['required', 'string', 'min:150', 'max:1500'],
+            'proposal' => ['required', 'string'],
             'penawaran_harga' => [
                 'required',
                 'numeric',

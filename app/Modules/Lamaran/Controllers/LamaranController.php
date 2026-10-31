@@ -29,7 +29,7 @@ class LamaranController
             ->paginate(15)
             ->withQueryString();
 
-        return Inertia::render('modul4/index', [
+        return Inertia::render('lamaran/index', [
             'lamarans' => $lamarans,
             'status' => $request->validated('status') ?? '',
         ]);
@@ -39,29 +39,17 @@ class LamaranController
     {
         // TODO: load the lowongan detail after Modul 3 exposes its model and route.
         $user = $request->user();
-        $user->loadMissing('freelancerProfile.tingkatPengalaman', 'freelancerProfile.portofolio');
+        $user->loadMissing('freelancerProfile.tingkatPengalaman');
         $profile = $user->freelancerProfile;
-        $nowWib = now('Asia/Jakarta')->copy();
         $quota = $service->ringkasanKuota($profile);
 
-        return Inertia::render('modul4/create', [
+        return Inertia::render('lamaran/create', [
             'lowonganId' => $request->query('lowongan_id'),
-            'quota' => [
-                ...$quota,
-                'reset_at' => $nowWib->copy()->startOfDay()->addDay()->utc()->toIso8601String(),
-            ],
+            'quota' => $quota,
             'freelancer' => [
                 'name' => $user->name,
                 'status_verifikasi' => $profile?->status_verifikasi,
             ],
-            'portofolio' => ($profile?->portofolio ?? collect())
-                ->map(fn ($item) => [
-                    'id' => $item->id,
-                    'judul' => $item->judul,
-                    'deskripsi' => $item->deskripsi,
-                ])
-                ->values()
-                ->all() ?? [],
         ]);
     }
 
