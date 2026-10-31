@@ -61,6 +61,52 @@ Jika terpaksa menyentuh file hotspot, hubungi PM (Galih) lebih dulu untuk koordi
 - Setelah PR anggota lain di-merge, PM mengumumkan "develop diperbarui"; semua anggota wajib pull.
 - Selesaikan konflik di lokal, bukan di editor web GitHub.
 
+## Aturan Khusus Agen AI (Cursor, Claude Code, Devin, dll.)
+
+Aturan ini berlaku untuk setiap agen yang bekerja di repo ini, siapa pun anggotanya.
+
+### Sebelum mulai
+1. Baca AGENTS.md, docs/00-aturan-pengembangan.md, dan docs/modul-N.md yang
+   relevan. Jika dua sumber bertentangan, BERHENTI, kutip kedua sisi, dan
+   tanya pemilik tugas. Jangan memilih sendiri.
+2. Jalankan `git fetch origin` dan `git merge origin/develop` di branch tetap
+   anggota. Jika konflik, BERHENTI dan laporkan. Jangan menyelesaikan sendiri.
+3. Pastikan hook commit aktif (`npm install` sudah dijalankan). Jika hook tidak
+   terpasang, minta anggota menjalankannya. Jangan menebak.
+
+### Commit dan Git
+4. Format commit: `KE-<nomor> <type>(<scope>): <deskripsi>`. Nomor tiket
+   mengikuti docs/00-aturan-pengembangan.md.
+5. DILARANG memakai `--no-verify` atau cara lain melewati hook. Jika commit
+   ditolak, perbaiki pesannya.
+6. DILARANG `git push`. Yang push adalah anggota tim.
+7. DILARANG rebase, amend, reset, atau force push pada commit yang sudah ada
+   di origin. Koreksi dilakukan lewat commit baru.
+8. Hanya `git add` berkas yang termasuk tugas. Jangan memakai `git add .` atau
+   `git add -A`. Folder atau berkas tak terlacak di luar tugas dibiarkan.
+
+### Berkas yang tidak boleh diubah tanpa instruksi PM
+9. package.json, package-lock.json, .husky/, commitlint.config.cjs,
+   .github/workflows/, .github/pull_request_template.md, serta berkas hotspot
+   (routes/web.php, AppServiceProvider.php, app-sidebar.tsx, DatabaseSeeder.php,
+   resources/js/types/index.ts). Jika tugas memaksa menyentuhnya, BERHENTI dan
+   tanyakan.
+
+### Pengujian dan bukti
+10. CI memakai SQLite dan PHP 8.4, dan tidak menjalankan PostgreSQL. CI hijau
+    bukan bukti migrasi aman. Wajib jalankan `php artisan migrate:fresh --seed`
+    di PostgreSQL lokal, lalu `php artisan test`, `npm run build`,
+    `npm run lint`, dan `./vendor/bin/pint --test`.
+11. Laporkan hasil mentah perintah (output, jumlah tes), bukan hanya kesimpulan
+    "lolos" atau "valid". Jangan menyatakan sesuatu "sudah disetujui tim" tanpa
+    sumber tertulis.
+
+### Log
+12. Setiap PBI wajib punya log di log/ sesuai log/TEMPLATE.md (8 bagian), ikut
+    di commit/PR yang sama. Jangan mengarang interaksi; tulis "Tidak
+    terdokumentasi" beserta alasannya bila memang tidak ada. Jangan mencatat
+    password, token, atau kredensial seeder; pakai [REDACTED].
+
 ## Definition of Done
 Fitur sesuai kriteria penerimaan; lolos uji fungsional oleh pembuat dan 1 anggota lain
 (kuota lamaran dan transaksi dana: tambah uji otomatis); digabung ke `develop` lewat PR
