@@ -1,5 +1,5 @@
 import { type NavItem } from '@/types';
-import { Megaphone } from 'lucide-react';
+import { Megaphone, MessageSquareWarning, Star } from 'lucide-react';
 
 /**
  * Navigasi Modul 6 — Pengumuman, Reputasi, Escrow, dan Dompet.
@@ -14,6 +14,20 @@ const navItems: NavItem[] = [
         title: 'Kelola Pengumuman',
         url: '/admin/pengumuman',
         icon: Megaphone,
+        roles: ['Admin'],
+    },
+    // PBI-M6-02 — Ulasan dan rating pasca-proyek
+    {
+        title: 'Ulasan',
+        url: '/ulasan',
+        icon: Star,
+        roles: ['Klien', 'Freelancer'],
+    },
+    // PBI-M6-02 — Moderasi ulasan (khusus Admin)
+    {
+        title: 'Moderasi Ulasan',
+        url: '/admin/ulasan',
+        icon: MessageSquareWarning,
         roles: ['Admin'],
     },
 ];
