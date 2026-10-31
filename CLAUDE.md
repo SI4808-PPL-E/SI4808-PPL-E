@@ -27,9 +27,9 @@ Spesifikasi lengkap ada di docs/. Jika kode dan docs berbeda, perbarui docs lebi
 9. Dilarang membuat PBI/fitur yang mirip atau bentrok dengan PBI anggota lain.
 
 ## Git dan Alur Kerja
-- Cabang: `main`, `develop`, dan fitur: `feat/<kode-pbi>-<deskripsi>` (contoh: `feat/pbi-m1-01-profil`)
+- Cabang: `main`, `develop`, dan cabang tetap per orang: `feat/<nama>` (contoh: `feat/rafsan`, `feat/dawai`, `feat/galih`, `feat/noval`, `feat/dimas`, `feat/gede`). Setiap anggota tim HANYA memiliki 1 branch tetap (bukan per PBI).
 - Commit: `<kode-pbi>: <ringkasan>` (contoh: `PBI-M1-01: tambah upload foto dan deskripsi profil`)
-- Ambil PBI sesuai PIC, kerjakan di cabang sendiri, uji alur normal dan alur gagal
+- Ambil PBI sesuai PIC, kerjakan di cabang tetap masing-masing, uji alur normal dan alur gagal
 - Pull request ke `develop`, ditinjau minimal 1 anggota lain, memakai template PR (`.github/pull_request_template.md`)
 - Catat perubahan di `log/` sebelum merge
 

@@ -3,7 +3,7 @@
 - **Tanggal**: YYYY-MM-DD
 - **Penulis (PIC)**: Nama Anggota Tim
 - **Kode PBI / UC**: PBI-M*-** / UC-**
-- **Branch**: feat/<kode-pbi>-<deskripsi>
+- **Branch**: feat/<nama-anggota> (contoh: feat/rafsan)
 
 ---
 

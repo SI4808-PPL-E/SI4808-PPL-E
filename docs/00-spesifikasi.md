@@ -50,12 +50,14 @@ Peramban -> Nginx + PHP-FPM -> Middleware (sesi, peran, CSRF) -> Form Request ->
 - **Sprint 2 (16 Nov - 13 Des 2026)**: M1-03, M2-04, M3-02, M4-04, M5-02, M6-04, M6-05 (7 PBI)
 - **Total**: 21 PBI
 
-## Pembagian Tim (6 Orang)
-| Anggota | Peran / PIC Modul | PBI Tanggung Jawab |
-|---|---|---|
-| **Galih** | PM / Scrum Master | M5-01..03, M6-05 |
-| **Dawai** | Developer | M3-01..03 |
-| **I Gede Satriya** | Developer | M6-01..04 |
-| **M. Rafsanzani** | Developer | M1-01..03, M2-01 + Autentikasi dan Dashboard |
-| **Noval** | Developer | M2-02..04 |
-| **Dimas** | Developer | M4-01, M4-03, M4-04 |
+## Pembagian Tim & Branch Tetap (6 Orang)
+> **Aturan Dosen**: Setiap anggota tim memiliki **1 branch tetap** (bukan per PBI). Semua PBI anggota dikerjakan di branch tetap masing-masing, kemudian di-Pull Request ke `develop`.
+
+| Anggota | Branch Tetap | Peran / PIC Modul | PBI Tanggung Jawab |
+|---|---|---|---|
+| **Galih** | `feat/galih` | PM / Scrum Master | M5-01..03, M6-05 |
+| **Dawai** | `feat/dawai` | Developer | M3-01..03 |
+| **I Gede Satriya** | `feat/gede` | Developer | M6-01..04 |
+| **M. Rafsanzani** | `feat/rafsan` | Developer | M1-01..03, M2-01 + Autentikasi dan Dashboard |
+| **Noval** | `feat/noval` | Developer | M2-02..04 |
+| **Dimas** | `feat/dimas` | Developer | M4-01, M4-03, M4-04 |
