@@ -130,21 +130,56 @@ npm run dev
 - `./vendor/bin/pint --test`: **Lolos (Passed - 0 violations)**
 
 ## 7. Catatan Sisa / Ketergantungan ke Modul Lain
-<!-- Catatan untuk modul lain atau PBI berikutnya jika ada data yang dibutuhkan -->
-- `proyek.lamaran_id` saat ini disiapkan bersifat `nullable` dan `unique` tanpa foreign key constraint karena tabel `lamaran` (Modul 4 - Dimas) belum digabung ke `develop`. Setelah modul lamaran digabung ke branch `develop`, perlu ditambahkan migration lanjutan untuk mengubah `lamaran_id` menjadi `NOT NULL` dengan constraint `foreignId('lamaran_id')->constrained('lamaran')`.
 
-### Dampak Tooling ke Tim (Sudah di develop)
-- **Commitlint & Husky**: Anggota tim perlu menjalankan `npm install` agar hook `.husky/commit-msg` aktif. Commit tanpa prefix KE-XX akan ditolak lokal sebelum dikirim.
-- **CI/CD Workflow**: GitHub Actions berjalan otomatis pada PR ke branch `develop`, menjalankan test (SQLite), lint, build, dan pint check. CI memakai SQLite + PHP 8.4, tidak menggantikan uji PostgreSQL lokal.
-- **Template PR**: Judul PR wajib diawali format `[KE-<NOMOR_TIKET>] <Kode PBI>: <Nama Fitur>` sesuai template yang diperbarui.
+### Tooling alur kerja yang sudah ada di develop (commit 4a4387e)
+Fakta (dari berkas di repo):
+- `.husky/commit-msg` menjalankan commitlint pada setiap `git commit` lokal.
+- Header commit wajib: `KE-<angka> <type>(<scope>): <deskripsi>`
+  (aturan di `commitlint.config.cjs`). Commit tanpa prefix `KE-` ditolak.
+- Hook baru aktif setelah `npm install` (skrip `prepare` memasang husky).
+  Anggota yang belum menjalankannya TIDAK terlindungi hook.
+- Hook dapat dilewati dengan `git commit --no-verify`. CI tidak memeriksa
+  pesan commit atau judul PR, jadi format hanya dijaga di lokal.
+- `.github/workflows/test.yml` ("Pull Request Guardian") berjalan pada PR ke
+  `develop`: npm ci, build, lint, pint --test, php artisan test.
+- CI memakai SQLite, PHP 8.4, Node 22. CI TIDAK menjalankan PostgreSQL.
+
+Aturan untuk agen AI dan anggota tim yang memakai agen AI:
+1. Gunakan format commit `KE-<nomor> <type>(<scope>): <deskripsi>`.
+   Jangan memakai `--no-verify` untuk melewati hook.
+2. CI hijau BUKAN bukti bahwa migrasi aman di PostgreSQL. Jalankan
+   `php artisan migrate:fresh --seed` di PostgreSQL lokal sebelum PR.
+3. Jangan mengubah `package.json`, `package-lock.json`, `.husky/`,
+   `commitlint.config.cjs`, atau `.github/workflows/` tanpa koordinasi PM.
+   (USULAN, belum tercantum di AGENTS.md; menunggu keputusan PM.)
+4. Agen AI dilarang `git push`; yang melakukan push adalah anggota tim.
+5. Jangan menyimpulkan tooling ini "sudah disetujui tim". Statusnya
+  tidak terdokumentasi (lihat Bagian 8).
 
 ## 8. Batasan dan Tindak Lanjut
-- **Batasan yang diketahui**:
-  - Perubahan file bersama (`resources/js/types/index.ts`, `resources/js/layouts/app-layout.tsx`, `app/Http/Middleware/HandleInertiaRequests.php`, `package.json`, `database/seeders/DatabaseSeeder.php`) tercampur di commit lama (e970831, c56c0be) dan tidak dipisah karena sudah merge ke develop melalui PR #4.
-  - Commit awal tanpa prefix KE- (e5fb50f, 109c35b, b73fb31, c56c0be, e970831) tersimpan sebagai sejarah dan tidak diamend untuk menghindari rebase.
-  - Tooling (commitlint, husky, CI workflow, template PR) di commit 4a4387e masuk bersama commit kontrak transisi status ProyekService. Persetujuan tim untuk tooling ini tidak terdokumentasi di sumber yang tersedia.
-  - CI workflow memakai SQLite (bukan PostgreSQL) dan PHP 8.4, yang merupakan konfigurasi lingkungan CI berbeda dari lokal. Uji PostgreSQL lokal tetap wajib dilakukan.
-  - Skrip `prepare: husky` di package.json mungkin tidak berjalan pada `npm ci --omit=dev` karena husky di devDependencies.
-- **Tindak lanjut / PIC / target**:
-  - Tidak ada tindak lanjut langsung untuk M5-01. PBI-M5-01 sudah selesai dan merge ke develop melalui PR #4 dan PR #5.
-  - PBI-M5-03 (Diskusi Proyek) akan dikerjakan berikutnya pada branch `feat/galih`.
+
+### Batasan yang diketahui
+- Persetujuan tim atas commitlint, husky, dan CI tidak terdokumentasi di
+  sumber yang tersedia saat log ini disusun. Tooling itu masuk di commit
+  4a4387e yang judulnya hanya menyebut kontrak status proyek.
+- Perubahan file bersama tercampur di commit lama (e970831, c56c0be) dan
+  tidak dipisah karena sudah merge ke develop; sejarah bersama tidak
+  ditulis ulang.
+- Commit awal M5-01 memakai format `PBI-M5-01:` tanpa prefix `KE-`;
+  dibiarkan sebagai sejarah.
+- Risiko deploy: `"prepare": "husky"` dapat gagal pada
+  `npm ci --omit=dev` karena husky ada di devDependencies. Belum diubah
+  di PR ini. Perlu diuji sebelum deploy produksi.
+- Perlu diuji: apakah aturan bawaan `@commitlint/config-conventional`
+  (daftar type, panjang header, huruf besar/kecil deskripsi) menolak
+  pesan yang sudah sesuai format KE-XX.
+- Bagian 1 "Tidak terdokumentasi": riwayat interaksi AI untuk berkas ini
+  tidak tercatat di repo.
+
+### Tindak lanjut
+| Hal | PIC | Target |
+|---|---|---|
+| Konfirmasi tim atas tooling, lalu catat hasilnya di AGENTS.md | PM (Galih) | Sebelum PR berikutnya |
+| Putuskan aturan "tooling hanya diubah via PM" | PM | Sama |
+| Uji `npm ci --omit=dev`; bila gagal, ganti ke `husky || true` (commit terpisah) | PM | Sebelum deploy |
+| Uji aturan bawaan commitlint dengan contoh pesan valid | PM | Sebelum PR berikutnya |
