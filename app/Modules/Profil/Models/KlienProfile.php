@@ -29,4 +29,12 @@ class KlienProfile extends Model
     {
         return $this->belongsTo(User::class, 'user_id');
     }
+
+    /**
+     * Accessor alias for cross-module compatibility (jenis_organisasi).
+     */
+    public function getJenisOrganisasiAttribute(): ?string
+    {
+        return $this->jenis;
+    }
 }
