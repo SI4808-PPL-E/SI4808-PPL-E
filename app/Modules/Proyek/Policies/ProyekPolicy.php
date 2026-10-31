@@ -37,3 +37,4 @@ class ProyekPolicy
         return $user->isKlien() && $user->klienProfile?->id === $proyek->klien_profile_id;
     }
 }
+

@@ -155,3 +155,4 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
         </AppLayout>
     );
 }
+
