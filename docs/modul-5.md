@@ -27,13 +27,14 @@ Menunggu Pendanaan ──[Setoran Escrow]──> Berjalan ──[Konfirmasi Sele
 
 ### UC-20 Kelola Milestone / Task (Aktor: Klien kelola, Freelancer lihat):
 - Klien membuka workspace proyek yang berstatus `Berjalan`.
-- Klien dapat menambah milestone/task: memasukkan judul task, alokasi bobot nominal, dan tenggat waktu penyelesaian task.
-- Sistem menampilkan seluruh task pada **Papan Progres (Kanban Board)** dengan kolom:
+- Klien dapat menambah milestone/task: memasukkan judul task, alokasi bobot nominal, dan `deadline` penyelesaian task.
+- **Satu baris `milestone` = satu task** (bukan induk berisi sub-task). Sistem menampilkan seluruh task pada **Papan Progres** datar 3 kolom:
   - `To-Do`
   - `Perlu Perbaikan`
   - `Done`
-- Klien dapat mengubah detail task atau menghapus task (penghapusan meminta dialog konfirmasi).
-- **1a Proyek belum didanai**: workspace belum aktif, aksi ditolak sistem.
+- Jumlah `bobot_nominal` seluruh task pada satu proyek **tidak boleh melebihi** `harga_disepakati` (tipe `NUMERIC(15,2)`). Penjumlahan dilakukan dalam transaksi dengan `lockForUpdate` pada baris proyek.
+- Klien pemilik boleh mengubah atau menghapus task berstatus apa pun. Penghapusan meminta dialog konfirmasi dan dicatat di `log_aktivitas` (NFR-12).
+- **1a Proyek belum didanai / bukan `Berjalan`**: workspace belum aktif, semua aksi task ditolak sistem.
 
 ### UC-21 Pembaruan Progres Task (Aktor: Freelancer):
 - Freelancer dapat memperbarui task yang berstatus `To-Do` atau `Perlu Perbaikan` menjadi `Done` setelah menyelesaikan pekerjaan.
@@ -60,6 +61,7 @@ Menunggu Pendanaan ──[Setoran Escrow]──> Berjalan ──[Konfirmasi Sele
 - **3a Berkas tidak valid**: ditolak dengan pesan kesalahan.
 - **1a Task berstatus Perlu Perbaikan**: Freelancer dapat mengunggah bukti baru (mendukung *multiple submissions* per milestone sebagai riwayat iterasi).
 - **Integritas Bukti**: Berkas dan catatan bukti kerja yang sudah dikirimkan **TIDAK DAPAT DIHAPUS** untuk menjaga audit trail.
+- **Hapus task setelah ada bukti**: pada PBI-M5-01 penghapusan task masih diperbolehkan. PBI-M5-02 **wajib** membatasi penghapusan task yang sudah punya `submission` (FK `restrict`).
 
 ### UC-23 Tinjau Bukti dan Konfirmasi Penyelesaian (Aktor: Klien):
 - Klien meninjau bukti hasil kerja pada masing-masing milestone.
@@ -68,15 +70,15 @@ Menunggu Pendanaan ──[Setoran Escrow]──> Berjalan ──[Konfirmasi Sele
   - Jika seluruh pekerjaan telah sesuai, Klien menekan tombol **Konfirmasi Penyelesaian**.
   - **3b Masih ada task yang belum berstatus Done**: sistem **MENOLAK konfirmasi penyelesaian**.
   - Jika valid, status proyek resmi berubah menjadi `Selesai`.
-  - Sistem otomatis mengeksekusi proses **Pelepasan Dana Escrow (UC-24, Modul 6 - PBI-M6-04)** ke dompet Freelancer.
+  - Sistem otomatis mengeksekusi proses **Pelepasan Dana Escrow (UC-24, Modul 6 - PBI-M6-04)** ke dompet Freelancer **satu kali** saat proyek berstatus `Selesai` (bukan pencairan per milestone).
 
 ---
 
 ## Skema Data Modul 5
 | Tabel | Keterangan Kolom |
 |---|---|
-| `proyek` | id, lamaran_id (FK unik, 1:1), klien_profile_id (FK), freelancer_profile_id (FK), status (`Menunggu Pendanaan`/`Berjalan`/`Selesai`/`Dibatalkan`/`Dihentikan`), tanggal_mulai, tanggal_selesai, harga_disepakati (`NUMERIC`), alasan_batal, timestamps |
-| `milestone` | id, proyek_id (FK), judul, bobot_nominal (`NUMERIC`), tenggat, status (`To-Do`/`Perlu Perbaikan`/`Done`), timestamps |
+| `proyek` | id, lamaran_id (unik 1:1; **sementara nullable tanpa FK** sampai tabel `lamaran` Modul 4 masuk, lalu wajib NOT NULL + FK), klien_profile_id (FK), freelancer_profile_id (FK), status (`Menunggu Pendanaan`/`Berjalan`/`Selesai`/`Dibatalkan`/`Dihentikan`), tgl_mulai, tgl_selesai, dibatalkan_at, alasan_batal, harga_disepakati (`NUMERIC(15,2)`), timestamps |
+| `milestone` | id, proyek_id (FK), judul, bobot_nominal (`NUMERIC(15,2)`), deadline, status (`To-Do`/`Perlu Perbaikan`/`Done`), timestamps |
 | `submission` | id, milestone_id (FK), file_path, tautan, catatan_freelancer, umpan_balik_klien, timestamps |
 | `diskusi_proyek` | id, proyek_id (FK), user_id (FK), parent_id (FK nullable self-referencing), isi, timestamps, deleted_at |
 
@@ -88,7 +90,7 @@ Menunggu Pendanaan ──[Setoran Escrow]──> Berjalan ──[Konfirmasi Sele
 ---
 
 ## Ketergantungan Lintas Modul
-- Record proyek pertama kali dibentuk dari konfirmasi lamaran di **Modul 4 (UC-19)**.
+- Record proyek pertama kali dibentuk dari konfirmasi lamaran di **Modul 4 (UC-19)**. Setelah tabel `lamaran` tersedia, `proyek.lamaran_id` diubah menjadi NOT NULL dan diberi FK unik ke `lamaran`.
 - Workspace proyek diaktifkan setelah proses setoran dana escrow berhasil diverifikasi di **Modul 6 (UC-29)**.
 - Konfirmasi penyelesaian proyek (UC-23) memicu pemanggilan proses pelepasan dana virtual (UC-24 di **Modul 6**), yang wajib dieksekusi secara **atomik**.
 - **Aturan Bebas Tumpang Tindih**: PBI Modul 5 tidak boleh tumpang tindih atau bentrok dengan cakupan lowongan di Modul 3 milik Dawai.

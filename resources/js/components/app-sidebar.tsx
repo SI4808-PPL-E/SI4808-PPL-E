@@ -17,6 +17,11 @@ export function AppSidebar() {
             url: '/dashboard',
             icon: LayoutGrid,
         },
+        {
+            title: 'Proyek',
+            url: '/proyek',
+            icon: Folder,
+        },
     ];
 
     if (userRole === 'Freelancer') {
