@@ -26,8 +26,10 @@ Spesifikasi lengkap ada di docs/. Jika kode dan docs berbeda, perbarui docs lebi
 8. Perubahan penting dicatat di log_aktivitas (data lama dan baru).
 9. Dilarang membuat PBI/fitur yang mirip atau bentrok dengan PBI anggota lain.
 10. Seluruh logika domain modul berada di `app/Modules/{Domain}/` (Controllers, Requests,
-    Services, Models, Enums). Pesan commit dan judul PR wajib berprefix `KE-XX` sesuai
-    pemetaan di `docs/00-aturan-pengembangan.md`.
+    Services, Models, Enums). Pesan commit wajib mengikuti format
+    `KE-<NOMOR_TIKET> <type>(<scope>): <deskripsi singkat>` dan judul PR wajib mengikuti
+    format `[KE-<NOMOR_TIKET>] <Kode PBI>: <Nama Fitur>`, sesuai pemetaan sprint di
+    `docs/00-aturan-pengembangan.md`.
 
 ## File Bersama (Hotspot) — Jangan Diubah Sembarangan
 File berikut adalah titik temu semua developer. Hanya PM yang boleh mengubahnya:
@@ -44,7 +46,11 @@ Jika terpaksa menyentuh file hotspot, hubungi PM (Galih) lebih dulu untuk koordi
 
 ## Git dan Alur Kerja
 - Cabang: `main`, `develop`, dan cabang tetap per orang: `feat/<nama>` (contoh: `feat/rafsan`, `feat/dawai`, `feat/galih`, `feat/noval`, `feat/dimas`, `feat/satriya`). Setiap anggota tim HANYA memiliki 1 branch tetap (bukan per PBI).
-- Commit: `KE-<nomor> <type>(<scope>): <ringkasan>` (contoh: `KE-10 feat(profil): tambah form request profil freelancer`). Pemetaan tiket ada di `docs/00-aturan-pengembangan.md`.
+- Commit: `KE-<NOMOR_TIKET> <type>(<scope>): <deskripsi singkat>`.
+  Contoh: `KE-11 feat(workspace): implement task and milestone CRUD`.
+- Judul PR: `[KE-<NOMOR_TIKET>] <Kode PBI>: <Nama Fitur>`.
+  Contoh: `[KE-11] PBI-M5-01: Pengelolaan Milestone dan Task Proyek`.
+  Pemetaan sprint dan PBI ada di `docs/00-aturan-pengembangan.md`.
 - Ambil PBI sesuai PIC, kerjakan di cabang tetap masing-masing, uji alur normal dan alur gagal
 - Pull request ke `develop`, ditinjau minimal 1 anggota lain, memakai template PR (`.github/pull_request_template.md`)
 - Catat perubahan di `log/` sebelum merge
