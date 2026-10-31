@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Proyek;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Proyek\Models\Proyek;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ProyekController extends Controller
+{
+    /**
+     * Tampilkan daftar proyek milik pengguna yang login.
+     */
+    public function index(Request $request): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $query = Proyek::query()
+            ->with([
+                'klienProfile.user:id,name,email',
+                'freelancerProfile.user:id,name,email',
+                'milestones',
+            ])
+            ->latest('id');
+
+        if ($user->isKlien()) {
+            $query->where('klien_profile_id', $user->klienProfile?->id);
+        } elseif ($user->isFreelancer()) {
+            $query->where('freelancer_profile_id', $user->freelancerProfile?->id);
+        }
+
+        $proyekList = $query->paginate(10)->withQueryString();
+
+        return Inertia::render('proyek/index', [
+            'proyekList' => $proyekList,
+        ]);
+    }
+
+    /**
+     * Tampilkan detail workspace proyek (PBI-M5-01).
+     */
+    public function show(Request $request, Proyek $proyek): Response
+    {
+        Gate::authorize('view', $proyek);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $proyek->load([
+            'klienProfile.user:id,name,email',
+            'freelancerProfile.user:id,name,email',
+            'milestones' => fn ($q) => $q->orderBy('deadline', 'asc')->orderBy('id', 'asc'),
+        ]);
+
+        return Inertia::render('proyek/show', [
+            'proyek' => [
+                'id' => $proyek->id,
+                'status' => $proyek->status->value,
+                'is_berjalan' => $proyek->isBerjalan(),
+                'harga_disepakati' => (string) $proyek->harga_disepakati,
+                'total_bobot_nominal' => $proyek->totalBobotNominal(),
+                'tgl_mulai' => $proyek->tgl_mulai?->format('Y-m-d H:i:s'),
+                'tgl_selesai' => $proyek->tgl_selesai?->format('Y-m-d H:i:s'),
+                'klien' => [
+                    'nama_organisasi' => $proyek->klienProfile?->nama_organisasi ?? 'Klien',
+                    'user_name' => $proyek->klienProfile?->user?->name ?? 'Klien',
+                ],
+                'freelancer' => [
+                    'user_name' => $proyek->freelancerProfile?->user?->name ?? 'Freelancer',
+                    'bio' => $proyek->freelancerProfile?->bio,
+                    'total_bulan_pengalaman' => $proyek->freelancerProfile?->total_bulan_pengalaman ?? 0,
+                ],
+                'milestones' => $proyek->milestones->map(fn ($m) => [
+                    'id' => $m->id,
+                    'proyek_id' => $m->proyek_id,
+                    'judul' => $m->judul,
+                    'bobot_nominal' => (string) $m->bobot_nominal,
+                    'deadline' => $m->deadline?->format('Y-m-d'),
+                    'status' => $m->status->value,
+                    'can_be_marked_done' => $m->canBeMarkedDone(),
+                ]),
+            ],
+            'can' => [
+                'manage_task' => $user->can('manageTask', $proyek),
+                'is_freelancer' => $user->isFreelancer() && $user->freelancerProfile?->id === $proyek->freelancer_profile_id,
+                'is_klien' => $user->isKlien() && $user->klienProfile?->id === $proyek->klien_profile_id,
+            ],
+            'authRole' => $user->role->value,
+        ]);
+    }
+}

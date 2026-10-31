@@ -13,6 +13,11 @@ const mainNavItems: NavItem[] = [
         url: '/dashboard',
         icon: LayoutGrid,
     },
+    {
+        title: 'Proyek',
+        url: '/proyek',
+        icon: Folder,
+    },
 ];
 
 const footerNavItems: NavItem[] = [
