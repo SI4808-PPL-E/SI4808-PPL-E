@@ -13,6 +13,8 @@ declare(strict_types=1);
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
 use App\Modules\Pengumuman\Controllers\PengumumanController;
+use App\Modules\Ulasan\Controllers\AdminUlasanController;
+use App\Modules\Ulasan\Controllers\UlasanController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -31,4 +33,20 @@ Route::middleware(['auth'])->group(function () {
     // PBI-M6-01 — Banner pengumuman (disk privat, dicek lewat Policy)
     Route::get('/pengumuman/{pengumuman}/banner', [PengumumanController::class, 'banner'])
         ->name('pengumuman.banner');
+
+    // PBI-M6-02 — Ulasan dan rating pasca-proyek (Klien & Freelancer)
+    Route::middleware(['role:Klien,Freelancer'])->group(function () {
+        Route::get('/ulasan', [UlasanController::class, 'index'])->name('ulasan.index');
+        Route::post('/proyek/{proyek}/ulasan', [UlasanController::class, 'store'])->name('ulasan.store');
+        Route::put('/ulasan/{ulasan}', [UlasanController::class, 'update'])->name('ulasan.update');
+    });
+
+    // PBI-M6-02 — Moderasi ulasan (khusus Admin, soft delete)
+    Route::middleware(['role:Admin'])
+        ->prefix('admin/ulasan')
+        ->name('admin.ulasan.')
+        ->group(function () {
+            Route::get('/', [AdminUlasanController::class, 'index'])->name('index');
+            Route::delete('/{ulasan}', [AdminUlasanController::class, 'destroy'])->name('destroy');
+        });
 });
