@@ -148,11 +148,7 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
                         {pengumuman.data.map((p) => (
                             <div key={p.id} className="flex flex-col gap-4 rounded-xl border p-4 md:flex-row">
                                 {p.banner_url && (
-                                    <img
-                                        src={p.banner_url}
-                                        alt={`Banner ${p.judul}`}
-                                        className="h-28 w-full rounded-lg object-cover md:w-48"
-                                    />
+                                    <img src={p.banner_url} alt={`Banner ${p.judul}`} className="h-28 w-full rounded-lg object-cover md:w-48" />
                                 )}
                                 <div className="flex flex-1 flex-col gap-2">
                                     <div className="flex flex-wrap items-center gap-2">
