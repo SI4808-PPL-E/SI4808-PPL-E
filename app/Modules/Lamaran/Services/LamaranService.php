@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Lamaran\Services;
+
+use App\Modules\Lamaran\Enums\StatusLamaran;
+use App\Modules\Lamaran\Models\Lamaran;
+use App\Modules\Profil\Models\FreelancerProfile;
+use App\Modules\Shared\Services\LogAktivitasService;
+use Carbon\Carbon;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class LamaranService
+{
+    public function __construct(
+        protected LogAktivitasService $logAktivitasService
+    ) {}
+
+    /**
+     * @param  array{lowongan_id: int|string, proposal: string, penawaran_harga: int|float|string, estimasi_hari: int|string}  $data
+     *
+     * @throws ValidationException
+     */
+    public function kirim(?FreelancerProfile $profile, int $userId, array $data): Lamaran
+    {
+        try {
+            return DB::transaction(function () use ($profile, $userId, $data) {
+                if ($profile === null) {
+                    throw ValidationException::withMessages([
+                        'freelancer_profile' => 'Profil Freelancer tidak ditemukan. Lengkapi profil sebelum mengirim lamaran.',
+                    ]);
+                }
+
+                /** @var FreelancerProfile|null $lockedProfile */
+                $lockedProfile = FreelancerProfile::with('tingkatPengalaman')
+                    ->whereKey($profile->getKey())
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($lockedProfile === null) {
+                    throw ValidationException::withMessages([
+                        'freelancer_profile' => 'Profil Freelancer tidak ditemukan. Lengkapi profil sebelum mengirim lamaran.',
+                    ]);
+                }
+
+                if (! in_array($lockedProfile->status_verifikasi, ['Approved', 'Verified', 'Terverifikasi'], true)) {
+                    // TODO: link this guidance to the verification route owned by Modul 2.
+                    throw ValidationException::withMessages([
+                        'status_verifikasi' => 'Akun Freelancer belum terverifikasi. Selesaikan verifikasi akun pada menu verifikasi sebelum mengirim lamaran.',
+                    ]);
+                }
+
+                $quota = $this->kuotaHarian($lockedProfile);
+                $nowWib = Carbon::now('Asia/Jakarta')->copy();
+                $awalHariUtc = $nowWib->copy()->startOfDay()->utc();
+                $awalBesokUtc = $nowWib->copy()->startOfDay()->addDay()->utc();
+
+                $jumlahHariIni = Lamaran::query()
+                    ->where('freelancer_profile_id', $lockedProfile->getKey())
+                    ->where('created_at', '>=', $awalHariUtc)
+                    ->where('created_at', '<', $awalBesokUtc)
+                    ->count();
+
+                if ($jumlahHariIni >= $quota) {
+                    throw ValidationException::withMessages([
+                        'kuota' => "Kuota lamaran harian Anda telah habis ({$quota} lamaran).",
+                    ]);
+                }
+
+                $sudahMelamar = Lamaran::query()
+                    ->where('lowongan_id', $data['lowongan_id'])
+                    ->where('freelancer_profile_id', $lockedProfile->getKey())
+                    ->exists();
+
+                if ($sudahMelamar) {
+                    throw ValidationException::withMessages([
+                        'lowongan_id' => 'Anda sudah pernah mengirim lamaran untuk lowongan ini.',
+                    ]);
+                }
+
+                $lockedLowongan = DB::table('lowongan')
+                    ->where('id', $data['lowongan_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($lockedLowongan === null || $lockedLowongan->status !== 'aktif') {
+                    throw ValidationException::withMessages([
+                        'lowongan_id' => 'Lowongan tidak ditemukan atau sudah tidak aktif.',
+                    ]);
+                }
+
+                $lamaran = Lamaran::create([
+                    'lowongan_id' => $data['lowongan_id'],
+                    'freelancer_profile_id' => $lockedProfile->getKey(),
+                    'proposal' => $data['proposal'],
+                    'penawaran_harga' => $data['penawaran_harga'],
+                    'estimasi_hari' => $data['estimasi_hari'],
+                    'status' => StatusLamaran::DIKIRIM,
+                ]);
+
+                $this->logAktivitasService->catat(
+                    userId: $userId,
+                    aksi: 'KIRIM_LAMARAN',
+                    entitas: $lamaran,
+                    dataBaru: [
+                        'lowongan_id' => $lamaran->lowongan_id,
+                        'penawaran_harga' => $lamaran->penawaran_harga,
+                        'estimasi_hari' => $lamaran->estimasi_hari,
+                        'status' => $lamaran->status->value,
+                    ]
+                );
+
+                return $lamaran;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            throw ValidationException::withMessages([
+                'lowongan_id' => 'Anda sudah pernah mengirim lamaran untuk lowongan ini.',
+            ]);
+        }
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function tarik(Lamaran $lamaran, int $userId): Lamaran
+    {
+        return DB::transaction(function () use ($lamaran, $userId) {
+            /** @var Lamaran $lockedLamaran */
+            $lockedLamaran = Lamaran::query()
+                ->whereKey($lamaran->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedLamaran->status !== StatusLamaran::DIKIRIM) {
+                throw ValidationException::withMessages([
+                    'status' => 'Lamaran tidak dapat ditarik karena statusnya sudah berubah.',
+                ]);
+            }
+
+            $statusLama = $lockedLamaran->status->value;
+            $lockedLamaran->update([
+                'status' => StatusLamaran::DITARIK,
+                'waktu_penarikan' => now(),
+            ]);
+
+            $this->logAktivitasService->catat(
+                userId: $userId,
+                aksi: 'TARIK_LAMARAN',
+                entitas: $lockedLamaran,
+                dataLama: ['status' => $statusLama],
+                dataBaru: ['status' => $lockedLamaran->status->value]
+            );
+
+            return $lockedLamaran;
+        });
+    }
+
+    /**
+     * Satu-satunya sumber kuota lamaran yang dibaca service.
+     *
+     * @throws ValidationException
+     */
+    private function kuotaHarian(FreelancerProfile $profile): int
+    {
+        $tingkat = $profile->tingkatPengalaman;
+
+        if ($profile->tingkat_id === null || $tingkat === null) {
+            throw ValidationException::withMessages([
+                'tingkat_id' => 'Tingkat pengalaman Freelancer belum ditetapkan. Hubungi Admin sebelum mengirim lamaran.',
+            ]);
+        }
+
+        return $tingkat->kuota_lamaran_harian;
+    }
+}

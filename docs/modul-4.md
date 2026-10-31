@@ -22,6 +22,10 @@
 - **1a Belum terverifikasi**: sistem menolak dan mengarahkan Freelancer ke menu verifikasi akun (Modul 2).
 - **4a Kuota harian habis**: tolak pendaftaran lamaran dan tampilkan informasi kuota yang berlaku.
 - **5a Sudah pernah melamar**: tolak duplikasi lamaran.
+- Nilai terverifikasi yang menjadi acuan adalah `Approved` atau `Verified` (lihat ketergantungan Modul 2).
+- Validasi `lowongan_id` di form memastikan bilangan bulat positif; integritas keberadaan lowongan dijaga oleh foreign key.
+- Penawaran harga memakai `NUMERIC(15,2)`. **Asumsi sementara implementasi**: batas minimum Rp0,01; batas maksimum mengikuti kapasitas kolom, Rp9.999.999.999.999,99.
+- `estimasi_hari` divalidasi sebagai bilangan bulat minimal 1 di Form Request, tanpa CHECK constraint database agar migrasi tetap kompatibel dengan SQLite.
 
 ### UC-16 Periksa Kuota Harian (Proses Sistem / Extend UC-15):
 - Sistem membaca tingkat pengalaman Freelancer (`Pemula` / `Menengah` / `Lanjutan`) dari profilnya.
