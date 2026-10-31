@@ -26,12 +26,31 @@ Spesifikasi lengkap ada di docs/. Jika kode dan docs berbeda, perbarui docs lebi
 8. Perubahan penting dicatat di log_aktivitas (data lama dan baru).
 9. Dilarang membuat PBI/fitur yang mirip atau bentrok dengan PBI anggota lain.
 
+## File Bersama (Hotspot) — Jangan Diubah Sembarangan
+File berikut adalah titik temu semua developer. Hanya PM yang boleh mengubahnya:
+
+| File | Aturan |
+|---|---|
+| `routes/web.php` | Aggregator saja. Tambahkan rute di `routes/modul<N>.php` milik modul Anda. |
+| `app/Providers/AppServiceProvider.php` | Jangan daftarkan Policy manual. Laravel menemukan Policy otomatis selama mengikuti konvensi `App\Policies\{Model}Policy` atau `App\Modules\{Modul}\Policies\{Model}Policy`. |
+| `resources/js/components/app-sidebar.tsx` | Jangan tambah menu di sini. Tambahkan di `resources/js/config/navigation/modul<N>.ts`. |
+| `database/seeders/DatabaseSeeder.php` | Koordinasi dengan PM sebelum menambah seeder. |
+| `resources/js/types/index.ts` | Tipe global; koordinasi dengan PM sebelum mengubah. |
+
+Jika terpaksa menyentuh file hotspot, hubungi PM (Galih) lebih dulu untuk koordinasi.
+
 ## Git dan Alur Kerja
 - Cabang: `main`, `develop`, dan cabang tetap per orang: `feat/<nama>` (contoh: `feat/rafsan`, `feat/dawai`, `feat/galih`, `feat/noval`, `feat/dimas`, `feat/satriya`). Setiap anggota tim HANYA memiliki 1 branch tetap (bukan per PBI).
 - Commit: `<kode-pbi>: <ringkasan>` (contoh: `PBI-M1-01: tambah upload foto dan deskripsi profil`)
 - Ambil PBI sesuai PIC, kerjakan di cabang tetap masing-masing, uji alur normal dan alur gagal
 - Pull request ke `develop`, ditinjau minimal 1 anggota lain, memakai template PR (`.github/pull_request_template.md`)
 - Catat perubahan di `log/` sebelum merge
+
+### Alur Git Harian
+- Sebelum mulai coding: `git pull origin develop` (atau `git merge origin/develop` bila branch sudah ada).
+- Sebelum push / buka PR: `git merge origin/develop`, lalu selesaikan konflik di lokal.
+- Setelah PR anggota lain di-merge, PM mengumumkan "develop diperbarui"; semua anggota wajib pull.
+- Selesaikan konflik di lokal, bukan di editor web GitHub.
 
 ## Definition of Done
 Fitur sesuai kriteria penerimaan; lolos uji fungsional oleh pembuat dan 1 anggota lain
