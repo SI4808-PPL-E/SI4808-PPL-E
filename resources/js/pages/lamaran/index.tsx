@@ -143,10 +143,7 @@ export default function IndexLamaran({ lamarans, status }: IndexProps) {
                             ))}
                         </select>
                     </label>
-                    <Link
-                        href="/lamaran"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#006a62] hover:underline"
-                    >
+                    <Link href="/lamaran" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#006a62] hover:underline">
                         <RotateCcw className="size-3.5" />
                         Reset filter
                     </Link>

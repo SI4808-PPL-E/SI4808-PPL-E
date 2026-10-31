@@ -12,7 +12,7 @@ return new class extends Migration
     {
         Schema::create('lamaran', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('lowongan_id')->constrained('lowongan')->restrictOnDelete();
+            $table->unsignedBigInteger('lowongan_id'); // TODO-FK-LOWONGAN: add FK after Modul 3 migration is available.
             $table->foreignId('freelancer_profile_id')
                 ->constrained('freelancer_profiles')
                 ->restrictOnDelete();

@@ -8,16 +8,16 @@ use App\Models\User;
 use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Lamaran\Policies\LamaranPolicy;
+use App\Modules\Lamaran\Services\LamaranService;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\TingkatPengalaman;
 use App\Modules\Shared\Enums\Role;
+use App\Modules\Shared\Services\LogAktivitasService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -31,18 +31,13 @@ class PbiM401LamaranTest extends TestCase
 
     private TingkatPengalaman $tingkat;
 
+    private FakeLamaranService $lamaranService;
+
+    private int $nextLowonganId = 100;
+
     protected function setUp(): void
     {
         parent::setUp();
-
-        if (! Schema::hasTable('lowongan')) {
-            Schema::create('lowongan', function (Blueprint $table) {
-                $table->id();
-                $table->string('judul');
-                $table->string('mode')->default('Freelance');
-                $table->string('status')->default('aktif');
-            });
-        }
 
         $this->tingkat = TingkatPengalaman::create([
             'nama' => 'Pemula',
@@ -52,6 +47,8 @@ class PbiM401LamaranTest extends TestCase
         ]);
 
         [$this->freelancerUser, $this->freelancerProfile] = $this->createFreelancer();
+        $this->lamaranService = new FakeLamaranService(app(LogAktivitasService::class));
+        $this->app->instance(LamaranService::class, $this->lamaranService);
     }
 
     public function test_create_displays_only_the_lowongan_number(): void
@@ -385,11 +382,9 @@ class PbiM401LamaranTest extends TestCase
 
     private function createLowongan(string $status = 'aktif'): int
     {
-        return DB::table('lowongan')->insertGetId([
-            'judul' => 'Lowongan fixture',
-            'mode' => 'Freelance',
-            'status' => $status,
-        ]);
+        $this->lamaranService->lowonganStatus = $status;
+
+        return $this->nextLowonganId++;
     }
 
     private function createLamaran(
@@ -419,10 +414,20 @@ class PbiM401LamaranTest extends TestCase
     private function validPayload(array $overrides = []): array
     {
         return array_merge([
-            'lowongan_id' => $this->createLowongan(),
+            'lowongan_id' => $this->nextLowonganId++,
             'proposal' => 'Saya tertarik dengan proyek ini.',
             'penawaran_harga' => '250000.00',
             'estimasi_hari' => 7,
         ], $overrides);
+    }
+}
+
+class FakeLamaranService extends LamaranService
+{
+    public string $lowonganStatus = 'aktif';
+
+    protected function statusLowongan(int $lowonganId): ?string
+    {
+        return $this->lowonganStatus;
     }
 }

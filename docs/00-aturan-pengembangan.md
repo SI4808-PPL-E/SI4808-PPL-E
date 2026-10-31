@@ -1,7 +1,7 @@
 # Aturan Pengembangan JobMate (Modular Monolith & Jira)
 
 Dokumen ini wajib dipatuhi setiap kali menghasilkan kode, menjalankan perintah git, atau
-membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
+membuat commit/PR untuk JobMate (Laravel 13, React, Inertia.js, Tailwind CSS).
 
 ## 1. Pemetaan Resmi Tiket Jira (KE-XX) per Sprint, Anggota, dan Modul
 

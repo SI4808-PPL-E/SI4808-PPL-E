@@ -73,12 +73,7 @@ class LamaranService
                     ]);
                 }
 
-                $lockedLowongan = DB::table('lowongan')
-                    ->where('id', $data['lowongan_id'])
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($lockedLowongan === null || $lockedLowongan->status !== 'aktif') {
+                if ($this->statusLowongan((int) $data['lowongan_id']) !== 'aktif') {
                     throw ValidationException::withMessages([
                         'lowongan_id' => 'Lowongan tidak ditemukan atau sudah tidak aktif.',
                     ]);
@@ -195,6 +190,16 @@ class LamaranService
             'tersisa' => $batas === null ? null : max(0, $batas - $terpakai),
             'tingkat' => $tingkat?->nama,
         ];
+    }
+
+    protected function statusLowongan(int $lowonganId): ?string
+    {
+        $lockedLowongan = DB::table('lowongan')
+            ->where('id', $lowonganId)
+            ->lockForUpdate()
+            ->first();
+
+        return $lockedLowongan?->status;
     }
 
     private function jumlahLamaranHariIni(FreelancerProfile $profile): int

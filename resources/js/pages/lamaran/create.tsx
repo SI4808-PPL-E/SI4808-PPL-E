@@ -82,16 +82,14 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
             <Head title="Ajukan Lamaran & Proposal">
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-                <link
-                    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-                    rel="stylesheet"
-                />
+                <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
             </Head>
 
             <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b4f52] text-white shadow-sm">
                 <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
                     <Link href="/dashboard" className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight">
-                        JobMate<span className="h-2 w-2 rounded-full bg-[#7bf7e8]" />
+                        JobMate
+                        <span className="h-2 w-2 rounded-full bg-[#7bf7e8]" />
                     </Link>
 
                     <nav className="hidden items-center gap-7 md:flex">
@@ -183,7 +181,9 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                         ) : (
                             <>
                                 <div className="mb-2 flex items-center justify-between text-xs">
-                                    <span>Terpakai {quota.terpakai} dari {quota.batas}</span>
+                                    <span>
+                                        Terpakai {quota.terpakai} dari {quota.batas}
+                                    </span>
                                     <span className="rounded-full bg-[#fff3cd] px-2 py-0.5 text-[10px] font-semibold text-[#705500]">ASUMSI</span>
                                 </div>
                                 <div
@@ -194,10 +194,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                                     aria-valuemax={quota.batas}
                                     className="h-2 overflow-hidden rounded-full bg-[#e6e9e9]"
                                 >
-                                    <div
-                                        className="h-full rounded-full bg-[#006a62] transition-all"
-                                        style={{ width: `${usedPercent}%` }}
-                                    />
+                                    <div className="h-full rounded-full bg-[#006a62] transition-all" style={{ width: `${usedPercent}%` }} />
                                 </div>
                             </>
                         )}
