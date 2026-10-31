@@ -57,7 +57,7 @@ Peramban -> Nginx + PHP-FPM -> Middleware (sesi, peran, CSRF) -> Form Request ->
 |---|---|---|---|
 | **Galih** | `feat/galih` | PM / Scrum Master | M5-01..03, M6-05 |
 | **Dawai** | `feat/dawai` | Developer | M3-01..03 |
-| **I Gede Satriya** | `feat/gede` | Developer | M6-01..04 |
+| **I Gede Satriya** | `feat/satriya` | Developer | M6-01..04 |
 | **M. Rafsanzani** | `feat/rafsan` | Developer | M1-01..03, M2-01 + Autentikasi dan Dashboard |
 | **Noval** | `feat/noval` | Developer | M2-02..04 |
 | **Dimas** | `feat/dimas` | Developer | M4-01, M4-03, M4-04 |
