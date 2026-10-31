@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Proyek\Models;
+
+use App\Modules\Shared\Enums\StatusTask;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Milestone extends Model
+{
+    use HasFactory;
+
+    protected $table = 'milestone';
+
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'proyek_id',
+        'judul',
+        'bobot_nominal',
+        'deadline',
+        'status',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => StatusTask::class,
+            'bobot_nominal' => 'decimal:2',
+            'deadline' => 'date:Y-m-d',
+        ];
+    }
+
+    public function proyek(): BelongsTo
+    {
+        return $this->belongsTo(Proyek::class, 'proyek_id');
+    }
+
+    public function isDone(): bool
+    {
+        return $this->status === StatusTask::DONE;
+    }
+
+    public function isToDo(): bool
+    {
+        return $this->status === StatusTask::TODO;
+    }
+
+    public function isPerluPerbaikan(): bool
+    {
+        return $this->status === StatusTask::PERLU_PERBAIKAN;
+    }
+
+    public function canBeMarkedDone(): bool
+    {
+        return in_array($this->status, [StatusTask::TODO, StatusTask::PERLU_PERBAIKAN], true);
+    }
+}
