@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Shared\Enums;
+namespace App\Modules\Proyek\Enums;
 
 enum StatusTask: string
 {

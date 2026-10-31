@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Profil;
+namespace App\Modules\Profil\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Profil\UpdateFreelancerProfileRequest;
 use App\Models\User;
 use App\Modules\Profil\Models\FreelancerProfile;
+use App\Modules\Profil\Requests\UpdateFreelancerProfileRequest;
 use App\Modules\Profil\Services\FreelancerProfileService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

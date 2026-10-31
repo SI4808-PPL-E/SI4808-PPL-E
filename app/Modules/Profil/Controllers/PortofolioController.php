@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Profil;
+namespace App\Modules\Profil\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Profil\StorePortofolioRequest;
-use App\Http\Requests\Profil\UpdatePortofolioRequest;
 use App\Modules\Profil\Models\Portofolio;
+use App\Modules\Profil\Requests\StorePortofolioRequest;
+use App\Modules\Profil\Requests\UpdatePortofolioRequest;
 use App\Modules\Profil\Services\PortofolioService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

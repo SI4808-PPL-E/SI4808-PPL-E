@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Proyek;
+namespace App\Modules\Proyek\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Proyek\Models\Milestone;
@@ -77,4 +77,3 @@ class MilestoneController extends Controller
         return back()->with('success', 'Task berhasil ditandai Selesai (Done).');
     }
 }
-

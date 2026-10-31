@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Proyek\Services;
 
+use App\Modules\Proyek\Enums\StatusTask;
 use App\Modules\Proyek\Models\Milestone;
 use App\Modules\Proyek\Models\Proyek;
-use App\Modules\Shared\Enums\StatusTask;
 use App\Modules\Shared\Services\LogAktivitasService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;

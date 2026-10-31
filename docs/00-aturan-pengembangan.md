@@ -111,3 +111,5 @@ app/Modules/{Domain}/
 - Rute tetap didaftarkan di `routes/modul<N>.php`, bukan di `routes/web.php`.
 - Policy ditemukan otomatis oleh Laravel; letakkan di
   `app/Modules/{Domain}/Policies/` atau `app/Policies/` sesuai konvensi.
+- Enum yang dipakai lintas modul (mis. `Role`, `StatusAkun`) tetap di
+  `app/Modules/Shared/Enums/` agar tidak ada dependensi silang antar modul.

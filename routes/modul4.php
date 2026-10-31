@@ -10,7 +10,7 @@ declare(strict_types=1);
 // CATATAN untuk Dimas:
 // Tabel `proyek` dibuat oleh Galih (Modul 5).
 // - Model: App\Modules\Proyek\Models\Proyek
-// - Enum:  App\Modules\Shared\Enums\StatusProyek
+// - Enum:  App\Modules\Proyek\Enums\StatusProyek
 // - Kolom lamaran_id saat ini nullable. Setelah tabel lamaran tersedia,
 //   tambahkan migration: lamaran_id NOT NULL + FK ke tabel lamaran.
 // =============================================================================

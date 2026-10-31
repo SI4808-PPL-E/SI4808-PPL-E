@@ -10,10 +10,10 @@ declare(strict_types=1);
 // =============================================================================
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
-use App\Http\Controllers\Profil\FreelancerProfileController;
-use App\Http\Controllers\Profil\PengalamanKerjaController;
-use App\Http\Controllers\Profil\PortofolioController;
-use App\Http\Controllers\Profil\RiwayatPendidikanController;
+use App\Modules\Profil\Controllers\FreelancerProfileController;
+use App\Modules\Profil\Controllers\PengalamanKerjaController;
+use App\Modules\Profil\Controllers\PortofolioController;
+use App\Modules\Profil\Controllers\RiwayatPendidikanController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {

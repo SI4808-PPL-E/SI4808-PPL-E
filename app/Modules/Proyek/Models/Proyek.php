@@ -6,7 +6,7 @@ namespace App\Modules\Proyek\Models;
 
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\KlienProfile;
-use App\Modules\Shared\Enums\StatusProyek;
+use App\Modules\Proyek\Enums\StatusProyek;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;

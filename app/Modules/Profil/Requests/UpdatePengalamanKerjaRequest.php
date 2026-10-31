@@ -2,15 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Profil;
+namespace App\Modules\Profil\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class StorePengalamanKerjaRequest extends FormRequest
+class UpdatePengalamanKerjaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isFreelancer() ?? false;
+        $pengalaman = $this->route('pengalaman');
+
+        return $this->user()?->isFreelancer()
+            && $pengalaman
+            && $this->user()->can('update', $pengalaman);
     }
 
     public function rules(): array

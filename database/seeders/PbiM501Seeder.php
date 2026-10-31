@@ -7,12 +7,12 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\KlienProfile;
+use App\Modules\Proyek\Enums\StatusProyek;
+use App\Modules\Proyek\Enums\StatusTask;
 use App\Modules\Proyek\Models\Milestone;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Enums\StatusAkun;
-use App\Modules\Shared\Enums\StatusProyek;
-use App\Modules\Shared\Enums\StatusTask;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -118,4 +118,3 @@ class PbiM501Seeder extends Seeder
         );
     }
 }
-
