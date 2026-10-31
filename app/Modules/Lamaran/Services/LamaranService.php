@@ -54,15 +54,7 @@ class LamaranService
                 }
 
                 $quota = $this->kuotaHarian($lockedProfile);
-                $nowWib = Carbon::now('Asia/Jakarta')->copy();
-                $awalHariUtc = $nowWib->copy()->startOfDay()->utc();
-                $awalBesokUtc = $nowWib->copy()->startOfDay()->addDay()->utc();
-
-                $jumlahHariIni = Lamaran::query()
-                    ->where('freelancer_profile_id', $lockedProfile->getKey())
-                    ->where('created_at', '>=', $awalHariUtc)
-                    ->where('created_at', '<', $awalBesokUtc)
-                    ->count();
+                $jumlahHariIni = $this->jumlahLamaranHariIni($lockedProfile);
 
                 if ($jumlahHariIni >= $quota) {
                     throw ValidationException::withMessages([
@@ -174,5 +166,47 @@ class LamaranService
         }
 
         return $tingkat->kuota_lamaran_harian;
+    }
+
+    /**
+     * @return array{terpakai: int, batas: ?int, tersisa: ?int, tingkat: ?string}
+     */
+    public function ringkasanKuota(?FreelancerProfile $profile): array
+    {
+        if ($profile === null) {
+            return [
+                'terpakai' => 0,
+                'batas' => null,
+                'tersisa' => null,
+                'tingkat' => null,
+            ];
+        }
+
+        $profile->loadMissing('tingkatPengalaman');
+        $tingkat = $profile->tingkatPengalaman;
+        $batas = $profile->tingkat_id !== null && $tingkat !== null
+            ? $this->kuotaHarian($profile)
+            : null;
+        $terpakai = $this->jumlahLamaranHariIni($profile);
+
+        return [
+            'terpakai' => $terpakai,
+            'batas' => $batas,
+            'tersisa' => $batas === null ? null : max(0, $batas - $terpakai),
+            'tingkat' => $tingkat?->nama,
+        ];
+    }
+
+    private function jumlahLamaranHariIni(FreelancerProfile $profile): int
+    {
+        $nowWib = Carbon::now('Asia/Jakarta')->copy();
+        $awalHariUtc = $nowWib->copy()->startOfDay()->utc();
+        $awalBesokUtc = $nowWib->copy()->startOfDay()->addDay()->utc();
+
+        return Lamaran::query()
+            ->where('freelancer_profile_id', $profile->getKey())
+            ->where('created_at', '>=', $awalHariUtc)
+            ->where('created_at', '<', $awalBesokUtc)
+            ->count();
     }
 }

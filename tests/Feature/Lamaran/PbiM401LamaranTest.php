@@ -62,6 +62,8 @@ class PbiM401LamaranTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('modul4/create', false)
                 ->where('lowonganId', '45')
+                ->where('quota.batas', 10)
+                ->where('quota.tersisa', 10)
                 ->missing('lowongan'));
     }
 
@@ -258,6 +260,24 @@ class PbiM401LamaranTest extends TestCase
         }
     }
 
+    public function test_proposal_must_contain_between_150_and_1500_characters(): void
+    {
+        foreach ([str_repeat('A', 149), str_repeat('A', 1501)] as $proposal) {
+            $this->actingAs($this->freelancerUser)
+                ->from(route('lamaran.create'))
+                ->post(route('lamaran.store'), $this->validPayload([
+                    'proposal' => $proposal,
+                ]))
+                ->assertSessionHasErrors(['proposal']);
+        }
+
+        $this->actingAs($this->freelancerUser)
+            ->post(route('lamaran.store'), $this->validPayload([
+                'proposal' => str_repeat('A', 150),
+            ]))
+            ->assertRedirect(route('lamaran.index'));
+    }
+
     public function test_status_filter_uses_enum_validation(): void
     {
         $this->actingAs($this->freelancerUser)
@@ -416,7 +436,7 @@ class PbiM401LamaranTest extends TestCase
     {
         return array_merge([
             'lowongan_id' => $this->createLowongan(),
-            'proposal' => 'Saya tertarik dengan proyek ini.',
+            'proposal' => str_repeat('Saya tertarik mengerjakan proyek ini. ', 5),
             'penawaran_harga' => '250000.00',
             'estimasi_hari' => 7,
         ], $overrides);
