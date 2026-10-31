@@ -114,8 +114,22 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
         setSelectedPhotoFile(file);
         setBioData('foto', file);
 
-        const objectUrl = URL.createObjectURL(file);
-        setPhotoPreviewUrl(objectUrl);
+        const reader = new FileReader();
+        reader.onload = () => {
+            const result = typeof reader.result === 'string' ? reader.result : null;
+            const safeDataUrlPattern = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+            if (!result || !safeDataUrlPattern.test(result)) {
+                setPhotoPreviewUrl(null);
+                return;
+            }
+
+            setPhotoPreviewUrl(result);
+        };
+        reader.onerror = () => {
+            setPhotoPreviewUrl(null);
+        };
+        reader.readAsDataURL(file);
     };
 
     const submitProfile: FormEventHandler = (e) => {
