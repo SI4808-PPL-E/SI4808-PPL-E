@@ -21,6 +21,25 @@ Menunggu Pendanaan ──[Setoran Escrow]──> Berjalan ──[Konfirmasi Sele
 ```
 - **Aturan Ruang Kerja (Workspace)**: Workspace proyek **HANYA AKTIF** ketika proyek berstatus `Berjalan` (yaitu setelah Klien melunasi setoran escrow dan dana berstatus `Dana Ditahan`).
 
+### Kontrak Transisi Status (PR-1)
+
+Kontrak ini hanya mencakup model/service dan belum menyediakan UI. Implementasi
+berada di `App\Modules\Proyek\Services\ProyekService` agar Modul 4 dan Modul 6
+dapat memakainya tanpa bergantung pada model `Lamaran`.
+
+| Operasi | Status awal | Status akhir | Efek wajib |
+|---|---|---|---|
+| `bentukDariLamaran(int $lamaranId, int $klienProfileId, int $freelancerProfileId, string $hargaDisepakati)` | — | `Menunggu Pendanaan` | Membentuk proyek dari parameter primitif |
+| `aktifkan(Proyek)` | `Menunggu Pendanaan` | `Berjalan` | Mengisi `tgl_mulai` |
+| `batalkan(Proyek, string $alasan)` | `Menunggu Pendanaan` | `Dibatalkan` | Mengisi `dibatalkan_at` dan `alasan_batal` |
+| `hentikan(Proyek)` | `Berjalan` | `Dihentikan` | — |
+
+Setiap operasi berjalan dalam `DB::transaction`, mengunci baris proyek dengan
+`lockForUpdate()`, dan mencatat perubahan status melalui
+`LogAktivitasService`. Transisi di luar tabel ditolak dengan exception; status
+tidak boleh diubah langsung di luar kontrak service. `konfirmasiSelesai`
+disediakan pada PBI-M5-02, bukan pada PR-1.
+
 ---
 
 ## PBI-M5-01 Kelola Milestone dan Papan Progres (UC-20, UC-21)
