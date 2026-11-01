@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { router, useForm } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, MessageCircle, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Edit2, MessageCircle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface DiskusiUser {
@@ -187,11 +188,18 @@ function MessageThread({ message, formatDate, proyekId, canReply }: MessageThrea
 
 function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadProps) {
     const [replyOpen, setReplyOpen] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const editForm = useForm({
+        pesan: message.is_deleted ? '' : (message.pesan ?? ''),
+    });
+
+    const messageUrl = `/proyek/${proyekId}/diskusi/${message.id}`;
 
     return (
         <div className={`rounded-lg border p-4 ${message.is_deleted ? 'bg-muted/40 opacity-75' : 'bg-card'}`}>
             <div className="flex items-start gap-3">
-                <div className="bg-teal-100 text-teal-800 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold dark:bg-teal-950 dark:text-teal-200">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-sm font-semibold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
                     {message.user.name.charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1 space-y-2">
@@ -205,22 +213,107 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
                             <Trash2 className="h-4 w-4" />
                             Pesan ini telah dihapus
                         </div>
+                    ) : editOpen ? (
+                        <form
+                            className="space-y-2"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                editForm.patch(messageUrl, {
+                                    preserveScroll: true,
+                                    only: ['diskusi'],
+                                    onSuccess: () => setEditOpen(false),
+                                });
+                            }}
+                        >
+                            <textarea
+                                value={editForm.data.pesan}
+                                onChange={(event) => editForm.setData('pesan', event.target.value)}
+                                className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring min-h-24 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                disabled={editForm.processing}
+                            />
+                            {editForm.errors.pesan && <p className="text-destructive text-sm">{editForm.errors.pesan}</p>}
+                            <div className="flex gap-2">
+                                <Button type="submit" size="sm" disabled={editForm.processing}>
+                                    {editForm.processing ? 'Menyimpan...' : 'Simpan'}
+                                </Button>
+                                <Button type="button" size="sm" variant="outline" onClick={() => setEditOpen(false)} disabled={editForm.processing}>
+                                    Batal
+                                </Button>
+                            </div>
+                        </form>
                     ) : (
                         <p className="text-foreground text-sm leading-relaxed whitespace-pre-wrap">{message.pesan}</p>
                     )}
-                    {canReply && !message.is_deleted && message.parent_id === null && (
+                    {!message.is_deleted && !editOpen && (
                         <div className="pt-1">
-                            {!replyOpen ? (
-                                <Button type="button" variant="link" className="h-auto p-0 text-sm" onClick={() => setReplyOpen(true)}>
-                                    Balas
-                                </Button>
-                            ) : (
+                            <div className="flex flex-wrap items-center gap-3">
+                                {canReply && message.parent_id === null && !replyOpen && (
+                                    <Button type="button" variant="link" className="h-auto p-0 text-sm" onClick={() => setReplyOpen(true)}>
+                                        Balas
+                                    </Button>
+                                )}
+                                {message.can.sunting && (
+                                    <Button
+                                        type="button"
+                                        variant="link"
+                                        className="text-muted-foreground h-auto gap-1 p-0 text-sm"
+                                        onClick={() => {
+                                            editForm.setData('pesan', message.pesan ?? '');
+                                            editForm.clearErrors();
+                                            setEditOpen(true);
+                                        }}
+                                    >
+                                        <Edit2 className="h-3.5 w-3.5" />
+                                        Sunting
+                                    </Button>
+                                )}
+                                {message.can.hapus && (
+                                    <Button
+                                        type="button"
+                                        variant="link"
+                                        className="text-destructive h-auto gap-1 p-0 text-sm"
+                                        onClick={() => setDeleteOpen(true)}
+                                    >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                        Hapus
+                                    </Button>
+                                )}
+                            </div>
+                            {canReply && message.parent_id === null && replyOpen && (
                                 <ReplyForm proyekId={proyekId} messageId={message.id} onCancel={() => setReplyOpen(false)} />
                             )}
                         </div>
                     )}
                 </div>
             </div>
+            <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Konfirmasi Hapus Pesan</DialogTitle>
+                        <DialogDescription>
+                            Apakah Anda yakin ingin menghapus pesan ini? Pesan akan tetap terlihat sebagai pesan yang telah dihapus.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button type="button" variant="outline" onClick={() => setDeleteOpen(false)}>
+                            Batal
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={() =>
+                                router.delete(messageUrl, {
+                                    preserveScroll: true,
+                                    only: ['diskusi'],
+                                    onSuccess: () => setDeleteOpen(false),
+                                })
+                            }
+                        >
+                            Hapus Sekarang
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
