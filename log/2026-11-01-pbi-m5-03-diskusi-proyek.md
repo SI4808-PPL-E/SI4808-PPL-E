@@ -111,3 +111,48 @@ PBI-M5-03 menambahkan modul diskusi proyek berulir di workspace proyek: tabel `d
   - Koreksi `docs/modul-5.md` (`isi` → `pesan`) — PIC PM (Galih), target: sebelum merge PR.
   - Sambung UI di `proyek/show` sesuai kontrak props — PIC PM (Galih).
   - Uji fungsional oleh 1 anggota lain (kuota lamaran & transaksi dana tidak terdampak; uji otomatis tambahan tidak diperlukan untuk PBI ini) dan demo di Sprint Review.
+
+  ## Addendum Frontend (U1-U4)
+
+  ### 4. Berkas Frontend
+
+  - `resources/js/components/proyek/diskusi-proyek.tsx`: komponen daftar thread, pagination, form kirim pesan, balasan satu tingkat, sunting inline, dan dialog hapus.
+  - `resources/js/pages/proyek/show.tsx`: integrasi prop `diskusi` dan satu titik render di bawah blok papan milestone/overlay; tidak diubah pada U2-U4.
+  - Tidak ada perubahan pada backend, routes, tipe global, layout, atau file hotspot.
+
+  ### 5. Langkah Uji UI
+
+  1. Buka halaman detail proyek dengan pengguna yang berhak.
+  2. Pastikan thread, balasan satu tingkat, placeholder pesan terhapus, dan pagination tampil.
+  3. Pada proyek Berjalan, kirim pesan baru dan pastikan textarea kosong setelah sukses.
+  4. Klik `Balas` pada pesan tingkat atas aktif, kirim balasan, lalu pastikan form menutup.
+  5. Klik `Sunting` pada pesan yang diizinkan, ubah isi, simpan, dan pastikan penanda `(diubah)` tampil.
+  6. Klik `Hapus`, konfirmasi dialog, lalu pastikan pesan menjadi placeholder.
+  7. Pada proyek bukan Berjalan, pastikan diskusi tetap terlihat sebagai hanya-baca tanpa form tulis.
+  8. Pastikan tidak ada tombol `Balas`, `Sunting`, atau `Hapus` pada pesan terhapus dan tidak ada isi `undefined`.
+
+  ### 6. Hasil Perintah Frontend
+
+  - `npm run format`: berhasil; Prettier memformat komponen diskusi.
+  - `npm run lint`: berhasil; ESLint selesai tanpa error.
+  - `npm run build`: berhasil; Vite mentransformasi 2024 modul dan selesai dalam 9.75 detik.
+  - `php artisan test`: berhasil; 122 test passed, 547 assertions, durasi 15.06 detik.
+  - Commit fitur frontend: `KE-21 feat(workspace): add inline edit and delete for discussion`.
+  - Commit catatan frontend: `KE-21 docs(log): add frontend notes for project discussion`.
+
+  ### 7. Elemen Mockup yang Sengaja Tidak Diimplementasikan
+
+  - Lencana peran pengirim; UI hanya menampilkan nama pengirim.
+  - Penghitung karakter; UI tidak meng-hardcode batas 2000.
+  - Toolbar format teks dan lampiran.
+  - Dropdown pengaitan milestone.
+  - Pencarian dan pengurutan diskusi.
+  - Pelaporan pesan atau mediasi admin.
+  - Notifikasi; umpan balik aksi menggunakan toast umpan balik UI yang sudah tersedia.
+
+  ### 8. Batasan Frontend dan Keputusan
+
+  - Role pengirim tidak tersedia pada props pesan, sehingga nama tidak dicocokkan dengan `proyek.klien` atau `proyek.freelancer`.
+  - Batas karakter tidak tersedia pada props `diskusi.meta`, sehingga validasi batas tetap berasal dari server dan error ditampilkan inline.
+  - Pesan terhapus dirender dari penanda `is_deleted` tanpa membaca field `pesan`; teks UI tetap `Pesan ini telah dihapus`.
+  - Balasan dibatasi satu tingkat dan form balasan memakai instance `useForm` terpisah per pesan.
