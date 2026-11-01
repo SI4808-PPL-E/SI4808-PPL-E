@@ -62,6 +62,19 @@ class Proyek extends Model
         return $this->hasMany(Milestone::class, 'proyek_id');
     }
 
+    /**
+     * Pesan diskusi proyek (PBI-M5-03).
+     *
+     * Nama relasi "pesans" mengikuti aturan scoped route binding Laravel
+     * (Str::plural(Str::camel('{pesan}'))) agar rute
+     * `proyek/{proyek}/diskusi/{pesan}` dengan `->scopeBindings()` dapat
+     * mengikat pesan hanya milik proyek di URL (mengikuti pola kode M5-01).
+     */
+    public function pesans(): HasMany
+    {
+        return $this->hasMany(DiskusiProyek::class, 'proyek_id');
+    }
+
     public function isBerjalan(): bool
     {
         return $this->status === StatusProyek::BERJALAN;
