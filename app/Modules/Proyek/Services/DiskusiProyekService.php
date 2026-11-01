@@ -95,6 +95,36 @@ class DiskusiProyekService
     }
 
     /**
+     * Tentukan apakah pengguna merupakan Klien atau Freelancer proyek.
+     */
+    public function adalahPartisipan(Proyek $proyek, User $user): bool
+    {
+        return ($user->isKlien() && $user->klienProfile?->id === $proyek->klien_profile_id)
+            || ($user->isFreelancer() && $user->freelancerProfile?->id === $proyek->freelancer_profile_id);
+    }
+
+    /**
+     * Bentuk props diskusi aman untuk pengguna yang bukan partisipan.
+     *
+     * @return array{data: list<array<string, mixed>>, can: array{ kirim: bool }, meta: array{current_page: int, last_page: int, per_page: int, total: int}}
+     */
+    public function daftarKosong(): array
+    {
+        return [
+            'data' => [],
+            'meta' => [
+                'current_page' => 1,
+                'last_page' => 1,
+                'per_page' => self::PESAN_PER_HALAMAN,
+                'total' => 0,
+            ],
+            'can' => [
+                'kirim' => false,
+            ],
+        ];
+    }
+
+    /**
      * Kirim pesan tingkat atas (partisipan proyek, Klien maupun Freelancer).
      *
      * @param  array{pesan: string}  $data

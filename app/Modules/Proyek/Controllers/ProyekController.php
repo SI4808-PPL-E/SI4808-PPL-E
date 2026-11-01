@@ -94,7 +94,9 @@ class ProyekController extends Controller
             ],
             // PBI-M5-03: daftar diskusi berulir; serialisasi eksplisit di
             // DiskusiProyekService (pesan terhapus tanpa isi, tanpa kunci `pesan`).
-            'diskusi' => $this->diskusiService->daftar($proyek, $user),
+            'diskusi' => $this->diskusiService->adalahPartisipan($proyek, $user)
+                ? $this->diskusiService->daftar($proyek, $user)
+                : $this->diskusiService->daftarKosong(),
             'can' => [
                 'manage_task' => $user->can('manageTask', $proyek),
                 'is_freelancer' => $user->isFreelancer() && $user->freelancerProfile?->id === $proyek->freelancer_profile_id,

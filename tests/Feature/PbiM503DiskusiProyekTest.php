@@ -418,6 +418,40 @@ class PbiM503DiskusiProyekTest extends TestCase
         $this->assertDatabaseCount('diskusi_proyek', 1);
     }
 
+    public function test_admin_mendapat_props_diskusi_kosong_dan_ditolak_dari_semua_aksi(): void
+    {
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+        $pesan = $this->buatPesan('Isi diskusi rahasia untuk partisipan');
+
+        $props = $this->actingAs($admin)
+            ->get(route('proyek.show', $this->proyekBerjalan))
+            ->assertOk()
+            ->inertiaProps();
+
+        $jsonProps = json_encode($props);
+
+        $this->assertNotNull($jsonProps);
+        $this->assertStringNotContainsString('Isi diskusi rahasia untuk partisipan', $jsonProps);
+        $this->assertSame([], $props['diskusi']['data']);
+        $this->assertFalse($props['diskusi']['can']['kirim']);
+
+        $this->actingAs($admin)
+            ->post(route('proyek.diskusi.kirim', $this->proyekBerjalan), ['pesan' => 'pesan admin'])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->post(route('proyek.diskusi.balas', [$this->proyekBerjalan, $pesan]), ['pesan' => 'balasan admin'])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->patch(route('proyek.diskusi.sunting', [$this->proyekBerjalan, $pesan]), ['pesan' => 'sunting admin'])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->delete(route('proyek.diskusi.hapus', [$this->proyekBerjalan, $pesan]))
+            ->assertForbidden();
+    }
+
     /** ASUMSI TIM: "diubah" dari updated_at > created_at. */
     public function test_pesan_baru_belum_diubah_dan_setelah_disunting_berstatus_diubah(): void
     {
