@@ -9,8 +9,13 @@ declare(strict_types=1);
 // =============================================================================
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
+use App\Modules\Lowongan\Controllers\JobController;
 use Illuminate\Support\Facades\Route;
 
-// Route::middleware(['auth'])->group(function () {
-//     Route::get('...', ...)->name('...');
-// });
+Route::middleware(['auth'])->group(function () {
+    // Rute Klien: Manajemen Lowongan (PBI-M3-01 / UC-11)
+    Route::middleware(['role:Klien'])->group(function () {
+        Route::get('/lowongan/buat', [JobController::class, 'create'])->name('lowongan.create');
+        Route::post('/lowongan', [JobController::class, 'store'])->name('lowongan.store');
+    });
+});
