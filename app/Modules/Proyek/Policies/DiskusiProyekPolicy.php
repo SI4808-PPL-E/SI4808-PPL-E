@@ -13,20 +13,15 @@ use App\Modules\Proyek\Models\Proyek;
  *
  * Dua pengecekan DIPISAH sesuai kesepakatan tim:
  *  - Kepemilikan pesan (sunting/hapus)  : $user->id === $pesan->user_id
- *  - Partisipasi proyek (baca/tulis)    : profil klien/freelancer pemilik proyek,
- *    pola sama seperti ProyekPolicy yang sudah ada (admin boleh baca saja).
+ *  - Partisipasi proyek (baca/tulis)    : profil klien/freelancer pemilik proyek.
  */
 class DiskusiProyekPolicy
 {
     /**
-     * Baca satu pesan: admin atau partisipan proyek.
+     * Baca satu pesan: hanya partisipan proyek.
      */
     public function view(User $user, DiskusiProyek $pesan): bool
     {
-        if ($user->isAdmin()) {
-            return true;
-        }
-
         return $this->partisipan($user, $pesan->proyek);
     }
 
