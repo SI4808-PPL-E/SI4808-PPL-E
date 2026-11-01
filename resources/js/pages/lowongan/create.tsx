@@ -12,7 +12,6 @@ import {
     CheckCircle2,
     DollarSign,
     GraduationCap,
-    HelpCircle,
     Info,
     Layers,
     Save,
@@ -123,11 +122,10 @@ export default function CreateLowongan({ kategori }: CreateProps) {
                                     <button
                                         type="button"
                                         onClick={() => setData('mode', 'Freelance')}
-                                        className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all ${
-                                            data.mode === 'Freelance'
+                                        className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all ${data.mode === 'Freelance'
                                                 ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
                                                 : 'border-border hover:bg-muted/50'
-                                        }`}
+                                            }`}
                                     >
                                         <div className="flex w-full items-center justify-between">
                                             <div className="flex items-center gap-2">
@@ -146,11 +144,10 @@ export default function CreateLowongan({ kategori }: CreateProps) {
                                     <button
                                         type="button"
                                         onClick={() => setData('mode', 'Karier')}
-                                        className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all ${
-                                            data.mode === 'Karier'
+                                        className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all ${data.mode === 'Karier'
                                                 ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
                                                 : 'border-border hover:bg-muted/50'
-                                        }`}
+                                            }`}
                                     >
                                         <div className="flex w-full items-center justify-between">
                                             <div className="flex items-center gap-2">
