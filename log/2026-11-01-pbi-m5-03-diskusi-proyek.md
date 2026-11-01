@@ -148,7 +148,7 @@ PBI-M5-03 menambahkan modul diskusi proyek berulir di workspace proyek: tabel `d
   - Dropdown pengaitan milestone.
   - Pencarian dan pengurutan diskusi.
   - Pelaporan pesan atau mediasi admin.
-  - Notifikasi; umpan balik aksi menggunakan toast umpan balik UI yang sudah tersedia.
+  - Pemberitahuan sistem; umpan balik aksi menggunakan toast umpan balik UI yang sudah tersedia.
 
   ### 8. Batasan Frontend dan Keputusan
 
