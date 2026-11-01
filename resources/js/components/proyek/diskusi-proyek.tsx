@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { router, useForm } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, MessageCircle, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 
 interface DiskusiUser {
     id: number;
@@ -119,7 +120,13 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
                 ) : (
                     <div className="space-y-4">
                         {diskusi.data.map((message) => (
-                            <MessageThread key={message.id} message={message} formatDate={formatDate} />
+                            <MessageThread
+                                key={message.id}
+                                message={message}
+                                formatDate={formatDate}
+                                proyekId={proyekId}
+                                canReply={diskusi.can.kirim}
+                            />
                         ))}
                     </div>
                 )}
@@ -159,16 +166,18 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
 interface MessageThreadProps {
     message: DiskusiMessage;
     formatDate: (value: string) => string;
+    proyekId: number;
+    canReply: boolean;
 }
 
-function MessageThread({ message, formatDate }: MessageThreadProps) {
+function MessageThread({ message, formatDate, proyekId, canReply }: MessageThreadProps) {
     return (
         <div className="space-y-3">
-            <MessageCard message={message} formatDate={formatDate} />
+            <MessageCard message={message} formatDate={formatDate} proyekId={proyekId} canReply={canReply} />
             {message.replies.length > 0 && (
                 <div className="ml-6 space-y-3 border-l-2 border-teal-100 pl-4 dark:border-teal-900">
                     {message.replies.map((reply) => (
-                        <MessageCard key={reply.id} message={reply} formatDate={formatDate} />
+                        <MessageCard key={reply.id} message={reply} formatDate={formatDate} proyekId={proyekId} canReply={false} />
                     ))}
                 </div>
             )}
@@ -176,7 +185,9 @@ function MessageThread({ message, formatDate }: MessageThreadProps) {
     );
 }
 
-function MessageCard({ message, formatDate }: MessageThreadProps) {
+function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadProps) {
+    const [replyOpen, setReplyOpen] = useState(false);
+
     return (
         <div className={`rounded-lg border p-4 ${message.is_deleted ? 'bg-muted/40 opacity-75' : 'bg-card'}`}>
             <div className="flex items-start gap-3">
@@ -197,8 +208,69 @@ function MessageCard({ message, formatDate }: MessageThreadProps) {
                     ) : (
                         <p className="text-foreground text-sm leading-relaxed whitespace-pre-wrap">{message.pesan}</p>
                     )}
+                    {canReply && !message.is_deleted && message.parent_id === null && (
+                        <div className="pt-1">
+                            {!replyOpen ? (
+                                <Button type="button" variant="link" className="h-auto p-0 text-sm" onClick={() => setReplyOpen(true)}>
+                                    Balas
+                                </Button>
+                            ) : (
+                                <ReplyForm proyekId={proyekId} messageId={message.id} onCancel={() => setReplyOpen(false)} />
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
+    );
+}
+
+interface ReplyFormProps {
+    proyekId: number;
+    messageId: number;
+    onCancel: () => void;
+}
+
+function ReplyForm({ proyekId, messageId, onCancel }: ReplyFormProps) {
+    const replyForm = useForm({
+        pesan: '',
+    });
+
+    return (
+        <form
+            className="mt-3 space-y-2 border-t pt-3"
+            onSubmit={(event) => {
+                event.preventDefault();
+                replyForm.post(`/proyek/${proyekId}/diskusi/${messageId}/balas`, {
+                    preserveScroll: true,
+                    only: ['diskusi'],
+                    onSuccess: () => {
+                        replyForm.reset();
+                        onCancel();
+                    },
+                });
+            }}
+        >
+            <label htmlFor={`balasan-${messageId}`} className="text-foreground text-sm font-medium">
+                Tulis balasan
+            </label>
+            <textarea
+                id={`balasan-${messageId}`}
+                value={replyForm.data.pesan}
+                onChange={(event) => replyForm.setData('pesan', event.target.value)}
+                className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring min-h-24 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                placeholder="Tulis balasan..."
+                disabled={replyForm.processing}
+            />
+            {replyForm.errors.pesan && <p className="text-destructive text-sm">{replyForm.errors.pesan}</p>}
+            <div className="flex gap-2">
+                <Button type="submit" size="sm" disabled={replyForm.processing}>
+                    {replyForm.processing ? 'Mengirim...' : 'Kirim Balasan'}
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={replyForm.processing}>
+                    Batal
+                </Button>
+            </div>
+        </form>
     );
 }
