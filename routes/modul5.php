@@ -9,9 +9,9 @@ declare(strict_types=1);
 // =============================================================================
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
+use App\Modules\Proyek\Controllers\DiskusiProyekController;
 use App\Modules\Proyek\Controllers\MilestoneController;
 use App\Modules\Proyek\Controllers\ProyekController;
-use App\Modules\Proyek\Controllers\DiskusiProyekController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {

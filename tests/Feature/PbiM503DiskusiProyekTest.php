@@ -10,6 +10,7 @@ use App\Modules\Profil\Models\KlienProfile;
 use App\Modules\Proyek\Enums\StatusProyek;
 use App\Modules\Proyek\Models\DiskusiProyek;
 use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\LogAktivitas;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,7 +50,7 @@ class PbiM503DiskusiProyekTest extends TestCase
     {
         parent::setUp();
 
-        $this->klienUser = User::factory()->create(['role' => \App\Modules\Shared\Enums\Role::KLIEN]);
+        $this->klienUser = User::factory()->create(['role' => Role::KLIEN]);
         $this->klienProfile = KlienProfile::create([
             'user_id' => $this->klienUser->id,
             'nama_organisasi' => 'Toko Roti Lestari',
@@ -57,7 +58,7 @@ class PbiM503DiskusiProyekTest extends TestCase
             'alamat' => 'Jl. Malioboro No. 12',
         ]);
 
-        $this->freelancerUser = User::factory()->create(['role' => \App\Modules\Shared\Enums\Role::FREELANCER]);
+        $this->freelancerUser = User::factory()->create(['role' => Role::FREELANCER]);
         $freelancerProfile = FreelancerProfile::create([
             'user_id' => $this->freelancerUser->id,
             'bio' => 'Fullstack Developer',
@@ -65,7 +66,7 @@ class PbiM503DiskusiProyekTest extends TestCase
         ]);
 
         // User dengan user_id valid tapi BUKAN partisipan proyek.
-        $this->nonPartisipanUser = User::factory()->create(['role' => \App\Modules\Shared\Enums\Role::FREELANCER]);
+        $this->nonPartisipanUser = User::factory()->create(['role' => Role::FREELANCER]);
         FreelancerProfile::create([
             'user_id' => $this->nonPartisipanUser->id,
             'bio' => 'Not Part Of This Project',
@@ -424,9 +425,9 @@ class PbiM503DiskusiProyekTest extends TestCase
 
         try {
             // Kirim saat waktu beku: created_at == updated_at
-        $this->actingAs($this->freelancerUser)
-            ->post(route('proyek.diskusi.kirim', $this->proyekBerjalan), ['pesan' => 'Pesan pertama'])
-            ->assertRedirect();
+            $this->actingAs($this->freelancerUser)
+                ->post(route('proyek.diskusi.kirim', $this->proyekBerjalan), ['pesan' => 'Pesan pertama'])
+                ->assertRedirect();
 
             $pesan = DiskusiProyek::query()->where('pesan', 'Pesan pertama')->firstOrFail();
             $this->assertSame($pesan->created_at->format('Y-m-d H:i:s'), $pesan->updated_at->format('Y-m-d H:i:s'));
