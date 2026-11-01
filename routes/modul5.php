@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 use App\Modules\Proyek\Controllers\MilestoneController;
 use App\Modules\Proyek\Controllers\ProyekController;
+use App\Modules\Proyek\Controllers\DiskusiProyekController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -22,4 +23,15 @@ Route::middleware(['auth'])->group(function () {
     Route::put('proyek/{proyek}/milestone/{milestone}', [MilestoneController::class, 'update'])->name('proyek.milestone.update');
     Route::delete('proyek/{proyek}/milestone/{milestone}', [MilestoneController::class, 'destroy'])->name('proyek.milestone.destroy');
     Route::post('proyek/{proyek}/milestone/{milestone}/done', [MilestoneController::class, 'tandaiDone'])->name('proyek.milestone.done');
+
+    // PBI-M5-03: Diskusi proyek berulir (UC-25).
+    // {pesan} bertipe DiskusiProyek; ->scopeBindings() membuat pesan milik
+    // proyek lain gagal 404 saat binding (cek berdasarkan Proyek::pesans()).
+    Route::post('proyek/{proyek}/diskusi', [DiskusiProyekController::class, 'kirim'])->name('proyek.diskusi.kirim');
+    Route::post('proyek/{proyek}/diskusi/{pesan}/balas', [DiskusiProyekController::class, 'balas'])
+        ->scopeBindings()->name('proyek.diskusi.balas');
+    Route::patch('proyek/{proyek}/diskusi/{pesan}', [DiskusiProyekController::class, 'sunting'])
+        ->scopeBindings()->name('proyek.diskusi.sunting');
+    Route::delete('proyek/{proyek}/diskusi/{pesan}', [DiskusiProyekController::class, 'hapus'])
+        ->scopeBindings()->name('proyek.diskusi.hapus');
 });
