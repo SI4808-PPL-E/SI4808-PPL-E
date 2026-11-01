@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { router } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, MessageCircle, Trash2 } from 'lucide-react';
 
 interface DiskusiUser {
@@ -44,6 +44,10 @@ export interface DiskusiProyekProps {
 }
 
 export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps) {
+    const messageForm = useForm({
+        pesan: '',
+    });
+
     const formatDate = (value: string) =>
         new Intl.DateTimeFormat('id-ID', {
             dateStyle: 'medium',
@@ -74,7 +78,35 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
             </CardHeader>
 
             <CardContent className="space-y-4 p-4">
-                {!diskusi.can.kirim && (
+                {diskusi.can.kirim ? (
+                    <form
+                        className="space-y-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            messageForm.post(`/proyek/${proyekId}/diskusi`, {
+                                preserveScroll: true,
+                                only: ['diskusi'],
+                                onSuccess: () => messageForm.reset(),
+                            });
+                        }}
+                    >
+                        <label htmlFor="diskusi-pesan" className="text-foreground text-sm font-medium">
+                            Tulis pesan
+                        </label>
+                        <textarea
+                            id="diskusi-pesan"
+                            value={messageForm.data.pesan}
+                            onChange={(event) => messageForm.setData('pesan', event.target.value)}
+                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring min-h-28 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                            placeholder="Tulis pesan diskusi proyek..."
+                            disabled={messageForm.processing}
+                        />
+                        {messageForm.errors.pesan && <p className="text-destructive text-sm">{messageForm.errors.pesan}</p>}
+                        <Button type="submit" disabled={messageForm.processing}>
+                            {messageForm.processing ? 'Mengirim...' : 'Kirim Pesan'}
+                        </Button>
+                    </form>
+                ) : (
                     <div className="bg-muted/50 text-muted-foreground rounded-lg border p-3 text-sm">
                         Diskusi hanya dapat dibaca karena proyek tidak sedang berjalan.
                     </div>
