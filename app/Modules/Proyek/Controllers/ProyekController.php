@@ -7,6 +7,7 @@ namespace App\Modules\Proyek\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Proyek\Services\DiskusiProyekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -14,6 +15,10 @@ use Inertia\Response;
 
 class ProyekController extends Controller
 {
+    public function __construct(
+        protected DiskusiProyekService $diskusiService
+    ) {}
+
     /**
      * Tampilkan daftar proyek milik pengguna yang login.
      */
@@ -87,6 +92,11 @@ class ProyekController extends Controller
                     'can_be_marked_done' => $m->canBeMarkedDone(),
                 ]),
             ],
+            // PBI-M5-03: daftar diskusi berulir; serialisasi eksplisit di
+            // DiskusiProyekService (pesan terhapus tanpa isi, tanpa kunci `pesan`).
+            'diskusi' => $this->diskusiService->adalahPartisipan($proyek, $user)
+                ? $this->diskusiService->daftar($proyek, $user)
+                : $this->diskusiService->daftarKosong(),
             'can' => [
                 'manage_task' => $user->can('manageTask', $proyek),
                 'is_freelancer' => $user->isFreelancer() && $user->freelancerProfile?->id === $proyek->freelancer_profile_id,

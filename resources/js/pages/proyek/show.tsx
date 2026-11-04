@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import DiskusiProyek, { type DiskusiProyekProps } from '@/components/proyek/diskusi-proyek';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,6 +43,7 @@ interface ProyekDetail {
 
 interface ShowProps {
     proyek: ProyekDetail;
+    diskusi: DiskusiProyekProps;
     can: {
         manage_task: boolean;
         is_freelancer: boolean;
@@ -50,7 +52,7 @@ interface ShowProps {
     authRole: string;
 }
 
-export default function ProyekShow({ proyek, can }: ShowProps) {
+export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         {
             title: 'Dashboard',
@@ -280,6 +282,7 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                                     <span>Tambah Milestone Baru</span>
                                 </Button>
                             )}
+
                         </div>
 
                         {/* 3 Kolom Datar */}
@@ -304,6 +307,7 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                                     ) : (
                                         todoList.map((m) => renderMilestoneCard(m))
                                     )}
+
                                 </div>
                             </div>
 
@@ -329,6 +333,7 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                                     ) : (
                                         revisionList.map((m) => renderMilestoneCard(m))
                                     )}
+
                                 </div>
                             </div>
 
@@ -357,6 +362,8 @@ export default function ProyekShow({ proyek, can }: ShowProps) {
                         </div>
                     </div>
                 )}
+
+                <DiskusiProyek proyekId={proyek.id} diskusi={diskusi} />
             </div>
 
             {/* Modal Tambah Milestone */}
