@@ -3,15 +3,57 @@
 > **PIC**: Dimas Chairul Anam
 
 ## PBI
-| Kode | Judul | Sprint | UC |
-|---|---|---|---|
-| PBI-M4-01 | Kirim, pantau, dan tarik lamaran (termasuk kuota harian) | 1 | UC-15, UC-16, UC-17 |
-| PBI-M4-03 | Seleksi pelamar dan catatan seleksi privat | 1 | UC-18, UC-35 |
-| PBI-M4-04 | Konfirmasi lamaran diterima | 2 | UC-19 |
+
+> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+
+| Kode | Jira | Judul | PIC | Sprint | Referensi |
+|---|---|---|---|---|---|
+| PBI-M4-01 | KE-7 | Pengiriman, Pemantauan, dan Penarikan Lamaran Freelancer | Dimas Chairul Anam | 1 | FR-M4-01, FR-M4-02; UC-15, UC-16, UC-17 |
+| PBI-M4-03 | KE-18 | Seleksi Pelamar dan Catatan Seleksi oleh Klien | Dimas Chairul Anam | 1 | FR-M4-03; UC-18; UC-35 (baru) |
+| PBI-M4-04 | KE-19 | Konfirmasi Lamaran dan Pembentukan Proyek | Dimas Chairul Anam | 2 | FR-M4-03; UC-19; NFR-15 |
+
+---
+
+## Batas Scope PBI Menurut Proposal
+
+### PBI-M4-01 - Pengiriman, Pemantauan, dan Penarikan Lamaran Freelancer
+
+Sebagai Freelancer terverifikasi, saya ingin mengirim, memantau, dan menarik lamaran agar mengelola peluang kerja dalam batas kuota harian. Satu lamaran per lowongan; kuota berlaku pada Mode Freelance dan Mode Karier dengan nilai awal 10/5/2 per hari kalender WIB, lamaran yang ditarik tetap terhitung. Tarik hanya sebelum ditinjau Klien.
+
+Status: Partial CRUD (C, R, D)
+
+- Create: mengirim lamaran dengan proposal, harga, dan estimasi.
+- Read: melihat daftar, detail, filter status, dan sisa kuota.
+- Update: tidak ada.
+- Delete: menarik lamaran (status Ditarik, tanpa hapus fisik).
+
+### PBI-M4-03 - Seleksi Pelamar dan Catatan Seleksi oleh Klien
+
+Sebagai Klien, saya ingin meninjau pelamar, menetapkan statusnya, dan menyimpan catatan seleksi pribadi agar dapat membandingkan kandidat. Hanya Klien pemilik lowongan yang dapat mengakses. Catatan bersifat privat, tidak terlihat Freelancer. Status Accepted meneruskan permintaan konfirmasi ke PBI-M4-04.
+
+Status: Full CRUD (pada catatan seleksi)
+
+- Create: menulis catatan seleksi per pelamar.
+- Read: melihat daftar pelamar, profil, proposal, dan catatan.
+- Update: mengubah status lamaran (Under Review/Accepted/Rejected) dan mengubah catatan.
+- Delete: menghapus catatan seleksi (lamaran tetap sebagai jejak).
+
+### PBI-M4-04 - Konfirmasi Lamaran dan Pembentukan Proyek
+
+Sebagai Freelancer, saya ingin mengonfirmasi lamaran yang diterima agar kerja sama dimulai. Mode Karier berakhir di sini. Mode Freelance membentuk proyek dan tagihan lewat layanan milik PBI-M5-01 dan PBI-M6-03. Tidak dijawab dalam batas konfirmasi (usulan 2 hari) berarti lamaran ditutup.
+
+Status: Partial CRUD (C, R, U)
+
+- Create: membentuk proyek dan menerbitkan tagihan otomatis.
+- Read: melihat permintaan konfirmasi.
+- Update: mengonfirmasi atau menolak.
+- Delete: tidak ada.
 
 ---
 
 ## PBI-M4-01 Kirim, Pantau, dan Tarik Lamaran (UC-15, UC-16, UC-17) - Aktor: Freelancer
+
+> Sesuai keputusan PM, kuota harian berlaku pada **Mode Freelance dan Mode Karier**.
 
 ### UC-15 Kirim Lamaran:
 - **Prakondisi**: Freelancer berstatus **TERVERIFIKASI** (`status_verifikasi = Approved/Verified`) dan status lowongan masih dibuka (`aktif`).
@@ -66,7 +108,7 @@
 - **Mode Freelance**:
   - Freelancer mengonfirmasi penerimaan -> sistem **otomatis membentuk record Proyek baru berstatus `Menunggu Pendanaan`** (Modul 5) dan **menerbitkan tagihan setoran / invoice escrow** (Modul 6) dengan nilai total = nominal proyek yang disepakati + biaya layanan Klien.
 - **2a Penolakan atau Kadaluwarsa Batas Waktu**:
-  - Jika Freelancer memilih menolak, ATAU tidak memberikan respons hingga batas waktu konfirmasi terlampaui (parameter konfigurasi, usulan: 2 hari kerja kalender):
+  - Jika Freelancer memilih menolak, ATAU tidak memberikan respons hingga batas waktu konfirmasi terlampaui (parameter konfigurasi, usulan: 2 hari):
   - Sistem otomatis mengubah status lamaran menjadi `Ditutup`.
   - Proyek dan tagihan tidak terbentuk.
   - Penutupan otomatis dieksekusi secara terjadwal melalui Laravel Scheduler (cron).

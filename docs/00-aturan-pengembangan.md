@@ -5,90 +5,92 @@ membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
 
 ## 1. Pemetaan Resmi Tiket Jira (KE-XX) per Sprint, Anggota, dan Modul
 
-### Sprint 1 — Core & Foundation
+> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
 
-#### Modul 1 — Profil Freelancer (Developer: M. Rafsanzani / MR)
+### Sprint 1 - Core & Foundation
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-10 | PBI-M1-01 | Pengelolaan Deskripsi dan Foto Profil |
-| KE-13 | PBI-M1-02 | Pengelolaan Riwayat Pendidikan dan Pengalaman Kerja |
+#### Modul 1 - Profil Freelancer
 
-#### Modul 2 — Tata Kelola & Verifikasi (Developer: Noval Ariadi / NA & M. Rafsanzani / MR)
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-10 | PBI-M1-01 | Pengelolaan Deskripsi dan Foto Profil | M. Rafsanzani |
+| KE-13 | PBI-M1-02 | Pengelolaan Riwayat Pendidikan dan Pengalaman Kerja | M. Rafsanzani |
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-12 | PBI-M2-01 | Pengajuan dan Pembatalan Verifikasi Dokumen oleh Freelancer |
-| KE-15 | PBI-M2-02 | Peninjauan Verifikasi, Klasifikasi Tingkat, dan Pengelolaan Akun Pengguna |
-| KE-6 | PBI-M2-03 | Pengelolaan Parameter Bisnis dan Master Data / Konfigurasi Platform |
+#### Modul 2 - Verifikasi dan Tata Kelola Admin
 
-#### Modul 3 — Manajemen Lowongan (Developer: Ardhyarino Dawai Farabi / A)
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-12 | PBI-M2-01 | Pengajuan dan Pembatalan Verifikasi Dokumen oleh Freelancer | M. Rafsanzani |
+| KE-15 | PBI-M2-02 | Peninjauan Verifikasi, Klasifikasi Tingkat, dan Pengelolaan Akun Pengguna | Noval Ariadi |
+| KE-6 | PBI-M2-03 | Pengelolaan Parameter Bisnis dan Master Data | Noval Ariadi |
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-8 | PBI-M3-01 | Pembuatan Lowongan dan Draf |
-| KE-17 | PBI-M3-03 | Penelusuran dan Penyimpanan Lowongan (Bookmark) |
+#### Modul 3 - Manajemen Lowongan
 
-#### Modul 4 — Lamaran & Perekrutan (Developer: Dimas Chairul Anam / DA)
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-8 | PBI-M3-01 | Pembuatan Lowongan dan Draf | Ardhyarino Dawai Farabi |
+| KE-17 | PBI-M3-03 | Penelusuran dan Penyimpanan Lowongan (Bookmark) | Ardhyarino Dawai Farabi |
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-7 | PBI-M4-01 | Pengiriman, Pemantauan, dan Penarikan Lamaran Freelancer |
-| KE-18 | PBI-M4-03 | Seleksi Pelamar dan Catatan Seleksi oleh Klien |
+#### Modul 4 - Lamaran dan Perekrutan
 
-#### Modul 5 — Workspace & Komunikasi Proyek (Developer: Galih Hirpana / GH)
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-7 | PBI-M4-01 | Pengiriman, Pemantauan, dan Penarikan Lamaran Freelancer | Dimas Chairul Anam |
+| KE-18 | PBI-M4-03 | Seleksi Pelamar dan Catatan Seleksi oleh Klien | Dimas Chairul Anam |
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-11 | PBI-M5-01 | Pengelolaan Milestone dan Task Proyek |
-| KE-21 | PBI-M5-03 | Diskusi Proyek (Threaded Comments) |
+#### Modul 5 - Proyek dan Milestone
 
-#### Modul 6 — Transaksi Virtual, Escrow & Reputasi (Developer: I Gede Satriya Pradnya Wiguna / IW)
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-11 | PBI-M5-01 | Pengelolaan Milestone dan Task Proyek | Galih Hirpana |
+| KE-21 | PBI-M5-03 | Diskusi Proyek | Galih Hirpana |
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-9 | PBI-M6-01 | Pengelolaan Pengumuman |
-| KE-24 | PBI-M6-02 | Ulasan dan Rating Pasca-Proyek |
-| KE-22 | PBI-M6-03 | Tagihan dan Setoran Dana Escrow (Simulasi) |
+#### Modul 6 - Pengumuman, Reputasi, dan Transaksi Virtual
 
-### Sprint 2 — Advanced, Settlement & Analytics
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-9 | PBI-M6-01 | Pengelolaan Pengumuman | I Gede Satriya Pradnya Wiguna |
+| KE-22 | PBI-M6-02 | Ulasan dan Rating Pasca-Proyek | I Gede Satriya Pradnya Wiguna |
+| KE-23 | PBI-M6-03 | Tagihan dan Setoran Dana Escrow (Simulasi) | I Gede Satriya Pradnya Wiguna |
 
-#### Modul 1 — Profil Freelancer (Developer: M. Rafsanzani / MR)
+### Sprint 2 - Advanced, Settlement & Analytics
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-14 | PBI-M1-03 | Pengelolaan Portofolio |
+#### Modul 1 - Profil Freelancer
 
-#### Modul 2 — Tata Kelola Admin (Developer: Noval Ariadi / NA)
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-14 | PBI-M1-03 | Pengelolaan Portofolio | M. Rafsanzani |
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-25 | PBI-M2-04 | Dashboard Analitik dan Laporan Tersimpan Admin |
+#### Modul 2 - Verifikasi dan Tata Kelola Admin
 
-#### Modul 3 — Manajemen Lowongan (Developer: Ardhyarino Dawai Farabi / A)
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-25 | PBI-M2-04 | Dashboard Analitik dan Laporan Tersimpan Admin | Noval Ariadi |
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-16 | PBI-M3-02 | Pengelolaan Lowongan Terbit dan Penggandaan Lowongan |
+#### Modul 3 - Manajemen Lowongan
 
-#### Modul 4 — Lamaran & Perekrutan (Developer: Dimas Chairul Anam / DA)
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-16 | PBI-M3-02 | Pengelolaan Lowongan Terbit dan Penggandaan Lowongan | Ardhyarino Dawai Farabi |
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-19 | PBI-M4-04 | Konfirmasi Lamaran dan Pembentukan Proyek |
+#### Modul 4 - Lamaran dan Perekrutan
 
-#### Modul 5 — Workspace & Kendala (Developer: Galih Hirpana / GH)
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-19 | PBI-M4-04 | Konfirmasi Lamaran dan Pembentukan Proyek | Dimas Chairul Anam |
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-20 | PBI-M5-02 | Bukti Kerja dan Konfirmasi Penyelesaian |
-| KE-23 | PBI-M6-05 | Laporan Kendala dan Keputusan Pengembalian Dana |
+#### Modul 5 - Proyek dan Milestone
 
-#### Modul 6 — Transaksi Virtual & Escrow (Developer: I Gede Satriya Pradnya Wiguna / IW)
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-20 | PBI-M5-02 | Bukti Kerja dan Konfirmasi Penyelesaian | Galih Hirpana |
 
-| Kode | PBI | Fitur |
-|---|---|---|
-| KE-26 | PBI-M6-04 | Pelepasan Dana dan Dompet Virtual |
+#### Modul 6 - Pengumuman, Reputasi, dan Transaksi Virtual
+
+| Kode | PBI | Fitur | PIC |
+|---|---|---|---|
+| KE-27 | PBI-M6-04 | Pelepasan Dana dan Dompet Virtual | I Gede Satriya Pradnya Wiguna |
+| KE-26 | PBI-M6-05 | Laporan Kendala dan Keputusan Pengembalian Dana | Galih Hirpana |
 
 ## 2. Aturan Git Commit Message dan Pull Request
 
