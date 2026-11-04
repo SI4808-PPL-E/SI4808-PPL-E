@@ -3,11 +3,51 @@
 > **PIC**: Ardhyarino Dawai Farabi
 
 ## PBI
-| Kode | Judul | Sprint | UC |
-|---|---|---|---|
-| PBI-M3-01 | Buat lowongan dan draf | 1 | UC-11 |
-| PBI-M3-03 | Telusuri lowongan dan bookmark | 1 | UC-13, UC-14 |
-| PBI-M3-02 | Kelola lowongan dan gandakan | 2 | UC-12, UC-36 |
+
+> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+
+| Kode | Jira | Judul | PIC | Sprint | Referensi |
+|---|---|---|---|---|---|
+| PBI-M3-01 | KE-8 | Pembuatan Lowongan dan Draf | Ardhyarino Dawai Farabi | 1 | FR-M3-01; UC-11 |
+| PBI-M3-03 | KE-17 | Penelusuran dan Penyimpanan Lowongan (Bookmark) | Ardhyarino Dawai Farabi | 1 | FR-M3-03; UC-13, UC-14; NFR-01 |
+| PBI-M3-02 | KE-16 | Pengelolaan Lowongan Terbit dan Penggandaan Lowongan | Ardhyarino Dawai Farabi | 2 | FR-M3-02; UC-12; UC-36 (baru) |
+
+---
+
+## Batas Scope PBI Menurut Proposal
+
+### PBI-M3-01 - Pembuatan Lowongan dan Draf
+
+Sebagai Klien, saya ingin membuat lowongan Mode Freelance atau Karier dan menyimpannya sebagai draf agar dapat dilengkapi sebelum terbit. Judul, deskripsi, anggaran, dan tenggat (setelah hari ini) divalidasi; draf tidak tampil publik. Cakupan PBI ini berhenti saat lowongan terbit.
+
+Status: Full CRUD (siklus Draf)
+
+- Create: membuat lowongan dari nol sebagai draf atau langsung terbit.
+- Read: pratinjau draf.
+- Update: melengkapi draf.
+- Delete: menghapus draf.
+
+### PBI-M3-03 - Penelusuran dan Penyimpanan Lowongan (Bookmark)
+
+Sebagai Freelancer, saya ingin mencari, memfilter, dan menyimpan lowongan agar menemukan yang sesuai dan dapat membukanya kembali. Hanya lowongan Aktif yang ditampilkan, dengan paginasi (maks. 3 detik). Tombol Lamar hanya mengarah ke PBI-M4-01. Tidak membaca data proyek.
+
+Status: Full CRUD (pada bookmark)
+
+- Create: menyimpan lowongan ke bookmark.
+- Read: mencari, memfilter, melihat detail dan daftar bookmark.
+- Update: mengubah catatan bookmark.
+- Delete: menghapus bookmark.
+
+### PBI-M3-02 - Pengelolaan Lowongan Terbit dan Penggandaan Lowongan
+
+Sebagai Klien, saya ingin mengubah, menutup, membatalkan, menghapus, dan menggandakan lowongan agar informasinya akurat dan lowongan serupa mudah dibuat ulang. Ubah detail hanya sebelum ada pelamar. Lowongan yang sudah menjadi proyek tidak dapat dihapus. Penggandaan menyalin data lowongan terbit menjadi draf baru; pembuatan dari nol tetap di PBI-M3-01.
+
+Status: Full CRUD
+
+- Create: menggandakan lowongan yang sudah ada menjadi draf baru.
+- Read: melihat daftar lowongan milik Klien.
+- Update: mengubah detail (sebelum ada pelamar), menutup, atau membatalkan.
+- Delete: menghapus (soft delete) dengan konfirmasi.
 
 ---
 

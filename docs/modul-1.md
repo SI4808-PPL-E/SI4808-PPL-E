@@ -3,13 +3,53 @@
 > **PIC**: M. Rafsanzani
 
 ## PBI
-| Kode | Judul | Sprint | Referensi |
-|---|---|---|---|
-| PBI-M1-01 | Profil Freelancer (deskripsi dan foto) | 1 | FR-M1-01, UC-05 |
-| PBI-M1-02 | Pendidikan dan Pengalaman | 1 | FR-M1-02, UC-06 |
-| PBI-M1-03 | Portofolio | 2 | FR-M1-03, UC-07 |
+
+> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+
+| Kode | Jira | Judul | PIC | Sprint | Referensi |
+|---|---|---|---|---|---|
+| PBI-M1-01 | KE-10 | Pengelolaan Deskripsi dan Foto Profil | M. Rafsanzani | 1 | FR-M1-01; UC-05 |
+| PBI-M1-02 | KE-13 | Pengelolaan Riwayat Pendidikan dan Pengalaman Kerja | M. Rafsanzani | 1 | FR-M1-02; UC-06 |
+| PBI-M1-03 | KE-14 | Pengelolaan Portofolio | M. Rafsanzani | 2 | FR-M1-03; UC-07 |
 
 > **Catatan**: Fitur wajib (bukan PBI): **FR-AUTH-01** (UC-01 s.d. UC-03) dan **FR-AUTH-02** (UC-04 Dashboard).
+
+---
+
+## Batas Scope PBI Menurut Proposal
+
+### PBI-M1-01 - Pengelolaan Deskripsi dan Foto Profil
+
+Sebagai Freelancer, saya ingin mengisi dan mengubah deskripsi serta foto profil agar kredibilitas saya dapat dinilai Klien dan Admin. Foto JPG/PNG maks. 2 MB divalidasi server. Profil publik menampilkan tingkat dan rata-rata rating.
+
+Status: Full CRUD
+
+- Create: mengisi deskripsi dan mengunggah foto.
+- Read: melihat profil publik.
+- Update: mengubah deskripsi dan foto.
+- Delete: menghapus foto (kembali ke foto bawaan).
+
+### PBI-M1-02 - Pengelolaan Riwayat Pendidikan dan Pengalaman Kerja
+
+Sebagai Freelancer, saya ingin mengelola riwayat pendidikan/bootcamp dan pengalaman kerja agar total durasi pengalaman tercatat otomatis. Tanggal selesai tidak boleh lebih awal dari mulai, dan periode yang tumpang tindih dihitung sekali. Total durasi hanya dibaca oleh PBI-M2-02.
+
+Status: Full CRUD
+
+- Create: menambah riwayat pendidikan atau pengalaman.
+- Read: melihat daftar dan total durasi.
+- Update: mengubah riwayat; durasi dihitung ulang.
+- Delete: menghapus riwayat dengan konfirmasi.
+
+### PBI-M1-03 - Pengelolaan Portofolio
+
+Sebagai Freelancer, saya ingin mengelola portofolio agar hasil karya terdokumentasi di profil publik. Judul, deskripsi, tautan atau berkas (JPG/PNG/PDF maks. 5 MB) divalidasi. Portofolio tidak dipakai sebagai berkas verifikasi.
+
+Status: Full CRUD
+
+- Create: menambah item portofolio.
+- Read: melihat daftar di profil publik.
+- Update: mengubah detail item.
+- Delete: menghapus item dengan konfirmasi.
 
 ---
 
@@ -51,7 +91,7 @@
   - *Update*: ubah bio/deskripsi diri dan perbarui foto.
   - *Delete*: hapus foto profil -> kembali menggunakan foto profil bawaan (*default avatar*).
 - **Alur**: Buka halaman profil -> isi/ubah deskripsi dan foto -> sistem validasi format dan ukuran -> simpan dan tampilkan.
-- **3a Format/ukuran foto tidak sesuai**: ditolak dengan pesan galat. Batas ukuran foto: `[cek]` (standar tim: maks 2 MB, format JPG/PNG/WEBP).
+- **3a Format/ukuran foto tidak sesuai**: ditolak dengan pesan galat. Foto hanya JPG/PNG maksimal 2 MB, divalidasi di sisi server (NFR-07).
 
 ### PBI-M1-02 Pendidikan dan Pengalaman (UC-06)
 - CRUD penuh riwayat pendidikan/bootcamp (institusi, jurusan, tahun lulus, jenis) dan pengalaman kerja (posisi, instansi, tanggal mulai, dan tanggal selesai).

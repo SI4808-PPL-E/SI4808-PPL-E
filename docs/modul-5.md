@@ -3,13 +3,53 @@
 > **PIC**: Galih Hirpana (PM / Scrum Master)
 
 ## PBI
-| Kode | Judul | Sprint | UC |
-|---|---|---|---|
-| PBI-M5-01 | Kelola milestone/task dan papan progres | 1 | UC-20, UC-21 |
-| PBI-M5-03 | Diskusi proyek | 1 | UC-25 |
-| PBI-M5-02 | Bukti kerja dan konfirmasi penyelesaian | 2 | UC-22, UC-23 |
+
+> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+
+| Kode | Jira | Judul | PIC | Sprint | Referensi |
+|---|---|---|---|---|---|
+| PBI-M5-01 | KE-11 | Pengelolaan Milestone dan Task Proyek | Galih Hirpana | 1 | FR-M5-01; UC-20, UC-21 |
+| PBI-M5-03 | KE-21 | Diskusi Proyek | Galih Hirpana | 1 | FR-M5-03; UC-25 |
+| PBI-M5-02 | KE-20 | Bukti Kerja dan Konfirmasi Penyelesaian | Galih Hirpana | 2 | FR-M5-02; UC-22, UC-23; NFR-15 |
 
 > **Catatan Pembagian**: Modul 5 berfokus pada 3 PBI workspace proyek. Untuk fitur Laporan Kendala, Sengketa & Pengembalian Dana (UC-31, UC-32) dikelompokkan ke dalam **PBI-M6-05** yang juga diampu oleh Galih.
+
+---
+
+## Batas Scope PBI Menurut Proposal
+
+### PBI-M5-01 - Pengelolaan Milestone dan Task Proyek
+
+Sebagai Klien, saya ingin mengelola task; sebagai Freelancer, saya ingin menandai task selesai agar progres terpantau. Hanya pada proyek Berjalan. PBI ini juga menyediakan model Proyek dan transisi statusnya sebagai kontrak bagi PBI-M4-04, PBI-M6-03, dan PBI-M6-05.
+
+Status: Full CRUD
+
+- Create: Klien menambah task.
+- Read: papan To-Do, Done, Perlu Perbaikan.
+- Update: Klien mengubah task; Freelancer menandai Done.
+- Delete: Klien menghapus task dengan konfirmasi.
+
+### PBI-M5-03 - Diskusi Proyek
+
+Sebagai Klien atau Freelancer, saya ingin berdiskusi dalam utas proyek agar komunikasi terpusat. Hanya pada proyek Berjalan, selain itu read-only. Pesan kosong ditolak dan hanya pemilik pesan yang dapat mengubahnya.
+
+Status: Full CRUD
+
+- Create: menulis atau membalas pesan.
+- Read: melihat utas.
+- Update: mengubah pesan sendiri.
+- Delete: menghapus pesan sendiri.
+
+### PBI-M5-02 - Bukti Kerja dan Konfirmasi Penyelesaian
+
+Sebagai Freelancer, saya ingin mengirim bukti kerja; sebagai Klien, saya ingin meninjau dan mengonfirmasi penyelesaian agar hasil tervalidasi sebelum pembayaran. Konfirmasi hanya bila semua task Done, dan memanggil pelepasan dana dalam satu transaksi dengan rollback. Bukti tidak dapat dihapus.
+
+Status: Partial CRUD (C, R, U)
+
+- Create: mengunggah bukti kerja atau tautan.
+- Read: Klien meninjau bukti.
+- Update: Klien meminta perbaikan atau mengonfirmasi Selesai.
+- Delete: tidak ada.
 
 ---
 

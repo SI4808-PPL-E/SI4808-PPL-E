@@ -8,12 +8,15 @@
 | Freelancer | Kelola profil, pendidikan/pengalaman, portofolio, ajukan verifikasi, melamar, kerjakan milestone, kirim bukti, dompet |
 
 ## Enam Modul
-- **M1**: Profil dan Portofolio
+
+> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+
+- **M1**: Profil Freelancer
 - **M2**: Verifikasi dan Tata Kelola Admin
 - **M3**: Manajemen Lowongan
-- **M4**: Lamaran/Bidding
+- **M4**: Lamaran dan Perekrutan
 - **M5**: Proyek dan Milestone
-- **M6**: Ulasan, Reputasi, Escrow, Dompet
+- **M6**: Pengumuman, Reputasi, dan Transaksi Virtual
 
 ## Kebutuhan Non-Fungsional yang Memengaruhi Kode
 | ID | Aturan |
@@ -24,7 +27,7 @@
 | NFR-07 | Berkas portofolio: PDF/JPG/PNG maksimal 5 MB |
 | NFR-09 | Uang NUMERIC; constraint kunci asing dan unik |
 | NFR-12 | log_aktivitas mencatat nilai lama dan baru untuk verifikasi, konfigurasi, status lamaran, transaksi dana, keputusan laporan |
-| NFR-14 | Aturan bisnis otomatis: kuota lamaran harian per tingkat (hari kalender WIB, lamaran ditarik tetap terhitung); 1 lamaran per lowongan; 1 pengajuan verifikasi aktif per Freelancer; hanya Freelancer terverifikasi yang melamar; lowongan hanya bisa diubah sebelum ada pelamar dan tidak bisa dihapus bila sudah jadi proyek; lamaran tak dikonfirmasi dalam batas waktu ditutup otomatis; dana dilepas hanya setelah Klien konfirmasi; ulasan 1 kali per proyek, edit maks 7 hari; Admin tidak bisa menonaktifkan dirinya atau Admin terakhir |
+| NFR-14 | Aturan bisnis otomatis: kuota lamaran harian per tingkat pada Mode Freelance dan Mode Karier (hari kalender WIB, lamaran ditarik tetap terhitung); 1 lamaran per lowongan; 1 pengajuan verifikasi aktif per Freelancer; hanya Freelancer terverifikasi yang melamar; lowongan hanya bisa diubah sebelum ada pelamar dan tidak bisa dihapus bila sudah jadi proyek; lamaran tak dikonfirmasi dalam batas waktu ditutup otomatis; dana dilepas hanya setelah Klien konfirmasi; ulasan 1 kali per proyek, edit maks 7 hari; Admin tidak bisa menonaktifkan dirinya atau Admin terakhir |
 | NFR-15 | Setoran, pelepasan, pengembalian, penarikan: 1 transaksi atomik + row locking; saldo tak negatif; tagihan tak diproses ganda |
 | NFR-16 | Parameter bisnis dan master data di tabel/konfigurasi, diubah Admin tanpa ubah kode; perubahan kuota berlaku mulai hari berikutnya; dicatat di log audit |
 
@@ -46,6 +49,9 @@ Peramban -> Nginx + PHP-FPM -> Middleware (sesi, peran, CSRF) -> Form Request ->
 - Ikuti Bab 4.6 Mockup untuk warna dan tipografi.
 
 ## Jadwal Sprint
+
+Hanya **2 sprint pengembangan** (masing-masing 4 minggu). **Sprint 0 (5-18 Okt 2026)** adalah persiapan: proposal, analisis, rancangan sistem, repositori, migrasi, dan seeder data uji; tidak dihitung sebagai sprint pengembangan. Autentikasi dan dashboard dikerjakan pada pekan pertama Sprint 1. Integrasi, UAT, perbaikan bug, dan dokumentasi akhir dilakukan pada pekan terakhir Sprint 2.
+
 - **Sprint 1 (19 Okt - 15 Nov 2026)**: M1-01, M1-02, M2-01..03, M3-01, M3-03, M4-01, M4-03, M5-01, M5-03, M6-01..03 (14 PBI)
 - **Sprint 2 (16 Nov - 13 Des 2026)**: M1-03, M2-04, M3-02, M4-04, M5-02, M6-04, M6-05 (7 PBI)
 - **Total**: 21 PBI
@@ -61,3 +67,16 @@ Peramban -> Nginx + PHP-FPM -> Middleware (sesi, peran, CSRF) -> Form Request ->
 | **M. Rafsanzani** | `feat/rafsan` | Developer | M1-01..03, M2-01 + Autentikasi dan Dashboard |
 | **Noval** | `feat/noval` | Developer | M2-02..04 |
 | **Dimas** | `feat/dimas` | Developer | M4-01, M4-03, M4-04 |
+
+## Pembagian PBI per Anggota dan Sprint
+
+| Anggota | Sprint 1 | Sprint 2 | Total PBI |
+|---|---|---|---|
+| Galih Hirpana | PBI-M5-01, PBI-M5-03 | PBI-M5-02, PBI-M6-05 | 4 |
+| Ardhyarino Dawai Farabi | PBI-M3-01, PBI-M3-03 | PBI-M3-02 | 3 |
+| I Gede Satriya Pradnya Wiguna | PBI-M6-01, PBI-M6-02, PBI-M6-03 | PBI-M6-04 | 4 |
+| M. Rafsanzani | PBI-M1-01, PBI-M1-02, PBI-M2-01 | PBI-M1-03 | 4 |
+| Noval Ariadi | PBI-M2-02, PBI-M2-03 | PBI-M2-04 | 3 |
+| Dimas Chairul Anam | PBI-M4-01, PBI-M4-03 | PBI-M4-04 | 3 |
+
+M2-01 tetap bagian Modul 2 dan dikerjakan Rafsanzani; M6-05 tetap bagian Modul 6 dan dikerjakan Galih. Penanggung jawab lintas modul tidak mengubah kode atau kepemilikan domain PBI. Autentikasi dan dashboard adalah fitur wajib Rafsanzani, tidak termasuk 21 PBI.

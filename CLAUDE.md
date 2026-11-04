@@ -5,6 +5,12 @@ Platform web hybrid untuk mahasiswa/fresh graduate: Mode Freelance (proyek, escr
 dompet virtual) dan Mode Karier (lowongan, lamaran). Tim 6 orang, Scrum, 2 sprint x 4 minggu.
 Spesifikasi lengkap ada di docs/. Jika kode dan docs berbeda, perbarui docs lebih dulu.
 
+Acuan utama pembagian modul, PIC, scope PBI, dan sprint adalah
+`Proposal_Jobmate/Kelompok B_B Proposal PPL_V01.md` sesuai arahan PM (Galih).
+Nomor tiket Jira mengikuti `docs/00-aturan-pengembangan.md` yang diperbarui PM.
+Hanya ada **2 sprint pengembangan**; Sprint 0 adalah persiapan dan tidak dihitung.
+Autentikasi dan dashboard merupakan fitur wajib, di luar 21 PBI (14 + 7).
+
 ## Stack (TR-02 s.d. TR-06)
 - PHP 8.3+, Laravel 12/13 (MVC), Eloquent, Form Request, Policy + middleware peran
 - React 19 + Inertia.js, Tailwind CSS 4, shadcn/ui (grafik: Recharts), Vite

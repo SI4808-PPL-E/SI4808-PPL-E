@@ -3,13 +3,75 @@
 > **PIC**: I Gede Satriya (PBI-M6-01 s.d. M6-04), Galih Hirpana (PBI-M6-05)
 
 ## PBI
-| Kode | Judul | PIC | Sprint | UC |
-|---|---|---|---|---|
-| PBI-M6-01 | Kelola pengumuman | I Gede | 1 | UC-26 |
-| PBI-M6-02 | Ulasan dan rating | I Gede | 1 | UC-27 |
-| PBI-M6-03 | Tagihan escrow dan setor dana (simulasi) | I Gede | 1 | UC-28, UC-29 |
-| PBI-M6-04 | Pelepasan dana dan dompet virtual | I Gede | 2 | UC-24, UC-30 |
-| PBI-M6-05 | Laporan kendala dan pengembalian dana | Galih | 2 | UC-31, UC-32 |
+
+> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+
+| Kode | Jira | Judul | PIC | Sprint | Referensi |
+|---|---|---|---|---|---|
+| PBI-M6-01 | KE-9 | Pengelolaan Pengumuman | I Gede Satriya Pradnya Wiguna | 1 | FR-M6-01; UC-26 |
+| PBI-M6-02 | KE-22 | Ulasan dan Rating Pasca-Proyek | I Gede Satriya Pradnya Wiguna | 1 | FR-M6-02; UC-27 |
+| PBI-M6-03 | KE-23 | Tagihan dan Setoran Dana Escrow (Simulasi) | I Gede Satriya Pradnya Wiguna | 1 | FR-M6-03; UC-28, UC-29; NFR-15 |
+| PBI-M6-04 | KE-27 | Pelepasan Dana dan Dompet Virtual | I Gede Satriya Pradnya Wiguna | 2 | FR-M6-03; UC-24, UC-30; NFR-15 |
+| PBI-M6-05 | KE-26 | Laporan Kendala dan Keputusan Pengembalian Dana | Galih Hirpana | 2 | FR-M6-04; UC-31, UC-32 |
+
+---
+
+## Batas Scope PBI Menurut Proposal
+
+### PBI-M6-01 - Pengelolaan Pengumuman
+
+Sebagai Admin, saya ingin mengelola pengumuman agar informasi tersampaikan lewat dashboard. Banner JPG/PNG maks. 2 MB, target semua/Klien/Freelancer, periode tayang valid. Disediakan sebagai komponen yang dipasang Rafsan di dashboard.
+
+Status: Full CRUD
+
+- Create: membuat pengumuman.
+- Read: tampil di dashboard sesuai target dan periode.
+- Update: mengubah atau menonaktifkan.
+- Delete: menghapus.
+
+### PBI-M6-02 - Ulasan dan Rating Pasca-Proyek
+
+Sebagai Klien atau Freelancer, saya ingin memberi rating dan ulasan setelah proyek selesai agar reputasi terbentuk. Hanya proyek Selesai, satu kali per pihak per proyek, dan rata-rata dihitung ulang untuk dibaca PBI-M1-01.
+
+Status: Full CRUD
+
+- Create: rating 1–5 dan komentar.
+- Read: daftar ulasan dan rata-rata.
+- Update: mengubah ulasan (maks. 7 hari).
+- Delete: Admin menghapus ulasan yang melanggar.
+
+### PBI-M6-03 - Tagihan dan Setoran Dana Escrow (Simulasi)
+
+Sebagai Klien, saya ingin melihat tagihan dan menyetor dana agar proyek terdanai sebelum dikerjakan. Tagihan diterbitkan sistem lewat layanan yang disediakan PBI ini. Batal otomatis dalam 2 hari bila belum disetor; transaksi atomik dan tidak diproses ganda.
+
+Status: Full CRUD (C oleh sistem)
+
+- Create: penerbitan tagihan otomatis oleh sistem.
+- Read: melihat rincian dan status tagihan.
+- Update: menyetor (status Dana Ditahan).
+- Delete: membatalkan tagihan yang belum disetor.
+
+### PBI-M6-04 - Pelepasan Dana dan Dompet Virtual
+
+Sebagai Freelancer, saya ingin dana proyek dilepas ke dompet dan dapat menarik saldo (simulasi) agar pembayaran terjamin. Biaya layanan sesuai konfigurasi, dan kredit saldo, status tagihan, serta mutasi dalam satu transaksi dengan rollback. Penarikan tidak melebihi saldo.
+
+Status: Partial CRUD (C, R, U)
+
+- Create: mutasi dompet otomatis.
+- Read: melihat saldo dan riwayat mutasi.
+- Update: status tagihan menjadi Dilepas, kredit saldo, tarik saldo.
+- Delete: tidak ada.
+
+### PBI-M6-05 - Laporan Kendala dan Keputusan Pengembalian Dana
+
+Sebagai Klien, saya ingin melaporkan kendala; sebagai Admin, saya ingin memutuskan pengembalian dana agar sengketa terselesaikan adil. Hanya pada proyek Berjalan. Tanggapan Admin wajib dan pengembalian dilakukan lewat layanan tagihan milik PBI-M6-03.
+
+Status: Partial CRUD (C, R, U)
+
+- Create: Klien membuat laporan.
+- Read: Admin meninjau proyek, bukti, dan diskusi.
+- Update: Admin memutuskan (kembalikan atau lanjutkan) dan memberi tanggapan.
+- Delete: tidak ada.
 
 ---
 
@@ -30,7 +92,7 @@
    - `Dikembalikan` (Refund ke Klien akibat sengketa/pembatalan)
    - `Dibatalkan` (Kadaluwarsa batas setoran atau dibatalkan Klien)
 6. **Struktur Biaya Layanan**:
-   - Nilai tagihan invoice = Nominal Proyek + Biaya Layanan Klien + Biaya Layanan Freelancer.
+   - Nilai tagihan invoice = Nominal Proyek + Biaya Layanan Klien. Biaya layanan Freelancer dipotong dari nominal proyek saat pelepasan dana (FR-M6-03, UC-19, UC-24).
    - Persentase biaya layanan dibaca dari konfigurasi (`pengaturan_sistem`), **dilarang di-hardcode**.
 
 ---
@@ -41,6 +103,7 @@
 - Pengumuman tampil di dashboard pengguna sesuai target peran dan periode tayang yang aktif.
 - **3a Isian atau format banner tidak valid**: tolak dengan validasi.
 - **5a Di luar periode tayang atau berstatus nonaktif**: pengumuman otomatis tidak ditampilkan.
+- Banner hanya JPG/PNG maksimal 2 MB, divalidasi di sisi server (NFR-07).
 - Berkas gambar banner disimpan di disk privat Laravel (`banner_path`).
 
 ---
@@ -65,7 +128,7 @@
 - **3b Dibatalkan**: status proyek ikut berubah menjadi `Dibatalkan` dan terlihat oleh Freelancer di daftar proyeknya.
 
 ### UC-29 Setor Dana Escrow (Simulasi oleh Klien):
-- Tagihan berstatus `Belum Dibayar` dan masih berada dalam rentang batas waktu setoran (dari konfigurasi sistem, usulan awal: 2 hari kerja).
+- Tagihan berstatus `Belum Dibayar` dan masih berada dalam rentang batas waktu setoran (dari konfigurasi sistem, usulan awal: 2 hari).
 - Klien membuka rincian tagihan -> klik tombol **Setor Dana (Simulasi)** -> konfirmasi modal -> sistem mengubah status tagihan menjadi `Dana Ditahan`, status proyek berubah menjadi `Berjalan`, dan ruang kerja (workspace) proyek otomatis aktif.
 - **6a Batas waktu setoran lewat**: tagihan dan proyek otomatis dibatalkan oleh sistem melalui Laravel Scheduler (cron); status pembatalan langsung terlihat di halaman terkait tanpa notifikasi.
 
