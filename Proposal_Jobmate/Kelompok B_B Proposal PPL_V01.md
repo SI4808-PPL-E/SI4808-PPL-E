@@ -344,7 +344,7 @@ Keterangan: I = Insert, V = View, U = Update, D = Delete.
 | **ID** | **Kebutuhan** | **Deskripsi** |
 | --- | --- | --- |
 | TR-01 | Platform | Aplikasi web responsif yang diakses melalui peramban, tanpa aplikasi mobile native. |
-| TR-02 | Backend | PHP 8.3 atau lebih baru dengan framework Laravel 13 (pola MVC), Eloquent ORM, Form Request untuk validasi, serta Policy dan middleware untuk hak akses per peran. |
+| TR-02 | Backend | PHP 8.4.x (minimal 8.4.1) dengan framework Laravel 12 (pola MVC), Eloquent ORM, Form Request untuk validasi, serta Policy dan middleware untuk hak akses per peran. |
 | TR-03 | Frontend | React (19) yang dihubungkan ke Laravel melalui Inertia.js, dengan Tailwind CSS (4) dan komponen shadcn/ui (termasuk komponen grafik berbasis Recharts untuk analitik Admin) untuk antarmuka responsif. Bahasa JavaScript atau TypeScript sesuai kesepakatan tim. |
 | TR-04 | Build tool | Vite (bawaan Laravel) untuk bundling aset frontend. |
 | TR-05 | Basis data | PostgreSQL 16 atau lebih baru. Skema dikelola dengan migration dan data master dengan seeder Laravel. Nominal uang memakai tipe NUMERIC. Indeks dibuat pada kolom pencarian lowongan dan kolom periode yang dipakai analitik. |
@@ -836,7 +836,7 @@ Entity Relationship Diagram (ERD) menggambarkan struktur basis data JobMate pada
 |     | tingkat_pengalaman | Master tingkat Pemula, Menengah, dan Lanjutan beserta rentang bulan dan kuota lamaran harian. |
 | Modul 2: Verifikasi | pengajuan_verifikasi | Pengajuan verifikasi: jalur, status (Pending, Approved, Rejected), alasan penolakan, peninjau, dan waktu tinjau. |
 |     | dokumen_verifikasi | Berkas yang diunggah pada satu pengajuan, termasuk tanggal kedaluwarsa. |
-|     | jenis_dokumen | Master jenis dokumen (KTM, SKL, ijazah, sertifikat bootcamp, portofolio awal), jalur, dan penanda wajib. |
+|     | jenis_dokumen | Master jenis dokumen (KTM, SKL, ijazah, sertifikat bootcamp, portofolio awal), jalur, wajib individual, kelompok_alternatif nullable, dan status aktif. Kelompok minimal satu mengikuti keputusan PM 4 November 2026. |
 | Modul 3: Lowongan | lowongan | Lowongan Mode Freelance atau Karier (judul, deskripsi, rentang anggaran, tenggat, status, waktu terbit). |
 |     | kategori_keahlian | Master kategori lowongan. |
 |     | lowongan_tersimpan | Bookmark lowongan oleh Freelancer beserta catatan. |
@@ -851,7 +851,7 @@ Entity Relationship Diagram (ERD) menggambarkan struktur basis data JobMate pada
 |     | dompet | Dompet virtual satu Freelancer beserta saldo. |
 |     | mutasi_dompet | Riwayat mutasi dompet (tipe, nominal, saldo sesudah, keterangan). |
 |     | pengumuman | Pengumuman Admin (judul, isi, banner, target pembaca, periode tayang, status). |
-| Pendukung Sistem | log_aktivitas | Jejak audit: pelaku, aksi, entitas, data lama, dan data baru (NFR-12). |
+| Pendukung Sistem | log_aktivitas | Jejak audit: user_id nullable, aksi, entitas_tipe, entitas_id, data_lama JSONB nullable, data_baru JSONB nullable, timestamps; tanpa ip_address (keputusan PM 4 November 2026, NFR-12). |
 |     | pengaturan_sistem | Parameter bisnis berbentuk kunci dan nilai, misalnya persentase biaya layanan dan batas waktu setoran (NFR-16). |
 
 Catatan istilah: entitas invoice merupakan implementasi dari “tagihan escrow” pada dokumen ini, dan entitas milestone mencakup konsep “milestone/task”.
@@ -1118,3 +1118,6 @@ Sprint 0 hanya tahap persiapan dan tidak dihitung sebagai sprint pengembangan. P
 | 6   | Dimas Chairul Anam | Developer | Pengiriman dan pemantauan lamaran; seleksi pelamar dan catatan seleksi; konfirmasi lamaran | PBI-M4-01, PBI-M4-03, PBI-M4-04 |
 
 &nbsp;
+## Klarifikasi PM 4 November 2026
+
+Keputusan tambahan terhadap proposal asli dicatat dalam [keputusan PM dan standar bersama](../docs/00-keputusan-pm.md). Standar lingkungan: Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+. Dokumen akademik dan profesional memakai kelompok alternatif minimal satu; jenis_dokumen memerlukan kelompok_alternatif nullable. Kuota/rentang tetap di tingkat_pengalaman; kuota H+1 memerlukan kuota_berikutnya dan berlaku_mulai. Skema audit menggunakan entitas_tipe + entitas_id dan JSONB, tanpa ip_address. Kamus data tekstual ini diperbarui; gambar ERD/class diagram yang belum memuat tambahan tersebut perlu direvisi pada sumber diagram, bukan dianggap sudah diperbarui.

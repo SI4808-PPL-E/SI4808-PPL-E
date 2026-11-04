@@ -11,8 +11,10 @@ Nomor tiket Jira mengikuti `docs/00-aturan-pengembangan.md` yang diperbarui PM.
 Hanya ada **2 sprint pengembangan**; Sprint 0 adalah persiapan dan tidak dihitung.
 Autentikasi dan dashboard merupakan fitur wajib, di luar 21 PBI (14 + 7).
 
+Standar lingkungan dan keputusan lintas PIC: `docs/00-keputusan-pm.md`. Gunakan Node.js 22.x, `composer install`, dan `npm ci`; jangan menjadikan batas luas PHP ^8.2 pada composer.json sebagai bukti kompatibilitas lockfile dengan PHP 8.2/8.3.
+
 ## Stack (TR-02 s.d. TR-06)
-- PHP 8.3+, Laravel 12/13 (MVC), Eloquent, Form Request, Policy + middleware peran
+- PHP 8.4.x (minimal 8.4.1), Laravel 12 (MVC), Eloquent, Form Request, Policy + middleware peran
 - React 19 + Inertia.js, Tailwind CSS 4, shadcn/ui (grafik: Recharts), Vite
 - PostgreSQL 16+, migration + seeder; uang memakai tipe NUMERIC
 - Autentikasi bawaan Laravel (starter kit React), session driver = database
@@ -77,8 +79,8 @@ Aturan ini berlaku untuk setiap agen yang bekerja di repo ini, siapa pun anggota
    tanya pemilik tugas. Jangan memilih sendiri.
 2. Jalankan `git fetch origin` dan `git merge origin/develop` di branch tetap
    anggota. Jika konflik, BERHENTI dan laporkan. Jangan menyelesaikan sendiri.
-3. Pastikan hook commit aktif (`npm install` sudah dijalankan). Jika hook tidak
-   terpasang, minta anggota menjalankannya. Jangan menebak.
+3. Pastikan hook commit aktif (`npm ci` sudah dijalankan). Jika hook tidak
+   terpasang, minta anggota menjalankan `npm ci` dan periksa core.hooksPath. Jangan menebak.
 
 ### Commit dan Git
 4. Format commit: `KE-<nomor> <type>(<scope>): <deskripsi>`. Nomor tiket

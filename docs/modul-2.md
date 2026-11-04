@@ -43,7 +43,7 @@ Status: Full CRUD (Create berupa riwayat keputusan)
 
 Sebagai Admin, saya ingin mengubah aturan main platform tanpa mengubah kode agar kebijakan dapat disesuaikan. Cakupan: kuota lamaran dan rentang bulan per tingkat, persentase biaya layanan, batas waktu setoran; serta master data jenis dokumen dan kategori keahlian. Nilai divalidasi, dan perubahan kuota berlaku mulai hari berikutnya. Seluruh modul lain hanya membaca lewat satu service pengaturan.
 
-Status: Full CRUD (Soft Delete)
+Status: Full CRUD (hapus fisik bila belum dipakai; nonaktif bila pernah dipakai)
 
 - Create: menambah jenis dokumen dan kategori keahlian baru.
 - Read: melihat seluruh parameter dan daftar master data beserta status pakai.
@@ -66,8 +66,8 @@ Status: Full CRUD
 ## PBI-M2-01 Pengajuan Verifikasi (UC-08) - Aktor: Freelancer
 - **Prakondisi**: belum terverifikasi, atau pengajuan sebelumnya ditolak/dibatalkan.
 - **Alur**: Buka menu verifikasi -> pilih jalur:
-  - *Akademik*: KTM, SKL, ijazah
-  - *Profesional mandiri*: sertifikat bootcamp, portofolio awal
+  - *Akademik*: minimal satu KTM/SKL/ijazah dari kelompok `akademik_identitas` (keputusan PM).
+  - *Profesional mandiri*: minimal satu sertifikat bootcamp/portofolio awal dari kelompok `profesional_bukti` (keputusan PM).
   -> sistem menampilkan dokumen yang dipersyaratkan -> unggah dokumen -> validasi format dan ukuran -> simpan berstatus `Pending` -> pantau status.
 - **5a Sudah ada pengajuan aktif**: tolak pengajuan baru (aturan ketat: 1 pengajuan aktif per Freelancer).
 - **6a Format/ukuran tidak sesuai**: pesan galat, unggah ulang.
@@ -126,11 +126,11 @@ Status: Full CRUD
 |---|---|
 | `pengajuan_verifikasi` | id, freelancer_profile_id (FK), jalur (akademik/profesional), status (Pending/Approved/Rejected/Dibatalkan), alasan_penolakan, reviewed_by (FK users), waktu_tinjau, timestamps |
 | `dokumen_verifikasi` | id, pengajuan_verifikasi_id (FK), jenis_dokumen_id (FK), file_path, kedaluwarsa, timestamps |
-| `jenis_dokumen` | id, nama, jalur, wajib (boolean), aktif (boolean), timestamps |
+| `jenis_dokumen` | id, nama, jalur, wajib (boolean), kelompok_alternatif (nullable; migrasi baru KE-6), aktif (boolean), timestamps |
 | `laporan_tersimpan` | id, admin_id (FK users), nama, filter (JSON), periode, timestamps |
 | `pengaturan_sistem` | id, kunci (unik), nilai, tipe, deskripsi, timestamps |
-| `log_aktivitas` | id, user_id (FK nullable), aksi, entitas, data_lama (JSON), data_baru (JSON), ip_address, timestamps |
-| `tingkat_pengalaman` | id, nama, rentang_bulan_min, rentang_bulan_max, kuota_lamaran_harian, timestamps |
+| `log_aktivitas` | id, user_id (FK nullable), aksi, entitas_tipe, entitas_id, data_lama (JSONB nullable), data_baru (JSONB nullable), timestamps |
+| `tingkat_pengalaman` | id, nama, rentang_bulan_min, rentang_bulan_max, kuota_lamaran_harian, kuota_berikutnya (nullable), berlaku_mulai (nullable; dua kolom rencana migrasi KE-6), timestamps |
 
 **Relasi**:
 - `freelancer_profiles` **1 : N** `pengajuan_verifikasi`
@@ -153,3 +153,25 @@ Status: Full CRUD
 - [ ] Hapus dokumen tidak valid turut menghapus berkas fisik di disk penyimpanan.
 - [ ] Seluruh parameter konfigurasi tervalidasi, dibaca lewat satu service terpusat, dan perubahannya tercatat di `log_aktivitas`.
 - [ ] Fitur analitik murni query agregat baca-saja tanpa menulis ke tabel lain; unduh berkas CSV via *streamed response* berjalan lancar.
+
+## Catatan PM untuk PIC (4 November 2026)
+
+Standar seluruh anggota: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+**. Gunakan `composer install` dan `npm ci`; jangan mengubah lockfile atau dependensi untuk mengatasi beda versi lokal. Detail, alasan, dan status penerapan ada pada [keputusan PM bersama](00-keputusan-pm.md).
+
+**Noval + Rafsan**: KE-6 menyediakan konfigurasi, migrasi kelompok_alternatif dan kuota efektif, serta kontrak baca; KE-12 memakai kontrak itu untuk validasi pengajuan. Usulan profesional disetujui minimal satu, bukan wajib keduanya. Master wajib individual/kelompok/opsional tidak boleh ambigu. Backend dan halaman konfigurasi harus siap pada PR yang sama. Jangan mengubah domain Profil/Lamaran tanpa kesepakatan PIC. Penambahan seeder ke DatabaseSeeder ditangani PM setelah siap.
+
+Uji KE-6: kombinasi wajib individual dengan kelompok harus ditolak; perubahan yang membuat jalur tanpa persyaratan aktif ditolak; master terpakai tidak boleh dihapus fisik; seeder ulang tidak menimpa konfigurasi Admin; kuota efektif diuji di batas 00.00 WIB. Uji pengajuan kelompok alternatif berada pada KE-12 bersama Rafsan, bukan menambah endpoint pengajuan ke KE-6.
+
+Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementasi/tes telah selesai. Laporan SQLite dari PIC tidak menggantikan bukti PostgreSQL. Nomor tiket teknis session belum tersedia; jangan mengarang KE.
+
+## Kontrak Integrasi Modul 2
+
+Lihat [spesifikasi integrasi teknis](00-integrasi.md): matriks PBI, data bersama K01-K08, interface aktual, dan daftar kontrak usulan untuk review PIC. Bagian ketergantungan dan catatan PM pada modul ini tetap berlaku.
+
+| Peran | Kontrak konkret | PIC pasangan |
+|---|---|---|
+| Menyediakan | K01/K02: konfigurasi, master, keputusan verifikasi | Rafsan, Dimas, Dawai, Satriya, Galih |
+| Memakai | K02: pengalaman Profil; K06 audit; data agregat untuk analitik | Rafsan, semua pemilik domain |
+| Uji bersama | Dokumen alternatif, konfigurasi H+1, seeder idempoten | Rafsan, Dimas |
+
+Status dan signature mengikuti dokumen induk; hubungan di tabel bukan bukti persetujuan atau tes bersama.

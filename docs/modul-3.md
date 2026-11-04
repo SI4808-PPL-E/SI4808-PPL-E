@@ -128,3 +128,23 @@ Status: Full CRUD
 - [ ] Fitur pencarian, multi-filter, dan paginasi berjalan responsif; bookmark atas lowongan yang telah ditutup otomatis berlabel tidak aktif.
 - [ ] Fitur penggandaan lowongan menghasilkan draf baru dengan tenggat kosong dan bersih tanpa membawa data pelamar/proyek lama.
 - [ ] Hak akses teruji: hanya Klien pemilik yang memiliki izin mengubah atau menghapus lowongan miliknya sendiri.
+
+## Catatan PM untuk PIC (4 November 2026)
+
+Standar seluruh anggota: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+**. Gunakan `composer install` dan `npm ci`; jangan mengubah lockfile atau dependensi untuk mengatasi beda versi lokal. Detail, alasan, dan status penerapan ada pada [keputusan PM bersama](00-keputusan-pm.md).
+
+**Dawai**: kategori keahlian tetap master M2-03; baca melalui kontrak ConfigurationService yang disepakati. Status aktif dan aturan hapus/nonaktif harus kompatibel. KategoriKeahlianSeeder akan didaftarkan PM setelah siap; tidak menambah fitur lowongan di luar PBI.
+
+Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementasi/tes telah selesai. Laporan SQLite dari PIC tidak menggantikan bukti PostgreSQL. Nomor tiket teknis session belum tersedia; jangan mengarang KE.
+
+## Kontrak Integrasi Modul 3
+
+Lihat [spesifikasi integrasi teknis](00-integrasi.md): matriks PBI, data bersama K01-K08, interface aktual, dan daftar kontrak usulan untuk review PIC. Bagian ketergantungan dan catatan PM pada modul ini tetap berlaku.
+
+| Peran | Kontrak konkret | PIC pasangan |
+|---|---|---|
+| Menyediakan | K03: identitas lowongan, mode, kategori, status dan pemilik | Dimas |
+| Memakai | K01 master kategori; K03/K04 keberadaan pelamar/proyek | Noval, Dimas, Galih |
+| Uji bersama | Lowongan aktif/draf, edit setelah pelamar, larangan hapus terkait proyek | Dimas, Galih |
+
+Status dan signature mengikuti dokumen induk; hubungan di tabel bukan bukti persetujuan atau tes bersama.
