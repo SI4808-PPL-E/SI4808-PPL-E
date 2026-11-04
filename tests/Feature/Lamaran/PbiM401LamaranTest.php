@@ -8,11 +8,9 @@ use App\Models\User;
 use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Lamaran\Policies\LamaranPolicy;
-use App\Modules\Lamaran\Services\LamaranService;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\TingkatPengalaman;
 use App\Modules\Shared\Enums\Role;
-use App\Modules\Shared\Services\LogAktivitasService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,9 +29,9 @@ class PbiM401LamaranTest extends TestCase
 
     private TingkatPengalaman $tingkat;
 
-    private FakeLamaranService $lamaranService;
+    private int $klienProfileId;
 
-    private int $nextLowonganId = 100;
+    private int $kategoriId;
 
     protected function setUp(): void
     {
@@ -47,8 +45,22 @@ class PbiM401LamaranTest extends TestCase
         ]);
 
         [$this->freelancerUser, $this->freelancerProfile] = $this->createFreelancer();
-        $this->lamaranService = new FakeLamaranService(app(LogAktivitasService::class));
-        $this->app->instance(LamaranService::class, $this->lamaranService);
+
+        $klienUser = User::factory()->create(['role' => Role::KLIEN]);
+        $this->klienProfileId = DB::table('klien_profiles')->insertGetId([
+            'user_id' => $klienUser->id,
+            'nama_organisasi' => 'Klien Pengujian',
+            'jenis' => 'UMKM',
+            'alamat' => 'Alamat Pengujian',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->kategoriId = DB::table('kategori_keahlian')->insertGetId([
+            'nama' => 'Kategori Pengujian',
+            'aktif' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     public function test_create_displays_only_the_lowongan_number(): void
@@ -165,13 +177,40 @@ class PbiM401LamaranTest extends TestCase
             ->assertSessionHasErrors(['lowongan_id']);
     }
 
-    public function test_closed_lowongan_cannot_receive_a_lamaran(): void
+    public function test_non_active_lowongan_cannot_receive_a_lamaran(): void
     {
-        $lowonganId = $this->createLowongan('ditutup');
+        foreach (['draf', 'ditutup', 'dibatalkan'] as $status) {
+            $lowonganId = $this->createLowongan($status);
+
+            $this->actingAs($this->freelancerUser)
+                ->from(route('lamaran.create'))
+                ->post(route('lamaran.store'), $this->validPayload(['lowongan_id' => $lowonganId]))
+                ->assertRedirect(route('lamaran.create'))
+                ->assertSessionHasErrors(['lowongan_id']);
+        }
+
+        $this->assertDatabaseCount('lamaran', 0);
+    }
+
+    public function test_soft_deleted_lowongan_cannot_receive_a_lamaran(): void
+    {
+        $lowonganId = $this->createLowongan(deleted: true);
 
         $this->actingAs($this->freelancerUser)
             ->from(route('lamaran.create'))
             ->post(route('lamaran.store'), $this->validPayload(['lowongan_id' => $lowonganId]))
+            ->assertRedirect(route('lamaran.create'))
+            ->assertSessionHasErrors(['lowongan_id']);
+
+        $this->assertDatabaseCount('lamaran', 0);
+    }
+
+    public function test_nonexistent_lowongan_returns_validation_error_instead_of_server_error(): void
+    {
+        $this->actingAs($this->freelancerUser)
+            ->from(route('lamaran.create'))
+            ->post(route('lamaran.store'), $this->validPayload(['lowongan_id' => 999999999]))
+            ->assertRedirect(route('lamaran.create'))
             ->assertSessionHasErrors(['lowongan_id']);
 
         $this->assertDatabaseCount('lamaran', 0);
@@ -380,11 +419,23 @@ class PbiM401LamaranTest extends TestCase
         return [$user, $profile];
     }
 
-    private function createLowongan(string $status = 'aktif'): int
+    private function createLowongan(string $status = 'aktif', bool $deleted = false): int
     {
-        $this->lamaranService->lowonganStatus = $status;
-
-        return $this->nextLowonganId++;
+        return DB::table('lowongan')->insertGetId([
+            'klien_profile_id' => $this->klienProfileId,
+            'kategori_id' => $this->kategoriId,
+            'mode' => 'Freelance',
+            'judul' => 'Lowongan Pengujian',
+            'deskripsi' => 'Lowongan untuk pengujian PBI M4-01.',
+            'anggaran_min' => '100000.00',
+            'anggaran_maks' => '500000.00',
+            'tenggat' => now()->addMonth()->toDateString(),
+            'status' => $status,
+            'waktu_terbit' => $status === 'aktif' ? now() : null,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => $deleted ? now() : null,
+        ]);
     }
 
     private function createLamaran(
@@ -414,20 +465,10 @@ class PbiM401LamaranTest extends TestCase
     private function validPayload(array $overrides = []): array
     {
         return array_merge([
-            'lowongan_id' => $this->nextLowonganId++,
+            'lowongan_id' => $this->createLowongan(),
             'proposal' => 'Saya tertarik dengan proyek ini.',
             'penawaran_harga' => '250000.00',
             'estimasi_hari' => 7,
         ], $overrides);
-    }
-}
-
-class FakeLamaranService extends LamaranService
-{
-    public string $lowonganStatus = 'aktif';
-
-    protected function statusLowongan(int $lowonganId): ?string
-    {
-        return $this->lowonganStatus;
     }
 }

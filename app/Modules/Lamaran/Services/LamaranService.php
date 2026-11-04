@@ -15,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 class LamaranService
 {
+    private const STATUS_LOWONGAN_AKTIF = 'aktif'; // Nilai status dari Modul 3: StatusLowongan::AKTIF.
+
     public function __construct(
         protected LogAktivitasService $logAktivitasService
     ) {}
@@ -73,7 +75,7 @@ class LamaranService
                     ]);
                 }
 
-                if ($this->statusLowongan((int) $data['lowongan_id']) !== 'aktif') {
+                if ($this->statusLowongan((int) $data['lowongan_id']) !== self::STATUS_LOWONGAN_AKTIF) {
                     throw ValidationException::withMessages([
                         'lowongan_id' => 'Lowongan tidak ditemukan atau sudah tidak aktif.',
                     ]);
@@ -196,6 +198,8 @@ class LamaranService
     {
         $lockedLowongan = DB::table('lowongan')
             ->where('id', $lowonganId)
+            ->whereNull('deleted_at')
+            // Write-lock order: freelancer_profiles -> lowongan -> lamaran.
             ->lockForUpdate()
             ->first();
 
