@@ -36,6 +36,14 @@
 - **TR-08**: Laravel Scheduler (cron) + queue database: batalkan tagihan/proyek tak didanai dalam batas waktu setoran, tutup lamaran tak dikonfirmasi, tandai dokumen kedaluwarsa.
 - **TR-10**: Konfigurasi dibaca lewat satu service; analitik hanya query agregat baca-saja, ekspor CSV lewat streamed response.
 
+## Versi Backend Resmi
+
+Standar tunggal tim: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+**. Gunakan `composer install` dan `npm ci` dari lockfile. Standar ini menggantikan rekomendasi lama PHP 8.3; alasan dependensi dan catatan manifest/workflow ada pada [keputusan PM](00-keputusan-pm.md).
+
+## Kontrak Bersama Terbaru
+
+Keputusan dokumen alternatif, ConfigurationService lintas tabel, kuota efektif H+1 WIB, nilai awal, retensi, dan audit mengikuti [00-keputusan-pm.md](00-keputusan-pm.md). Keputusan ini harus dibedakan dari scope asli proposal dan status implementasi.
+
 ## Arsitektur
 ```
 Peramban -> Nginx + PHP-FPM -> Middleware (sesi, peran, CSRF) -> Form Request -> Controller -> Service -> Model Eloquent -> PostgreSQL; log_aktivitas untuk audit.

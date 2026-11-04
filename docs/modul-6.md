@@ -199,3 +199,23 @@ Status: Partial CRUD (C, R, U)
 - [ ] Tagihan yang tidak disetor dalam batas waktu jatuh tempo otomatis dibatalkan oleh Laravel Scheduler.
 - [ ] Aturan ulasan 1 kali per proyek dan pembatasan sunting maksimal 7 hari berjalan tepat.
 - [ ] Persentase biaya layanan platform dibaca dinamis dari konfigurasi sistem tanpa hardcoding di dalam kode.
+
+## Catatan PM untuk PIC (4 November 2026)
+
+Standar seluruh anggota: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+**. Gunakan `composer install` dan `npm ci`; jangan mengubah lockfile atau dependensi untuk mengatasi beda versi lokal. Detail, alasan, dan status penerapan ada pada [keputusan PM bersama](00-keputusan-pm.md).
+
+**Satriya + Galih**: biaya awal Klien/Freelancer masing-masing 5%, tagihan = nominal proyek + biaya Klien; biaya Freelancer dipotong saat pelepasan. Batas setoran 48 jam sejak tagihan, dibaca dari konfigurasi. Nilai ini keputusan PM, bukan hardcode. Audit mengikuti service bersama. M6-05 tetap milik Galih; seeder pengaturan dikoordinasikan dengan Noval.
+
+Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementasi/tes telah selesai. Laporan SQLite dari PIC tidak menggantikan bukti PostgreSQL. Nomor tiket teknis session belum tersedia; jangan mengarang KE.
+
+## Kontrak Integrasi Modul 6
+
+Lihat [spesifikasi integrasi teknis](00-integrasi.md): matriks PBI, data bersama K01-K08, interface aktual, dan daftar kontrak usulan untuk review PIC. Bagian ketergantungan dan catatan PM pada modul ini tetap berlaku.
+
+| Peran | Kontrak konkret | PIC pasangan |
+|---|---|---|
+| Menyediakan | K07: provider keuangan/dompet; K08 rating; pengumuman dashboard | Dimas, Galih, Rafsan |
+| Memakai | K01 biaya/batas; K04 status proyek; K05 bukti diskusi untuk kendala | Noval, Galih |
+| Uji bersama | Registrasi-dompet, setoran-aktivasi, selesai-pelepasan, refund dan rating | Rafsan, Dimas, Galih |
+
+Status dan signature mengikuti dokumen induk; hubungan di tabel bukan bukti persetujuan atau tes bersama.

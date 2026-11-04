@@ -136,10 +136,10 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 ## Skema Data Modul 5
 | Tabel | Keterangan Kolom |
 |---|---|
-| `proyek` | id, lamaran_id (unik 1:1; **sementara nullable tanpa FK** sampai tabel `lamaran` Modul 4 masuk, lalu wajib NOT NULL + FK), klien_profile_id (FK), freelancer_profile_id (FK), status (`Menunggu Pendanaan`/`Berjalan`/`Selesai`/`Dibatalkan`/`Dihentikan`), tgl_mulai, tgl_selesai, dibatalkan_at, alasan_batal, harga_disepakati (`NUMERIC(15,2)`), timestamps |
+| `proyek` | id, lamaran_id (unik 1:1; target **NOT NULL + FK** ke `lamaran.id`; implementasi saat ini masih nullable tanpa FK, lihat catatan integrasi), klien_profile_id (FK), freelancer_profile_id (FK), status (`Menunggu Pendanaan`/`Berjalan`/`Selesai`/`Dibatalkan`/`Dihentikan`), tgl_mulai, tgl_selesai, dibatalkan_at, alasan_batal, harga_disepakati (`NUMERIC(15,2)`), timestamps |
 | `milestone` | id, proyek_id (FK), judul, bobot_nominal (`NUMERIC(15,2)`), deadline, status (`To-Do`/`Perlu Perbaikan`/`Done`), timestamps |
 | `submission` | id, milestone_id (FK), file_path, tautan, catatan_freelancer, umpan_balik_klien, timestamps |
-| `diskusi_proyek` | id, proyek_id (FK), user_id (FK), parent_id (FK nullable self-referencing), isi, timestamps, deleted_at |
+| `diskusi_proyek` | id, proyek_id (FK), user_id (FK), parent_id (FK nullable self-referencing), pesan, timestamps, deleted_at |
 
 **Relasi**:
 - `proyek` **1 : N** `milestone`
@@ -149,12 +149,21 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 ---
 
 ## Ketergantungan Lintas Modul
-- Record proyek pertama kali dibentuk dari konfirmasi lamaran di **Modul 4 (UC-19)**. Setelah tabel `lamaran` tersedia, `proyek.lamaran_id` diubah menjadi NOT NULL dan diberi FK unik ke `lamaran`.
+- Record proyek pertama kali dibentuk dari konfirmasi lamaran di **Modul 4 (UC-19)**. Tabel `lamaran` sudah tersedia; integrasi `proyek.lamaran_id` menjadi NOT NULL + FK masih harus diselesaikan bersama PIC Modul 4. Unik 1:1 tetap dipertahankan.
 - Workspace proyek diaktifkan setelah proses setoran dana escrow berhasil diverifikasi di **Modul 6 (UC-29)**.
 - Konfirmasi penyelesaian proyek (UC-23) memicu pemanggilan proses pelepasan dana virtual (UC-24 di **Modul 6**), yang wajib dieksekusi secara **atomik**.
 - **Aturan Bebas Tumpang Tindih**: PBI Modul 5 tidak boleh tumpang tindih atau bentrok dengan cakupan lowongan di Modul 3 milik Dawai.
 
 ---
+
+## Catatan Integrasi Proyek-Lamaran (4 November 2026)
+
+- **Target spesifikasi**: setiap proyek merujuk tepat satu lamaran yang valid melalui `proyek.lamaran_id` (NOT NULL, unik, FK ke `lamaran.id`).
+- **Temuan implementasi**: migrasi proyek masih nullable tanpa FK; tabel lamaran sudah masuk ke develop. Ini pekerjaan integrasi yang belum selesai, bukan aturan bisnis baru.
+- **Temuan PostgreSQL lokal**: terdapat 2 proyek dan keduanya memiliki `lamaran_id` NULL. Migrasi NOT NULL tidak boleh langsung dijalankan terhadap kondisi tersebut.
+- **Urutan tindak lanjut (Galih + Dimas)**: tentukan pasangan lamaran yang benar untuk proyek lama; siapkan migrasi baru dengan pemeriksaan NULL/referensi yatim; sesuaikan seeder dan fixture pengujian agar membuat lamaran valid; uji migrasi data lama, fresh seed, rollback, serta batas unik/FK pada PostgreSQL pengujian.
+- Jangan menghapus proyek, membuat lamaran fiktif untuk data pengguna, atau menebak relasi otomatis. Penanganan data lama memerlukan keputusan PM berdasarkan data yang benar.
+- **Kolom diskusi**: nama `pesan` mengikuti kesepakatan tim dan migrasi/model yang sudah ada; tabel ringkas proposal menjelaskan pesan diskusi tanpa merinci nama kolom tersebut.
 
 ## Kriteria Selesai (Definition of Done)
 - [ ] Workspace proyek terbukti hanya aktif saat proyek berstatus `Berjalan`; milestone hanya dapat ditambah/diubah oleh Klien, dan Freelancer hanya memiliki wewenang menandai task menjadi `Done`.
@@ -162,3 +171,23 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 - [ ] Konfirmasi penyelesaian proyek ditolak tegas oleh sistem jika masih terdapat task yang belum berstatus `Done`.
 - [ ] Berkas bukti kerja tidak dapat dihapus oleh pengguna dan tersimpan aman di disk privat Laravel.
 - [ ] Eksekusi konfirmasi penyelesaian berhasil memicu pelepasan saldo escrow ke dompet Freelancer dalam satu transaksi database atomik.
+
+## Catatan PM untuk PIC (4 November 2026)
+
+Standar seluruh anggota: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+**. Gunakan `composer install` dan `npm ci`; jangan mengubah lockfile atau dependensi untuk mengatasi beda versi lokal. Detail, alasan, dan status penerapan ada pada [keputusan PM bersama](00-keputusan-pm.md).
+
+**Galih**: bukti kerja dan konfirmasi selesai tetap M5-02 / KE-20, kendala tetap M6-05 / KE-26. Baca parameter lintas modul melalui ConfigurationService, audit memakai entitas_tipe + entitas_id / JSONB tanpa ip_address. Integrasi dua proyek lokal tanpa lamaran belum selesai; jangan menebak relasi atau menghapus data. Koordinasikan dengan Dimas.
+
+Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementasi/tes telah selesai. Laporan SQLite dari PIC tidak menggantikan bukti PostgreSQL. Nomor tiket teknis session belum tersedia; jangan mengarang KE.
+
+## Kontrak Integrasi Modul 5
+
+Lihat [spesifikasi integrasi teknis](00-integrasi.md): matriks PBI, data bersama K01-K08, interface aktual, dan daftar kontrak usulan untuk review PIC. Bagian ketergantungan dan catatan PM pada modul ini tetap berlaku.
+
+| Peran | Kontrak konkret | PIC pasangan |
+|---|---|---|
+| Menyediakan | K04/K05: transisi proyek, workspace dan diskusi | Dimas, Satriya |
+| Memakai | K07: pelepasan/refund; K06 audit; K04 lamaran valid | Satriya, Dimas |
+| Uji bersama | FK/data lama, selesai/refund bersamaan, pesan privat dan terhapus | Dimas, Satriya |
+
+Status dan signature mengikuti dokumen induk; hubungan di tabel bukan bukti persetujuan atau tes bersama.

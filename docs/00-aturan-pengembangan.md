@@ -171,8 +171,8 @@ dipatuhi:
    `DB::transaction` dan `lockForUpdate()` untuk mencegah *race condition*.
 2. **Konfigurasi Tanpa Hardcode**: DILARANG melakukan *hardcode* untuk angka
    kuota harian, rentang pengalaman, batas hari konfirmasi, atau persentase biaya
-   layanan. Semuanya WAJIB dibaca secara dinamis dari tabel
-   `pengaturan_sistem` melalui service konfigurasi.
+   layanan. Semuanya WAJIB dibaca melalui satu `ConfigurationService`: kuota dan rentang bulan dari
+   `tingkat_pengalaman`, parameter lainnya dari `pengaturan_sistem`, serta master data dari tabelnya.
 3. **Penyimpanan Berkas Privat**: Seluruh berkas, termasuk dokumen, foto, dan
    bukti kerja, WAJIB disimpan di disk privat (`storage/app/private`).
 4. **Penghapusan Berkas Fisik**: Jika entitas dihapus secara permanen (bukan
@@ -181,3 +181,7 @@ dipatuhi:
 5. **Autentikasi & Sesi**: Sesi akun yang statusnya diubah menjadi `nonaktif` oleh
    Admin harus segera dihentikan dari database. Dompet virtual Freelancer harus
    dibuat otomatis dengan saldo `0` saat registrasi.
+
+## 6. Standar Lingkungan dan Keputusan Lintas PIC
+
+Wajib mengikuti [00-keputusan-pm.md](00-keputusan-pm.md): Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+, instalasi `composer install` dan `npm ci`. Keputusan kelompok dokumen, kuota H+1, nilai awal, seeder, dan skema audit ada pada dokumen yang sama. Perubahan ini tidak mengubah pemetaan tiket, branch tetap, atau memberi izin push.
