@@ -115,7 +115,7 @@ Status: Full CRUD
 |---|---|
 | `users` | id, name, email (unik), password (ter-hash), role (admin/klien/freelancer), status (aktif/nonaktif), timestamps |
 | `klien_profiles` | id, user_id (FK), nama_organisasi, jenis_organisasi, alamat, timestamps |
-| `freelancer_profiles` | id, user_id (FK), bio, foto_path, status_verifikasi, total_bulan_pengalaman, tingkat_pengalaman_id (FK), timestamps |
+| `freelancer_profiles` | id, user_id (FK), bio, foto_path, status_verifikasi, total_bulan_pengalaman, tingkat_id (FK ke tingkat_pengalaman; tingkat_pengalaman_id hanya accessor baca), timestamps |
 | `riwayat_pendidikan` | id, freelancer_profile_id (FK), institusi, jurusan, tahun_lulus, jenis, timestamps |
 | `pengalaman_kerja` | id, freelancer_profile_id (FK), posisi, instansi, tanggal_mulai, tanggal_selesai, timestamps |
 | `portofolio` | id, freelancer_profile_id (FK), judul, deskripsi, file_path, tautan, timestamps |
@@ -142,3 +142,25 @@ Status: Full CRUD
 - [ ] Algoritma total durasi bulan pengalaman berjalan akurat (termasuk penanganan periode tumpang tindih).
 - [ ] Kebijakan otorisasi antar-peran dan antar-pengguna teruji (Freelancer tidak dapat melihat/mengubah data privat Freelancer lain).
 - [ ] Tidak ada fitur notifikasi; pull request telah ditinjau minimal 1 rekan; catatan di `log/` terisi.
+
+## Catatan PM untuk PIC (4 November 2026)
+
+Standar seluruh anggota: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+**. Gunakan `composer install` dan `npm ci`; jangan mengubah lockfile atau dependensi untuk mengatasi beda versi lokal. Detail, alasan, dan status penerapan ada pada [keputusan PM bersama](00-keputusan-pm.md).
+
+**Rafsan**: M2-01 / KE-12 tetap milik Anda walaupun domainnya Modul 2. Validasi pengajuan membaca persyaratan aktif dari ConfigurationService milik Noval: akademik minimal satu KTM/SKL/ijazah, profesional minimal satu sertifikat bootcamp/portofolio awal. Jangan mengharuskan semua sekaligus atau hardcode daftar. Noval menyediakan kelompok_alternatif; validator server M2-01 tetap tanggung jawab Anda. Koordinasikan accessor kuota efektif H+1 pada TingkatPengalaman dengan Noval dan Dimas. Session 30 menit menunggu tiket teknis terpisah; bukan KE-6.
+
+Uji integrasi KE-12: KTM saja pada jalur akademik dan portofolio awal saja pada jalur profesional memenuhi kelompok awal; tanpa dokumen ditolak; jenis nonaktif atau dari jalur lain tidak memenuhi syarat; dokumen wajib individual tetap harus dipenuhi jika dikonfigurasi. Uji juga format/ukuran, satu pengajuan aktif, dan akses dokumen pengguna lain ditolak. Portofolio awal untuk verifikasi tidak otomatis menjadi item portofolio publik M1-03.
+
+Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementasi/tes telah selesai. Laporan SQLite dari PIC tidak menggantikan bukti PostgreSQL. Nomor tiket teknis session belum tersedia; jangan mengarang KE.
+
+## Kontrak Integrasi Modul 1
+
+Lihat [spesifikasi integrasi teknis](00-integrasi.md): matriks PBI, data bersama K01-K08, interface aktual, dan daftar kontrak usulan untuk review PIC. Bagian ketergantungan dan catatan PM pada modul ini tetap berlaku.
+
+| Peran | Kontrak konkret | PIC pasangan |
+|---|---|---|
+| Menyediakan | K02: profil, tingkat_id dan data pengalaman | Noval, Dimas |
+| Memakai | K01: dokumen alternatif/kuota; K08: rating; K07: registrasi-dompet | Noval, Satriya |
+| Uji bersama | Validator KE-12, akses berkas, kuota efektif dan profil rating | Noval, Dimas, Satriya |
+
+Status dan signature mengikuti dokumen induk; hubungan di tabel bukan bukti persetujuan atau tes bersama.
