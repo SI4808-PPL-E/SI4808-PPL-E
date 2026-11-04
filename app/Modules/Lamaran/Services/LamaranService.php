@@ -17,6 +17,9 @@ class LamaranService
 {
     private const STATUS_LOWONGAN_AKTIF = 'aktif'; // Nilai status dari Modul 3: StatusLowongan::AKTIF.
 
+    // TODO M2-02: replace after Modul 2 confirms the canonical verification status.
+    private const STATUS_VERIFIKASI_DITERIMA = ['Approved', 'Verified', 'Terverifikasi'];
+
     public function __construct(
         protected LogAktivitasService $logAktivitasService
     ) {}
@@ -48,7 +51,7 @@ class LamaranService
                     ]);
                 }
 
-                if (! in_array($lockedProfile->status_verifikasi, ['Approved', 'Verified', 'Terverifikasi'], true)) {
+                if (! in_array($lockedProfile->status_verifikasi, self::STATUS_VERIFIKASI_DITERIMA, true)) {
                     // TODO: link this guidance to the verification route owned by Modul 2.
                     throw ValidationException::withMessages([
                         'status_verifikasi' => 'Akun Freelancer belum terverifikasi. Selesaikan verifikasi akun pada menu verifikasi sebelum mengirim lamaran.',
@@ -194,7 +197,7 @@ class LamaranService
         ];
     }
 
-    protected function statusLowongan(int $lowonganId): ?string
+    private function statusLowongan(int $lowonganId): ?string
     {
         $lockedLowongan = DB::table('lowongan')
             ->where('id', $lowonganId)
@@ -209,13 +212,14 @@ class LamaranService
     private function jumlahLamaranHariIni(FreelancerProfile $profile): int
     {
         $nowWib = Carbon::now('Asia/Jakarta')->copy();
-        $awalHariUtc = $nowWib->copy()->startOfDay()->utc();
-        $awalBesokUtc = $nowWib->copy()->startOfDay()->addDay()->utc();
+        $timezoneAplikasi = config('app.timezone') ?: date_default_timezone_get();
+        $awalHari = $nowWib->copy()->startOfDay()->setTimezone($timezoneAplikasi);
+        $awalBesok = $nowWib->copy()->startOfDay()->addDay()->setTimezone($timezoneAplikasi);
 
         return Lamaran::query()
             ->where('freelancer_profile_id', $profile->getKey())
-            ->where('created_at', '>=', $awalHariUtc)
-            ->where('created_at', '<', $awalBesokUtc)
+            ->where('created_at', '>=', $awalHari)
+            ->where('created_at', '<', $awalBesok)
             ->count();
     }
 }

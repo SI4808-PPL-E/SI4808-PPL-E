@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Lamaran\Policies\LamaranPolicy;
+use App\Modules\Lamaran\Services\LamaranService;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\TingkatPengalaman;
 use App\Modules\Shared\Enums\Role;
@@ -157,12 +158,40 @@ class PbiM401LamaranTest extends TestCase
                 ->post(route('lamaran.store'), $this->validPayload())
                 ->assertSessionHasErrors(['kuota']);
 
-            Carbon::setTestNow('2026-10-31 17:00:00 UTC');
+            Carbon::setTestNow('2026-10-31 17:01:00 UTC');
             $this->actingAs($this->freelancerUser)
                 ->post(route('lamaran.store'), $this->validPayload())
                 ->assertRedirect(route('lamaran.index'));
         } finally {
             Carbon::setTestNow();
+        }
+    }
+
+    public function test_quota_day_boundaries_use_the_application_timezone(): void
+    {
+        $this->tingkat->update(['kuota_lamaran_harian' => 1]);
+        config(['app.timezone' => 'Asia/Jakarta']);
+
+        try {
+            Carbon::setTestNow('2026-10-31 23:59:00 Asia/Jakarta');
+            $this->createLamaran(
+                $this->freelancerProfile,
+                $this->createLowongan(),
+                StatusLamaran::DITARIK,
+                Carbon::parse('2026-10-31 23:59:00 Asia/Jakarta')
+            );
+
+            $this->assertSame(1, app(LamaranService::class)->ringkasanKuota($this->freelancerProfile)['terpakai']);
+
+            Carbon::setTestNow('2026-11-01 00:01:00 Asia/Jakarta');
+            $this->assertSame(0, app(LamaranService::class)->ringkasanKuota($this->freelancerProfile)['terpakai']);
+
+            $this->actingAs($this->freelancerUser)
+                ->post(route('lamaran.store'), $this->validPayload())
+                ->assertRedirect(route('lamaran.index'));
+        } finally {
+            Carbon::setTestNow();
+            config(['app.timezone' => 'UTC']);
         }
     }
 
