@@ -3,12 +3,63 @@
 > **PIC**: M. Rafsanzani (PBI-M2-01), Noval (PBI-M2-02 s.d. M2-04)
 
 ## PBI
-| Kode | Judul | PIC | Sprint | UC |
-|---|---|---|---|---|
-| PBI-M2-01 | Pengajuan dan pembatalan verifikasi dokumen | Rafsanzani | 1 | UC-08 |
-| PBI-M2-02 | Tinjau dan klasifikasi Freelancer; kelola akun dan dokumen tidak valid | Noval | 1 | UC-09, UC-10 |
-| PBI-M2-03 | Konfigurasi platform (parameter bisnis + master data) | Noval | 1 | UC-33 |
-| PBI-M2-04 | Analitik dan laporan tersimpan Admin | Noval | 2 | UC-34 |
+
+> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+
+| Kode | Jira | Judul | PIC | Sprint | Referensi |
+|---|---|---|---|---|---|
+| PBI-M2-01 | KE-12 | Pengajuan dan Pembatalan Verifikasi Dokumen oleh Freelancer | M. Rafsanzani | 1 | FR-M2-01; UC-08 |
+| PBI-M2-02 | KE-15 | Peninjauan Verifikasi, Klasifikasi Tingkat, dan Pengelolaan Akun Pengguna | Noval Ariadi | 1 | FR-M2-02, FR-M2-03; UC-09, UC-10; NFR-04, NFR-06, NFR-12 |
+| PBI-M2-03 | KE-6 | Pengelolaan Parameter Bisnis dan Master Data | Noval Ariadi | 1 | FR-M2-04 (baru); UC-33 (baru); NFR-12, NFR-14, NFR-16 |
+| PBI-M2-04 | KE-25 | Dashboard Analitik dan Laporan Tersimpan Admin | Noval Ariadi | 2 | FR-M2-05 (baru); UC-34 (baru); NFR-01, NFR-04, NFR-06 |
+
+---
+
+## Batas Scope PBI Menurut Proposal
+
+### PBI-M2-01 - Pengajuan dan Pembatalan Verifikasi Dokumen oleh Freelancer
+
+Sebagai Freelancer, saya ingin mengajukan verifikasi lewat jalur akademik atau profesional mandiri agar status pemula saya divalidasi. Dokumen wajib mengikuti jenis dokumen per jalur (PDF/JPG/PNG maks. 5 MB), disimpan privat, dengan satu pengajuan aktif per Freelancer. Pengajuan Pending dapat dibatalkan. Keputusan hanya diambil Admin lewat PBI-M2-02.
+
+Status: Full CRUD
+
+- Create: memilih jalur dan mengunggah dokumen wajib.
+- Read: melihat status (Pending/Approved/Rejected/Dibatalkan) dan alasan penolakan.
+- Update: mengirim ulang dokumen setelah ditolak.
+- Delete: membatalkan pengajuan yang masih Pending (status Dibatalkan, tanpa hapus fisik).
+
+### PBI-M2-02 - Peninjauan Verifikasi, Klasifikasi Tingkat, dan Pengelolaan Akun Pengguna
+
+Sebagai Admin, saya ingin meninjau pengajuan verifikasi, menetapkan tingkat pengalaman, mengelola status akun, dan membersihkan dokumen tidak valid atau kedaluwarsa agar ekosistem tetap tepercaya dan kuota lamaran sesuai pengalaman. Cakupan: antrean pengajuan dan detail dokumen beserta total durasi pengalaman, keputusan setujui atau tolak (alasan wajib), penetapan dan peninjauan ulang tingkat, daftar pengguna dengan cari dan filter, aktif atau nonaktif akun (sesi dihentikan), serta penghapusan dokumen.
+
+Status: Full CRUD (Create berupa riwayat keputusan)
+
+- Create: mencatat keputusan tinjauan (peninjau, waktu, alasan) sebagai riwayat.
+- Read: melihat antrean, dokumen, total durasi, daftar pengguna, dan dokumen kedaluwarsa.
+- Update: menyetujui atau menolak pengajuan, menetapkan dan mengubah tingkat, mengubah status akun (alasan wajib).
+- Delete: menghapus dokumen tidak valid atau kedaluwarsa beserta berkas fisiknya, dengan konfirmasi.
+
+### PBI-M2-03 - Pengelolaan Parameter Bisnis dan Master Data
+
+Sebagai Admin, saya ingin mengubah aturan main platform tanpa mengubah kode agar kebijakan dapat disesuaikan. Cakupan: kuota lamaran dan rentang bulan per tingkat, persentase biaya layanan, batas waktu setoran; serta master data jenis dokumen dan kategori keahlian. Nilai divalidasi, dan perubahan kuota berlaku mulai hari berikutnya. Seluruh modul lain hanya membaca lewat satu service pengaturan.
+
+Status: Full CRUD (Soft Delete)
+
+- Create: menambah jenis dokumen dan kategori keahlian baru.
+- Read: melihat seluruh parameter dan daftar master data beserta status pakai.
+- Update: mengubah nilai parameter, mengubah atau menonaktifkan master data. Perubahan tercatat di log audit.
+- Delete: menghapus master data yang belum pernah dipakai. Yang sudah dipakai hanya dapat dinonaktifkan.
+
+### PBI-M2-04 - Dashboard Analitik dan Laporan Tersimpan Admin
+
+Sebagai Admin, saya ingin memantau kondisi platform melalui halaman analitik agar keputusan tata kelola berbasis data. Cakupan: jumlah pendaftar dan hasil verifikasi, lowongan, lamaran, proyek, serta perputaran escrow simulasi, dengan filter periode dan tren. Admin menyimpan konfigurasi laporan (filter dan periode) dan mengekspor hasilnya ke CSV. Beda dengan dashboard wajib: dashboard hanya ringkasan 3–4 angka per peran, analitik adalah halaman khusus Admin.
+
+Status: Full CRUD
+
+- Create: menyimpan konfigurasi laporan baru (nama, filter, periode).
+- Read: melihat grafik dan tabel analitik, membuka laporan tersimpan, mengekspor CSV.
+- Update: mengubah filter, periode, atau nama laporan tersimpan.
+- Delete: menghapus laporan tersimpan milik sendiri.
 
 ---
 
@@ -25,8 +76,8 @@
 - **CRUD**:
   - *Create*: pengajuan + dokumen
   - *Read*: status pengajuan
-  - *Update*: batalkan pengajuan (saat Pending)
-  - *Delete*: tidak ada
+  - *Update*: mengirim ulang dokumen setelah ditolak.
+  - *Delete*: membatalkan pengajuan Pending (status `Dibatalkan`, tanpa hapus fisik).
 - **Daftar Status**: `Pending`, `Approved`, `Rejected`, `Dibatalkan`
 
 ---
