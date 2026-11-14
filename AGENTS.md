@@ -109,11 +109,12 @@ Aturan ini berlaku untuk setiap agen yang bekerja di repo ini, siapa pun anggota
     "lolos" atau "valid". Jangan menyatakan sesuatu "sudah disetujui tim" tanpa
     sumber tertulis.
 
-### Log
+### Log dan Pelaporan Harian
 12. Setiap PBI wajib punya log di log/ sesuai log/TEMPLATE.md (8 bagian), ikut
     di commit/PR yang sama. Jangan mengarang interaksi; tulis "Tidak
     terdokumentasi" beserta alasannya bila memang tidak ada. Jangan mencatat
     password, token, atau kredensial seeder; pakai [REDACTED].
+13. Pelaporan Harian Slack: Jalankan `php artisan report:slack` di akhir sesi pengembangan untuk melaporkan rangkuman commit dan status pengujian secara otomatis ke channel Slack tim. Pastikan `SLACK_WEBHOOK_URL` telah disetel di `.env`.
 
 ## Definition of Done
 Fitur sesuai kriteria penerimaan; lolos uji fungsional oleh pembuat dan 1 anggota lain
@@ -126,6 +127,7 @@ yang ditinjau; didemonstrasikan di Sprint Review.
 - Format frontend: `npm run format` | Lint frontend: `npm run lint`
 - Uji backend: `php artisan test`
 - Format PHP: `./vendor/bin/pint`
+- Laporan Daily Slack: `php artisan report:slack` (otomatis kirim rangkuman commit harian & status pengujian ke Slack tim)
 
 ## Penunjuk
 - `docs/00-spesifikasi.md` (lintas modul)
@@ -133,3 +135,13 @@ yang ditinjau; didemonstrasikan di Sprint Review.
 - `docs/modul-1.md` s.d. `docs/modul-6.md`
 - `log/` (catatan perubahan per PR)
 - `.github/pull_request_template.md` (template PR)
+
+<!-- antislop:start -->
+## antislop
+For UI, copy, people, mobile layout, or code comments work, read these installed skill files directly (use these paths even if a same-named global skill exists):
+- Core filter, always on: `antislop`: `.agents/skills/antislop/SKILL.md`
+Before starting, follow the core's "Two Usage Modes" section in strict order: explicit session instruction first, then global preference, then ask. A session instruction always wins. For a resolved mode, say `antislop active: <mode> (session override).` or `antislop active: <mode> (global preference).` once before presenting findings or making edits, using the actual mode and source. Acknowledging the user's request without naming the source does not replace this notice.
+Only an explicit choice of antislop during or after selects a session mode. A request to review, audit, or avoid file edits does not select a mode; read the global preference in that case. Another skill's mode does not select antislop's mode.
+If the mode is unresolved, ask during/after and end the response; wait for the answer before any UI review, planning, or concept. For read-only tasks, put the active-mode notice only at the start of the final answer, never in progress messages. For editing tasks, announce before the first edit and omit it from the final answer.
+To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` and pick Overwrite them.
+<!-- antislop:end -->
