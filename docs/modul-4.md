@@ -142,3 +142,23 @@ Status: Partial CRUD (C, R, U)
 - [ ] Penarikan lamaran ditolak sistem jika lamaran telah berstatus ditinjau/diputuskan Klien; data lamaran yang ditarik tidak dihapus secara fisik.
 - [ ] Catatan seleksi pelamar terbukti privat dan tidak dapat diakses oleh pihak selain Klien pemilik.
 - [ ] Konfirmasi lamaran mode Freelance berhasil membentuk record proyek dan tagihan escrow; lamaran yang melewati batas waktu konfirmasi otomatis ditutup oleh Scheduler.
+
+## Catatan PM untuk PIC (4 November 2026)
+
+Standar seluruh anggota: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+**. Gunakan `composer install` dan `npm ci`; jangan mengubah lockfile atau dependensi untuk mengatasi beda versi lokal. Detail, alasan, dan status penerapan ada pada [keputusan PM bersama](00-keputusan-pm.md).
+
+**Dimas**: kuota berlaku pada kedua mode dan tetap bersumber dari tingkat_pengalaman melalui ConfigurationService. Koordinasikan accessor efektif H+1 dengan Noval/Rafsan agar LamaranService tidak membaca kuota lama setelah tengah malam WIB. Konfirmasi lamaran memakai parameter 48 jam, bukan hardcode. Integrasi FK proyek-lamaran tetap perlu koordinasi Galih.
+
+Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementasi/tes telah selesai. Laporan SQLite dari PIC tidak menggantikan bukti PostgreSQL. Nomor tiket teknis session belum tersedia; jangan mengarang KE.
+
+## Kontrak Integrasi Modul 4
+
+Lihat [spesifikasi integrasi teknis](00-integrasi.md): matriks PBI, data bersama K01-K08, interface aktual, dan daftar kontrak usulan untuk review PIC. Bagian ketergantungan dan catatan PM pada modul ini tetap berlaku.
+
+| Peran | Kontrak konkret | PIC pasangan |
+|---|---|---|
+| Menyediakan | K03/K04: lamaran valid dan pemanggil konfirmasi | Galih, Satriya |
+| Memakai | K01/K02 kuota/verifikasi; K03 lowongan; K04 proyek; K07 invoice | Noval, Rafsan, Dawai, Galih, Satriya |
+| Uji bersama | Kuota kedua mode, konfirmasi Karier/Freelance, rollback proyek-tagihan | PIC penyedia terkait |
+
+Status dan signature mengikuti dokumen induk; hubungan di tabel bukan bukti persetujuan atau tes bersama.
