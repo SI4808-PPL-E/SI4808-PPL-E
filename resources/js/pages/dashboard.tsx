@@ -686,16 +686,15 @@ function KlienDashboardView({
                         </div>
 
                         <div className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full lg:w-auto">
-                            <button
-                                type="button"
-                                onClick={() => triggerActionToast('Formulir buat lowongan baru')}
+                            <Link
+                                href="/lowongan/buat"
                                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#7bf7e8] hover:bg-[#5cdacc] text-[#007168] text-sm font-bold shadow-lg hover:shadow-xl transition-all cursor-pointer"
                             >
                                 <span className="material-symbols-outlined text-[20px]">add</span>
                                 <span>Buat Lowongan</span>
-                            </button>
+                            </Link>
                             <Link
-                                href="/lowongan"
+                                href="/lowongan?status=draf"
                                 className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors"
                             >
                                 <span className="material-symbols-outlined text-[18px]">folder_open</span>

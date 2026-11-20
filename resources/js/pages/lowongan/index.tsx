@@ -1,6 +1,5 @@
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
+import JobMateDashboardLayout from '@/layouts/JobMateDashboardLayout';
+import { Link, router } from '@inertiajs/react';
 import {
     Bookmark,
     Building2,
@@ -68,17 +67,6 @@ interface IndexProps {
         sort?: string;
     };
 }
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-    {
-        title: 'Cari Lowongan',
-        href: '/lowongan',
-    },
-];
 
 export default function IndexLowongan({
     lowonganList = {
@@ -247,48 +235,46 @@ export default function IndexLowongan({
     );
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Cari & Temukan Lowongan - JobMate" />
-
-            <div className="flex flex-col gap-6 p-6 min-h-screen bg-neutral-950 text-neutral-100">
-                {/* Welcome & Discovery Banner (Dashboard Style) */}
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-600 via-emerald-600 to-teal-700 p-6 text-white shadow-md md:p-8">
+        <JobMateDashboardLayout title="Cari & Temukan Lowongan - JobMate" activeNav="lowongan">
+            <div className="max-w-[1280px] mx-auto w-full px-4 lg:px-8 flex flex-col gap-6">
+                {/* Welcome & Discovery Banner (Dashboard Hero Style) */}
+                <div className="relative overflow-hidden rounded-2xl bg-[#003739] p-6 text-white shadow-xl md:p-8">
+                    <div className="absolute -right-20 -top-24 w-96 h-96 rounded-full bg-[#7bf7e8]/10 blur-3xl pointer-events-none" />
                     <div className="relative z-10 max-w-2xl">
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
-                                UC-13 Discovery
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-[#7bf7e8] text-xs font-semibold tracking-wide">
+                                <span className="material-symbols-outlined text-[15px]">search</span>
+                                UC-13 Penelusuran Lowongan
                             </span>
-                            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+                            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 text-[#86bfc2] text-xs font-medium">
                                 {safeLowonganList?.total ?? 0} Lowongan Aktif
                             </span>
                         </div>
-                        <h1 className="mt-3 text-2xl font-bold tracking-tight md:text-3xl">
+                        <h1 className="mt-3 text-2xl font-bold tracking-tight text-white md:text-3xl">
                             Eksplorasi Lowongan Proyek & Karier
                         </h1>
-                        <p className="mt-2 text-sm text-teal-50 md:text-base">
-                            Temukan peluang freelance dan karier terpercaya dari mitra klien UMKM terverifikasi di seluruh Indonesia.
+                        <p className="mt-2 text-xs text-[#86bfc2] md:text-sm">
+                            Temukan peluang freelance dan karier terpercaya dari mitra klien UMKM terverifikasi di seluruh Indonesia dengan jaminan Escrow 100%.
                         </p>
 
                         <div className="mt-5 flex flex-wrap items-center gap-3">
                             <Link
                                 href="/lowongan/tersimpan"
-                                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-teal-800 shadow transition hover:bg-teal-50"
+                                className="inline-flex items-center gap-2 rounded-full bg-[#7bf7e8] hover:bg-[#5cdacc] px-4 py-2 text-xs font-bold text-[#007168] shadow transition cursor-pointer"
                             >
-                                <Bookmark className="h-4 w-4 fill-amber-500 text-amber-500" />
+                                <Bookmark className="h-4 w-4 fill-[#007168] text-[#007168]" />
                                 <span>Buka Lowongan Tersimpan</span>
                             </Link>
                         </div>
                     </div>
-
-                    <div className="absolute -right-8 -bottom-8 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
                 </div>
 
                 {/* Search & Filter Controls Surface */}
-                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-5 shadow-sm">
+                <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs">
                     {/* Search Bar */}
                     <form onSubmit={handleSearchSubmit} className="flex flex-col gap-3 md:flex-row md:items-center">
                         <div className="relative flex-1">
-                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-500">
+                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
                                 <Search className="h-5 w-5" />
                             </div>
                             <input
@@ -297,10 +283,10 @@ export default function IndexLowongan({
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Cari lowongan berdasarkan judul, deskripsi, atau nama klien..."
-                                className="w-full rounded-xl border border-neutral-700 bg-neutral-950 py-3 pl-11 pr-24 text-sm text-white placeholder:text-neutral-500 transition focus:border-teal-500 focus:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                                className="w-full rounded-xl border border-gray-300 bg-white py-3 pl-11 pr-24 text-sm text-[#181c1d] placeholder:text-gray-400 transition focus:border-[#006a62] focus:outline-none focus:ring-2 focus:ring-[#006a62]/20"
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                                <kbd className="hidden rounded border border-neutral-700 bg-neutral-800 px-2 py-0.5 text-[11px] font-semibold text-neutral-400 sm:inline-block">
+                                <kbd className="hidden rounded border border-gray-200 bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-500 sm:inline-block">
                                     Ctrl+K
                                 </kbd>
                             </div>
@@ -308,7 +294,7 @@ export default function IndexLowongan({
 
                         <button
                             type="submit"
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white shadow transition hover:bg-teal-500 active:scale-[0.99]"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#006a62] hover:bg-[#005049] px-6 py-3 text-sm font-semibold text-white shadow transition cursor-pointer"
                         >
                             <Search className="h-4 w-4" />
                             <span>Cari</span>
@@ -317,7 +303,7 @@ export default function IndexLowongan({
                         <button
                             type="button"
                             onClick={() => setShowFilterDrawer(!showFilterDrawer)}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-3 text-sm font-semibold text-neutral-200 shadow transition hover:bg-neutral-700 md:hidden"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-[#404849] shadow-xs transition hover:bg-gray-50 md:hidden"
                         >
                             <Filter className="h-4 w-4" />
                             <span>Filter</span>
@@ -325,16 +311,16 @@ export default function IndexLowongan({
                     </form>
 
                     {/* Filter Toolbar */}
-                    <div className={`mt-4 pt-4 border-t border-neutral-800 flex-wrap items-center justify-between gap-4 ${showFilterDrawer ? 'flex' : 'hidden md:flex'}`}>
+                    <div className={`mt-4 pt-4 border-t border-gray-100 flex-wrap items-center justify-between gap-4 ${showFilterDrawer ? 'flex' : 'hidden md:flex'}`}>
                         {/* Segmented Mode Control Pills */}
-                        <div className="flex items-center gap-1.5 rounded-xl bg-neutral-950 p-1 border border-neutral-800">
+                        <div className="flex items-center gap-1.5 rounded-xl bg-[#f1f4f4] p-1 border border-gray-200">
                             <button
                                 type="button"
                                 onClick={() => handleModeChange('')}
                                 className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                                     selectedMode === ''
-                                        ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30'
-                                        : 'text-neutral-400 hover:text-white'
+                                        ? 'bg-white text-[#003739] shadow-xs'
+                                        : 'text-[#404849] hover:text-[#181c1d]'
                                 }`}
                             >
                                 Semua Mode
@@ -344,8 +330,8 @@ export default function IndexLowongan({
                                 onClick={() => handleModeChange('Freelance')}
                                 className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                                     selectedMode === 'Freelance'
-                                        ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30'
-                                        : 'text-neutral-400 hover:text-white'
+                                        ? 'bg-white text-[#003739] shadow-xs'
+                                        : 'text-[#404849] hover:text-[#181c1d]'
                                 }`}
                             >
                                 Mode Freelance
@@ -355,8 +341,8 @@ export default function IndexLowongan({
                                 onClick={() => handleModeChange('Karier')}
                                 className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                                     selectedMode === 'Karier'
-                                        ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30'
-                                        : 'text-neutral-400 hover:text-white'
+                                        ? 'bg-white text-[#003739] shadow-xs'
+                                        : 'text-[#404849] hover:text-[#181c1d]'
                                 }`}
                             >
                                 Mode Karier
@@ -367,14 +353,14 @@ export default function IndexLowongan({
                         <div className="flex flex-wrap items-center gap-3">
                             {/* Kategori Dropdown */}
                             <div className="flex items-center gap-2">
-                                <label htmlFor="kategori-select" className="text-xs font-medium text-neutral-400">
+                                <label htmlFor="kategori-select" className="text-xs font-medium text-[#404849]">
                                     Keahlian:
                                 </label>
                                 <select
                                     id="kategori-select"
                                     value={selectedKategori}
                                     onChange={handleKategoriChange}
-                                    className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs font-medium text-neutral-200 focus:border-teal-500 focus:outline-none"
+                                    className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-[#181c1d] focus:border-[#006a62] focus:outline-none"
                                 >
                                     <option value="">Semua Kategori</option>
                                     {safeKategori.map((k) => (
@@ -387,14 +373,14 @@ export default function IndexLowongan({
 
                             {/* Sort Dropdown */}
                             <div className="flex items-center gap-2">
-                                <label htmlFor="sort-select" className="text-xs font-medium text-neutral-400">
+                                <label htmlFor="sort-select" className="text-xs font-medium text-[#404849]">
                                     Urutkan:
                                 </label>
                                 <select
                                     id="sort-select"
                                     value={sortBy}
                                     onChange={handleSortChange}
-                                    className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs font-medium text-neutral-200 focus:border-teal-500 focus:outline-none"
+                                    className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-[#181c1d] focus:border-[#006a62] focus:outline-none"
                                 >
                                     <option value="terbaru">Terbaru Diterbitkan</option>
                                     <option value="tenggat">Tenggat Terdekat</option>
@@ -407,7 +393,7 @@ export default function IndexLowongan({
                                 <button
                                     type="button"
                                     onClick={handleResetFilters}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-rose-400 hover:text-rose-300 transition"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-[#ba1a1a] hover:underline transition"
                                 >
                                     <RotateCcw className="h-3 w-3" />
                                     <span>Reset Filter</span>
@@ -418,10 +404,10 @@ export default function IndexLowongan({
                 </div>
 
                 {/* Result Status Indicator */}
-                <div className="flex items-center justify-between text-xs text-neutral-400">
+                <div className="flex items-center justify-between text-xs text-[#404849]">
                     <span>
-                        Menampilkan <strong className="text-white">{safeData.length}</strong> dari{' '}
-                        <strong className="text-white">{safeLowonganList?.total ?? 0}</strong> lowongan aktif
+                        Menampilkan <strong className="text-[#181c1d]">{safeData.length}</strong> dari{' '}
+                        <strong className="text-[#181c1d]">{safeLowonganList?.total ?? 0}</strong> lowongan aktif
                     </span>
                     <span>
                         Halaman {safeLowonganList?.current_page ?? 1} dari {safeLowonganList?.last_page || 1}
@@ -431,28 +417,28 @@ export default function IndexLowongan({
                 {/* Main Content Area: 2 Columns */}
                 {safeData.length === 0 ? (
                     /* Empty State */
-                    <div className="rounded-2xl border border-dashed border-neutral-800 bg-neutral-900/40 p-12 text-center shadow-sm">
-                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-950/60 text-teal-400 border border-teal-800/40">
+                    <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center shadow-xs">
+                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0b4f52]/10 text-[#006a62]">
                             <Search className="h-7 w-7" />
                         </div>
-                        <h3 className="mt-4 text-base font-semibold text-white">
+                        <h3 className="mt-4 text-base font-semibold text-[#181c1d]">
                             Belum ada lowongan yang sesuai
                         </h3>
-                        <p className="mt-2 text-sm text-neutral-400 max-w-md mx-auto leading-relaxed">
+                        <p className="mt-2 text-sm text-[#404849] max-w-md mx-auto leading-relaxed">
                             Coba sesuaikan kata kunci pencarian, ubah filter kategori keahlian, atau periksa kembali nanti untuk lowongan terbaru.
                         </p>
                         <div className="mt-6 flex justify-center gap-3">
                             {hasActiveFilters ? (
                                 <button
                                     onClick={handleResetFilters}
-                                    className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow hover:bg-teal-500 transition"
+                                    className="rounded-xl bg-[#006a62] px-4 py-2 text-xs font-semibold text-white shadow hover:bg-[#005049] transition"
                                 >
                                     Reset Semua Filter
                                 </button>
                             ) : (
                                 <Link
                                     href="/dashboard"
-                                    className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow hover:bg-teal-500 transition"
+                                    className="rounded-xl bg-[#006a62] px-4 py-2 text-xs font-semibold text-white shadow hover:bg-[#005049] transition"
                                 >
                                     Kembali ke Dashboard
                                 </Link>
@@ -472,8 +458,8 @@ export default function IndexLowongan({
                                         onClick={() => setSelectedJobId(job.id)}
                                         className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 ${
                                             isSelected
-                                                ? 'border-teal-500/80 bg-neutral-900 shadow-md ring-2 ring-teal-500/20'
-                                                : 'border-neutral-800 bg-neutral-900/80 hover:border-neutral-700 hover:bg-neutral-900'
+                                                ? 'border-[#006a62] bg-white shadow-md ring-2 ring-[#006a62]/20'
+                                                : 'border-gray-200/80 bg-white hover:border-gray-300 shadow-xs'
                                         }`}
                                     >
                                         <div className="flex items-start justify-between gap-3">
@@ -482,30 +468,30 @@ export default function IndexLowongan({
                                                     <span
                                                         className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
                                                             job.mode === 'Freelance'
-                                                                ? 'bg-amber-950/50 text-amber-300 border-amber-800/40'
-                                                                : 'bg-indigo-950/50 text-indigo-300 border-indigo-800/40'
+                                                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                                                : 'bg-indigo-50 text-indigo-800 border-indigo-200'
                                                         }`}
                                                     >
                                                         {job.mode}
                                                     </span>
                                                     {job.kategori && (
-                                                        <span className="inline-flex items-center rounded-md bg-neutral-800 px-2 py-0.5 text-[11px] font-medium text-neutral-300 border border-neutral-700/50">
+                                                        <span className="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-700">
                                                             {job.kategori.nama}
                                                         </span>
                                                     )}
                                                 </div>
 
-                                                <h3 className="font-bold text-white line-clamp-2 hover:text-teal-400 transition">
+                                                <h3 className="font-bold text-[#181c1d] line-clamp-2 hover:text-[#006a62] transition">
                                                     {job.judul}
                                                 </h3>
 
-                                                <div className="mt-1.5 flex items-center gap-1.5 text-xs text-neutral-400">
-                                                    <Building2 className="h-3.5 w-3.5 flex-shrink-0 text-neutral-500" />
+                                                <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#404849]">
+                                                    <Building2 className="h-3.5 w-3.5 flex-shrink-0 text-gray-400" />
                                                     <span className="truncate">
                                                         {job.klien?.nama_organisasi || 'Klien UMKM'}
                                                     </span>
                                                     <span>•</span>
-                                                    <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-neutral-500" />
+                                                    <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-gray-400" />
                                                     <span className="truncate">
                                                         {job.klien?.alamat || 'Indonesia'}
                                                     </span>
@@ -520,34 +506,34 @@ export default function IndexLowongan({
                                                 onClick={(e) => handleToggleBookmark(job.id, e)}
                                                 className={`rounded-xl p-2 transition ${
                                                     job.is_bookmarked
-                                                        ? 'text-amber-400 bg-amber-950/40 border border-amber-800/40'
-                                                        : 'text-neutral-500 hover:bg-neutral-800 hover:text-neutral-200'
+                                                        ? 'text-amber-500 bg-amber-50 border border-amber-200'
+                                                        : 'text-gray-400 hover:bg-gray-100 hover:text-gray-700'
                                                 }`}
                                             >
                                                 <Bookmark
-                                                    className={`h-5 w-5 ${job.is_bookmarked ? 'fill-amber-400 text-amber-400' : ''}`}
+                                                    className={`h-5 w-5 ${job.is_bookmarked ? 'fill-amber-500 text-amber-500' : ''}`}
                                                 />
                                             </button>
                                         </div>
 
                                         {/* Excerpt */}
-                                        <p className="mt-3 text-xs leading-relaxed text-neutral-400 line-clamp-2">
+                                        <p className="mt-3 text-xs leading-relaxed text-[#404849] line-clamp-2">
                                             {job.deskripsi}
                                         </p>
 
                                         {/* Meta Footer */}
-                                        <div className="mt-4 flex items-center justify-between border-t border-neutral-800/80 pt-3 text-xs text-neutral-400">
-                                            <span className="font-bold text-teal-400">
+                                        <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-[#404849]">
+                                            <span className="font-bold text-[#006a62]">
                                                 {formatRupiah(job.anggaran_min)} - {formatRupiah(job.anggaran_maks)}
                                             </span>
                                             <div className="flex items-center gap-3">
                                                 {job.tenggat_formatted && (
-                                                    <span className="flex items-center gap-1 text-neutral-400">
+                                                    <span className="flex items-center gap-1 text-[#404849]">
                                                         <Calendar className="h-3.5 w-3.5" />
                                                         {job.tenggat_formatted}
                                                     </span>
                                                 )}
-                                                <span className="flex items-center gap-1 text-neutral-400">
+                                                <span className="flex items-center gap-1 text-[#404849]">
                                                     <Users className="h-3.5 w-3.5" />
                                                     {job.pelamar_count}
                                                 </span>
@@ -569,10 +555,10 @@ export default function IndexLowongan({
                                             }}
                                             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                                                 link.active
-                                                    ? 'bg-teal-600 text-white shadow'
+                                                    ? 'bg-[#006a62] text-white shadow-xs'
                                                     : link.url
-                                                    ? 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800 border border-neutral-800'
-                                                    : 'cursor-not-allowed text-neutral-600'
+                                                    ? 'bg-white text-[#404849] hover:bg-gray-100 border border-gray-200'
+                                                    : 'cursor-not-allowed text-gray-400'
                                             }`}
                                             dangerouslySetInnerHTML={{ __html: link.label || '' }}
                                         />
@@ -584,7 +570,7 @@ export default function IndexLowongan({
                         {/* Column 2: Sticky Job Detail Panel (7 Cols on large screen) */}
                         <div className="lg:col-span-7">
                             {selectedJob ? (
-                                <div className="sticky top-6 rounded-2xl border border-neutral-800 bg-neutral-900 p-6 shadow-sm">
+                                <div className="sticky top-24 rounded-2xl border border-gray-200/80 bg-white p-6 shadow-xs">
                                     {/* Top Meta & Badges */}
                                     <div className="flex items-start justify-between gap-4">
                                         <div>
@@ -592,29 +578,29 @@ export default function IndexLowongan({
                                                 <span
                                                     className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-semibold border ${
                                                         selectedJob.mode === 'Freelance'
-                                                            ? 'bg-amber-950/50 text-amber-300 border-amber-800/40'
-                                                            : 'bg-indigo-950/50 text-indigo-300 border-indigo-800/40'
+                                                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                                            : 'bg-indigo-50 text-indigo-800 border-indigo-200'
                                                     }`}
                                                 >
                                                     Mode {selectedJob.mode}
                                                 </span>
                                                 {selectedJob.kategori && (
-                                                    <span className="inline-flex items-center rounded-md bg-teal-950/50 border border-teal-800/40 px-2.5 py-0.5 text-xs font-medium text-teal-300">
+                                                    <span className="inline-flex items-center rounded-md bg-[#0b4f52]/10 px-2.5 py-0.5 text-xs font-medium text-[#0b4f52]">
                                                         {selectedJob.kategori.nama}
                                                     </span>
                                                 )}
-                                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-950/50 border border-emerald-800/40 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+                                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
                                                     <ShieldCheck className="h-3.5 w-3.5" />
                                                     <span>Klien Terverifikasi</span>
                                                 </span>
                                             </div>
 
-                                            <h2 className="text-xl font-bold text-white md:text-2xl">
+                                            <h2 className="text-xl font-bold text-[#181c1d] md:text-2xl">
                                                 {selectedJob.judul}
                                             </h2>
 
-                                            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-400">
-                                                <span className="font-semibold text-neutral-200">
+                                            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#404849]">
+                                                <span className="font-semibold text-[#181c1d]">
                                                     {selectedJob.klien?.nama_organisasi || 'Klien UMKM'}
                                                 </span>
                                                 <span>•</span>
@@ -630,42 +616,42 @@ export default function IndexLowongan({
                                             onClick={() => handleToggleBookmark(selectedJob.id)}
                                             className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                                                 selectedJob.is_bookmarked
-                                                    ? 'border-amber-800/60 bg-amber-950/50 text-amber-300'
-                                                    : 'border-neutral-700 bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
+                                                    ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                                    : 'border-gray-300 bg-white text-[#404849] hover:bg-gray-50'
                                             }`}
                                         >
                                             <Bookmark
-                                                className={`h-4 w-4 ${selectedJob.is_bookmarked ? 'fill-amber-400 text-amber-400' : ''}`}
+                                                className={`h-4 w-4 ${selectedJob.is_bookmarked ? 'fill-amber-500 text-amber-500' : ''}`}
                                             />
                                             <span>{selectedJob.is_bookmarked ? 'Tersimpan' : 'Simpan'}</span>
                                         </button>
                                     </div>
 
                                     {/* Key Stats Bar */}
-                                    <div className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-neutral-800 bg-neutral-950 p-4 sm:grid-cols-3">
+                                    <div className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-gray-200 bg-[#f1f4f4] p-4 sm:grid-cols-3">
                                         <div>
-                                            <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider">
+                                            <span className="text-[11px] font-medium text-[#404849] uppercase tracking-wider">
                                                 Rentang Anggaran
                                             </span>
-                                            <p className="mt-1 text-sm font-bold text-teal-400">
+                                            <p className="mt-1 text-sm font-bold text-[#006a62]">
                                                 {formatRupiah(selectedJob.anggaran_min)} - {formatRupiah(selectedJob.anggaran_maks)}
                                             </p>
                                         </div>
 
                                         <div>
-                                            <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider">
+                                            <span className="text-[11px] font-medium text-[#404849] uppercase tracking-wider">
                                                 Batas Tenggat
                                             </span>
-                                            <p className="mt-1 text-sm font-semibold text-white">
+                                            <p className="mt-1 text-sm font-semibold text-[#181c1d]">
                                                 {selectedJob.tenggat_formatted || 'Fleksibel'}
                                             </p>
                                         </div>
 
                                         <div>
-                                            <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider">
+                                            <span className="text-[11px] font-medium text-[#404849] uppercase tracking-wider">
                                                 Total Pelamar
                                             </span>
-                                            <p className="mt-1 text-sm font-semibold text-white">
+                                            <p className="mt-1 text-sm font-semibold text-[#181c1d]">
                                                 {selectedJob.pelamar_count} Freelancer
                                             </p>
                                         </div>
@@ -675,7 +661,7 @@ export default function IndexLowongan({
                                     <div className="mt-6 flex items-center gap-3">
                                         <a
                                             href={`/lamaran/buat?lowongan_id=${selectedJob.id}`}
-                                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-sm font-bold text-white shadow transition hover:bg-teal-500 active:scale-[0.99]"
+                                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#006a62] hover:bg-[#005049] px-6 py-3 text-sm font-bold text-white shadow transition cursor-pointer"
                                         >
                                             <span>Kirim Lamaran Sekarang</span>
                                             <ExternalLink className="h-4 w-4" />
@@ -683,59 +669,59 @@ export default function IndexLowongan({
 
                                         <Link
                                             href="/lowongan/tersimpan"
-                                            className="inline-flex items-center justify-center rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-3 text-sm font-semibold text-neutral-200 shadow transition hover:bg-neutral-700"
+                                            className="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-[#404849] shadow-xs transition hover:bg-gray-50"
                                         >
                                             Catatan Bookmark
                                         </Link>
                                     </div>
 
                                     {/* Job Description */}
-                                    <div className="mt-8 border-t border-neutral-800 pt-6">
-                                        <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+                                    <div className="mt-8 border-t border-gray-100 pt-6">
+                                        <h3 className="text-sm font-bold uppercase tracking-wider text-[#181c1d]">
                                             Deskripsi & Kebutuhan Pekerjaan
                                         </h3>
-                                        <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-neutral-300">
+                                        <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#404849]">
                                             {selectedJob.deskripsi}
                                         </div>
                                     </div>
 
                                     {/* Client Overview Card */}
-                                    <div className="mt-8 rounded-xl border border-neutral-800 bg-neutral-950/60 p-4">
-                                        <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-300">
+                                    <div className="mt-8 rounded-xl border border-gray-200 bg-[#f7fafa] p-4">
+                                        <h4 className="text-xs font-bold uppercase tracking-wider text-[#181c1d]">
                                             Tentang Klien Pemberi Kerja
                                         </h4>
-                                        <div className="mt-3 space-y-2 text-xs text-neutral-400">
+                                        <div className="mt-3 space-y-2 text-xs text-[#404849]">
                                             <div className="flex justify-between">
-                                                <span className="text-neutral-500">Nama Usaha / Mitra:</span>
-                                                <span className="font-semibold text-neutral-200">
+                                                <span className="text-gray-500">Nama Usaha / Mitra:</span>
+                                                <span className="font-semibold text-[#181c1d]">
                                                     {selectedJob.klien?.nama_organisasi || 'Klien UMKM'}
                                                 </span>
                                             </div>
                                             <div className="flex justify-between">
-                                                <span className="text-neutral-500">Kategori Bisnis:</span>
+                                                <span className="text-gray-500">Kategori Bisnis:</span>
                                                 <span>{selectedJob.klien?.jenis || 'UMKM'}</span>
                                             </div>
                                             <div className="flex justify-between">
-                                                <span className="text-neutral-500">Lokasi:</span>
+                                                <span className="text-gray-500">Lokasi:</span>
                                                 <span>{selectedJob.klien?.alamat || 'Indonesia'}</span>
                                             </div>
                                             <div className="flex justify-between">
-                                                <span className="text-neutral-500">Kontak Person:</span>
+                                                <span className="text-gray-500">Kontak Person:</span>
                                                 <span>{selectedJob.klien?.nama_kontak || 'Klien'}</span>
                                             </div>
                                         </div>
                                     </div>
 
                                     {/* Escrow Tips */}
-                                    <div className="mt-6 flex items-start gap-3 rounded-xl border border-teal-800/40 bg-teal-950/30 p-4 text-xs text-teal-200">
-                                        <ShieldCheck className="h-5 w-5 flex-shrink-0 text-teal-400" />
+                                    <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#0b4f52]/15 bg-[#0b4f52]/5 p-4 text-xs text-[#003739]">
+                                        <ShieldCheck className="h-5 w-5 flex-shrink-0 text-[#006a62]" />
                                         <p className="leading-relaxed">
                                             <strong>Jaminan Pembayaran Escrow JobMate:</strong> Pembayaran proyek freelance Anda diamankan dalam rekening penampungan bersama (escrow) sebelum Anda mulai bekerja.
                                         </p>
                                     </div>
                                 </div>
                             ) : (
-                                <div className="flex h-96 items-center justify-center rounded-2xl border border-dashed border-neutral-800 bg-neutral-900/40 p-8 text-center text-sm text-neutral-500">
+                                <div className="flex h-96 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-[#404849]">
                                     Pilih salah satu kartu lowongan untuk melihat rincian lengkapnya.
                                 </div>
                             )}
@@ -743,6 +729,6 @@ export default function IndexLowongan({
                     </div>
                 )}
             </div>
-        </AppLayout>
+        </JobMateDashboardLayout>
     );
 }

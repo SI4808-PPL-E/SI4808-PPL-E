@@ -85,3 +85,53 @@ Implementasi fitur **Buat Lowongan dan Draf (PBI-M3-01 / UC-11)** untuk role Kli
 - **Modul 3 Berikutnya (PBI-M3-03 / UC-13 & UC-14)**: Data lowongan berstatus `aktif` sudah siap dikonsumsi untuk fitur pencarian, filter, dan bookmark lowongan tersimpan. Tabel `lowongan_tersimpan` telah disiapkan migrasinya.
 - **Modul 4 (PBI-M4-01)** & **Modul 5 (PBI-M5-01)**: Record `lowongan` yang terbit siap direferensikan oleh modul lamaran pelamar dan pembentukan proyek escrow.
 
+# Prompt Log — PBI-M3-01: Pembuatan Lowongan & Manajemen Draf
+
+- **Tanggal:** 19 November 2026
+- **Author:** Ardhyarino Dawai Farabi (`feat/dawai`)
+- **Kode PBI / UC:** PBI-M3-01 (Pembuatan Lowongan Kerja/Proyek & Simpan Draf)
+- **Tools AI:** Opencode
+
+---
+
+## 1. Tujuan Pengembangan
+Mengimplementasikan fitur bagi pengguna dengan peran **Klien** untuk membuat publikasi lowongan pekerjaan/proyek baru maupun menyimpannya sebagai draf terlebih dahulu, lengkap dengan validasi data input, pembatasan hak akses peran (RBAC), serta integrasi antarmuka React + TypeScript.
+
+---
+
+## 2. Riwayat Prompt & Iterasi Utama
+
+### Iterasi 1 — Perancangan Skema Database & Migrasi Modul 3
+- **Prompt:**
+  > *"Buatkan rancangan migrasi dan model Eloquent untuk tabel lowongan dan kategori keahlian pada Modul 3 sesuai spesifikasi ERD JobMate. Pastikan mendukung status draf dan publikasi aktif, rentang anggaran, tenggat waktu, serta relasi ke pengguna dengan peran Klien."*
+- **Output & Tindakan:**
+  - Menghasilkan file migrasi database untuk tabel `lowongan` dan tabel relasi kategori keahlian.
+  - Menyesuaikan tipe kolom anggaran agar akurat dan menambahkan indeks pada kolom pencarian serta status lowongan.
+
+### Iterasi 2 — Implementasi Backend Controller, Service & RBAC
+- **Prompt:**
+  > *"Implementasikan `JobController` dan `LowonganService` pada `app/Modules/Lowongan/` untuk menangani pembuatan lowongan baru (`store`) dengan opsi simpan sebagai draf atau langsung publikasi. Terapkan middleware dan policy RBAC agar hanya pengguna dengan peran Klien yang dapat mengakses endpoint pembuatan lowongan."*
+- **Output & Tindakan:**
+  - Membuat validasi Form Request / validasi server-side untuk judul, deskripsi, kategori keahlian, mode kerja, estimasi anggaran, dan tenggat waktu.
+  - Memisahkan logika penyimpanan data ke dalam `LowonganService` agar controller tetap ramping.
+
+### Iterasi 3 — Pembuatan Antarmuka Form Lowongan (Frontend)
+- **Prompt:**
+  > *"Buatkan halaman form pembuatan lowongan di `resources/js/pages/lowongan/create.tsx` menggunakan React, TypeScript, dan Tailwind CSS. Sediakan dua tombol aksi utama: 'Simpan sebagai Draf' dan 'Publikasikan Lowongan', serta tampilkan pesan validasi error per field secara jelas."*
+- **Output & Tindakan:**
+  - Mengimplementasikan komponen formulir interaktif dengan *state management* Inertia.js (`useForm`).
+  - Menambahkan rute pada `routes/modul3.php` dan mendaftarkan tautan menu navigasi Klien di `resources/js/config/navigation/modul3.ts`.
+
+### Iterasi 4 — Pengujian Otomatis & Penyesuaian Environment
+- **Prompt:**
+  > *"Buatkan feature test PHPUnit/Pest untuk menguji PBI-M3-01: skenario Klien berhasil mempublikasikan lowongan, Klien menyimpan lowongan sebagai draf, gagal saat field wajib kosong, dan penolakan akses (403 Forbidden) jika diakses oleh peran Freelancer."*
+- **Output & Tindakan:**
+  - Membuat berkas pengujian otomatis di `tests/Feature/` dan menjalankan `php artisan test` menggunakan database SQLite hingga seluruh skenario hijau (lolos).
+
+---
+
+## 3. Verifikasi & Hasil Akhir
+- [x] Klien dapat membuat lowongan baru dengan status **Aktif/Terbit** maupun **Draf**.
+- [x] Validasi backend dan frontend berjalan sesuai aturan bisnis.
+- [x] Hak akses endpoint terlindungi RBAC (hanya peran **Klien** yang diizinkan).
+- [x] Pengujian fitur otomatis (`php artisan test`) dan *build* aset frontend (`npm run build`) lolos tanpa error.
