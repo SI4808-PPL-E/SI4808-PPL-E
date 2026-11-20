@@ -1,12 +1,12 @@
+import { ModuleFooter, ModuleHeader } from '@/components/lamaran/module-chrome';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Toaster } from '@/components/ui/sonner';
 import { useFlashToast } from '@/hooks/use-flash-toast';
-import { type SharedData } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, BadgeCheck, BriefcaseBusiness, CalendarClock, CircleAlert, FileText, Info } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowRight, BadgeCheck, BriefcaseBusiness, CalendarClock, CircleAlert, FileText, Info, ShieldCheck } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 interface QuotaSummary {
@@ -46,7 +46,6 @@ function ErrorText({ message }: { message?: string }) {
 
 export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateProps) {
     useFlashToast();
-    const { auth } = usePage<SharedData>().props;
     const numericLowonganId = Number(lowonganId);
     const form = useForm({
         lowongan_id: Number.isSafeInteger(numericLowonganId) && numericLowonganId > 0 ? numericLowonganId : 0,
@@ -60,7 +59,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
     const hasQuota = quota.batas !== null && remaining > 0;
     const verified = isVerified(freelancer.status_verifikasi);
     const usedPercent = quota.batas ? Math.min(100, Math.round((quota.terpakai / quota.batas) * 100)) : 0;
-    const fullName = auth?.user?.name ?? freelancer.name;
+    const fullName = freelancer.name;
     const initials = fullName
         .split(/\s+/)
         .filter(Boolean)
@@ -69,6 +68,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
         .join('');
     const priceValue = Number(form.data.penawaran_harga);
     const formattedPrice = Number.isFinite(priceValue) && priceValue > 0 ? formatCurrency(priceValue) : 'Rp 0';
+    const verificationError = (form.errors as typeof form.errors & { status_verifikasi?: string }).status_verifikasi;
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -78,139 +78,144 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
     };
 
     return (
-        <div className="min-h-screen bg-[#f7fafa] font-sans text-[#181c1d]" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif' }}>
-            <Head title="Ajukan Lamaran & Proposal">
-                <link rel="preconnect" href="https://fonts.googleapis.com" />
-                <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-                <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-            </Head>
+        <div className="flex min-h-screen flex-col bg-[#f5f9f9] font-sans text-[#181c1d]">
+            <Head title="Ajukan Lamaran & Proposal" />
+            <ModuleHeader audience="freelancer" activePage="lamaran" />
 
-            <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b4f52] text-white shadow-sm">
-                <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
-                    <Link href="/dashboard" className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight">
-                        JobMate
-                        <span className="h-2 w-2 rounded-full bg-[#7bf7e8]" />
-                    </Link>
-
-                    <nav className="hidden items-center gap-7 md:flex">
-                        <a href="#lowongan" className="text-xs text-[#b2edf0] transition hover:text-white">
-                            Cari Lowongan
-                        </a>
-                        <Link href="/lamaran" className="relative py-2 text-xs font-semibold text-white">
-                            Lamaran
-                            <span className="absolute inset-x-0 -bottom-1 h-0.5 rounded-full bg-[#7bf7e8]" />
-                        </Link>
-                        <Link href="/proyek" className="text-xs text-[#b2edf0] transition hover:text-white">
-                            Proyek
-                        </Link>
-                        <Link href="/profil/freelancer/edit" className="text-xs text-[#b2edf0] transition hover:text-white">
-                            Profil
-                        </Link>
-                    </nav>
-
-                    <div className="flex size-8 items-center justify-center rounded-full border-2 border-[#7bf7e8] bg-[#006a62] text-[11px] font-bold">
-                        {initials || 'JM'}
-                    </div>
-                </div>
-            </header>
-
-            <section className="bg-[#f1f4f4] px-4 py-5 sm:px-6 lg:px-8">
-                <div className="mx-auto max-w-[1280px]">
-                    <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] text-[#707979]">
+            <section className="bg-[#f1f4f4] px-4 py-4 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-[1440px]">
+                    <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] text-[#52696a]">
                         <Link href="/dashboard" className="hover:text-[#006a62]">
                             Beranda
                         </Link>
                         <span>›</span>
-                        <a href="#lowongan" className="hover:text-[#006a62]">
+                        <Link href={route('lowongan.index')} className="hover:text-[#006a62]">
                             Cari Lowongan
-                        </a>
+                        </Link>
                         <span>›</span>
-                        <span>Lowongan #{numericLowonganId > 0 ? numericLowonganId : '—'}</span>
+                        <span>#{numericLowonganId > 0 ? numericLowonganId : 'Belum dipilih'}</span>
                         <span>›</span>
-                        <span className="font-medium text-[#404849]">Kirim Lamaran</span>
+                        <span className="font-medium text-[#404849]">Kirim Lamaran (UC-15 &amp; UC-16)</span>
                     </div>
 
-                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">Ajukan Lamaran &amp; Proposal Proyek</h1>
+                                <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">Ajukan Lamaran &amp; Proposal Proyek</h1>
                                 <span className="inline-flex items-center gap-1 rounded-full bg-[#0b4f52] px-2.5 py-1 text-[10px] font-semibold text-white">
                                     <FileText className="size-3" />
-                                    Modul 4
+                                    Modul 4 · UC-15 &amp; UC-16
+                                </span>
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#7bf7e8]/35 px-2.5 py-1 text-[10px] font-semibold text-[#005049]">
+                                    {verified ? <BadgeCheck className="size-3" /> : <CircleAlert className="size-3" />}
+                                    {verified ? 'Talenta Terverifikasi' : 'Verifikasi belum selesai'}
+                                    {quota.tingkat ? ` (${quota.tingkat})` : ''}
                                 </span>
                             </div>
-                            <p className="mt-1 max-w-2xl text-sm leading-5 text-[#404849]">
+                            <p className="mt-1 max-w-2xl text-xs leading-5 text-[#404849] sm:text-sm">
                                 Lengkapi proposal, penawaran harga, dan estimasi waktu pengerjaan.
                             </p>
-                            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#7bf7e8]/35 px-2.5 py-1 text-[10px] font-semibold text-[#005049]">
-                                {verified ? <BadgeCheck className="size-3" /> : <CircleAlert className="size-3" />}
-                                {verified ? 'Freelancer terverifikasi' : 'Verifikasi akun belum selesai'}
-                                {quota.tingkat ? ` (Tingkat ${quota.tingkat})` : ''}
-                            </span>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <main className="mx-auto grid max-w-[1280px] grid-cols-1 gap-4 px-4 py-6 sm:px-6 lg:grid-cols-12 lg:px-8">
+            <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-start gap-4 px-4 py-5 sm:px-6 lg:grid-cols-12 lg:px-8">
                 <aside className="flex flex-col gap-4 lg:col-span-5">
-                    <section id="lowongan" className="rounded-2xl bg-white p-5 shadow-sm">
-                        <div className="flex items-start gap-3">
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#003739] text-xs font-bold text-white">
-                                #{numericLowonganId > 0 ? numericLowonganId : '—'}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                                <p className="flex items-center gap-1 text-xs font-semibold">
-                                    Nomor Lowongan <BadgeCheck className="size-3 text-[#006a62]" />
-                                </p>
-                                <p className="mt-1 text-xs text-[#707979]">#{numericLowonganId > 0 ? numericLowonganId : '—'}</p>
-                                <span className="mt-2 inline-flex items-center rounded-full bg-[#f1f4f4] px-2.5 py-1 text-[10px] text-[#404849]">
-                                    Detail lowongan menunggu integrasi Modul 3
+                    <section className="rounded-2xl bg-white p-5 shadow-sm">
+                        <div className="mb-4 flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#003739] text-xs font-bold text-white">
+                                    {initials || 'JM'}
                                 </span>
+                                <div>
+                                    <p className="text-sm font-semibold text-[#183638]">{fullName}</p>
+                                    <p className="mt-0.5 text-xs text-[#52696a]">Freelancer · {quota.tingkat ?? 'Tingkat belum tersedia'}</p>
+                                </div>
+                            </div>
+                            <span
+                                className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                                    verified ? 'bg-[#dff5ee] text-[#08736d]' : 'bg-[#ffdad6]/50 text-[#93000a]'
+                                }`}
+                            >
+                                {verified ? 'Terverifikasi' : 'Belum terverifikasi'}
+                            </span>
+                        </div>
+                        <div className="rounded-xl bg-[#f1f4f4] p-4">
+                            <span className="text-[10px] font-bold tracking-wider text-[#08736d] uppercase">Lowongan tujuan</span>
+                            <div className="mt-1 flex items-center justify-between gap-3">
+                                <h2 className="text-sm font-bold text-[#183638]">
+                                    Lamaran #{numericLowonganId > 0 ? numericLowonganId : 'Belum dipilih'}
+                                </h2>
+                                <BriefcaseBusiness className="size-4 shrink-0 text-[#006a62]" />
                             </div>
                         </div>
                     </section>
 
-                    <section className="rounded-2xl bg-white p-5 shadow-sm">
-                        <div className="mb-4 flex items-center gap-2">
-                            <BriefcaseBusiness className="size-5 text-[#006a62]" />
-                            <h2 className="text-sm font-bold">Meteran Kuota Harian</h2>
+                    <section className="rounded-2xl bg-[#0b4f52] p-5 text-white shadow-sm">
+                        <div className="flex items-center gap-3">
+                            <span className="flex size-10 items-center justify-center rounded-xl bg-white/10 text-[#7bf7e8]">
+                                <ShieldCheck className="size-5" />
+                            </span>
+                            <div>
+                                <h2 className="text-sm font-bold">Informasi Kuota Harian</h2>
+                                <p className="text-[11px] text-[#b2edf0]">Perhitungan berdasarkan hari kalender WIB</p>
+                            </div>
                         </div>
-                        {quota.batas === null ? (
-                            <p className="text-xs text-[#707979]">Kuota belum tersedia karena tingkat pengalaman belum ditetapkan.</p>
-                        ) : (
-                            <>
-                                <div className="mb-2 flex items-center justify-between text-xs">
-                                    <span>
-                                        Terpakai {quota.terpakai} dari {quota.batas}
-                                    </span>
-                                    <span className="rounded-full bg-[#fff3cd] px-2 py-0.5 text-[10px] font-semibold text-[#705500]">ASUMSI</span>
-                                </div>
+                        <p className="mt-4 text-xs leading-5 text-[#d2e7e5]">
+                            {quota.batas === null
+                                ? 'Kuota akan tersedia setelah tingkat pengalaman ditetapkan.'
+                                : `Kuota mengikuti tingkat pengalaman Anda. Lamaran yang ditarik tetap dihitung sebagai penggunaan kuota hari ini.`}
+                        </p>
+                    </section>
+                </aside>
+
+                <section className="space-y-3 lg:col-span-7">
+                    <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-center gap-3">
                                 <div
                                     role="progressbar"
                                     aria-label="Kuota lamaran terpakai"
                                     aria-valuenow={quota.terpakai}
                                     aria-valuemin={0}
-                                    aria-valuemax={quota.batas}
-                                    className="h-2 overflow-hidden rounded-full bg-[#e6e9e9]"
+                                    aria-valuemax={quota.batas ?? undefined}
+                                    className="relative flex size-14 shrink-0 items-center justify-center rounded-full border-[5px] border-[#e6e9e9]"
+                                    style={{
+                                        background: quota.batas ? `conic-gradient(#08736d ${usedPercent * 3.6}deg, transparent 0deg)` : undefined,
+                                    }}
                                 >
-                                    <div className="h-full rounded-full bg-[#006a62] transition-all" style={{ width: `${usedPercent}%` }} />
+                                    <span className="flex size-10 items-center justify-center rounded-full bg-white text-center text-[10px] leading-tight font-bold text-[#06494a]">
+                                        {quota.batas === null ? 'Belum tersedia' : `${quota.terpakai}/${quota.batas}`}
+                                    </span>
                                 </div>
-                            </>
-                        )}
-                        {quota.batas !== null && !hasQuota && (
-                            <p className="mt-3 rounded-xl bg-[#ffdad6]/45 px-3 py-2 text-xs font-semibold text-[#93000a]">
-                                Kuota lamaran hari ini habis, coba lagi besok (WIB)
-                            </p>
-                        )}
+                                <div>
+                                    <h2 className="text-sm font-bold text-[#183638]">Meteran Kuota Harian</h2>
+                                    <p className="mt-0.5 text-xs text-[#52696a]">
+                                        {quota.batas === null ? 'Kuota belum tersedia' : `Sisa kuota hari ini: ${remaining} dari ${quota.batas}`}
+                                        {quota.tingkat ? ` · Tingkat ${quota.tingkat}` : ''}
+                                    </p>
+                                    <p className="mt-1 text-[10px] text-[#08736d]">Direset otomatis pukul 00.00 WIB</p>
+                                </div>
+                            </div>
+                            <span className="self-start rounded-full bg-[#e7f4f2] px-3 py-1.5 text-[10px] font-semibold text-[#075451] sm:self-center">
+                                {verified ? 'Akun terverifikasi' : 'Verifikasi diperlukan'}
+                            </span>
+                        </div>
                     </section>
-                </aside>
 
-                <section className="lg:col-span-7">
+                    <div className="flex items-start gap-2 rounded-xl bg-white/70 px-4 py-3 text-[11px] leading-relaxed text-[#52696a]">
+                        <Info className="mt-0.5 size-3.5 shrink-0 text-[#08736d]" />
+                        Lamaran yang ditarik tetap terhitung dalam kuota harian. Pastikan proposal sesuai dengan lowongan sebelum dikirim.
+                    </div>
+
                     <section className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
-                        <div className="mb-5">
-                            <h2 className="text-base font-bold">Formulir Proposal</h2>
-                            <p className="mt-1 text-xs text-[#707979]">Lengkapi penawaran dan estimasi waktu pengerjaan.</p>
+                        <div className="mb-5 flex items-start justify-between gap-3">
+                            <div>
+                                <h2 className="text-base font-bold">Formulir Proposal &amp; Komitmen</h2>
+                                <p className="mt-1 text-xs text-[#52696a]">Lengkapi parameter teknis dan nilai penawaran kerja Anda.</p>
+                            </div>
+                            <span className="shrink-0 text-[10px] font-semibold tracking-wide text-[#08736d] uppercase">Tahap 1 dari 1</span>
                         </div>
 
                         <form onSubmit={submit} className="flex flex-col gap-5">
@@ -307,11 +312,11 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                             </div>
 
                             {form.errors.lowongan_id && <ErrorText message={form.errors.lowongan_id} />}
-                            {form.errors.status_verifikasi && (
+                            {verificationError && (
                                 <Alert className="border-[#ffdad6] bg-[#ffdad6]/40 text-[#93000a]">
                                     <CircleAlert className="size-4" />
                                     <AlertTitle>Verifikasi akun diperlukan</AlertTitle>
-                                    <AlertDescription>{form.errors.status_verifikasi}</AlertDescription>
+                                    <AlertDescription>{verificationError}</AlertDescription>
                                 </Alert>
                             )}
                             <div className="flex justify-end pt-1">
@@ -336,11 +341,27 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                 </section>
             </main>
 
-            <footer className="bg-[#f1f4f4] px-4 py-5 sm:px-6 lg:px-8">
-                <div className="mx-auto flex max-w-[1280px] items-center justify-center text-[10px] text-[#707979]">
-                    <span>JobMate · Platform Karier &amp; Proyek</span>
-                </div>
-            </footer>
+            {!hasQuota && quota.batas !== null && (
+                <section className="mx-auto max-w-[1440px] px-4 pb-6 sm:px-6 lg:px-8" aria-live="polite">
+                    <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+                        <div className="flex items-start gap-3 rounded-full bg-[#fff1f0] px-4 py-3 text-[#a12b26]">
+                            <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                            <div>
+                                <h2 className="text-xs font-bold">Kuota lamaran harian habis</h2>
+                                <p className="mt-1 text-[11px] leading-relaxed">
+                                    Anda telah menggunakan {quota.terpakai} dari {quota.batas} kuota hari ini (WIB). Kuota akan diperbarui pukul 00.00
+                                    WIB.
+                                </p>
+                            </div>
+                        </div>
+                        <p className="mt-4 text-[11px] text-[#52696a]">
+                            Pengiriman lamaran dinonaktifkan sementara hingga kuota harian tersedia kembali.
+                        </p>
+                    </div>
+                </section>
+            )}
+
+            <ModuleFooter section="Lamaran Freelancer" />
             <Toaster />
         </div>
     );

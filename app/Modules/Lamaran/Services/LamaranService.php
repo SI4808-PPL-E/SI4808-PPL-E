@@ -197,6 +197,28 @@ class LamaranService
         ];
     }
 
+    /**
+     * @return array<string, int>
+     */
+    public function statistikLamaran(?FreelancerProfile $profile): array
+    {
+        $jumlahPerStatus = Lamaran::query()
+            ->where('freelancer_profile_id', $profile?->getKey() ?? 0)
+            ->selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $statistik = ['total' => 0];
+
+        foreach (StatusLamaran::cases() as $status) {
+            $jumlah = (int) ($jumlahPerStatus[$status->value] ?? 0);
+            $statistik[$status->value] = $jumlah;
+            $statistik['total'] += $jumlah;
+        }
+
+        return $statistik;
+    }
+
     private function statusLowongan(int $lowonganId): ?string
     {
         $lockedLowongan = DB::table('lowongan')

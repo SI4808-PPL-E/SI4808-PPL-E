@@ -17,6 +17,7 @@ declare(strict_types=1);
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
 use App\Modules\Lamaran\Controllers\LamaranController;
+use App\Modules\Lamaran\Controllers\SeleksiPelamarController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -32,5 +33,28 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('/lamaran/{lamaran}/tarik', [LamaranController::class, 'tarik'])
             ->name('lamaran.tarik');
+    });
+
+    Route::middleware(['role:Klien'])->group(function () {
+        Route::get('/pelamar', [SeleksiPelamarController::class, 'daftarLowongan'])
+            ->name('lamaran.pelamar.lowongan');
+
+        Route::get('/lamaran/lowongan/{lowonganId}/pelamar', [SeleksiPelamarController::class, 'index'])
+            ->name('lamaran.pelamar.index');
+
+        Route::get('/lamaran/lowongan/{lowonganId}/pelamar/{lamaran}', [SeleksiPelamarController::class, 'show'])
+            ->name('lamaran.pelamar.show');
+
+        Route::patch('/lamaran/lowongan/{lowonganId}/pelamar/{lamaran}/status', [SeleksiPelamarController::class, 'updateStatus'])
+            ->name('lamaran.pelamar.status');
+
+        Route::post('/lamaran/lowongan/{lowonganId}/pelamar/{lamaran}/catatan', [SeleksiPelamarController::class, 'storeCatatan'])
+            ->name('lamaran.pelamar.catatan.store');
+
+        Route::put('/lamaran/lowongan/{lowonganId}/pelamar/{lamaran}/catatan/{catatan}', [SeleksiPelamarController::class, 'updateCatatan'])
+            ->name('lamaran.pelamar.catatan.update');
+
+        Route::delete('/lamaran/lowongan/{lowonganId}/pelamar/{lamaran}/catatan/{catatan}', [SeleksiPelamarController::class, 'destroyCatatan'])
+            ->name('lamaran.pelamar.catatan.destroy');
     });
 });

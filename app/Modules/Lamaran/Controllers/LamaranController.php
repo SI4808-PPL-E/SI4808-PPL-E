@@ -16,9 +16,9 @@ use Inertia\Response;
 
 class LamaranController
 {
-    public function index(IndexLamaranRequest $request): Response
+    public function index(IndexLamaranRequest $request, LamaranService $service): Response
     {
-        $profile = $request->user()->loadMissing('freelancerProfile')->freelancerProfile;
+        $profile = $request->user()->loadMissing('freelancerProfile.tingkatPengalaman')->freelancerProfile;
         $lamarans = Lamaran::query()
             ->where('freelancer_profile_id', $profile?->getKey() ?? 0)
             ->when(
@@ -32,6 +32,8 @@ class LamaranController
         return Inertia::render('lamaran/index', [
             'lamarans' => $lamarans,
             'status' => $request->validated('status') ?? '',
+            'statistik' => $service->statistikLamaran($profile),
+            'quota' => $service->ringkasanKuota($profile),
         ]);
     }
 

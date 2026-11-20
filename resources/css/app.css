@@ -72,6 +72,20 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+    /* Modul 2 — palet JobMate teal (lihat layar Stitch UC-08/UC-09).
+       Additif: token baru ber-prefix jm-, tidak mengubah token shadcn. */
+    --color-jm-surface: var(--jm-surface);
+    --color-jm-panel: var(--jm-panel);
+    --color-jm-panel-muted: var(--jm-panel-muted);
+    --color-jm-panel-strong: var(--jm-panel-strong);
+    --color-jm-line: var(--jm-line);
+    --color-jm-ink: var(--jm-ink);
+    --color-jm-ink-soft: var(--jm-ink-soft);
+    --color-jm-accent: var(--jm-accent);
+    --color-jm-solid: var(--jm-solid);
+    --color-jm-mint: var(--jm-mint);
+    --color-jm-mint-ink: var(--jm-mint-ink);
 }
 
 /*
@@ -126,6 +140,18 @@
     --sidebar-accent-foreground: hsl(0, 0%, 30%);
     --sidebar-border: hsl(0, 0%, 91%);
     --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+
+    --jm-surface: #f7fafa;
+    --jm-panel: #ffffff;
+    --jm-panel-muted: #f1f4f4;
+    --jm-panel-strong: #e6e9e9;
+    --jm-line: #d5dedd;
+    --jm-ink: #181c1d;
+    --jm-ink-soft: #404849;
+    --jm-accent: #0b4f52;
+    --jm-solid: #0b4f52;
+    --jm-mint: #7bf7e8;
+    --jm-mint-ink: #00201d;
 }
 
 .dark {
@@ -161,6 +187,18 @@
     --sidebar-accent-foreground: hsl(240, 4.8%, 95.9%);
     --sidebar-border: hsl(0, 0%, 15.9%);
     --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+
+    --jm-surface: #0e1414;
+    --jm-panel: #161e1f;
+    --jm-panel-muted: #1b2425;
+    --jm-panel-strong: #22302f;
+    --jm-line: #2e3d3c;
+    --jm-ink: #eef1f1;
+    --jm-ink-soft: #a8b6b4;
+    --jm-accent: #97d1d4;
+    --jm-solid: #12686c;
+    --jm-mint: #7bf7e8;
+    --jm-mint-ink: #00201d;
 }
 
 @layer base {
