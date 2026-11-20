@@ -80,6 +80,8 @@ Status: Full CRUD
   - *Delete*: membatalkan pengajuan Pending (status `Dibatalkan`, tanpa hapus fisik).
 - **Daftar Status**: `Pending`, `Approved`, `Rejected`, `Dibatalkan`
 
+**Implementasi (KE-12)**: route `verifikasi.index|store|batal` di `routes/modul2.php` (middleware `auth` + `role:Freelancer`), controller `App\Modules\Verifikasi\Controllers\PengajuanVerifikasiController`, form request `AjukanVerifikasiRequest` (jenis dokumen diambil dari `ConfigurationService`, maks. 5 MB, PDF/JPG/PNG), service `VerifikasiService` (satu pengajuan Pending per profil, berkas ke disk `local` privat, aksi dicatat ke `log_aktivitas`), policy `PengajuanVerifikasiPolicy`, halaman Inertia `resources/js/pages/verifikasi/index.tsx`, dan menu "Verifikasi Akun" di `resources/js/config/navigation/modul2.ts`.
+
 ---
 
 ## PBI-M2-02 Tinjau dan Kelola (UC-09, UC-10) - Aktor: Admin

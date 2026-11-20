@@ -1,5 +1,5 @@
 import { type NavItem } from '@/types';
-import { ClipboardCheck, FolderLock, SlidersHorizontal, Users } from 'lucide-react';
+import { BadgeCheck, ClipboardCheck, FolderLock, SlidersHorizontal, Users } from 'lucide-react';
 
 /**
  * Navigasi Modul 2 — Verifikasi & Manajemen Akun.
@@ -16,6 +16,12 @@ import { ClipboardCheck, FolderLock, SlidersHorizontal, Users } from 'lucide-rea
  * JANGAN mengubah app-sidebar.tsx.
  */
 const navItems: NavItem[] = [
+    {
+        title: 'Verifikasi Akun',
+        url: '/verifikasi',
+        icon: BadgeCheck,
+        roles: ['Freelancer'],
+    },
     {
         title: 'Konfigurasi Platform',
         url: '/admin/konfigurasi',

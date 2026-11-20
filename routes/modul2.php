@@ -12,6 +12,7 @@ declare(strict_types=1);
 use App\Modules\Konfigurasi\Controllers\PengaturanSistemController;
 use App\Modules\Verifikasi\Controllers\DokumenVerifikasiController;
 use App\Modules\Verifikasi\Controllers\KelolaAkunController;
+use App\Modules\Verifikasi\Controllers\PengajuanVerifikasiController;
 use App\Modules\Verifikasi\Controllers\TinjauVerifikasiController;
 use Illuminate\Support\Facades\Route;
 
@@ -68,4 +69,14 @@ Route::middleware(['auth', 'role:Admin'])
         Route::put('/pengguna/{user}/status', [KelolaAkunController::class, 'ubahStatus'])
             ->whereNumber('user')
             ->name('pengguna.status');
+    });
+
+// KE-12 — Pengajuan dan pembatalan verifikasi oleh Freelancer (Rafsanzani)
+Route::middleware(['auth', 'role:Freelancer'])
+    ->prefix('verifikasi')
+    ->name('verifikasi.')
+    ->group(function () {
+        Route::get('/', [PengajuanVerifikasiController::class, 'index'])->name('index');
+        Route::post('/', [PengajuanVerifikasiController::class, 'store'])->name('store');
+        Route::post('/batal', [PengajuanVerifikasiController::class, 'cancel'])->name('batal');
     });

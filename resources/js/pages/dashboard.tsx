@@ -291,7 +291,7 @@ function FreelancerDashboardView({
                                             <span className="material-symbols-outlined text-[20px] text-[#B45309] shrink-0">warning</span>
                                             <span>Lengkapi verifikasi dokumen agar bisa melamar ke lowongan bertanda <strong>Klien Prioritas</strong></span>
                                         </div>
-                                        <Link href="/profil/freelancer/pendidikan-pengalaman" className="text-[#B45309] font-bold text-xs hover:underline flex items-center gap-1 shrink-0">
+                                        <Link href="/verifikasi" className="text-[#B45309] font-bold text-xs hover:underline flex items-center gap-1 shrink-0">
                                             <span>Verifikasi Sekarang</span>
                                             <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
                                         </Link>
