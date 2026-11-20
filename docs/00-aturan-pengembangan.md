@@ -170,9 +170,11 @@ dipatuhi:
    `NUMERIC(15,2)`. Seluruh transaksi escrow dan dompet WAJIB memakai
    `DB::transaction` dan `lockForUpdate()` untuk mencegah *race condition*.
 2. **Konfigurasi Tanpa Hardcode**: DILARANG melakukan *hardcode* untuk angka
-   kuota harian, rentang pengalaman, batas hari konfirmasi, atau persentase biaya
-   layanan. Semuanya WAJIB dibaca melalui satu `ConfigurationService`: kuota dan rentang bulan dari
-   `tingkat_pengalaman`, parameter lainnya dari `pengaturan_sistem`, serta master data dari tabelnya.
+   kuota harian, rentang pengalaman, batas konfirmasi lamaran, retensi dokumen,
+   atau persentase biaya layanan. Seluruh parameter dan master data WAJIB dibaca
+   melalui satu `ConfigurationService`: kuota dan rentang bulan dari
+   `tingkat_pengalaman`, parameter non-tingkat dari `pengaturan_sistem`, serta
+   master data dari tabel terkait.
 3. **Penyimpanan Berkas Privat**: Seluruh berkas, termasuk dokumen, foto, dan
    bukti kerja, WAJIB disimpan di disk privat (`storage/app/private`).
 4. **Penghapusan Berkas Fisik**: Jika entitas dihapus secara permanen (bukan
