@@ -84,7 +84,7 @@ Status: Partial CRUD (C, R, U)
 ## PBI-M4-03 Seleksi Pelamar dan Catatan Privat (UC-18, UC-35) - Aktor: Klien
 
 ### UC-18 Kelola Pelamar:
-- Klien melihat daftar pelamar pada lowongan miliknya.
+- Klien dapat membuka daftar lowongan miliknya untuk memilih lowongan, lalu melihat daftar pelamar pada lowongan tersebut.
 - Klien dapat membuka detail isi proposal dan meninjau profil lengkap Freelancer.
 - Klien dapat memperbarui status pelamar menjadi:
   - `Under Review`

@@ -36,6 +36,9 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::middleware(['role:Klien'])->group(function () {
+        Route::get('/pelamar', [SeleksiPelamarController::class, 'daftarLowongan'])
+            ->name('lamaran.pelamar.lowongan');
+
         Route::get('/lamaran/lowongan/{lowonganId}/pelamar', [SeleksiPelamarController::class, 'index'])
             ->name('lamaran.pelamar.index');
 

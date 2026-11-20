@@ -69,9 +69,45 @@ class PbiM403SeleksiPelamarTest extends TestCase
         $this->lowonganId = $this->createLowongan($this->klienProfileId);
     }
 
+    public function test_client_can_choose_owned_lowongan_and_see_real_applicant_counts(): void
+    {
+        $draftLowonganId = $this->createLowongan($this->klienProfileId, 'draf');
+        $this->createLamaran($this->lowonganId);
+        $this->createLowongan($this->klienLainProfileId);
+
+        $this->actingAs($this->klienUser)
+            ->get(route('lamaran.pelamar.lowongan'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('lamaran/pelamar/lowongan-index', false)
+                ->has('lowongans', 2)
+                ->where('lowongans.0.id', $draftLowonganId)
+                ->where('lowongans.0.jumlah_pelamar', 0)
+                ->where('lowongans.1.id', $this->lowonganId)
+                ->where('lowongans.1.jumlah_pelamar', 1));
+    }
+
+    public function test_only_klien_with_profile_can_access_owned_lowongan_pelamar_index(): void
+    {
+        $url = route('lamaran.pelamar.lowongan');
+        $this->get($url)->assertRedirect(route('login'));
+
+        foreach ([$this->freelancerUser, $this->adminUser] as $user) {
+            $this->actingAs($user)->get($url)->assertForbidden();
+        }
+
+        $klienWithoutProfile = User::factory()->create(['role' => Role::KLIEN]);
+        $this->actingAs($klienWithoutProfile)->get($url)->assertForbidden();
+    }
+
     public function test_owner_can_list_and_view_applicants_with_safe_profile_data(): void
     {
         $lamaran = $this->createLamaran($this->lowonganId);
+        CatatanPelamar::create([
+            'lamaran_id' => $lamaran->getKey(),
+            'klien_profile_id' => $this->klienProfileId,
+            'isi' => 'Catatan privat hanya untuk pemilik.',
+        ]);
 
         $this->actingAs($this->klienUser)
             ->get($this->listUrl())
@@ -81,24 +117,31 @@ class PbiM403SeleksiPelamarTest extends TestCase
                 ->where('lowongan.id', $this->lowonganId)
                 ->where('lamarans.total', 1)
                 ->where('lamarans.data.0.id', $lamaran->getKey())
+                ->where('statistik.total', 1)
+                ->where('statistik.Dikirim', 1)
+                ->where('statistik.Accepted', 0)
                 ->where('lamarans.data.0.freelancer.name', $this->freelancerUser->name)
                 ->where('lamarans.data.0.freelancer.bio', 'Bio publik Freelancer')
                 ->where('lamarans.data.0.freelancer.total_bulan_pengalaman', 24)
                 ->missing('lamarans.data.0.freelancer.email')
                 ->missing('lamarans.data.0.freelancer.foto_path')
                 ->missing('lamarans.data.0.freelancer.status_verifikasi')
-                ->missing('lamarans.data.0.freelancer.jalur_verifikasi'));
+                ->missing('lamarans.data.0.freelancer.jalur_verifikasi')
+                ->where('selectedPelamar.lamaran.id', $lamaran->getKey())
+                ->where('selectedPelamar.freelancer.name', $this->freelancerUser->name)
+                ->where('selectedPelamar.catatanPelamar.0.isi', 'Catatan privat hanya untuk pemilik.')
+                ->missing('selectedPelamar.freelancer.email'));
 
         $this->actingAs($this->klienUser)
             ->get($this->detailUrl($lamaran))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('lamaran/pelamar/show', false)
-                ->where('lamaran.id', $lamaran->getKey())
-                ->where('freelancer.name', $this->freelancerUser->name)
-                ->where('freelancer.bio', 'Bio publik Freelancer')
-                ->missing('freelancer.email')
-                ->missing('freelancer.foto_path'));
+                ->where('selectedPelamar.lamaran.id', $lamaran->getKey())
+                ->where('selectedPelamar.freelancer.name', $this->freelancerUser->name)
+                ->where('selectedPelamar.freelancer.bio', 'Bio publik Freelancer')
+                ->missing('selectedPelamar.freelancer.email')
+                ->missing('selectedPelamar.freelancer.foto_path'));
     }
 
     public function test_owner_can_filter_applicants_by_valid_status(): void
@@ -227,7 +270,7 @@ class PbiM403SeleksiPelamarTest extends TestCase
             ->get($this->detailUrl($lamaran))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('lamaran/pelamar/show', false)
-                ->has('catatanPelamar', 2));
+                ->has('selectedPelamar.catatanPelamar', 2));
         $response->assertSee('Catatan kedua')->assertSee($privateText);
 
         Carbon::setTestNow('2026-11-04 12:00:00');

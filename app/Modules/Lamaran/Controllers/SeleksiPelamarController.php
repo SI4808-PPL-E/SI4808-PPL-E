@@ -21,22 +21,47 @@ use Inertia\Response;
 
 class SeleksiPelamarController
 {
+    public function daftarLowongan(Request $request, SeleksiPelamarService $service): Response
+    {
+        Gate::authorize('viewApplicantLowongan', Lamaran::class);
+        $request->user()->loadMissing('klienProfile');
+
+        return Inertia::render('lamaran/pelamar/lowongan-index', [
+            'lowongans' => $service->daftarLowonganKlien((int) $request->user()->klienProfile->getKey()),
+        ]);
+    }
+
     public function index(
         IndexPelamarRequest $request,
         int $lowonganId,
         SeleksiPelamarService $service
     ): Response {
         Gate::authorize('viewApplicants', [Lamaran::class, $lowonganId]);
+        $lamarans = $service->daftarPelamar($lowonganId, $request->validated('status'));
+        $selectedPelamar = null;
+
+        if ($lamaranPertama = $lamarans->items()[0] ?? null) {
+            $lamaran = Lamaran::query()
+                ->where('lowongan_id', $lowonganId)
+                ->findOrFail($lamaranPertama['id']);
+            $request->user()->loadMissing('klienProfile');
+            $selectedPelamar = $service->detailPelamar(
+                $lamaran,
+                (int) ($request->user()->klienProfile?->getKey() ?? 0)
+            );
+        }
 
         return Inertia::render('lamaran/pelamar/index', [
             'lowongan' => $service->ringkasanLowongan($lowonganId),
-            'lamarans' => $service->daftarPelamar($lowonganId, $request->validated('status')),
+            'lamarans' => $lamarans,
+            'statistik' => $service->statistikPelamar($lowonganId),
             'status' => $request->validated('status') ?? '',
+            'selectedPelamar' => $selectedPelamar,
         ]);
     }
 
     public function show(
-        Request $request,
+        IndexPelamarRequest $request,
         int $lowonganId,
         Lamaran $lamaran,
         SeleksiPelamarService $service
@@ -47,7 +72,10 @@ class SeleksiPelamarController
 
         return Inertia::render('lamaran/pelamar/show', [
             'lowongan' => $service->ringkasanLowongan($lowonganId),
-            ...$service->detailPelamar($lamaran, $klienProfileId),
+            'lamarans' => $service->daftarPelamar($lowonganId, $request->validated('status')),
+            'statistik' => $service->statistikPelamar($lowonganId),
+            'status' => $request->validated('status') ?? '',
+            'selectedPelamar' => $service->detailPelamar($lamaran, $klienProfileId),
         ]);
     }
 

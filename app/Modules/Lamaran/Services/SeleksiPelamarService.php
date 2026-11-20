@@ -42,6 +42,28 @@ class SeleksiPelamarService
     }
 
     /**
+     * @return Collection<int, array{id: int, judul: string, status: string, jumlah_pelamar: int}>
+     */
+    public function daftarLowonganKlien(int $klienProfileId): Collection
+    {
+        return DB::table('lowongan as l')
+            ->leftJoin('lamaran as lm', 'lm.lowongan_id', '=', 'l.id')
+            ->where('l.klien_profile_id', $klienProfileId)
+            ->whereNull('l.deleted_at')
+            ->select(['l.id', 'l.judul', 'l.status'])
+            ->selectRaw('COUNT(lm.id) AS jumlah_pelamar')
+            ->groupBy(['l.id', 'l.judul', 'l.status'])
+            ->orderByDesc('l.id')
+            ->get()
+            ->map(static fn (object $lowongan): array => [
+                'id' => (int) $lowongan->id,
+                'judul' => $lowongan->judul,
+                'status' => $lowongan->status,
+                'jumlah_pelamar' => (int) $lowongan->jumlah_pelamar,
+            ]);
+    }
+
+    /**
      * @return LengthAwarePaginator<int, array<string, mixed>>
      */
     public function daftarPelamar(int $lowonganId, ?string $status): LengthAwarePaginator
@@ -67,6 +89,28 @@ class SeleksiPelamarService
             'created_at' => $lamaran->created_at?->toISOString(),
             'freelancer' => $this->profilAman($lamaran),
         ]);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function statistikPelamar(int $lowonganId): array
+    {
+        $jumlahPerStatus = Lamaran::query()
+            ->where('lowongan_id', $lowonganId)
+            ->selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $statistik = ['total' => 0];
+
+        foreach (StatusLamaran::cases() as $status) {
+            $jumlah = (int) ($jumlahPerStatus[$status->value] ?? 0);
+            $statistik[$status->value] = $jumlah;
+            $statistik['total'] += $jumlah;
+        }
+
+        return $statistik;
     }
 
     /**

@@ -10,6 +10,11 @@ use Illuminate\Support\Facades\DB;
 
 class LamaranPolicy
 {
+    public function viewApplicantLowongan(User $user): bool
+    {
+        return $this->klienProfileId($user) !== null;
+    }
+
     public function viewApplicants(User $user, int $lowonganId): bool
     {
         $klienProfileId = $this->klienProfileId($user);
