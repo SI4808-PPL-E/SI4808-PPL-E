@@ -619,7 +619,7 @@ function KlienDashboardView({
                         <Link href="/lowongan" className="h-full flex items-center text-[#404849] hover:text-[#181c1d] text-sm font-medium transition-colors border-b-2 border-transparent">
                             Lowongan Saya
                         </Link>
-                        <Link href="/lamaran" className="h-full flex items-center text-[#404849] hover:text-[#181c1d] text-sm font-medium transition-colors border-b-2 border-transparent">
+                        <Link href={route('lamaran.pelamar.lowongan')} className="h-full flex items-center text-[#404849] hover:text-[#181c1d] text-sm font-medium transition-colors border-b-2 border-transparent">
                             Pelamar
                         </Link>
                         <Link href="/proyek" className="h-full flex items-center text-[#404849] hover:text-[#181c1d] text-sm font-medium transition-colors border-b-2 border-transparent">
@@ -824,7 +824,7 @@ function KlienDashboardView({
                                         <h2 className="text-base font-bold text-[#181c1d]">Pelamar Terbaru</h2>
                                         <p className="text-xs text-[#404849]">Daftar talenta yang baru mengajukan lamaran ke lowongan Anda</p>
                                     </div>
-                                    <Link href="/lamaran" className="inline-flex items-center gap-1 text-[#006a62] hover:text-[#003739] text-xs font-semibold transition-colors">
+                                    <Link href={route('lamaran.pelamar.lowongan')} className="inline-flex items-center gap-1 text-[#006a62] hover:text-[#003739] text-xs font-semibold transition-colors">
                                         <span>Lihat Semua Pelamar (12)</span>
                                         <span className="material-symbols-outlined text-[18px]">chevron_right</span>
                                     </Link>

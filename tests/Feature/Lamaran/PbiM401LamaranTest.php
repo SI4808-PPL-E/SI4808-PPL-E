@@ -79,6 +79,31 @@ class PbiM401LamaranTest extends TestCase
                 ->missing('lowongan'));
     }
 
+    public function test_index_displays_real_status_counts_and_quota(): void
+    {
+        $this->createLamaran($this->freelancerProfile, $this->createLowongan(), StatusLamaran::DIKIRIM);
+        $this->createLamaran($this->freelancerProfile, $this->createLowongan(), StatusLamaran::UNDER_REVIEW);
+        $this->createLamaran($this->freelancerProfile, $this->createLowongan(), StatusLamaran::ACCEPTED);
+
+        $this->actingAs($this->freelancerUser)
+            ->get(route('lamaran.index', ['status' => StatusLamaran::ACCEPTED->value]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('lamaran/index', false)
+                ->where('lamarans.total', 1)
+                ->where('status', StatusLamaran::ACCEPTED->value)
+                ->where('statistik', [
+                    'total' => 3,
+                    'Dikirim' => 1,
+                    'Under Review' => 1,
+                    'Accepted' => 1,
+                    'Rejected' => 0,
+                    'Ditarik' => 0,
+                    'Ditutup' => 0,
+                ])
+                ->where('quota.batas', 10));
+    }
+
     public function test_verified_freelancer_can_submit_and_audit_excludes_proposal(): void
     {
         $this->actingAs($this->freelancerUser)
