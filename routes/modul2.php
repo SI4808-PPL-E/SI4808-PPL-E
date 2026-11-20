@@ -10,6 +10,9 @@ declare(strict_types=1);
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
 use App\Modules\Konfigurasi\Controllers\PengaturanSistemController;
+use App\Modules\Verifikasi\Controllers\DokumenVerifikasiController;
+use App\Modules\Verifikasi\Controllers\KelolaAkunController;
+use App\Modules\Verifikasi\Controllers\TinjauVerifikasiController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'role:Admin'])
@@ -32,4 +35,37 @@ Route::middleware(['auth', 'role:Admin'])
             ->name('kategori-keahlian.update');
         Route::delete('/kategori-keahlian/{kategoriKeahlian}', [PengaturanSistemController::class, 'destroyKategoriKeahlian'])
             ->name('kategori-keahlian.destroy');
+    });
+
+// KE-15 — Tinjau verifikasi, klasifikasi tingkat, dan kelola akun (Noval)
+Route::middleware(['auth', 'role:Admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/verifikasi', [TinjauVerifikasiController::class, 'index'])->name('verifikasi.index');
+        Route::get('/verifikasi/{pengajuanVerifikasi}', [TinjauVerifikasiController::class, 'show'])
+            ->whereNumber('pengajuanVerifikasi')
+            ->name('verifikasi.show');
+        Route::post('/verifikasi/{pengajuanVerifikasi}/setujui', [TinjauVerifikasiController::class, 'setujui'])
+            ->whereNumber('pengajuanVerifikasi')
+            ->name('verifikasi.setujui');
+        Route::post('/verifikasi/{pengajuanVerifikasi}/tolak', [TinjauVerifikasiController::class, 'tolak'])
+            ->whereNumber('pengajuanVerifikasi')
+            ->name('verifikasi.tolak');
+        Route::put('/verifikasi/{pengajuanVerifikasi}/tingkat', [TinjauVerifikasiController::class, 'ubahTingkat'])
+            ->whereNumber('pengajuanVerifikasi')
+            ->name('verifikasi.tingkat');
+
+        Route::get('/dokumen', [DokumenVerifikasiController::class, 'index'])->name('dokumen.index');
+        Route::get('/dokumen/{dokumenVerifikasi}/unduh', [DokumenVerifikasiController::class, 'unduh'])
+            ->whereNumber('dokumenVerifikasi')
+            ->name('dokumen.unduh');
+        Route::delete('/dokumen/{dokumenVerifikasi}', [DokumenVerifikasiController::class, 'hapus'])
+            ->whereNumber('dokumenVerifikasi')
+            ->name('dokumen.hapus');
+
+        Route::get('/pengguna', [KelolaAkunController::class, 'index'])->name('pengguna.index');
+        Route::put('/pengguna/{user}/status', [KelolaAkunController::class, 'ubahStatus'])
+            ->whereNumber('user')
+            ->name('pengguna.status');
     });
