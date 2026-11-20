@@ -70,6 +70,59 @@
     --color-jm-solid: var(--jm-solid);
     --color-jm-mint: var(--jm-mint);
     --color-jm-mint-ink: var(--jm-mint-ink);
+    /* Stitch & JobMate Design System Tokens */
+    --color-on-surface-variant: #404849;
+    --color-secondary-fixed-dim: #5cdacc;
+    --color-primary-fixed-dim: #97d1d4;
+    --color-on-background: #181c1d;
+    --color-surface-variant: #e0e3e3;
+    --color-tertiary-container: #3e4853;
+    --color-tertiary: #28323c;
+    --color-on-secondary-fixed: #00201d;
+    --color-surface-container-low: #f1f4f4;
+    --color-secondary-container: #7bf7e8;
+    --color-primary-fixed: #b2edf0;
+    --color-on-primary: #ffffff;
+    --color-on-error-container: #93000a;
+    --color-primary-container: #0b4f52;
+    --color-error: #ba1a1a;
+    --color-on-error: #ffffff;
+    --color-surface-bright: #f7fafa;
+    --color-on-surface: #181c1d;
+    --color-outline-variant: #bfc8c8;
+    --color-surface-container-lowest: #ffffff;
+    --color-on-tertiary-fixed: #121d26;
+    --color-on-tertiary-container: #acb6c3;
+    --color-on-primary-fixed: #002021;
+    --color-on-tertiary-fixed-variant: #3e4853;
+    --color-inverse-surface: #2d3131;
+    --color-on-primary-container: #86bfc2;
+    --color-on-secondary: #ffffff;
+    --color-surface: #f7fafa;
+    --color-error-container: #ffdad6;
+    --color-secondary-fixed: #7bf7e8;
+    --color-surface-container-highest: #e0e3e3;
+    --color-tertiary-fixed: #d9e3f1;
+    --color-tertiary-fixed-dim: #bdc7d5;
+    --color-inverse-on-surface: #eef1f1;
+    --color-surface-container: #ebeeee;
+    --color-surface-dim: #d7dbdb;
+    --color-on-secondary-container: #007168;
+    --color-on-tertiary: #ffffff;
+    --color-surface-tint: #2c676a;
+    --color-inverse-primary: #97d1d4;
+    --color-outline: #707979;
+    --color-surface-container-high: #e6e9e9;
+    --color-on-primary-fixed-variant: #0b4f52;
+    --color-on-secondary-fixed-variant: #005049;
+
+    --spacing-space-xs: 0.25rem;
+    --spacing-space-sm: 0.5rem;
+    --spacing-space-md: 1rem;
+    --spacing-space-lg: 1.5rem;
+    --spacing-space-xl: 2.5rem;
+    --spacing-margin: 2rem;
+    --spacing-gutter: 1.5rem;
 }
 
 /*
