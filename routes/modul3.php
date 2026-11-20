@@ -17,6 +17,7 @@ Route::middleware(['auth'])->group(function () {
     // PBI-M3-01 / UC-11: Rute Klien: Manajemen Lowongan
     Route::middleware(['role:Klien'])->group(function () {
         Route::get('/lowongan/buat', [JobController::class, 'create'])->name('lowongan.create');
+        Route::get('/lowongan/create', [JobController::class, 'create']);
         Route::post('/lowongan', [JobController::class, 'store'])->name('lowongan.store');
     });
 
