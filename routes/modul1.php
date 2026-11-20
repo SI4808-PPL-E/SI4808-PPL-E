@@ -14,6 +14,8 @@ use App\Modules\Profil\Controllers\FreelancerProfileController;
 use App\Modules\Profil\Controllers\PengalamanKerjaController;
 use App\Modules\Profil\Controllers\PortofolioController;
 use App\Modules\Profil\Controllers\RiwayatPendidikanController;
+use App\Modules\Shared\Enums\Role;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -21,6 +23,9 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['role:Freelancer'])->group(function () {
         Route::get('/profil/freelancer/edit', [FreelancerProfileController::class, 'edit'])
             ->name('freelancer-profile.edit');
+
+        Route::get('/profil/freelancer/pendidikan-pengalaman', [FreelancerProfileController::class, 'pendidikanPengalaman'])
+            ->name('freelancer-profile.pendidikan-pengalaman');
 
         Route::put('/profil/freelancer', [FreelancerProfileController::class, 'update'])
             ->name('freelancer-profile.update');
@@ -52,6 +57,9 @@ Route::middleware(['auth'])->group(function () {
             ->name('pengalaman-kerja.destroy');
 
         // CRUD Portofolio
+        Route::get('/profil/freelancer/portofolio', [PortofolioController::class, 'index'])
+            ->name('portofolio.index');
+
         Route::post('/profil/freelancer/portofolio', [PortofolioController::class, 'store'])
             ->name('portofolio.store');
 
@@ -61,6 +69,19 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/profil/freelancer/portofolio/{portofolio}', [PortofolioController::class, 'destroy'])
             ->name('portofolio.destroy');
     });
+
+    // Convenience redirects
+    Route::get('/profil', function (Request $request) {
+        if ($request->user()?->role === Role::FREELANCER) {
+            return redirect()->route('freelancer-profile.edit');
+        }
+
+        return redirect()->route('profile.edit');
+    })->name('profil');
+
+    Route::get('/dompet', function () {
+        return redirect()->route('dashboard');
+    })->name('dompet');
 
     // Public / authorized profile view and downloads
     Route::get('/profil/freelancer/{profile}/foto', [FreelancerProfileController::class, 'showPhoto'])
