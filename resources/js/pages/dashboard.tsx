@@ -188,7 +188,7 @@ function FreelancerDashboardView({
                     </nav>
 
                     <div className="flex items-center gap-6">
-                        <Link href="/profil" className="hidden sm:inline-block text-sm font-semibold text-white hover:text-[#5cdacc] transition-colors">
+                        <Link href="/profil/freelancer/edit" className="hidden sm:inline-block text-sm font-semibold text-white hover:text-[#5cdacc] transition-colors">
                             Ruang Saya
                         </Link>
 
@@ -217,7 +217,7 @@ function FreelancerDashboardView({
                                             </span>
                                         </div>
                                         <Link
-                                            href="/profil"
+                                            href="/profil/freelancer/edit"
                                             className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#181c1d] hover:bg-gray-50 hover:text-[#003739] transition-colors flex items-center justify-between"
                                         >
                                             <span>Profil Saya</span>
@@ -291,7 +291,7 @@ function FreelancerDashboardView({
                                             <span className="material-symbols-outlined text-[20px] text-[#B45309] shrink-0">warning</span>
                                             <span>Lengkapi verifikasi dokumen agar bisa melamar ke lowongan bertanda <strong>Klien Prioritas</strong></span>
                                         </div>
-                                        <Link href="/profil" className="text-[#B45309] font-bold text-xs hover:underline flex items-center gap-1 shrink-0">
+                                        <Link href="/profil/freelancer/pendidikan-pengalaman" className="text-[#B45309] font-bold text-xs hover:underline flex items-center gap-1 shrink-0">
                                             <span>Verifikasi Sekarang</span>
                                             <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
                                         </Link>
@@ -553,7 +553,7 @@ function FreelancerDashboardView({
                                             Klien JobMate memprioritaskan pelamar yang melampirkan portofolio nyata dan estimasi pengerjaan realistis. Hindari menyalin template proposal umum.
                                         </p>
                                     </div>
-                                    <Link href="/profil" className="text-xs text-[#7bf7e8] hover:underline inline-flex items-center gap-1 pt-1 font-semibold">
+                                    <Link href="/profil/freelancer/portofolio" className="text-xs text-[#7bf7e8] hover:underline inline-flex items-center gap-1 pt-1 font-semibold">
                                         <span>Baca Panduan Proposal Singkat</span>
                                         <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                                     </Link>
@@ -631,7 +631,7 @@ function KlienDashboardView({
                     </nav>
 
                     <div className="flex items-center gap-6">
-                        <Link href="/profil" className="text-sm font-medium text-[#404849] hover:text-[#003739] transition-colors">
+                        <Link href="/settings/profile" className="text-sm font-medium text-[#404849] hover:text-[#003739] transition-colors">
                             Ruang Saya
                         </Link>
                         <div className="flex items-center gap-3 pl-4 border-l border-[#bfc8c8]/30">
@@ -1084,7 +1084,7 @@ function AdminDashboardView({
                     </nav>
 
                     <div className="flex items-center gap-4 shrink-0">
-                        <Link href="/profil" className="text-xs font-semibold text-[#86bfc2] hover:text-white transition-colors">
+                        <Link href="/settings/profile" className="text-xs font-semibold text-[#86bfc2] hover:text-white transition-colors">
                             Ruang Saya
                         </Link>
                         <div className="h-4 w-px bg-white/20" />
