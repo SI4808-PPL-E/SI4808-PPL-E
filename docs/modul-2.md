@@ -108,6 +108,20 @@ Status: Full CRUD
 - Setiap perubahan nilai konfigurasi maupun master data **wajib dicatat di log audit (`log_aktivitas`) dengan nilai lama dan nilai baru**.
 - **WAJIB**: Seluruh modul lain membaca nilai konfigurasi melalui **SATU service pengaturan terpusat** (`ConfigurationService`). Dilarang keras melakukan *hardcode*.
 
+#### Parameter Non-Tingkat S1
+
+> Nilai dan perilaku pada tabel ini adalah **keputusan PM, bukan proposal**. Nama key adalah **asumsi tim**.
+
+| Key | Nilai awal | Satuan dan aturan |
+|---|---:|---|
+| `biaya_layanan_klien_persen` | 5.00 | Persen. M2-03 hanya menyimpan nilai; rumus tagihan milik Modul 6. |
+| `biaya_layanan_freelancer_persen` | 5.00 | Persen. M2-03 hanya menyimpan nilai; rumus pelepasan dana milik Modul 6. |
+| `batas_setoran_escrow_hari` | 2 | Hari kalender / 48 jam sejak tagihan terbit; tenggat dihitung Modul 6. |
+| `batas_konfirmasi_lamaran_hari` | 2 | Hari kalender / 48 jam sejak lamaran berstatus `Accepted`; tenggat dihitung Modul 4. |
+| `retensi_dokumen_hari` | 180 | Hari sejak keputusan verifikasi terakhir; menjadi dasar penandaan untuk ditinjau/dihapus Admin, bukan penghapusan otomatis. Penandaan berada pada M2-02. |
+
+Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1 (**asumsi tim**). Nilai persentase tidak dihitung di M2-03.
+
 ---
 
 ## PBI-M2-04 Analitik (UC-34) - Aktor: Admin
@@ -131,6 +145,8 @@ Status: Full CRUD
 | `pengaturan_sistem` | id, kunci (unik), nilai, tipe, deskripsi, timestamps |
 | `log_aktivitas` | id, user_id (FK nullable), aksi, entitas_tipe, entitas_id, data_lama (JSONB nullable), data_baru (JSONB nullable), timestamps |
 | `tingkat_pengalaman` | id, nama, rentang_bulan_min, rentang_bulan_max, kuota_lamaran_harian, kuota_berikutnya (nullable), berlaku_mulai (nullable; dua kolom rencana migrasi KE-6), timestamps |
+
+> **Keputusan PM (bukan proposal, 2026-11-04)**: skema implementasi `log_aktivitas` memakai `entitas_tipe` dan `entitas_id`, kolom `data_lama`/`data_baru` bertipe JSONB, serta tidak memakai `ip_address` untuk scope saat ini. Migrasi dan kontrak service audit yang ada dipertahankan.
 
 **Relasi**:
 - `freelancer_profiles` **1 : N** `pengajuan_verifikasi`
