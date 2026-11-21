@@ -66,18 +66,21 @@ membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
 | Kode | PBI | Fitur | PIC |
 |---|---|---|---|
 | KE-25 | PBI-M2-04 | Dashboard Analitik dan Laporan Tersimpan Admin | Noval Ariadi |
+| TBD | PBI-M2-05 | Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer *(perluasan Sprint 2, disetujui Dosen PPL 21 Nov 2026)* | Noval Ariadi |
 
 #### Modul 3 - Manajemen Lowongan
 
 | Kode | PBI | Fitur | PIC |
 |---|---|---|---|
 | KE-16 | PBI-M3-02 | Pengelolaan Lowongan Terbit dan Penggandaan Lowongan | Ardhyarino Dawai Farabi |
+| TBD | PBI-M3-04 | Penelusuran dan Penyimpanan Talenta (Shortlist) oleh Klien *(perluasan Sprint 2, disetujui Dosen PPL 21 Nov 2026)* | Ardhyarino Dawai Farabi |
 
 #### Modul 4 - Lamaran dan Perekrutan
 
 | Kode | PBI | Fitur | PIC |
 |---|---|---|---|
 | KE-19 | PBI-M4-04 | Konfirmasi Lamaran dan Pembentukan Proyek | Dimas Chairul Anam |
+| TBD | PBI-M4-02 | Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer *(perluasan Sprint 2, disetujui Dosen PPL 21 Nov 2026)* | Dimas Chairul Anam |
 
 #### Modul 5 - Proyek dan Milestone
 
@@ -90,7 +93,7 @@ membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
 | Kode | PBI | Fitur | PIC |
 |---|---|---|---|
 | KE-27 | PBI-M6-04 | Pelepasan Dana dan Dompet Virtual | I Gede Satriya Pradnya Wiguna |
-| KE-26 | PBI-M6-05 | Laporan Kendala dan Keputusan Pengembalian Dana | Galih Hirpana |
+| KE-28 | PBI-M6-05 | Laporan Kendala dan Keputusan Pengembalian Dana | I Gede Satriya Pradnya Wiguna |
 
 ## 2. Aturan Git Commit Message dan Pull Request
 
