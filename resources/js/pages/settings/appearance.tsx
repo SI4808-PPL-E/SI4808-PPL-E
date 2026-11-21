@@ -1,30 +1,27 @@
-import { Head } from '@inertiajs/react';
-
 import AppearanceTabs from '@/components/appearance-tabs';
-import HeadingSmall from '@/components/heading-small';
-import { type BreadcrumbItem } from '@/types';
-
-import AppLayout from '@/layouts/app-layout';
+import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import SettingsLayout from '@/layouts/settings/layout';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Appearance settings',
-        href: '/settings/appearance',
-    },
-];
+import { Head } from '@inertiajs/react';
 
 export default function Appearance() {
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Appearance settings" />
+        <JobMateProyekShell activeNav="akun">
+            <Head title="Tampilan - Pengaturan" />
 
-            <SettingsLayout>
-                <div className="space-y-6">
-                    <HeadingSmall title="Appearance settings" description="Update your account's appearance settings" />
-                    <AppearanceTabs />
+            <SettingsLayout title="Tampilan">
+                <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-8">
+                    <div>
+                        <h3 className="text-lg font-semibold text-[#0F1115]">Preferensi Tema</h3>
+                        <p className="mt-1 text-sm text-[#5A6270]">
+                            Pilih mode warna antarmuka yang paling nyaman untuk perangkat Anda.
+                        </p>
+                    </div>
+
+                    <div className="mt-6">
+                        <AppearanceTabs />
+                    </div>
                 </div>
             </SettingsLayout>
-        </AppLayout>
+        </JobMateProyekShell>
     );
 }

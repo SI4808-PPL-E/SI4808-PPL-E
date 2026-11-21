@@ -1,60 +1,115 @@
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
+import { type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import { type ReactNode } from 'react';
 
-const sidebarNavItems: NavItem[] = [
+interface SettingsNavItem {
+    title: string;
+    href: string;
+}
+
+const accountNavItems: SettingsNavItem[] = [
     {
-        title: 'Profile',
-        url: '/settings/profile',
-        icon: null,
+        title: 'Informasi Akun',
+        href: '/settings/profile',
     },
     {
-        title: 'Password',
-        url: '/settings/password',
-        icon: null,
+        title: 'Kata Sandi & Keamanan',
+        href: '/settings/password',
     },
     {
-        title: 'Appearance',
-        url: '/settings/appearance',
-        icon: null,
+        title: 'Tampilan',
+        href: '/settings/appearance',
     },
 ];
 
-export default function SettingsLayout({ children }: { children: React.ReactNode }) {
-    const currentPath = window.location.pathname;
+const freelancerNavItems: SettingsNavItem[] = [
+    {
+        title: 'Profil Saya',
+        href: '/profil/freelancer/edit',
+    },
+    {
+        title: 'Verifikasi Identitas',
+        href: '/verifikasi',
+    },
+];
+
+interface SettingsLayoutProps {
+    title: string;
+    children: ReactNode;
+}
+
+export default function SettingsLayout({ title, children }: SettingsLayoutProps) {
+    const page = usePage<SharedData>();
+    const currentPath = page.url.split('?')[0];
+    const isFreelancer = page.props.auth?.user?.role === 'Freelancer';
 
     return (
-        <div className="px-4 py-6">
-            <Heading title="Settings" description="Manage your profile and account settings" />
+        <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-16">
+                <aside className="w-full shrink-0 lg:w-60">
+                    <h1 className="text-[28px] leading-tight font-bold tracking-tight text-[#0F1115]">Pengaturan</h1>
 
-            <div className="flex flex-col space-y-8 lg:flex-row lg:space-y-0 lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav className="flex flex-col space-y-1 space-x-0">
-                        {sidebarNavItems.map((item) => (
-                            <Button
-                                key={item.url}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': currentPath === item.url,
+                    <nav aria-label="Menu pengaturan" className="mt-7 space-y-7">
+                        <div>
+                            <h2 className="text-sm font-bold text-[#0F1115]">Pengaturan Akun</h2>
+                            <ul className="mt-3 space-y-1 border-l border-[#E5E7EB]">
+                                {accountNavItems.map((item) => {
+                                    const isActive = currentPath === item.href;
+                                    return (
+                                        <li key={item.href}>
+                                            <Link
+                                                href={item.href}
+                                                prefetch
+                                                aria-current={isActive ? 'page' : undefined}
+                                                className={cn(
+                                                    '-ml-[1px] block border-l-2 py-2 pl-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]',
+                                                    isActive
+                                                        ? 'border-[#7C3AED] font-semibold text-[#0F1115]'
+                                                        : 'border-transparent font-normal text-[#5A6270] hover:border-[#D1D5DB] hover:text-[#0F1115]',
+                                                )}
+                                            >
+                                                {item.title}
+                                            </Link>
+                                        </li>
+                                    );
                                 })}
-                            >
-                                <Link href={item.url} prefetch>
-                                    {item.title}
-                                </Link>
-                            </Button>
-                        ))}
+                            </ul>
+                        </div>
+
+                        {isFreelancer && (
+                            <div>
+                                <h2 className="text-sm font-bold text-[#0F1115]">Profil &amp; Identitas</h2>
+                                <ul className="mt-3 space-y-1 border-l border-[#E5E7EB]">
+                                    {freelancerNavItems.map((item) => {
+                                        const isActive = currentPath === item.href;
+                                        return (
+                                            <li key={item.href}>
+                                                <Link
+                                                    href={item.href}
+                                                    prefetch
+                                                    aria-current={isActive ? 'page' : undefined}
+                                                    className={cn(
+                                                        '-ml-[1px] block border-l-2 py-2 pl-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]',
+                                                        isActive
+                                                            ? 'border-[#7C3AED] font-semibold text-[#0F1115]'
+                                                            : 'border-transparent font-normal text-[#5A6270] hover:border-[#D1D5DB] hover:text-[#0F1115]',
+                                                    )}
+                                                >
+                                                    {item.title}
+                                                </Link>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        )}
                     </nav>
                 </aside>
 
-                <Separator className="my-6 md:hidden" />
-
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">{children}</section>
+                <div className="min-w-0 flex-1">
+                    <h2 className="text-2xl leading-tight font-semibold tracking-tight text-[#0F1115]">{title}</h2>
+                    <div className="mt-6 max-w-2xl space-y-6">{children}</div>
                 </div>
             </div>
         </div>

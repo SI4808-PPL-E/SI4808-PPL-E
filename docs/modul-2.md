@@ -1,6 +1,6 @@
 # Modul 2 - Verifikasi dan Tata Kelola Admin
 
-> **PIC**: M. Rafsanzani (PBI-M2-01), Noval (PBI-M2-02 s.d. M2-04)
+> **PIC**: M. Rafsanzani (PBI-M2-01), Noval Ariadi (PBI-M2-02 s.d. M2-05)
 
 ## PBI
 
@@ -12,6 +12,7 @@
 | PBI-M2-02 | KE-15 | Peninjauan Verifikasi, Klasifikasi Tingkat, dan Pengelolaan Akun Pengguna | Noval Ariadi | 1 | FR-M2-02, FR-M2-03; UC-09, UC-10; NFR-04, NFR-06, NFR-12 |
 | PBI-M2-03 | KE-6 | Pengelolaan Parameter Bisnis dan Master Data | Noval Ariadi | 1 | FR-M2-04 (baru); UC-33 (baru); NFR-12, NFR-14, NFR-16 |
 | PBI-M2-04 | KE-25 | Dashboard Analitik dan Laporan Tersimpan Admin | Noval Ariadi | 2 | FR-M2-05 (baru); UC-34 (baru); NFR-01, NFR-04, NFR-06 |
+| PBI-M2-05 | TBD | Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer | Noval Ariadi | 2 | Perluasan Sprint 2 (disetujui Dosen PPL 21 Nov 2026; wajib update proposal) |
 
 ---
 
@@ -60,6 +61,20 @@ Status: Full CRUD
 - Read: melihat grafik dan tabel analitik, membuka laporan tersimpan, mengekspor CSV.
 - Update: mengubah filter, periode, atau nama laporan tersimpan.
 - Delete: menghapus laporan tersimpan milik sendiri.
+
+### PBI-M2-05 - Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer *(Perluasan Sprint 2)*
+
+> **Konteks Perluasan (Keputusan PM, 21 November 2026)**:
+> Berdasarkan evaluasi kesiapan menjelang Sprint 2, JobMate memerlukan data keahlian terstruktur (*multi-skill tags*) serta berkas **CV (PDF)** agar konsep *hybrid* (Mode Freelance + Mode Karier) dan pencarian talenta (`PBI-M3-04`) berjalan nyata seperti platform kerja profesional. PM telah mengonfirmasi langsung kepada Dosen Pengampu PPL (Pak Rizqi, 21 Nov 2026) dan mendapat izin perluasan dengan syarat **dokumen proposal ikut diperbarui**. PBI ini didelegasikan ke **Noval Ariadi** untuk pemerataan beban tim (dari total 3 PBI menjadi 4 PBI) serta selaras dengan kepemilikan Master Data & manajemen berkas privat di Modul 2. Nomor tiket Jira berstatus `TBD` hingga dibuat resmi oleh PM (jangan mengarang nomor KE).
+
+Sebagai Admin dan Freelancer, sistem menyediakan pengelolaan master *skill tags* (serta pemilihan multi-skill pada profil Freelancer) dan pengelolaan berkas **CV PDF** privat milik Freelancer agar kualifikasi talenta dapat dicari secara akurat oleh Klien dan siap dilampirkan pada lamaran Mode Karier.
+
+Status: Full CRUD (pada daftar skill profil & berkas CV PDF privat)
+
+- Create: Admin menambah master `keahlian` (skill tag); Freelancer menambahkan skill tag ke profilnya dan mengunggah berkas CV berformat PDF (maks. 5 MB) ke disk privat.
+- Read: melihat daftar skill tag pada profil edit, profil publik (`/profil/freelancer/{user}`), dan halaman Cari Talenta (`PBI-M3-04`); mengunduh/melihat CV PDF lewat controller ber-Policy.
+- Update: mengganti berkas CV PDF (wajib menghapus berkas fisik lama di disk); memperbarui daftar skill tag di profil; Admin mengubah/menonaktifkan master skill.
+- Delete: menghapus skill tag dari profil Freelancer; menghapus berkas CV PDF beserta **berkas fisiknya di disk** (Aturan Keras #7); Admin menghapus master skill yang belum dipakai.
 
 ---
 
@@ -137,6 +152,26 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 
 ---
 
+## PBI-M2-05 Pengelolaan Skill Tags dan Berkas CV Freelancer - Aktor: Admin & Freelancer *(Perluasan Sprint 2)*
+
+### 1. Master & Pemilihan Skill Tags (`keahlian` & `freelancer_keahlian`):
+- Admin dapat mengelola master daftar `keahlian` (nama unik, status `aktif`) di halaman konfigurasi master data (sejajar dengan `kategori_keahlian` di `PBI-M2-03`; yang sudah dipakai hanya boleh dinonaktifkan).
+- Freelancer dapat memilih, menambah, dan menghapus beberapa *skill tags* (maks. 15 skill per profil, dipilih dari master aktif atau sesuai validasi `FormRequest`) pada halaman profilnya.
+- Daftar skill tag otomatis tersedia untuk dibaca oleh:
+  - Profil Publik Freelancer (`/profil/freelancer/{user}`),
+  - Filter pencarian talenta pada `PBI-M3-04` (Modul 3 — Dawai).
+
+### 2. Pengelolaan Berkas CV PDF Privat (`cv_path` pada `freelancer_profiles`):
+- Freelancer dapat mengunggah berkas **CV** dengan validasi ketat: format **PDF saja** (`mimes:pdf`), ukuran maksimal **5 MB**.
+- Berkas wajib disimpan di **disk `local` privat Laravel** (mis. `cv/{user_id}/...`), hanya menyimpan jalur berkas pada kolom `cv_path` (Aturan Keras #7).
+- **Ganti CV (Update)**: saat Freelancer mengunggah CV baru, **berkas fisik lama wajib dihapus** dari disk privat.
+- **Hapus CV (Delete)**: wajib meminta dialog konfirmasi, mengosongkan `cv_path`, dan **menghapus berkas fisik dari disk privat**.
+- **Hak Akses Unduh CV (Controller + Policy)**: CV hanya boleh diakses oleh (1) Freelancer pemilik sendiri, (2) Admin, atau (3) Klien pemilik lowongan yang pernah dilamar oleh Freelancer tersebut. Pengguna lain mendapat `403 Forbidden`.
+- **Audit Log**: Perubahan master skill serta unggah/ganti/hapus CV dicatat di `log_aktivitas` (data lama & baru berupa metadata/jalur, tanpa isi berkas).
+- **Standar UI & Performa**: Komponen antarmuka Freelancer mengikuti palet Closewise (`DESIGN.md`) dan `JobMateProyekShell`; seluruh FK pada tabel pivot wajib diberi index di migrasi PostgreSQL.
+
+---
+
 ## Skema Data Modul 2
 | Tabel | Keterangan Kolom |
 |---|---|
@@ -147,6 +182,9 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 | `pengaturan_sistem` | id, kunci (unik), nilai, tipe, deskripsi, timestamps |
 | `log_aktivitas` | id, user_id (FK nullable), aksi, entitas_tipe, entitas_id, data_lama (JSONB nullable), data_baru (JSONB nullable), timestamps |
 | `tingkat_pengalaman` | id, nama, rentang_bulan_min, rentang_bulan_max, kuota_lamaran_harian, kuota_berikutnya (nullable), berlaku_mulai (nullable; dua kolom rencana migrasi KE-6), timestamps |
+| `keahlian` | id, nama (unik), aktif (boolean), timestamps *(baru — PBI-M2-05)* |
+| `freelancer_keahlian` | id, freelancer_profile_id (FK, indexed), keahlian_id (FK, indexed), timestamps; `UNIQUE(freelancer_profile_id, keahlian_id)` *(baru — PBI-M2-05)* |
+| `freelancer_profiles` *(tambahan kolom)* | `cv_path` (string nullable), `cv_nama_asli` (string nullable) *(baru — PBI-M2-05)* |
 
 > **Keputusan PM (bukan proposal, 2026-11-04)**: skema implementasi `log_aktivitas` memakai `entitas_tipe` dan `entitas_id`, kolom `data_lama`/`data_baru` bertipe JSONB, serta tidak memakai `ip_address` untuk scope saat ini. Migrasi dan kontrak service audit yang ada dipertahankan.
 

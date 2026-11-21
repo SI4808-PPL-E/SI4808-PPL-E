@@ -23,6 +23,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('proyek/{proyek}/milestone/{milestone}', [MilestoneController::class, 'update'])->name('proyek.milestone.update');
     Route::delete('proyek/{proyek}/milestone/{milestone}', [MilestoneController::class, 'destroy'])->name('proyek.milestone.destroy');
     Route::post('proyek/{proyek}/milestone/{milestone}/done', [MilestoneController::class, 'tandaiDone'])->name('proyek.milestone.done');
+    Route::patch('proyek/{proyek}/milestone/{milestone}/status', [MilestoneController::class, 'ubahStatus'])->name('proyek.milestone.status');
 
     // PBI-M5-03: Diskusi proyek berulir (UC-25).
     // {pesan} bertipe DiskusiProyek; ->scopeBindings() membuat pesan milik

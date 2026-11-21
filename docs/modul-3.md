@@ -11,6 +11,7 @@
 | PBI-M3-01 | KE-8 | Pembuatan Lowongan dan Draf | Ardhyarino Dawai Farabi | 1 | FR-M3-01; UC-11 |
 | PBI-M3-03 | KE-17 | Penelusuran dan Penyimpanan Lowongan (Bookmark) | Ardhyarino Dawai Farabi | 1 | FR-M3-03; UC-13, UC-14; NFR-01 |
 | PBI-M3-02 | KE-16 | Pengelolaan Lowongan Terbit dan Penggandaan Lowongan | Ardhyarino Dawai Farabi | 2 | FR-M3-02; UC-12; UC-36 (baru) |
+| PBI-M3-04 | TBD | Penelusuran dan Penyimpanan Talenta (Shortlist) oleh Klien | Ardhyarino Dawai Farabi | 2 | Perluasan Sprint 2 (disetujui Dosen PPL 21 Nov 2026; wajib update proposal) |
 
 ---
 
@@ -48,6 +49,20 @@ Status: Full CRUD
 - Read: melihat daftar lowongan milik Klien.
 - Update: mengubah detail (sebelum ada pelamar), menutup, atau membatalkan.
 - Delete: menghapus (soft delete) dengan konfirmasi.
+
+### PBI-M3-04 - Penelusuran dan Penyimpanan Talenta (Shortlist) oleh Klien *(Perluasan Sprint 2)*
+
+> **Konteks Perluasan (Keputusan PM, 21 November 2026)**:
+> Berdasarkan evaluasi kesiapan menjelang Sprint 2, pasar dua sisi (*job & freelance site*) JobMate masih timpang karena Klien hanya dapat menunggu pelamar secara pasif tanpa bisa menelusuri talenta terverifikasi. PM telah mengonfirmasi langsung kepada Dosen Pengampu PPL (Pak Rizqi, 21 Nov 2026) dan mendapat izin perluasan ruang lingkup dengan syarat **dokumen proposal ikut diperbarui**. PBI ini didelegasikan ke **Ardhyarino Dawai Farabi** untuk pemerataan beban tim (dari total 3 PBI menjadi 4 PBI) sekaligus selaras penuh dengan domain penelusuran & bookmark Modul 3 (`PBI-M3-03`). Nomor tiket Jira berstatus `TBD` hingga dibuat resmi oleh PM (jangan mengarang nomor KE).
+
+Sebagai Klien, saya ingin menelusuri, memfilter, dan menyimpan daftar talenta Freelancer terverifikasi (*Shortlist*) beserta catatan kebutuhan pribadi agar saya dapat membandingkan kandidat potensial sebelum atau selama proses perekrutan. Hanya Freelancer berstatus akun **Aktif** dan **Terverifikasi** yang ditampilkan, dengan paginasi responsif. Fitur ini **tidak** mencakup alur *Invite to Job* (undangan langsung tanpa lowongan tetap di luar scope Sprint 2).
+
+Status: Full CRUD (pada shortlist `talenta_tersimpan`)
+
+- Create: menyimpan Freelancer terverifikasi ke daftar *Talenta Tersimpan* (*Shortlist*) milik Klien, opsional disertai catatan pribadi.
+- Read: menelusuri dan memfilter daftar Freelancer terverifikasi (kata kunci nama/bio, keahlian/skill tags dari `PBI-M2-05`, tingkat pengalaman, dan rating ulasan) dengan paginasi, melihat tautan ke profil publik (`/profil/freelancer/{user}`), serta membuka halaman daftar *Talenta Tersimpan*.
+- Update: menambah atau mengubah catatan pribadi pada item talenta yang sudah disimpan di shortlist.
+- Delete: menghapus talenta dari daftar *Talenta Tersimpan* milik sendiri (dengan konfirmasi atau aksi hapus satuan/massal).
 
 ---
 
@@ -99,12 +114,33 @@ Status: Full CRUD
 
 ---
 
+## PBI-M3-04 Penelusuran dan Shortlist Talenta - Aktor: Klien *(Perluasan Sprint 2)*
+
+### Alur Penelusuran Talenta (`/talenta`):
+- Hanya dapat diakses oleh pengguna berperan **Klien** (middleware `auth`, `role:Klien`).
+- Menyediakan pencarian kata kunci (nama Freelancer / ringkasan bio) dan multi-filter: **tingkat pengalaman**, **keahlian / skill tags** (dibaca dari hasil `PBI-M2-05` milik Noval; fallback aman bila skill belum diisi), serta **pengurutan** (terbaru, rating tertinggi, pengalaman terbanyak).
+- Hanya menampilkan Freelancer dengan `users.status = Aktif` dan `freelancer_profiles.status_verifikasi` terverifikasi.
+- Setiap kartu talenta menampilkan: avatar/inisial, nama, badge terverifikasi + tingkat pengalaman, ringkasan bio, daftar *skill tags*, rata-rata rating & jumlah ulasan (batch query, dilarang N+1), tombol **Lihat Profil Publik** (`/profil/freelancer/{user}`), dan tombol toggle **Simpan Talenta** (`bookmark`).
+- **Empty state**: bila tidak ada talenta yang cocok dengan filter, tampilkan pesan informatif dan tombol reset filter.
+
+### Alur Shortlist / Talenta Tersimpan (`/talenta/tersimpan`):
+- Menampilkan daftar talenta yang disimpan oleh Klien pemilik (`klien_profile_id`).
+- Klien dapat menambahkan/menyunting catatan pribadi (`catatan`, maks. 1000 karakter) dan menghapus talenta dari shortlist.
+- **Aturan privasi & hak akses**: Catatan shortlist bersifat **privat milik Klien** (dijaga `Policy`; Freelancer dan Klien lain tidak boleh melihat, mengubah, atau menghapus).
+- **Integrasi Undangan Lowongan (`PBI-M4-02`)**: Pengiriman undangan langsung (*Invite to Job*) menjadi tanggung jawab **Modul 4 (`PBI-M4-02`, PIC: Dimas Chairul Anam)**. Kartu talenta dan daftar shortlist di Modul 3 cukup menyediakan tombol tautan/pemicu ke alur undangan milik Modul 4 setelah tersedia; jangan menduplikasi tabel atau logika undangan di Modul 3.
+- **2a Talenta sudah ada di shortlist**: toggle/simpan menangani secara idempoten tanpa duplikasi (`UNIQUE(klien_profile_id, freelancer_profile_id)`).
+- **4a Akun talenta dinonaktifkan Admin**: tandai status talenta tidak aktif di daftar shortlist Klien tanpa mematahkan halaman.
+- **Standar UI & Performa**: Wajib memakai `JobMateProyekShell` (navbar radial pojok kiri atas) dengan palet Closewise (`DESIGN.md`), bebas N+1 query, dan seluruh kolom FK wajib diberi index di migrasi PostgreSQL.
+
+---
+
 ## Skema Data Modul 3
 | Tabel | Keterangan Kolom |
 |---|---|
 | `lowongan` | id, klien_profile_id (FK), kategori_id (FK), mode (`Freelance`/`Karier`), judul, deskripsi, anggaran_min (`NUMERIC`), anggaran_maks (`NUMERIC`), tenggat, status (`draf`/`aktif`/`ditutup`/`dibatalkan`), waktu_terbit, timestamps, deleted_at |
 | `kategori_keahlian` | id, nama, aktif (boolean), timestamps |
 | `lowongan_tersimpan` | id, freelancer_profile_id (FK), lowongan_id (FK), catatan, timestamps |
+| `talenta_tersimpan` | id, klien_profile_id (FK, indexed), freelancer_profile_id (FK, indexed), catatan (text nullable), timestamps; `UNIQUE(klien_profile_id, freelancer_profile_id)` *(baru — PBI-M3-04)* |
 
 **Relasi**:
 - `klien_profiles` **1 : N** `lowongan`

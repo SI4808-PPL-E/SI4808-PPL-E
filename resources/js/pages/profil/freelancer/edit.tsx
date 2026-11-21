@@ -1,8 +1,17 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { FormEventHandler, useRef, useState } from 'react';
-
+import DynamicIslandNav from '@/components/dynamic-island-nav';
 import InputError from '@/components/input-error';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { FormEventHandler, useEffect, useRef, useState } from 'react';
 
 interface FreelancerProfileData {
     id: number;
@@ -47,89 +56,144 @@ interface Props {
     portofolio: PortofolioItem[];
 }
 
+const inputCls =
+    'w-full h-10 rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-sm text-[#0F1115] placeholder:text-[#9CA3AF] focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/15';
+
+function formatBulanPengalaman(totalBulan: number): string {
+    if (totalBulan <= 0) return 'Baru memulai';
+    const tahun = Math.floor(totalBulan / 12);
+    const bulan = totalBulan % 12;
+    if (tahun > 0 && bulan > 0) return `${tahun} thn ${bulan} bln`;
+    if (tahun > 0) return `${tahun} tahun`;
+    return `${bulan} bulan`;
+}
+
+function formatPeriode(mulai: string, selesai: string | null): string {
+    const fmt = (val: string) => {
+        const d = new Date(val);
+        if (Number.isNaN(d.getTime())) return val;
+        return new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(d);
+    };
+    return `${fmt(mulai)} - ${selesai ? fmt(selesai) : 'Sekarang'}`;
+}
+
 export default function EditFreelancerProfile({
     profile,
     pendidikan = [],
     pengalaman = [],
     portofolio = [],
 }: Props) {
-    // Mode header switch (Mode Karier / Mode Freelance)
-    const [topMode, setTopMode] = useState<'karier' | 'freelance'>('freelance');
+    const { flash } = usePage().props as {
+        flash?: {
+            success?: string | null;
+            error?: string | null;
+        };
+    };
 
-    // User profile dropdown state in header
-    const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
-
-    // Notification toast / alert banner state
-    const [showAlert, setShowAlert] = useState(true);
-
-    // Profile fields state
-    const [headline, setHeadline] = useState('Junior UI/UX Designer & Web Developer');
-    const [tags, setTags] = useState<string[]>([
-        'Figma',
-        'Wireframing',
-        'Landing Page',
-        'UI Prototyping',
-        'Tailwind CSS',
-    ]);
-    const [newTagInput, setNewTagInput] = useState('');
-    const [githubUrl, setGithubUrl] = useState('rafsanzani');
-    const [linkedinUrl, setLinkedinUrl] = useState('rafsanzani');
-    const [figmaUrl, setFigmaUrl] = useState('rafsanzani_design');
-    const [workMode, setWorkMode] = useState<'freelance' | 'karier'>('freelance');
-    const [publicModeActive, setPublicModeActive] = useState(false);
-
-    // ----------------------------------------------------
-    // FOTO PROFIL & BIODATA FORM (PBI-M1-01 / UC-05)
-    // ----------------------------------------------------
-    const [selectedPhotoFile, setSelectedPhotoFile] = useState<File | null>(null);
+    const [toastMessage, setToastMessage] = useState<string | null>(null);
+    const [editingBio, setEditingBio] = useState<boolean>(!profile.bio);
     const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
     const [showDeletePhotoConfirm, setShowDeletePhotoConfirm] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const defaultBio =
-        'Halo! Saya Rafsanzani, mahasiswa tingkat akhir Sistem Informasi yang berfokus pada desain antarmuka digital (UI/UX) dan pengembangan web responsif. Memiliki pemahaman kuat mengenai Design System di Figma, pembuatan wireframe, user flow, hingga implementasi front-end modern menggunakan HTML, Tailwind CSS, dan komponen React ringan. Siap membantu UMKM dan perintis usaha lokal memiliki identitas website yang profesional, cepat diakses, dan ramah pengguna.';
+    // Modals for Pendidikan, Pengalaman, Portofolio (Full In-Place CRUD)
+    const [eduModalOpen, setEduModalOpen] = useState(false);
+    const [editingEdu, setEditingEdu] = useState<RiwayatPendidikanItem | null>(null);
 
-    const {
-        data: bioData,
-        setData: setBioData,
-        post: postProfile,
-        processing: profileProcessing,
-        errors: profileErrors,
-        reset: resetBioForm,
-    } = useForm({
-        bio: profile.bio ?? defaultBio,
+    const [expModalOpen, setExpModalOpen] = useState(false);
+    const [editingExp, setEditingExp] = useState<PengalamanKerjaItem | null>(null);
+
+    const [portModalOpen, setPortModalOpen] = useState(false);
+    const [editingPort, setEditingPort] = useState<PortofolioItem | null>(null);
+
+    useEffect(() => {
+        if (flash?.success) {
+            setToastMessage(flash.success);
+            const t = window.setTimeout(() => setToastMessage(null), 3200);
+            return () => window.clearTimeout(t);
+        }
+    }, [flash?.success]);
+
+    // 1. Bio & Photo Form
+    const bioForm = useForm({
+        bio: profile.bio ?? '',
         foto: null as File | null,
         _method: 'put',
     });
 
+    // 2. Pendidikan Form
+    const eduForm = useForm({
+        institusi: '',
+        jurusan: '',
+        jenis: 'S1',
+        tahun_lulus: String(new Date().getFullYear()),
+    });
+
+    // 3. Pengalaman Kerja Form
+    const expForm = useForm({
+        posisi: '',
+        instansi: '',
+        tanggal_mulai: '',
+        tanggal_selesai: '',
+    });
+
+    // 4. Portofolio Form
+    const portForm = useForm({
+        judul: '',
+        deskripsi: '',
+        tautan: '',
+        berkas: null as File | null,
+        _method: 'post',
+    });
+
+    const isTerverifikasi =
+        profile.status_verifikasi.toLowerCase().includes('terverifikasi') &&
+        !profile.status_verifikasi.toLowerCase().includes('belum');
+    const isMenunggu =
+        profile.status_verifikasi.toLowerCase().includes('menunggu') ||
+        profile.status_verifikasi.toLowerCase().includes('proses');
+
+    const tingkatLabel =
+        profile.tingkat_pengalaman ??
+        (profile.total_bulan_pengalaman < 12
+            ? 'Pemula'
+            : profile.total_bulan_pengalaman < 36
+              ? 'Menengah'
+              : 'Lanjutan');
+
+    let kelengkapan = 0;
+    if (profile.bio && profile.bio.trim().length > 0) kelengkapan += 20;
+    if (profile.foto_path) kelengkapan += 20;
+    if (pendidikan.length > 0) kelengkapan += 20;
+    if (pengalaman.length > 0) kelengkapan += 20;
+    if (portofolio.length > 0) kelengkapan += 20;
+
+    const userInitial = profile.name.trim().charAt(0).toUpperCase() || 'F';
+
+    // Bio & Photo handlers
     const handlePhotoChange = (file: File | null) => {
         if (!file) {
-            setSelectedPhotoFile(null);
             setPhotoPreviewUrl(null);
-            setBioData('foto', null);
+            bioForm.setData('foto', null);
             return;
         }
-
-        setSelectedPhotoFile(file);
-        setBioData('foto', file);
-
+        bioForm.setData('foto', file);
         const reader = new FileReader();
         reader.onload = () => {
-            const result = typeof reader.result === 'string' ? reader.result : null;
-            setPhotoPreviewUrl(result);
+            setPhotoPreviewUrl(typeof reader.result === 'string' ? reader.result : null);
         };
         reader.readAsDataURL(file);
     };
 
     const submitProfile: FormEventHandler = (e) => {
         e.preventDefault();
-        postProfile(route('freelancer-profile.update'), {
+        bioForm.post(route('freelancer-profile.update'), {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
-                setSelectedPhotoFile(null);
                 setPhotoPreviewUrl(null);
-                setShowAlert(true);
+                bioForm.setData('foto', null);
+                setEditingBio(false);
             },
         });
     };
@@ -139,1158 +203,947 @@ export default function EditFreelancerProfile({
             preserveScroll: true,
             onSuccess: () => {
                 setShowDeletePhotoConfirm(false);
-                setSelectedPhotoFile(null);
                 setPhotoPreviewUrl(null);
-                setShowAlert(true);
+                bioForm.setData('foto', null);
             },
         });
     };
 
-    const removeTag = (tagToRemove: string) => {
-        setTags(tags.filter((t) => t !== tagToRemove));
+    // Pendidikan handlers
+    const openCreateEdu = () => {
+        setEditingEdu(null);
+        eduForm.clearErrors();
+        eduForm.setData({
+            institusi: '',
+            jurusan: '',
+            jenis: 'S1',
+            tahun_lulus: String(new Date().getFullYear()),
+        });
+        setEduModalOpen(true);
     };
 
-    const handleAddTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            const trimmed = newTagInput.trim();
-            if (trimmed && !tags.includes(trimmed) && tags.length < 10) {
-                setTags([...tags, trimmed]);
-                setNewTagInput('');
-            }
-        }
+    const openEditEdu = (item: RiwayatPendidikanItem) => {
+        setEditingEdu(item);
+        eduForm.clearErrors();
+        eduForm.setData({
+            institusi: item.institusi,
+            jurusan: item.jurusan,
+            jenis: item.jenis,
+            tahun_lulus: String(item.tahun_lulus),
+        });
+        setEduModalOpen(true);
     };
 
-    // ----------------------------------------------------
-    // MODAL PORTOFOLIO (PBI-M1-03)
-    // ----------------------------------------------------
-    const [showPortofolioModal, setShowPortofolioModal] = useState(false);
-    const [editingPortofolio, setEditingPortofolio] = useState<PortofolioItem | null>(null);
-
-    const {
-        data: portofolioForm,
-        setData: setPortofolioForm,
-        post: postPortofolio,
-        processing: portofolioProcessing,
-        errors: portofolioErrors,
-        reset: resetPortofolioForm,
-    } = useForm({
-        judul: '',
-        deskripsi: '',
-        tautan: '',
-        berkas: null as File | null,
-        remove_berkas: false as boolean,
-        _method: 'post',
-    });
-
-    const openAddPortofolio = () => {
-        setEditingPortofolio(null);
-        resetPortofolioForm();
-        setPortofolioForm('_method', 'post');
-        setShowPortofolioModal(true);
-    };
-
-    const submitPortofolio: FormEventHandler = (e) => {
+    const submitEdu: FormEventHandler = (e) => {
         e.preventDefault();
-        if (editingPortofolio) {
-            postPortofolio(route('portofolio.update', editingPortofolio.id), {
-                forceFormData: true,
+        if (editingEdu) {
+            eduForm.put(route('riwayat-pendidikan.update', editingEdu.id), {
                 preserveScroll: true,
-                onSuccess: () => {
-                    setShowPortofolioModal(false);
-                    resetPortofolioForm();
-                },
+                onSuccess: () => setEduModalOpen(false),
             });
         } else {
-            postPortofolio(route('portofolio.store'), {
-                forceFormData: true,
+            eduForm.post(route('riwayat-pendidikan.store'), {
                 preserveScroll: true,
-                onSuccess: () => {
-                    setShowPortofolioModal(false);
-                    resetPortofolioForm();
-                },
+                onSuccess: () => setEduModalOpen(false),
             });
         }
     };
 
-    const handleLogout = () => {
-        router.post(route('logout'));
+    const deleteEdu = (item: RiwayatPendidikanItem) => {
+        if (confirm(`Hapus riwayat pendidikan di ${item.institusi}?`)) {
+            router.delete(route('riwayat-pendidikan.destroy', item.id), { preserveScroll: true });
+        }
     };
 
+    // Pengalaman Kerja handlers
+    const openCreateExp = () => {
+        setEditingExp(null);
+        expForm.clearErrors();
+        expForm.setData({
+            posisi: '',
+            instansi: '',
+            tanggal_mulai: '',
+            tanggal_selesai: '',
+        });
+        setExpModalOpen(true);
+    };
+
+    const openEditExp = (item: PengalamanKerjaItem) => {
+        setEditingExp(item);
+        expForm.clearErrors();
+        expForm.setData({
+            posisi: item.posisi,
+            instansi: item.instansi,
+            tanggal_mulai: item.tanggal_mulai?.slice(0, 10) ?? '',
+            tanggal_selesai: item.tanggal_selesai?.slice(0, 10) ?? '',
+        });
+        setExpModalOpen(true);
+    };
+
+    const submitExp: FormEventHandler = (e) => {
+        e.preventDefault();
+        if (editingExp) {
+            expForm.put(route('pengalaman-kerja.update', editingExp.id), {
+                preserveScroll: true,
+                onSuccess: () => setExpModalOpen(false),
+            });
+        } else {
+            expForm.post(route('pengalaman-kerja.store'), {
+                preserveScroll: true,
+                onSuccess: () => setExpModalOpen(false),
+            });
+        }
+    };
+
+    const deleteExp = (item: PengalamanKerjaItem) => {
+        if (confirm(`Hapus pengalaman kerja sebagai ${item.posisi}?`)) {
+            router.delete(route('pengalaman-kerja.destroy', item.id), { preserveScroll: true });
+        }
+    };
+
+    // Portofolio handlers
+    const openCreatePort = () => {
+        setEditingPort(null);
+        portForm.clearErrors();
+        portForm.setData({
+            judul: '',
+            deskripsi: '',
+            tautan: '',
+            berkas: null,
+            _method: 'post',
+        });
+        setPortModalOpen(true);
+    };
+
+    const openEditPort = (item: PortofolioItem) => {
+        setEditingPort(item);
+        portForm.clearErrors();
+        portForm.setData({
+            judul: item.judul,
+            deskripsi: item.deskripsi ?? '',
+            tautan: item.tautan ?? '',
+            berkas: null,
+            _method: 'put',
+        });
+        setPortModalOpen(true);
+    };
+
+    const submitPort: FormEventHandler = (e) => {
+        e.preventDefault();
+        if (editingPort) {
+            portForm.post(route('portofolio.update', editingPort.id), {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => setPortModalOpen(false),
+            });
+        } else {
+            portForm.post(route('portofolio.store'), {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => setPortModalOpen(false),
+            });
+        }
+    };
+
+    const deletePort = (item: PortofolioItem) => {
+        if (confirm(`Hapus portofolio "${item.judul}"?`)) {
+            router.delete(route('portofolio.destroy', item.id), { preserveScroll: true });
+        }
+    };
+
+    const currentPhotoSrc = photoPreviewUrl ?? (profile.foto_path ? '/profil/freelancer/foto/saya' : null);
+
     return (
-        <div className="bg-[#f7fafa] font-sans text-[#181c1d] antialiased min-h-screen flex flex-col">
-            <Head title="JobMate - Sunting Informasi Profil Talenta" />
+        <div className="min-h-screen bg-white text-[#0F1115] font-sans antialiased">
+            <Head title={`Profil ${profile.name} - JobMate`} />
 
-            {/* ============================================================== */}
-            {/* 1. HEADER UTAMA (STITCH DESIGN) */}
-            {/* ============================================================== */}
-            <header className="fixed top-0 left-0 right-0 z-50 bg-[#0b4f52] shadow-[0_1px_8px_rgba(0,0,0,0.06)]">
-                <div className="h-20 max-w-[1440px] mx-auto px-4 lg:px-8 flex items-center justify-between">
-                    {/* Brand & Mode Switcher */}
-                    <div className="flex items-center gap-6">
-                        <Link href="/dashboard" className="flex items-center gap-2">
-                            <img
-                                alt="JobMate Logo"
-                                className="h-8 w-auto object-contain"
-                                src="https://lh3.googleusercontent.com/aida/AEtjO1VdcSUtssnfhvpvhcTIQHgq3x1klzoB8KZ2El164lxhkRFR7Qxzad7gBLPZHS4_e8Wg38AmnrUCl2PKDRJHKCsH4GyTYbfdqlSJHYOIuwD0f0WFWshPjFC_sa4A3RQ2SW_JFtDW7CDASx6saDTYx0heE0EdBR8761W02AjiJWHNB3LHbnimpCk5MFha9ACPfMVd-4Nm870GYiZxtHoiFJqQ1n2rFFfGgddTAbmq7MpVY-JutVGsEeDO5Asa"
-                                onError={(e) => {
-                                    // Fallback to circular badge
-                                    e.currentTarget.style.display = 'none';
-                                }}
-                            />
-                            <span className="text-xl font-bold text-white tracking-tight">JobMate</span>
-                            <span className="w-2 h-2 rounded-full bg-[#7bf7e8] inline-block" />
-                        </Link>
+            <DynamicIslandNav
+                activeSection="profil"
+                userName={profile.name}
+                userEmail={profile.email}
+                tingkatPengalaman={tingkatLabel}
+                statusVerifikasi={profile.status_verifikasi}
+                isTerverifikasi={isTerverifikasi}
+                hasFoto={Boolean(profile.foto_path)}
+            />
 
-                        <div className="hidden xl:flex items-center bg-[#003739] p-1 rounded-full border border-white/10">
-                            <button
-                                type="button"
-                                onClick={() => setTopMode('karier')}
-                                className={`px-4 py-1 rounded-full text-xs transition-all cursor-pointer ${
-                                    topMode === 'karier'
-                                        ? 'bg-[#006a62] text-white shadow-xs font-semibold'
-                                        : 'text-[#86bfc2] hover:text-white'
-                                }`}
-                            >
-                                Mode Karier
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setTopMode('freelance')}
-                                className={`px-4 py-1 rounded-full text-xs transition-all cursor-pointer ${
-                                    topMode === 'freelance'
-                                        ? 'bg-[#006a62] text-white shadow-xs font-semibold'
-                                        : 'text-[#86bfc2] hover:text-white'
-                                }`}
-                            >
-                                Mode Freelance
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Navigation Links */}
-                    <nav className="hidden md:flex items-center gap-10">
-                        <Link
-                            href="/lowongan"
-                            className="text-sm font-semibold text-[#86bfc2] hover:text-white transition-colors py-1"
-                        >
-                            Cari Lowongan
-                        </Link>
-                        <Link
-                            href="/lamaran"
-                            className="text-sm font-semibold text-[#86bfc2] hover:text-white transition-colors py-1"
-                        >
-                            Lamaran
-                        </Link>
-                        <Link
-                            href="/proyek"
-                            className="text-sm font-semibold text-[#86bfc2] hover:text-white transition-colors py-1"
-                        >
-                            Proyek
-                        </Link>
-                        <Link
-                            href="/dompet"
-                            className="text-sm font-semibold text-[#86bfc2] hover:text-white transition-colors py-1"
-                        >
-                            Dompet
-                        </Link>
-                    </nav>
-
-                    {/* Right: Ruang Saya & User Avatar Dropdown */}
-                    <div className="flex items-center gap-6">
-                        <nav>
-                            <Link
-                                href="/dashboard"
-                                className="text-sm font-semibold text-white relative after:content-[''] after:absolute after:-bottom-2 after:left-0 after:right-0 after:h-[3px] after:bg-[#7bf7e8] after:rounded-full py-1"
-                            >
-                                Ruang Saya
-                            </Link>
-                        </nav>
-
-                        <div className="relative">
-                            <button
-                                type="button"
-                                onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                                className="flex items-center gap-2 py-1.5 px-2 rounded-full hover:bg-[#003739] transition-colors focus:outline-hidden cursor-pointer"
-                            >
-                                <img
-                                    alt="Profile"
-                                    className="w-8 h-8 rounded-full object-cover ring-2 ring-[#7bf7e8]"
-                                    src={
-                                        photoPreviewUrl ??
-                                        (profile.foto_path
-                                            ? route('freelancer-profile.photo')
-                                            : 'https://lh3.googleusercontent.com/aida-public/AB6AXuCYfvzIvEKdREWSxDSRbgOspvch86I7TpndXJuXKz7kNhrg8KhPWcNIHF3Ts23QZkQopcn3hGKupKsUnvc1jslJHKv0fO7njs3BgbdyPp5Kq4SXKkZzlSpMvMow2JBMTJ3-SU0eT6fM9IoJpupMQ5HDGefvV6_vsK3E4pmtCeX56AvMC4HOwq2FwNUOxHXiBCrVB7epVWZ6g_7hzWM2usvkU9SV5tVKoid7pgi6X3tLgaRDJruFrWJqrQ')
-                                    }
-                                />
-                                <span
-                                    className={`material-symbols-outlined text-[#86bfc2] text-lg transition-transform duration-200 ${
-                                        profileDropdownOpen ? 'rotate-180 text-white' : ''
-                                    }`}
-                                >
-                                    expand_more
-                                </span>
-                            </button>
-
-                            {profileDropdownOpen && (
-                                <div className="absolute right-0 top-full pt-1 z-50 w-52">
-                                    <div className="bg-white rounded-xl shadow-[0_10px_25px_-4px_rgba(11,79,82,0.14)] p-1 border border-[#bfc8c8]/30 flex flex-col">
-                                        <div className="px-4 py-2 border-b border-[#e6e9e9]">
-                                            <p className="text-xs font-semibold text-[#181c1d]">
-                                                {profile.name ?? 'Talenta Freelancer'}
-                                            </p>
-                                            <p className="text-[11px] text-[#404849] truncate">{profile.email}</p>
-                                        </div>
-                                        <nav className="flex flex-col gap-1 py-1 text-xs">
-                                            <Link
-                                                href={route('freelancer-profile.edit')}
-                                                className="px-4 py-2 rounded-lg transition-colors flex items-center justify-between bg-[#ebeeee] text-[#003739] font-semibold"
-                                            >
-                                                Profil
-                                                <span className="material-symbols-outlined text-base text-[#707979]">
-                                                    badge
-                                                </span>
-                                            </Link>
-                                            <Link
-                                                href="/settings/profile"
-                                                className="px-4 py-2 rounded-lg text-[#181c1d] hover:bg-[#ebeeee] hover:text-[#003739] transition-colors flex items-center justify-between"
-                                            >
-                                                Pengaturan
-                                                <span className="material-symbols-outlined text-base text-[#707979]">
-                                                    settings
-                                                </span>
-                                            </Link>
-                                        </nav>
-                                        <div className="h-[1px] bg-[#e6e9e9] my-1" />
-                                        <button
-                                            type="button"
-                                            onClick={handleLogout}
-                                            className="px-4 py-2 rounded-lg text-xs font-semibold text-[#ba1a1a] hover:bg-[#ffdad6] hover:text-[#93000a] transition-colors flex items-center justify-between text-left cursor-pointer"
-                                        >
-                                            Keluar
-                                            <span className="material-symbols-outlined text-base text-[#ba1a1a]">
-                                                logout
-                                            </span>
-                                        </button>
+            <main className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:pl-16 lg:pr-12 pt-10 sm:pt-12 pb-16">
+                <div className="rounded-2xl border border-[#E5E7EB] bg-white overflow-hidden">
+                    {/* Upwork-Style Profile Header Strip */}
+                    <header className="p-6 sm:p-8 border-b border-[#E5E7EB] flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div className="flex items-center gap-5">
+                            <div className="relative shrink-0">
+                                {currentPhotoSrc ? (
+                                    <img
+                                        src={currentPhotoSrc}
+                                        alt={`Foto profil ${profile.name}`}
+                                        className="w-20 h-20 rounded-full object-cover border border-[#E5E7EB]"
+                                    />
+                                ) : (
+                                    <div className="w-20 h-20 rounded-full bg-[#7C3AED] text-white font-bold text-2xl flex items-center justify-center">
+                                        {userInitial}
                                     </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </header>
+                                )}
 
-            {/* ============================================================== */}
-            {/* MAIN CONTENT AREA */}
-            {/* ============================================================== */}
-            <main className="w-full pt-20 bg-[#f7fafa] flex-1">
-                <div className="flex flex-col w-full">
-                    {/* Toast Notification Banner */}
-                    {showAlert && (
-                        <div className="w-full max-w-[1440px] mx-auto px-4 lg:px-8 pt-4">
-                            <div className="flex items-center justify-between bg-white px-6 py-3 rounded-2xl shadow-xs border border-[#e0e3e3]/60">
-                                <div className="flex items-center gap-3">
-                                    <span
-                                        className="material-symbols-outlined text-[#006a62] text-xl"
-                                        style={{ fontVariationSettings: "'FILL' 1" }}
-                                    >
-                                        check_circle
-                                    </span>
-                                    <span className="text-sm text-[#181c1d]">
-                                        Perubahan berhasil disimpan! Data profil Anda telah dimutakhirkan secara langsung di platform.
-                                    </span>
-                                </div>
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="hidden"
+                                    onChange={(e) => handlePhotoChange(e.target.files?.[0] ?? null)}
+                                />
+
                                 <button
-                                    onClick={() => setShowAlert(false)}
-                                    className="text-[#404849] hover:text-[#181c1d] transition-colors flex items-center cursor-pointer"
                                     type="button"
-                                    aria-label="Tutup notifikasi"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    aria-label="Unggah foto profil"
+                                    title="Ganti foto profil"
+                                    className="absolute -bottom-0.5 -right-0.5 w-8 h-8 rounded-full bg-white border border-[#E5E7EB] text-[#0F1115] hover:border-[#7C3AED] hover:text-[#6D28D9] shadow-xs flex items-center justify-center transition-colors cursor-pointer"
                                 >
-                                    <span className="material-symbols-outlined text-lg">close</span>
+                                    <span className="material-symbols-outlined text-[16px]">edit</span>
                                 </button>
                             </div>
-                        </div>
-                    )}
 
-                    {/* Header Breadcrumb & Profile Completeness Strip */}
-                    <div className="w-full max-w-[1440px] mx-auto px-4 lg:px-8 py-4">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-2">
-                            <div className="flex items-center gap-1.5 text-xs text-[#404849]">
-                                <Link href="/dashboard" className="hover:text-[#003739] transition-colors">
-                                    Ruang Saya
-                                </Link>
-                                <span className="material-symbols-outlined text-xs text-[#707979]">chevron_right</span>
-                                <span className="text-[#003739] font-semibold">Profil Talenta</span>
-                            </div>
-                            <div className="flex items-center gap-4 text-xs text-[#404849]">
-                                <span>Terakhir diperbarui: Hari ini, 14:20 WIB</span>
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#bfc8c8]" />
-                                <a className="text-[#006a62] hover:underline font-semibold" href="#">
-                                    Panduan Verifikasi Kampus
-                                </a>
+                            <div className="min-w-0 flex flex-col gap-1">
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#0F1115]">
+                                        {profile.name}
+                                    </h1>
+                                    {isTerverifikasi ? (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
+                                            <span className="material-symbols-outlined text-[14px]">verified</span>
+                                            Terverifikasi
+                                        </span>
+                                    ) : (
+                                        <Link
+                                            href="/verifikasi"
+                                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6] underline underline-offset-4"
+                                        >
+                                            <span className="material-symbols-outlined text-[15px]">verified_user</span>
+                                            <span>{isMenunggu ? 'Menunggu verifikasi' : 'Verifikasi identitas'}</span>
+                                        </Link>
+                                    )}
+                                </div>
+
+                                <p className="text-xs sm:text-sm text-[#5A6270] flex flex-wrap items-center gap-x-2 gap-y-1">
+                                    <span>Freelancer · Tingkat {tingkatLabel}</span>
+                                    <span>·</span>
+                                    <span>{profile.email}</span>
+                                </p>
+
+                                <div className="mt-1 flex flex-wrap items-center gap-3">
+                                    {photoPreviewUrl && (
+                                        <form onSubmit={submitProfile} className="inline-flex items-center gap-2">
+                                            <button
+                                                type="submit"
+                                                disabled={bioForm.processing}
+                                                className="px-3.5 py-1 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                                            >
+                                                {bioForm.processing ? 'Menyimpan...' : 'Simpan Foto'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handlePhotoChange(null)}
+                                                className="text-xs text-[#5A6270] hover:text-[#0F1115] cursor-pointer"
+                                            >
+                                                Batal
+                                            </button>
+                                        </form>
+                                    )}
+                                    {profile.foto_path && !photoPreviewUrl && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowDeletePhotoConfirm(true)}
+                                            className="text-xs font-medium text-[#5A6270] hover:text-[#B91C1C] cursor-pointer"
+                                        >
+                                            Hapus foto
+                                        </button>
+                                    )}
+                                </div>
+                                <InputError message={bioForm.errors.foto} />
                             </div>
                         </div>
 
-                        {/* Progress Completeness Bar */}
-                        <div className="bg-white p-4 md:p-6 rounded-2xl shadow-xs border border-[#e0e3e3]/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div className="flex items-center gap-4 flex-1">
-                                <div className="w-12 h-12 rounded-full bg-[#7bf7e8]/30 flex items-center justify-center shrink-0">
-                                    <span className="material-symbols-outlined text-[#003739] text-2xl">
-                                        verified_user
+                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                            <Link
+                                href={`/profil/freelancer/${profile.user_id}`}
+                                className="px-4 py-2 rounded-full border border-[#0F1115] text-xs font-semibold text-[#0F1115] hover:bg-[#F6F6F9] transition-colors"
+                            >
+                                Lihat Profil Publik
+                            </Link>
+                            <Link
+                                href="/settings/profile"
+                                className="px-4 py-2 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-xs font-semibold text-white transition-colors"
+                            >
+                                Pengaturan Akun
+                            </Link>
+                        </div>
+                    </header>
+
+                    {/* 2-Column Upwork-Style Profile Body */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12">
+                        {/* Left Column */}
+                        <aside className="lg:col-span-4 p-6 sm:p-7 lg:border-r border-b lg:border-b-0 border-[#E5E7EB] flex flex-col gap-6">
+                            {/* Completeness & Experience */}
+                            <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-3">
+                                <div className="flex items-center justify-between text-xs">
+                                    <span className="font-bold text-[#0F1115]">Kelengkapan Profil</span>
+                                    <span className="font-bold text-[#6D28D9] tabular-nums">{kelengkapan}%</span>
+                                </div>
+                                <div className="w-full h-1.5 rounded-full bg-[#E5E7EB] overflow-hidden">
+                                    <div
+                                        className="h-full rounded-full bg-[#7C3AED] transition-all duration-300"
+                                        style={{ width: `${kelengkapan}%` }}
+                                    />
+                                </div>
+                                <div className="pt-2 border-t border-[#E5E7EB]/70 flex flex-col gap-1.5 text-xs">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[#5A6270]">Total Pengalaman</span>
+                                        <span className="font-semibold text-[#0F1115]">
+                                            {formatBulanPengalaman(profile.total_bulan_pengalaman)}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[#5A6270]">Tingkat</span>
+                                        <span className="font-semibold text-[#0F1115]">{tingkatLabel}</span>
+                                    </div>
+                                </div>
+                            </section>
+
+                            {/* Verifications */}
+                            <section className="flex flex-col gap-2">
+                                <h2 className="text-sm font-bold text-[#0F1115]">Verifikasi</h2>
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                    <span className="text-[#5A6270]">Identitas:</span>
+                                    <span
+                                        className={`px-2.5 py-0.5 rounded-full font-semibold ${
+                                            isTerverifikasi
+                                                ? 'bg-emerald-100 text-emerald-800'
+                                                : isMenunggu
+                                                  ? 'bg-amber-100 text-amber-800'
+                                                  : 'bg-[#F3F4F6] text-[#5A6270]'
+                                        }`}
+                                    >
+                                        {profile.status_verifikasi}
                                     </span>
                                 </div>
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex items-center justify-between mb-1">
-                                        <span className="text-base font-semibold text-[#003739]">
-                                            Kelengkapan Profil: 70% Lengkap
-                                        </span>
-                                        <span className="text-xs text-[#404849]">Langkah 3 dari 4 Diselesaikan</span>
-                                    </div>
-                                    <div className="w-full h-2.5 bg-[#e6e9e9] rounded-full overflow-hidden">
-                                        <div
-                                            className="h-full bg-[#006a62] rounded-full transition-all duration-500"
-                                            style={{ width: '70%' }}
-                                        />
-                                    </div>
-                                    <p className="text-xs text-[#404849] mt-1.5">
-                                        Tambahkan minimal 1 studi kasus portofolio desain untuk mencapai 100% dan membuka lencana{' '}
-                                        <span className="font-semibold text-[#003739]">
-                                            Rekomendasi Utama Klien
-                                        </span>.
+                                <Link
+                                    href="/verifikasi"
+                                    className="text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6] underline underline-offset-4 self-start"
+                                >
+                                    {isTerverifikasi ? 'Lihat detail verifikasi' : 'Ajukan verifikasi dokumen'}
+                                </Link>
+                            </section>
+
+                            <div className="h-px bg-[#E5E7EB]" />
+
+                            {/* Education (Full In-Place CRUD) */}
+                            <section className="flex flex-col gap-3">
+                                <div className="flex items-center justify-between">
+                                    <h2 className="text-sm font-bold text-[#0F1115]">Pendidikan</h2>
+                                    <button
+                                        type="button"
+                                        onClick={openCreateEdu}
+                                        aria-label="Tambah riwayat pendidikan"
+                                        title="Tambah pendidikan"
+                                        className="w-8 h-8 rounded-full border border-[#7C3AED] text-[#6D28D9] hover:bg-[#F5F3FF] flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                        <span className="material-symbols-outlined text-[18px]">add</span>
+                                    </button>
+                                </div>
+
+                                {pendidikan.length === 0 ? (
+                                    <p className="text-xs text-[#5A6270]">
+                                        Belum ada riwayat pendidikan. Klik tombol + untuk menambahkan.
                                     </p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
-                                <Link
-                                    href={route('freelancer-profile.pendidikan-pengalaman')}
-                                    className="px-4 py-2 rounded-full text-xs font-semibold text-[#404849] hover:text-[#003739] hover:bg-[#ebeeee] transition-colors cursor-pointer"
-                                >
-                                    Pendidikan & Pengalaman
-                                </Link>
-                                <Link
-                                    href={route('portofolio.index')}
-                                    className="px-4 py-2 rounded-full text-xs font-semibold bg-[#0b4f52] text-white hover:bg-[#003739] transition-all shadow-xs cursor-pointer inline-flex items-center gap-1"
-                                >
-                                    Unggah Portofolio (+30%)
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* ============================================================== */}
-                    {/* MAIN 2-COLUMN DESKTOP GRID */}
-                    {/* ============================================================== */}
-                    <div className="w-full max-w-[1440px] mx-auto px-4 lg:px-8 pb-10">
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                            {/* -------------------------------------------------------- */}
-                            {/* LEFT COLUMN: Profile Overview Card (4 Cols) */}
-                            {/* -------------------------------------------------------- */}
-                            <div className="lg:col-span-4 flex flex-col gap-4">
-                                <div className="bg-white rounded-2xl p-6 shadow-xs border border-[#e0e3e3]/60 flex flex-col items-center text-center relative">
-                                    {/* Quick Status Chip */}
-                                    <div className="absolute top-6 right-6">
-                                        <span className="px-2.5 py-1 rounded-full text-[11px] bg-[#7bf7e8]/40 text-[#0b4f52] font-semibold inline-flex items-center gap-1.5">
-                                            <span className="w-2 h-2 rounded-full bg-[#006a62] inline-block" /> Siap Proyek
-                                        </span>
-                                    </div>
-
-                                    {/* Avatar Section */}
-                                    <div className="relative mt-2">
-                                        <img
-                                            alt={`Foto Profil ${profile.name}`}
-                                            className="w-28 h-28 rounded-full object-cover shadow-sm ring-4 ring-[#e6e9e9]"
-                                            src={
-                                                photoPreviewUrl ??
-                                                (profile.foto_path
-                                                    ? route('freelancer-profile.photo')
-                                                    : 'https://lh3.googleusercontent.com/aida-public/AB6AXuCYfvzIvEKdREWSxDSRbgOspvch86I7TpndXJuXKz7kNhrg8KhPWcNIHF3Ts23QZkQopcn3hGKupKsUnvc1jslJHKv0fO7njs3BgbdyPp5Kq4SXKkZzlSpMvMow2JBMTJ3-SU0eT6fM9IoJpupMQ5HDGefvV6_vsK3E4pmtCeX56AvMC4HOwq2FwNUOxHXiBCrVB7epVWZ6g_7hzWM2usvkU9SV5tVKoid7pgi6X3tLgaRDJruFrWJqrQ')
-                                            }
-                                        />
-                                        <button
-                                            onClick={() => fileInputRef.current?.click()}
-                                            className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#0b4f52] text-white flex items-center justify-center shadow-md hover:bg-[#003739] transition-colors cursor-pointer"
-                                            title="Unggah Foto Baru"
-                                            type="button"
-                                        >
-                                            <span className="material-symbols-outlined text-base">photo_camera</span>
-                                        </button>
-                                        <input
-                                            ref={fileInputRef}
-                                            type="file"
-                                            accept=".jpg,.jpeg,.png,.webp"
-                                            className="hidden"
-                                            onChange={(e) => handlePhotoChange(e.target.files?.[0] ?? null)}
-                                        />
-                                    </div>
-
-                                    {/* Profile Actions for Photo */}
-                                    <div className="flex items-center gap-2 mt-2 text-xs">
-                                        <button
-                                            onClick={() => fileInputRef.current?.click()}
-                                            className="text-[#003739] hover:text-[#006a62] font-semibold transition-colors cursor-pointer"
-                                            type="button"
-                                        >
-                                            Ubah Foto
-                                        </button>
-                                        <span className="text-[#bfc8c8]">•</span>
-                                        <button
-                                            onClick={() => setShowDeletePhotoConfirm(true)}
-                                            className="text-[#ba1a1a] hover:underline transition-colors cursor-pointer font-medium"
-                                            type="button"
-                                        >
-                                            Hapus Foto
-                                        </button>
-                                    </div>
-
-                                    {selectedPhotoFile && (
-                                        <div className="mt-2 text-[11px] text-[#404849] bg-[#f1f4f4] px-2.5 py-1 rounded-full">
-                                            Berkas dipilih: {selectedPhotoFile.name}
-                                        </div>
-                                    )}
-                                    <InputError message={profileErrors.foto} className="mt-1" />
-
-                                    {/* Name and Badges */}
-                                    <div className="mt-4 flex flex-col items-center">
-                                        <div className="flex items-center gap-1.5">
-                                            <h2 className="text-xl font-bold text-[#181c1d]">{profile.name}</h2>
-                                            <span
-                                                className="material-symbols-outlined text-[#006a62] text-lg"
-                                                style={{ fontVariationSettings: "'FILL' 1" }}
-                                                title="Identitas KTP & Kampus Terverifikasi"
-                                            >
-                                                verified
-                                            </span>
-                                        </div>
-                                        <p className="text-xs text-[#404849] mt-0.5">{headline}</p>
-                                        <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
-                                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0b4f52] text-white">
-                                                Tingkat: {profile.tingkat_pengalaman ?? 'Pemula'}
-                                            </span>
-                                            <span className="px-2.5 py-0.5 rounded-full text-[11px] bg-[#ebeeee] text-[#404849]">
-                                                ID Talenta #JM-{profile.id ? profile.id.toString().padStart(4, '0') : '8492'}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Rating & Metric Counters */}
-                                    <div className="w-full grid grid-cols-2 gap-2 bg-[#f1f4f4] p-2 rounded-xl mt-4">
-                                        <div className="flex flex-col items-center py-1">
-                                            <div className="flex items-center gap-1 text-[#181c1d] font-semibold">
-                                                <span
-                                                    className="material-symbols-outlined text-sm text-amber-500"
-                                                    style={{ fontVariationSettings: "'FILL' 1" }}
-                                                >
-                                                    star
-                                                </span>
-                                                <span className="text-sm">4,8</span>
-                                                <span className="text-[11px] text-[#404849] font-normal">(12 ulasan)</span>
-                                            </div>
-                                            <span className="text-[11px] text-[#404849] mt-0.5">Kepuasan Klien</span>
-                                        </div>
-                                        <div className="flex flex-col items-center py-1">
-                                            <span className="text-sm text-[#181c1d] font-semibold">
-                                                {profile.total_bulan_pengalaman > 0
-                                                    ? `${profile.total_bulan_pengalaman} Bulan`
-                                                    : pengalaman.length > 0
-                                                      ? `${pengalaman.length * 4} Bulan`
-                                                      : '8 Bulan'}
-                                            </span>
-                                            <span className="text-[11px] text-[#404849] mt-0.5">Total Pengalaman</span>
-                                        </div>
-                                    </div>
-
-                                    {/* Location and Availability */}
-                                    <div className="w-full flex flex-col gap-1.5 text-left mt-4 pt-3 bg-[#f1f4f4]/60 rounded-xl p-2.5 text-xs text-[#181c1d]">
-                                        <div className="flex items-start gap-2">
-                                            <span className="material-symbols-outlined text-base text-[#003739] shrink-0 mt-0.5">
-                                                location_on
-                                            </span>
-                                            <span>Malang, Jawa Timur (WIB) • Terbuka untuk Remote & Hybrid</span>
-                                        </div>
-                                        <div className="flex items-start gap-2">
-                                            <span className="material-symbols-outlined text-base text-[#006a62] shrink-0 mt-0.5">
-                                                school
-                                            </span>
-                                            <span>
-                                                {pendidikan.length > 0
-                                                    ? `${pendidikan[0].jurusan}, ${pendidikan[0].institusi}`
-                                                    : 'S1 Sistem Informasi (Semester Akhir), Univ. Brawijaya'}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-start gap-2">
-                                            <span className="material-symbols-outlined text-base text-[#003739] shrink-0 mt-0.5">
-                                                security
-                                            </span>
-                                            <span>Rekening Bersama JobMate Terjamin (Escrow Verified)</span>
-                                        </div>
-                                    </div>
-
-                                    {/* Verified Attributes Badges */}
-                                    <div className="w-full flex flex-col gap-1.5 mt-4 text-left">
-                                        <div className="flex items-center justify-between py-1 px-3 rounded-xl bg-[#ebeeee]">
-                                            <span className="text-xs text-[#181c1d] flex items-center gap-1.5">
-                                                <span
-                                                    className="material-symbols-outlined text-sm text-[#006a62]"
-                                                    style={{ fontVariationSettings: "'FILL' 1" }}
-                                                >
-                                                    check_circle
-                                                </span>{' '}
-                                                Jalur Akademik Resmi
-                                            </span>
-                                            <span className="text-xs text-[#003739] font-semibold">Valid</span>
-                                        </div>
-                                        <div className="flex items-center justify-between py-1 px-3 rounded-xl bg-[#ebeeee]">
-                                            <span className="text-xs text-[#181c1d] flex items-center gap-1.5">
-                                                <span
-                                                    className="material-symbols-outlined text-sm text-[#006a62]"
-                                                    style={{ fontVariationSettings: "'FILL' 1" }}
-                                                >
-                                                    check_circle
-                                                </span>{' '}
-                                                Portofolio Terkurasi Tim
-                                            </span>
-                                            <span className="text-xs text-[#003739] font-semibold">
-                                                {portofolio.length > 0 ? `${portofolio.length} Karya` : '2 Karya'}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Public Toggle Switch */}
-                                    <div className="w-full mt-4 pt-2 flex items-center justify-between bg-[#e6e9e9]/50 p-2.5 rounded-xl">
-                                        <div className="flex flex-col text-left">
-                                            <span className="text-xs font-semibold text-[#181c1d]">
-                                                Mode Tampilan Publik
-                                            </span>
-                                            <span className="text-[11px] text-[#404849]">
-                                                Pratinjau seperti dilihat UMKM
-                                            </span>
-                                        </div>
-                                        <label className="relative inline-flex items-center cursor-pointer">
-                                            <input
-                                                className="sr-only peer"
-                                                id="publicToggle"
-                                                type="checkbox"
-                                                checked={publicModeActive}
-                                                onChange={(e) => {
-                                                    setPublicModeActive(e.target.checked);
-                                                    if (e.target.checked) {
-                                                        window.open(
-                                                            route('freelancer-profile.show', profile.user_id),
-                                                            '_blank'
-                                                        );
-                                                    }
-                                                }}
-                                            />
-                                            <div className="w-11 h-6 bg-[#e0e3e3] peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white peer-checked:bg-[#006a62] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
-                                        </label>
-                                    </div>
-                                </div>
-
-                                {/* Quick Summary Box: Mini Performance Metrics */}
-                                <div className="bg-white rounded-2xl p-4 shadow-xs border border-[#e0e3e3]/60">
-                                    <h3 className="text-sm font-semibold text-[#003739] mb-3 flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-lg text-[#006a62]">
-                                            trending_up
-                                        </span>{' '}
-                                        Ringkasan Aktivitas
-                                    </h3>
-                                    <div className="space-y-2 text-xs">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-[#404849]">Tingkat Respon Chat</span>
-                                            <span className="font-semibold text-[#181c1d]">&lt; 1 Jam (Sangat Cepat)</span>
-                                        </div>
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-[#404849]">Proyek Selesai Tepat Waktu</span>
-                                            <span className="font-semibold text-[#181c1d]">100% (5 Proyek)</span>
-                                        </div>
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-[#404849]">Tarif Jam Rekomendasi</span>
-                                            <span className="font-semibold text-[#003739]">Rp 65.000 / jam</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* -------------------------------------------------------- */}
-                            {/* RIGHT COLUMN: Edit Form / Profile Settings (8 Cols) */}
-                            {/* -------------------------------------------------------- */}
-                            <div className="lg:col-span-8 flex flex-col gap-6">
-                                <div className="bg-white rounded-2xl p-6 shadow-xs border border-[#e0e3e3]/60">
-                                    {/* Card Header & View Tabs */}
-                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#e6e9e9]">
-                                        <div>
-                                            <h1 className="text-2xl font-bold text-[#003739] tracking-tight">
-                                                Sunting Informasi Profil
-                                            </h1>
-                                            <p className="text-xs text-[#404849] mt-0.5">
-                                                Perbarui deskripsi, keterampilan teknis, dan tautan portofolio untuk menarik perhatian klien.
-                                            </p>
-                                        </div>
-                                        <div className="flex items-center bg-[#ebeeee] p-1 rounded-full shrink-0">
-                                            <button
-                                                className="px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-[#003739] shadow-xs cursor-pointer"
-                                                type="button"
-                                            >
-                                                Mode Edit
-                                            </button>
-                                            <a
-                                                href={route('freelancer-profile.show', profile.user_id)}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="px-4 py-1.5 rounded-full text-xs font-semibold text-[#404849] hover:text-[#181c1d] transition-colors flex items-center gap-1 cursor-pointer"
-                                            >
-                                                <span className="material-symbols-outlined text-sm">visibility</span>
-                                                Tinjau Publik
-                                            </a>
-                                        </div>
-                                    </div>
-
-                                    {/* Edit Form Fields */}
-                                    <form className="flex flex-col gap-6 mt-4" onSubmit={submitProfile}>
-                                        {/* Field 1 & 2: Full Name & Headline */}
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div className="flex flex-col gap-1.5">
-                                                <label className="text-xs font-semibold text-[#181c1d] flex items-center justify-between" htmlFor="fullName">
-                                                    <span>
-                                                        Nama Lengkap <span className="text-[#ba1a1a]">*</span>
-                                                    </span>
-                                                    <span className="text-[11px] text-[#006a62] font-medium flex items-center gap-1">
-                                                        <span className="material-symbols-outlined text-xs">lock</span> Sesuai KTP
-                                                    </span>
-                                                </label>
-                                                <div className="relative">
-                                                    <input
-                                                        readOnly
-                                                        className="w-full h-12 px-4 rounded-xl bg-[#f1f4f4] text-[#181c1d] text-sm focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#006a62] transition-all cursor-not-allowed"
-                                                        id="fullName"
-                                                        type="text"
-                                                        value={profile.name}
-                                                    />
-                                                    <span className="material-symbols-outlined absolute right-4 top-3.5 text-[#006a62] text-lg">
-                                                        check
-                                                    </span>
+                                ) : (
+                                    <div className="flex flex-col gap-3.5">
+                                        {pendidikan.map((edu) => (
+                                            <div key={edu.id} className="flex items-start justify-between gap-2">
+                                                <div className="min-w-0 flex flex-col gap-0.5">
+                                                    <p className="text-sm font-semibold text-[#0F1115]">{edu.institusi}</p>
+                                                    <p className="text-xs text-[#374151]">
+                                                        {edu.jenis} · {edu.jurusan}
+                                                    </p>
+                                                    <p className="text-xs text-[#5A6270]">Lulus {edu.tahun_lulus}</p>
                                                 </div>
-                                                <span className="text-[11px] text-[#404849]">
-                                                    Nama resmi digunakan untuk penerbitan invoice & pencairan saldo Dompet JobMate.
-                                                </span>
-                                            </div>
-
-                                            <div className="flex flex-col gap-1.5">
-                                                <label className="text-xs font-semibold text-[#181c1d]" htmlFor="headline">
-                                                    Judul Profesional / Headline <span className="text-[#ba1a1a]">*</span>
-                                                </label>
-                                                <input
-                                                    className="w-full h-12 px-4 rounded-xl bg-[#f1f4f4] text-[#181c1d] text-sm focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#006a62] transition-all"
-                                                    id="headline"
-                                                    placeholder="misal: Junior UI Designer / WordPress Specialist"
-                                                    type="text"
-                                                    value={headline}
-                                                    onChange={(e) => setHeadline(e.target.value)}
-                                                />
-                                                <span className="text-[11px] text-[#404849]">
-                                                    Deskripsi 1 baris yang langsung muncul di hasil pencarian UMKM.
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {/* Field 3: Bio / Tentang Saya with Character Counter */}
-                                        <div className="flex flex-col gap-1.5">
-                                            <div className="flex items-center justify-between">
-                                                <label className="text-xs font-semibold text-[#181c1d]" htmlFor="bio">
-                                                    Deskripsi Diri (Tentang Saya) <span className="text-[#ba1a1a]">*</span>
-                                                </label>
-                                                <span className="text-[11px] text-[#404849]">Format Teks Ringkas</span>
-                                            </div>
-                                            <textarea
-                                                className="w-full p-4 rounded-xl bg-[#f1f4f4] text-[#181c1d] text-sm focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#006a62] transition-all resize-none leading-relaxed"
-                                                id="bio"
-                                                rows={6}
-                                                value={bioData.bio ?? ''}
-                                                onChange={(e) => setBioData('bio', e.target.value)}
-                                                maxLength={1000}
-                                            />
-                                            <InputError message={profileErrors.bio} />
-                                            <div className="flex items-center justify-between mt-1">
-                                                <span className="text-[11px] text-[#404849]">
-                                                    Saran: Jelaskan solusi yang bisa Anda berikan, bukan sekadar daftar teori perkuliahan.
-                                                </span>
-                                                <span className="text-[11px] text-[#003739] font-semibold">
-                                                    {(bioData.bio ?? '').length} / 1.000 karakter
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {/* Field 4: Skills / Categories Tags */}
-                                        <div className="flex flex-col gap-2">
-                                            <div className="flex items-center justify-between">
-                                                <label className="text-xs font-semibold text-[#181c1d]">
-                                                    Bidang Keahlian & Alat Desain (Maksimal 10)
-                                                </label>
-                                                <span className="text-[11px] text-[#006a62] font-semibold">
-                                                    {tags.length}/10 Keahlian
-                                                </span>
-                                            </div>
-                                            <div className="p-3 rounded-xl bg-[#f1f4f4] flex flex-wrap gap-2 items-center min-h-[56px]">
-                                                {tags.map((tag) => (
-                                                    <span
-                                                        key={tag}
-                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0b4f52] text-white text-xs font-medium shadow-xs"
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openEditEdu(edu)}
+                                                        aria-label={`Sunting ${edu.institusi}`}
+                                                        className="w-7 h-7 rounded-full text-[#5A6270] hover:bg-[#F6F6F9] hover:text-[#6D28D9] flex items-center justify-center cursor-pointer"
                                                     >
-                                                        {tag}
-                                                        <button
-                                                            className="hover:text-[#7bf7e8] transition-colors flex items-center cursor-pointer"
-                                                            type="button"
-                                                            onClick={() => removeTag(tag)}
-                                                            aria-label={`Hapus ${tag}`}
-                                                        >
-                                                            <span className="material-symbols-outlined text-sm">close</span>
-                                                        </button>
-                                                    </span>
-                                                ))}
-
-                                                {tags.length < 10 && (
-                                                    <input
-                                                        className="bg-transparent text-xs px-2 py-1 text-[#181c1d] focus:outline-hidden min-w-[220px]"
-                                                        placeholder="Ketik keahlian lalu tekan Enter..."
-                                                        type="text"
-                                                        value={newTagInput}
-                                                        onChange={(e) => setNewTagInput(e.target.value)}
-                                                        onKeyDown={handleAddTagKeyDown}
-                                                    />
-                                                )}
+                                                        <span className="material-symbols-outlined text-[15px]">edit</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => deleteEdu(edu)}
+                                                        aria-label={`Hapus ${edu.institusi}`}
+                                                        className="w-7 h-7 rounded-full text-[#5A6270] hover:bg-red-50 hover:text-[#B91C1C] flex items-center justify-center cursor-pointer"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[15px]">delete</span>
+                                                    </button>
+                                                </div>
                                             </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </section>
+                        </aside>
+
+                        {/* Right Main Column */}
+                        <div className="lg:col-span-8 divide-y divide-[#E5E7EB]">
+                            {/* Section 1: About / Bio */}
+                            <section className="p-6 sm:p-8 flex flex-col gap-4">
+                                <div className="flex items-center justify-between gap-3">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-[#0F1115]">Tentang Saya</h2>
+                                        <p className="text-xs text-[#5A6270]">
+                                            Ringkasan keahlian dan pengalaman yang tampil di profil publik Anda.
+                                        </p>
+                                    </div>
+
+                                    {!editingBio && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingBio(true)}
+                                            aria-label="Sunting deskripsi profil"
+                                            title="Sunting deskripsi"
+                                            className="w-9 h-9 rounded-full border border-[#7C3AED] text-[#6D28D9] hover:bg-[#F5F3FF] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px]">edit</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                {editingBio ? (
+                                    <form onSubmit={submitProfile} className="flex flex-col gap-3">
+                                        <textarea
+                                            id="bio"
+                                            rows={5}
+                                            value={bioForm.data.bio}
+                                            onChange={(e) => bioForm.setData('bio', e.target.value)}
+                                            placeholder="Ceritakan keahlian utama, pengalaman proyek, dan jenis pekerjaan yang Anda kuasai..."
+                                            className="w-full rounded-xl border border-[#E5E7EB] bg-white p-3.5 text-sm text-[#0F1115] placeholder:text-[#9CA3AF] leading-relaxed focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/15"
+                                        />
+                                        <div className="flex items-center justify-between text-xs text-[#5A6270]">
+                                            <span>{bioForm.data.bio.length} / 5000 karakter</span>
+                                            <InputError message={bioForm.errors.bio} />
                                         </div>
-
-                                        {/* Field 5: External Links & Portfolio Repositories */}
-                                        <div className="flex flex-col gap-2">
-                                            <label className="text-xs font-semibold text-[#181c1d]">
-                                                Tautan Portofolio & Media Profesional
-                                            </label>
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                {/* GitHub Input */}
-                                                <div className="flex items-center rounded-xl bg-[#f1f4f4] px-4 h-12 focus-within:ring-2 focus-within:ring-[#006a62] focus-within:bg-white transition-all">
-                                                    <span className="text-xs text-[#404849] select-none mr-1.5 font-medium">
-                                                        github.com/
-                                                    </span>
-                                                    <input
-                                                        className="w-full bg-transparent text-sm text-[#181c1d] focus:outline-hidden"
-                                                        placeholder="username"
-                                                        type="text"
-                                                        value={githubUrl}
-                                                        onChange={(e) => setGithubUrl(e.target.value)}
-                                                    />
-                                                    <span className="material-symbols-outlined text-[#006a62] text-base shrink-0">
-                                                        link
-                                                    </span>
-                                                </div>
-
-                                                {/* LinkedIn Input */}
-                                                <div className="flex items-center rounded-xl bg-[#f1f4f4] px-4 h-12 focus-within:ring-2 focus-within:ring-[#006a62] focus-within:bg-white transition-all">
-                                                    <span className="text-xs text-[#404849] select-none mr-1.5 font-medium">
-                                                        linkedin.com/in/
-                                                    </span>
-                                                    <input
-                                                        className="w-full bg-transparent text-sm text-[#181c1d] focus:outline-hidden"
-                                                        placeholder="id-profil"
-                                                        type="text"
-                                                        value={linkedinUrl}
-                                                        onChange={(e) => setLinkedinUrl(e.target.value)}
-                                                    />
-                                                    <span className="material-symbols-outlined text-[#006a62] text-base shrink-0">
-                                                        link
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            {/* Dribbble / Figma community Link */}
-                                            <div className="flex items-center rounded-xl bg-[#f1f4f4] px-4 h-12 focus-within:ring-2 focus-within:ring-[#006a62] focus-within:bg-white transition-all">
-                                                <span className="text-xs text-[#404849] select-none mr-1.5 font-medium">
-                                                    figma.com/@
-                                                </span>
-                                                <input
-                                                    className="w-full bg-transparent text-sm text-[#181c1d] focus:outline-hidden"
-                                                    placeholder="handle-figma"
-                                                    type="text"
-                                                    value={figmaUrl}
-                                                    onChange={(e) => setFigmaUrl(e.target.value)}
-                                                />
-                                                <span className="material-symbols-outlined text-[#006a62] text-base shrink-0">
-                                                    palette
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {/* Field 6: Work Preferences / Mode Segmented */}
-                                        <div className="flex flex-col gap-2 pt-1">
-                                            <label className="text-xs font-semibold text-[#181c1d]">
-                                                Preferensi Mode Pekerjaan di JobMate
-                                            </label>
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                {/* Card 1: Mode Freelance */}
-                                                <div
-                                                    onClick={() => setWorkMode('freelance')}
-                                                    className={`p-4 rounded-xl flex items-start gap-3 relative cursor-pointer border transition-all ${
-                                                        workMode === 'freelance'
-                                                            ? 'bg-[#7bf7e8]/20 border-[#006a62]'
-                                                            : 'bg-[#f1f4f4] border-transparent'
-                                                    }`}
-                                                >
-                                                    <input
-                                                        checked={workMode === 'freelance'}
-                                                        onChange={() => setWorkMode('freelance')}
-                                                        className="mt-1 text-[#006a62] focus:ring-[#006a62] h-4 w-4"
-                                                        id="prefFreelance"
-                                                        name="preference"
-                                                        type="radio"
-                                                    />
-                                                    <div className="flex flex-col">
-                                                        <label
-                                                            className="text-sm font-semibold text-[#003739] cursor-pointer"
-                                                            htmlFor="prefFreelance"
-                                                        >
-                                                            Mode Freelance (Aktif)
-                                                        </label>
-                                                        <p className="text-xs text-[#404849] mt-0.5">
-                                                            Fokus pada proyek lepas, gig per milestone, dan pembayaran terproteksi rekening bersama.
-                                                        </p>
-                                                        <span className="mt-2 inline-flex items-center gap-1 text-[11px] text-[#006a62] font-semibold">
-                                                            <span className="w-2 h-2 rounded-full bg-[#006a62] inline-block" /> Menerima Order UMKM
-                                                        </span>
-                                                    </div>
-                                                </div>
-
-                                                {/* Card 2: Mode Karier */}
-                                                <div
-                                                    onClick={() => setWorkMode('karier')}
-                                                    className={`p-4 rounded-xl flex items-start gap-3 relative cursor-pointer border transition-all ${
-                                                        workMode === 'karier'
-                                                            ? 'bg-[#7bf7e8]/20 border-[#006a62]'
-                                                            : 'bg-[#f1f4f4] border-transparent'
-                                                    }`}
-                                                >
-                                                    <input
-                                                        checked={workMode === 'karier'}
-                                                        onChange={() => setWorkMode('karier')}
-                                                        className="mt-1 text-[#006a62] focus:ring-[#006a62] h-4 w-4"
-                                                        id="prefKarier"
-                                                        name="preference"
-                                                        type="radio"
-                                                    />
-                                                    <div className="flex flex-col">
-                                                        <label
-                                                            className="text-sm font-semibold text-[#181c1d] cursor-pointer"
-                                                            htmlFor="prefKarier"
-                                                        >
-                                                            Mode Karier (Tersedia)
-                                                        </label>
-                                                        <p className="text-xs text-[#404849] mt-0.5">
-                                                            Terbuka untuk tawaran magang bersertifikat MBKM atau kontrak junior full-time.
-                                                        </p>
-                                                        <span className="mt-2 inline-flex items-center gap-1 text-[11px] text-[#404849] font-medium">
-                                                            Status: Siap Wawancara
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Bottom Actions Bar */}
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#e6e9e9]">
-                                            <div className="flex items-center gap-3">
-                                                {/* Primary Action Button */}
+                                        <div className="flex items-center gap-2.5 pt-1">
+                                            <button
+                                                type="submit"
+                                                disabled={bioForm.processing}
+                                                className="px-5 py-2 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                                            >
+                                                {bioForm.processing ? 'Menyimpan...' : 'Simpan Perubahan'}
+                                            </button>
+                                            {profile.bio && (
                                                 <button
-                                                    className="px-8 py-3 rounded-full bg-[#006a62] text-white text-sm font-semibold hover:bg-[#005049] transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                                                    type="submit"
-                                                    disabled={profileProcessing}
-                                                >
-                                                    <span className="material-symbols-outlined text-lg">save</span>
-                                                    {profileProcessing ? 'Menyimpan...' : 'Simpan Profil'}
-                                                </button>
-
-                                                {/* Secondary Cancel Button */}
-                                                <button
-                                                    className="px-6 py-3 rounded-full bg-[#ebeeee] text-[#181c1d] text-sm font-semibold hover:bg-[#e0e3e3] transition-colors cursor-pointer"
                                                     type="button"
-                                                    onClick={() => resetBioForm()}
+                                                    onClick={() => {
+                                                        bioForm.setData('bio', profile.bio ?? '');
+                                                        setEditingBio(false);
+                                                    }}
+                                                    className="px-4 py-2 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#5A6270] hover:text-[#0F1115] cursor-pointer"
                                                 >
                                                     Batal
                                                 </button>
-                                            </div>
-
-                                            {/* Preview Button Right Side */}
-                                            <a
-                                                href={route('freelancer-profile.show', profile.user_id)}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="px-6 py-3 rounded-full text-[#003739] hover:bg-[#f1f4f4] text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                                            >
-                                                <span className="material-symbols-outlined text-lg">preview</span>
-                                                Pratinjau Publik
-                                            </a>
+                                            )}
                                         </div>
                                     </form>
+                                ) : (
+                                    <p className="text-sm text-[#1F2937] leading-relaxed whitespace-pre-line">
+                                        {profile.bio}
+                                    </p>
+                                )}
+                            </section>
+
+                            {/* Section 2: Portfolio (Full In-Place CRUD) */}
+                            <section className="p-6 sm:p-8 flex flex-col gap-4">
+                                <div className="flex items-center justify-between gap-3">
+                                    <h2 className="text-lg font-bold text-[#0F1115]">
+                                        Portofolio{' '}
+                                        <span className="text-sm font-normal text-[#5A6270] tabular-nums">
+                                            ({portofolio.length})
+                                        </span>
+                                    </h2>
+                                    <button
+                                        type="button"
+                                        onClick={openCreatePort}
+                                        aria-label="Tambah portofolio"
+                                        title="Tambah portofolio"
+                                        className="w-9 h-9 rounded-full border border-[#7C3AED] text-[#6D28D9] hover:bg-[#F5F3FF] flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                        <span className="material-symbols-outlined text-[18px]">add</span>
+                                    </button>
                                 </div>
 
-                                {/* Portofolio Showcase Strip Preview Card */}
-                                <div className="bg-white rounded-2xl p-6 shadow-xs border border-[#e0e3e3]/60">
-                                    <div className="flex items-center justify-between mb-4">
-                                        <div>
-                                            <h3 className="text-lg font-bold text-[#003739]">
-                                                Karya & Studi Kasus Portofolio ({portofolio.length > 0 ? portofolio.length : 2})
-                                            </h3>
-                                            <p className="text-xs text-[#404849]">
-                                                Karya ini dapat dilihat langsung oleh calon klien saat Anda mengirimkan penawaran proposal.
-                                            </p>
-                                        </div>
-                                        <Link
-                                            href={route('portofolio.index')}
-                                            className="px-4 py-2 rounded-full bg-[#ebeeee] text-[#003739] hover:bg-[#e0e3e3] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                                {portofolio.length === 0 ? (
+                                    <div className="rounded-xl bg-[#F9F9FB] p-6 text-center flex flex-col items-center gap-2">
+                                        <p className="text-sm font-medium text-[#0F1115]">Belum ada karya portofolio</p>
+                                        <p className="text-xs text-[#5A6270] max-w-sm">
+                                            Unggah proyek terbaik Anda agar klien UMKM lebih yakin saat meninjau lamaran.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={openCreatePort}
+                                            className="mt-1 px-4 py-2 rounded-full bg-[#0F1115] hover:bg-[#1F242D] text-white text-xs font-semibold transition-colors cursor-pointer"
                                         >
-                                            <span className="material-symbols-outlined text-base">add_circle</span>{' '}
-                                            Kelola Portofolio
-                                        </Link>
+                                            Tambah Portofolio
+                                        </button>
                                     </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        {/* Project 1 */}
-                                        <div className="bg-[#f1f4f4] rounded-2xl overflow-hidden flex flex-col group border border-[#e0e3e3]/40">
-                                            <div
-                                                className="h-36 bg-cover bg-center relative"
-                                                style={{
-                                                    backgroundImage:
-                                                        "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBUUl_CDTq_C1xFd2WLQcPodpg_rJATB1KG7t8SFLZ7a692QiSGPyav3xacG1Eqy_zk_FuiQTtbVms_wcjzaEXbzXv1OQ7r-BPAmKDy0wgA32Oet8i97I5e9t4Oj4LJkGx_6v_BKgt_eFY6j53uN5Fhrup9ruczxdJxaaJZxqnSqaIiLgcjz5LgV7ZnrXDFWwVEUlNcB0o8FPdCL8rbYzuPlR8A9hUFyaE6OkrPsltHPZfTW35poLxsmw')",
-                                                }}
+                                ) : (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        {portofolio.map((item) => (
+                                            <article
+                                                key={item.id}
+                                                className="rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-4 flex flex-col justify-between gap-3"
                                             >
-                                                <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-[#0b4f52] text-white text-[11px] font-medium">
-                                                    E-Commerce UMKM
-                                                </span>
-                                            </div>
-                                            <div className="p-4 flex flex-col justify-between flex-1">
-                                                <div>
-                                                    <h4 className="text-sm font-semibold text-[#181c1d] group-hover:text-[#003739] transition-colors">
-                                                        Redesain Web Kopi Sumber Urip
-                                                    </h4>
-                                                    <p className="text-xs text-[#404849] mt-1 line-clamp-2 leading-relaxed">
-                                                        Perancangan antarmuka toko online responsif dan flow checkout cepat via WhatsApp API untuk produsen kopi lokal Malang.
-                                                    </p>
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <h3 className="text-sm font-bold text-[#0F1115]">{item.judul}</h3>
+                                                        {item.deskripsi && (
+                                                            <p className="mt-1 text-xs text-[#5A6270] line-clamp-3 leading-relaxed">
+                                                                {item.deskripsi}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex items-center gap-0.5 shrink-0">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openEditPort(item)}
+                                                            aria-label={`Sunting ${item.judul}`}
+                                                            className="w-7 h-7 rounded-full text-[#5A6270] hover:bg-white hover:text-[#6D28D9] flex items-center justify-center cursor-pointer"
+                                                        >
+                                                            <span className="material-symbols-outlined text-[15px]">edit</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => deletePort(item)}
+                                                            aria-label={`Hapus ${item.judul}`}
+                                                            className="w-7 h-7 rounded-full text-[#5A6270] hover:bg-red-50 hover:text-[#B91C1C] flex items-center justify-center cursor-pointer"
+                                                        >
+                                                            <span className="material-symbols-outlined text-[15px]">delete</span>
+                                                        </button>
+                                                    </div>
                                                 </div>
-                                                <div className="mt-3 flex items-center justify-between text-xs">
-                                                    <span className="text-[11px] text-[#006a62] font-semibold flex items-center gap-1">
-                                                        <span className="material-symbols-outlined text-sm">verified</span>
-                                                        Tervalidasi Klien
-                                                    </span>
-                                                    <button
-                                                        onClick={openAddPortofolio}
-                                                        className="text-[#003739] hover:underline text-xs font-semibold cursor-pointer"
-                                                        type="button"
-                                                    >
-                                                        Edit Karya
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
 
-                                        {/* Project 2 */}
-                                        <div className="bg-[#f1f4f4] rounded-2xl overflow-hidden flex flex-col group border border-[#e0e3e3]/40">
-                                            <div
-                                                className="h-36 bg-cover bg-center relative"
-                                                style={{
-                                                    backgroundImage:
-                                                        "url('https://lh3.googleusercontent.com/aida-public/AB6AXuCkBmb9-QQAaT3RbQeib5YVsVgy0CCip_9bLGk0dBxBVMG_SUrYU0Ji2bDVHBYFMnQqnzGivsti4nukqxxSMJ3ad49ryCE7ZNVdBrVO3V8-H-0SSET8jbZg49fZkZb6TmgIHAppTc5OYyazlXHn95QukRRprwKzDQIENK8PRx7npRTguO4xunB28kFH3H2VVmvJY62qDwbQo1Bb8REzGFFwQT6AtbU-7NIdT91C9iAGtHQyenlDJA0XtA')",
-                                                }}
-                                            >
-                                                <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-[#0b4f52] text-white text-[11px] font-medium">
-                                                    Mobile UI/UX
-                                                </span>
-                                            </div>
-                                            <div className="p-4 flex flex-col justify-between flex-1">
-                                                <div>
-                                                    <h4 className="text-sm font-semibold text-[#181c1d] group-hover:text-[#003739] transition-colors">
-                                                        Aplikasi Bank Sampah Mandiri
-                                                    </h4>
-                                                    <p className="text-xs text-[#404849] mt-1 line-clamp-2 leading-relaxed">
-                                                        Konsep prototipe aplikasi mobile pelaporan dan penjemputan daur ulang sampah tingkat rukun warga di Jawa Timur.
-                                                    </p>
+                                                <div className="flex items-center gap-3 text-xs font-semibold">
+                                                    {item.tautan && (
+                                                        <a
+                                                            href={item.tautan}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="text-[#6D28D9] hover:underline underline-offset-4 inline-flex items-center gap-1"
+                                                        >
+                                                            <span>Lihat Tautan</span>
+                                                            <span className="material-symbols-outlined text-[14px]">
+                                                                open_in_new
+                                                            </span>
+                                                        </a>
+                                                    )}
+                                                    {item.file_path && (
+                                                        <a
+                                                            href={`/portofolio/${item.id}/berkas`}
+                                                            className="text-[#0F1115] hover:text-[#6D28D9] underline underline-offset-4"
+                                                        >
+                                                            Unduh Berkas
+                                                        </a>
+                                                    )}
                                                 </div>
-                                                <div className="mt-3 flex items-center justify-between text-xs">
-                                                    <span className="text-[11px] text-[#006a62] font-semibold flex items-center gap-1">
-                                                        <span className="material-symbols-outlined text-sm">verified</span>
-                                                        Tervalidasi Kampus
-                                                    </span>
-                                                    <button
-                                                        onClick={openAddPortofolio}
-                                                        className="text-[#003739] hover:underline text-xs font-semibold cursor-pointer"
-                                                        type="button"
-                                                    >
-                                                        Edit Karya
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
+                                            </article>
+                                        ))}
                                     </div>
+                                )}
+                            </section>
+
+                            {/* Section 3: Work History / Experience (Full In-Place CRUD) */}
+                            <section className="p-6 sm:p-8 flex flex-col gap-4">
+                                <div className="flex items-center justify-between gap-3">
+                                    <h2 className="text-lg font-bold text-[#0F1115]">
+                                        Pengalaman Kerja{' '}
+                                        <span className="text-sm font-normal text-[#5A6270] tabular-nums">
+                                            ({pengalaman.length})
+                                        </span>
+                                    </h2>
+                                    <button
+                                        type="button"
+                                        onClick={openCreateExp}
+                                        aria-label="Tambah pengalaman kerja"
+                                        title="Tambah pengalaman kerja"
+                                        className="w-9 h-9 rounded-full border border-[#7C3AED] text-[#6D28D9] hover:bg-[#F5F3FF] flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                        <span className="material-symbols-outlined text-[18px]">add</span>
+                                    </button>
                                 </div>
-                            </div>
+
+                                {pengalaman.length === 0 ? (
+                                    <p className="text-sm text-[#5A6270]">
+                                        Belum ada riwayat pengalaman kerja. Klik tombol + untuk menambahkan.
+                                    </p>
+                                ) : (
+                                    <div className="divide-y divide-[#E5E7EB]">
+                                        {pengalaman.map((exp) => (
+                                            <div
+                                                key={exp.id}
+                                                className="py-3.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3"
+                                            >
+                                                <div className="min-w-0 flex flex-col gap-0.5">
+                                                    <h3 className="text-sm font-bold text-[#0F1115]">{exp.posisi}</h3>
+                                                    <p className="text-xs font-medium text-[#374151]">{exp.instansi}</p>
+                                                    <p className="text-xs text-[#5A6270]">
+                                                        {formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}
+                                                    </p>
+                                                </div>
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openEditExp(exp)}
+                                                        aria-label={`Sunting ${exp.posisi}`}
+                                                        className="w-7 h-7 rounded-full text-[#5A6270] hover:bg-[#F6F6F9] hover:text-[#6D28D9] flex items-center justify-center cursor-pointer"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[15px]">edit</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => deleteExp(exp)}
+                                                        aria-label={`Hapus ${exp.posisi}`}
+                                                        className="w-7 h-7 rounded-full text-[#5A6270] hover:bg-red-50 hover:text-[#B91C1C] flex items-center justify-center cursor-pointer"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[15px]">delete</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </section>
                         </div>
                     </div>
                 </div>
             </main>
 
-            {/* ============================================================== */}
-            {/* FOOTER (STITCH DESIGN) */}
-            {/* ============================================================== */}
-            <footer className="w-full bg-[#f1f4f4] border-t border-[#e0e3e3]/60">
-                <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-2">
-                        <span className="text-xl font-bold text-[#003739]">JobMate</span>
-                        <span className="text-xs text-[#404849]">
-                            © 2025 JobMate Indonesia. Platform Karier & Proyek Terpercaya.
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-6">
-                        <a className="text-xs text-[#404849] hover:text-[#003739] transition-colors" href="#">
-                            Ketentuan Layanan
-                        </a>
-                        <a className="text-xs text-[#404849] hover:text-[#003739] transition-colors" href="#">
-                            Kebijakan Privasi
-                        </a>
-                        <a className="text-xs text-[#404849] hover:text-[#003739] transition-colors" href="#">
-                            Pusat Bantuan
-                        </a>
-                    </div>
-                </div>
-            </footer>
-
-            {/* ============================================================== */}
-            {/* MODALS & DIALOGS */}
-            {/* ============================================================== */}
-
-            {/* 1. Modal Hapus Foto Profil Confirmation */}
-            <Dialog open={showDeletePhotoConfirm} onOpenChange={setShowDeletePhotoConfirm}>
-                <DialogContent className="sm:max-w-md bg-white rounded-2xl">
+            {/* Modal 1: Tambah / Sunting Pendidikan */}
+            <Dialog open={eduModalOpen} onOpenChange={setEduModalOpen}>
+                <DialogContent className="sm:max-w-md rounded-2xl">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#181c1d]">
-                            Hapus Foto Profil?
+                        <DialogTitle className="text-base font-bold text-[#0F1115]">
+                            {editingEdu ? 'Sunting Pendidikan' : 'Tambah Riwayat Pendidikan'}
                         </DialogTitle>
-                        <DialogDescription className="text-xs text-[#707979]">
-                            Foto profil Anda akan dihapus permanen dari server dan digantikan dengan avatar bawaan. Tindakan ini tidak dapat dibatalkan.
+                        <DialogDescription className="text-xs text-[#5A6270]">
+                            Masukkan latar belakang pendidikan formal atau pelatihan Anda.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="mt-4 flex gap-2 justify-end">
-                        <DialogClose asChild>
-                            <button
-                                type="button"
-                                className="rounded-xl border border-[#bfc8c8] px-4 py-2 text-xs font-semibold text-[#404849] hover:bg-[#f1f4f4]"
-                            >
-                                Batal
-                            </button>
-                        </DialogClose>
-                        <button
-                            type="button"
-                            onClick={handleDeletePhoto}
-                            className="rounded-xl bg-[#ba1a1a] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#93000a]"
-                        >
-                            Ya, Hapus Foto
-                        </button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {/* 2. Modal Tambah / Edit Portofolio */}
-            <Dialog open={showPortofolioModal} onOpenChange={setShowPortofolioModal}>
-                <DialogContent className="sm:max-w-lg bg-white rounded-2xl">
-                    <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#181c1d]">
-                            {editingPortofolio ? 'Sunting Item Portofolio' : 'Tambah Portofolio / Studi Kasus'}
-                        </DialogTitle>
-                        <DialogDescription className="text-xs text-[#707979]">
-                            Tampilkan hasil karya terbaik Anda untuk meningkatkan kepercayaan calon klien UMKM.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={submitPortofolio} className="mt-4 space-y-4 text-xs">
-                        <div>
-                            <label htmlFor="portofolio_judul" className="font-semibold text-[#181c1d]">
-                                Judul Portofolio / Proyek *
-                            </label>
+                    <form onSubmit={submitEdu} className="flex flex-col gap-3.5">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="edu-institusi" className="text-xs font-semibold">
+                                Institusi / Universitas
+                            </Label>
                             <input
-                                id="portofolio_judul"
+                                id="edu-institusi"
                                 type="text"
                                 required
-                                value={portofolioForm.judul}
-                                onChange={(e) => setPortofolioForm('judul', e.target.value)}
-                                placeholder="misal: Redesain Aplikasi Mobile Bank Sampah"
-                                className="mt-1.5 w-full rounded-xl border border-[#bfc8c8] px-3 py-2 text-sm text-[#181c1d] focus:border-[#003739] focus:outline-hidden"
+                                value={eduForm.data.institusi}
+                                onChange={(e) => eduForm.setData('institusi', e.target.value)}
+                                placeholder="Contoh: Telkom University"
+                                className={inputCls}
                             />
-                            <InputError message={portofolioErrors.judul} />
+                            <InputError message={eduForm.errors.institusi} />
                         </div>
-
-                        <div>
-                            <label htmlFor="portofolio_deskripsi" className="font-semibold text-[#181c1d]">
-                                Deskripsi Proyek
-                            </label>
-                            <textarea
-                                id="portofolio_deskripsi"
-                                rows={3}
-                                value={portofolioForm.deskripsi}
-                                onChange={(e) => setPortofolioForm('deskripsi', e.target.value)}
-                                placeholder="Jelaskan masalah, solusi desain, dan dampak nyata terhadap klien..."
-                                className="mt-1.5 w-full rounded-xl border border-[#bfc8c8] p-3 text-sm text-[#181c1d] focus:border-[#003739] focus:outline-hidden"
-                            />
-                            <InputError message={portofolioErrors.deskripsi} />
-                        </div>
-
-                        <div>
-                            <label htmlFor="portofolio_tautan" className="font-semibold text-[#181c1d]">
-                                Tautan Demo / Live Preview / Figma (Opsional)
-                            </label>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="edu-jurusan" className="text-xs font-semibold">
+                                Jurusan / Program Studi
+                            </Label>
                             <input
-                                id="portofolio_tautan"
-                                type="url"
-                                value={portofolioForm.tautan}
-                                onChange={(e) => setPortofolioForm('tautan', e.target.value)}
-                                placeholder="https://figma.com/@... atau https://github.com/..."
-                                className="mt-1.5 w-full rounded-xl border border-[#bfc8c8] px-3 py-2 text-sm text-[#181c1d] focus:border-[#003739] focus:outline-hidden"
+                                id="edu-jurusan"
+                                type="text"
+                                required
+                                value={eduForm.data.jurusan}
+                                onChange={(e) => eduForm.setData('jurusan', e.target.value)}
+                                placeholder="Contoh: Sistem Informasi"
+                                className={inputCls}
                             />
-                            <InputError message={portofolioErrors.tautan} />
+                            <InputError message={eduForm.errors.jurusan} />
                         </div>
-
-                        <div>
-                            <label htmlFor="portofolio_berkas" className="font-semibold text-[#181c1d]">
-                                Unggah Berkas Bukti / Gambar (Opsional)
-                            </label>
-                            <input
-                                id="portofolio_berkas"
-                                type="file"
-                                accept=".pdf,.jpg,.jpeg,.png"
-                                onChange={(e) => setPortofolioForm('berkas', e.target.files?.[0] ?? null)}
-                                className="mt-1.5 w-full rounded-xl border border-[#bfc8c8] p-2 text-xs text-[#181c1d]"
-                            />
-                            <p className="mt-1 text-[11px] text-[#707979]">
-                                Format: PDF, JPG, JPEG, PNG. Maksimal 5 MB.
-                            </p>
-                            <InputError message={portofolioErrors.berkas} />
-                        </div>
-
-                        <DialogFooter className="mt-5 flex gap-2 justify-end">
-                            <DialogClose asChild>
-                                <button
-                                    type="button"
-                                    className="rounded-xl border border-[#bfc8c8] px-4 py-2 font-semibold text-[#404849] hover:bg-[#f1f4f4]"
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="edu-jenis" className="text-xs font-semibold">
+                                    Jenjang / Jenis
+                                </Label>
+                                <select
+                                    id="edu-jenis"
+                                    value={eduForm.data.jenis}
+                                    onChange={(e) => eduForm.setData('jenis', e.target.value)}
+                                    className={inputCls}
                                 >
-                                    Batal
-                                </button>
-                            </DialogClose>
-                            <button
-                                type="submit"
-                                disabled={portofolioProcessing}
-                                className="rounded-xl bg-[#003739] px-5 py-2 font-semibold text-white shadow-xs hover:bg-[#0b4f52] disabled:opacity-50"
+                                    <option value="S1">S1</option>
+                                    <option value="D4">D4</option>
+                                    <option value="D3">D3</option>
+                                    <option value="S2">S2</option>
+                                    <option value="SMA/SMK">SMA/SMK</option>
+                                    <option value="Pelatihan">Pelatihan / Bootcamp</option>
+                                </select>
+                                <InputError message={eduForm.errors.jenis} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="edu-tahun" className="text-xs font-semibold">
+                                    Tahun Lulus
+                                </Label>
+                                <input
+                                    id="edu-tahun"
+                                    type="number"
+                                    required
+                                    min="1950"
+                                    max={new Date().getFullYear() + 10}
+                                    value={eduForm.data.tahun_lulus}
+                                    onChange={(e) => eduForm.setData('tahun_lulus', e.target.value)}
+                                    className={inputCls}
+                                />
+                                <InputError message={eduForm.errors.tahun_lulus} />
+                            </div>
+                        </div>
+                        <DialogFooter className="gap-2 pt-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setEduModalOpen(false)}
+                                className="rounded-full text-xs"
                             >
-                                {portofolioProcessing ? 'Menyimpan...' : 'Simpan'}
-                            </button>
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={eduForm.processing}
+                                className="rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs"
+                            >
+                                {eduForm.processing ? 'Menyimpan...' : 'Simpan'}
+                            </Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
             </Dialog>
+
+            {/* Modal 2: Tambah / Sunting Pengalaman Kerja */}
+            <Dialog open={expModalOpen} onOpenChange={setExpModalOpen}>
+                <DialogContent className="sm:max-w-md rounded-2xl">
+                    <DialogHeader>
+                        <DialogTitle className="text-base font-bold text-[#0F1115]">
+                            {editingExp ? 'Sunting Pengalaman Kerja' : 'Tambah Pengalaman Kerja'}
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-[#5A6270]">
+                            Durasi pengalaman dihitung otomatis untuk klasifikasi tingkat freelancer Anda.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={submitExp} className="flex flex-col gap-3.5">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="exp-posisi" className="text-xs font-semibold">
+                                Posisi / Peran
+                            </Label>
+                            <input
+                                id="exp-posisi"
+                                type="text"
+                                required
+                                value={expForm.data.posisi}
+                                onChange={(e) => expForm.setData('posisi', e.target.value)}
+                                placeholder="Contoh: QA Engineer / Frontend Developer"
+                                className={inputCls}
+                            />
+                            <InputError message={expForm.errors.posisi} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="exp-instansi" className="text-xs font-semibold">
+                                Instansi / Perusahaan
+                            </Label>
+                            <input
+                                id="exp-instansi"
+                                type="text"
+                                required
+                                value={expForm.data.instansi}
+                                onChange={(e) => expForm.setData('instansi', e.target.value)}
+                                placeholder="Contoh: PT Kreasi Digital Nusantara"
+                                className={inputCls}
+                            />
+                            <InputError message={expForm.errors.instansi} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="exp-mulai" className="text-xs font-semibold">
+                                    Tanggal Mulai
+                                </Label>
+                                <input
+                                    id="exp-mulai"
+                                    type="date"
+                                    required
+                                    value={expForm.data.tanggal_mulai}
+                                    onChange={(e) => expForm.setData('tanggal_mulai', e.target.value)}
+                                    className={inputCls}
+                                />
+                                <InputError message={expForm.errors.tanggal_mulai} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="exp-selesai" className="text-xs font-semibold">
+                                    Tanggal Selesai (Opsional)
+                                </Label>
+                                <input
+                                    id="exp-selesai"
+                                    type="date"
+                                    value={expForm.data.tanggal_selesai}
+                                    onChange={(e) => expForm.setData('tanggal_selesai', e.target.value)}
+                                    className={inputCls}
+                                />
+                                <InputError message={expForm.errors.tanggal_selesai} />
+                            </div>
+                        </div>
+                        <DialogFooter className="gap-2 pt-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setExpModalOpen(false)}
+                                className="rounded-full text-xs"
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={expForm.processing}
+                                className="rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs"
+                            >
+                                {expForm.processing ? 'Menyimpan...' : 'Simpan'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Modal 3: Tambah / Sunting Portofolio */}
+            <Dialog open={portModalOpen} onOpenChange={setPortModalOpen}>
+                <DialogContent className="sm:max-w-lg rounded-2xl">
+                    <DialogHeader>
+                        <DialogTitle className="text-base font-bold text-[#0F1115]">
+                            {editingPort ? 'Sunting Portofolio' : 'Tambah Karya Portofolio'}
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-[#5A6270]">
+                            Tampilkan proyek terbaik Anda beserta tautan demo atau berkas pendukung (PDF/JPG/PNG maks. 5 MB).
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={submitPort} className="flex flex-col gap-3.5">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="port-judul" className="text-xs font-semibold">
+                                Judul Karya
+                            </Label>
+                            <input
+                                id="port-judul"
+                                type="text"
+                                required
+                                value={portForm.data.judul}
+                                onChange={(e) => portForm.setData('judul', e.target.value)}
+                                placeholder="Contoh: Website Katalog UMKM Kopi Nusantara"
+                                className={inputCls}
+                            />
+                            <InputError message={portForm.errors.judul} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="port-deskripsi" className="text-xs font-semibold">
+                                Deskripsi Singkat
+                            </Label>
+                            <textarea
+                                id="port-deskripsi"
+                                rows={3}
+                                value={portForm.data.deskripsi}
+                                onChange={(e) => portForm.setData('deskripsi', e.target.value)}
+                                placeholder="Jelaskan peran Anda, teknologi yang dipakai, dan hasil yang dicapai..."
+                                className="w-full rounded-xl border border-[#E5E7EB] bg-white p-3 text-sm text-[#0F1115] placeholder:text-[#9CA3AF] focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/15"
+                            />
+                            <InputError message={portForm.errors.deskripsi} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="port-tautan" className="text-xs font-semibold">
+                                Tautan Demo / Repositori (Opsional)
+                            </Label>
+                            <input
+                                id="port-tautan"
+                                type="url"
+                                value={portForm.data.tautan}
+                                onChange={(e) => portForm.setData('tautan', e.target.value)}
+                                placeholder="https://..."
+                                className={inputCls}
+                            />
+                            <InputError message={portForm.errors.tautan} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="port-berkas" className="text-xs font-semibold">
+                                Berkas Lampiran (Opsional · PDF, JPG, PNG maks. 5 MB)
+                            </Label>
+                            <input
+                                id="port-berkas"
+                                type="file"
+                                accept=".pdf,image/jpeg,image/png"
+                                onChange={(e) => portForm.setData('berkas', e.target.files?.[0] ?? null)}
+                                className="text-xs text-[#5A6270] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F3FF] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-[#6D28D9] hover:file:bg-[#EDE9FE]"
+                            />
+                            <InputError message={portForm.errors.berkas} />
+                        </div>
+                        <DialogFooter className="gap-2 pt-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setPortModalOpen(false)}
+                                className="rounded-full text-xs"
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={portForm.processing}
+                                className="rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs"
+                            >
+                                {portForm.processing ? 'Menyimpan...' : 'Simpan Portofolio'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Delete Photo Dialog */}
+            <Dialog open={showDeletePhotoConfirm} onOpenChange={setShowDeletePhotoConfirm}>
+                <DialogContent className="sm:max-w-md rounded-2xl">
+                    <DialogHeader>
+                        <DialogTitle className="text-base font-bold text-[#0F1115]">Hapus Foto Profil?</DialogTitle>
+                        <DialogDescription className="text-xs text-[#5A6270]">
+                            Foto profil Anda akan dihapus permanen dan digantikan dengan inisial nama.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setShowDeletePhotoConfirm(false)}
+                            className="rounded-full text-xs"
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={handleDeletePhoto}
+                            className="rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs"
+                        >
+                            Ya, Hapus Foto
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Flash Toast */}
+            {toastMessage && (
+                <div className="fixed bottom-6 right-6 z-50">
+                    <div className="bg-[#0F1115] text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 border border-white/10">
+                        <span className="material-symbols-outlined text-[#A78BFA] text-[18px]">check_circle</span>
+                        <span className="text-xs sm:text-sm font-semibold">{toastMessage}</span>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

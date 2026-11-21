@@ -2,8 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Lowongan\Enums\StatusLowongan;
+use App\Modules\Proyek\Enums\StatusProyek;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -45,6 +48,64 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'nav_counts' => function () use ($request) {
+                $user = $request->user();
+                if (! $user) {
+                    return null;
+                }
+
+                if ($user->isFreelancer()) {
+                    $profile = $user->freelancerProfile;
+                    if (! $profile) {
+                        return [
+                            'bookmark' => 0,
+                            'lamaran' => 0,
+                            'proyek_aktif' => 0,
+                        ];
+                    }
+
+                    $row = DB::selectOne(
+                        'SELECT
+                            (SELECT COUNT(*) FROM lowongan_tersimpan WHERE freelancer_profile_id = ?) AS bookmark,
+                            (SELECT COUNT(*) FROM lamaran WHERE freelancer_profile_id = ?) AS lamaran,
+                            (SELECT COUNT(*) FROM proyek WHERE freelancer_profile_id = ? AND status = ?) AS proyek_aktif',
+                        [$profile->id, $profile->id, $profile->id, StatusProyek::BERJALAN->value]
+                    );
+
+                    return [
+                        'bookmark' => (int) ($row->bookmark ?? 0),
+                        'lamaran' => (int) ($row->lamaran ?? 0),
+                        'proyek_aktif' => (int) ($row->proyek_aktif ?? 0),
+                    ];
+                }
+
+                if ($user->isKlien()) {
+                    $profile = $user->klienProfile;
+                    if (! $profile) {
+                        return [
+                            'lowongan_aktif' => 0,
+                            'pelamar' => 0,
+                            'proyek_aktif' => 0,
+                        ];
+                    }
+
+                    $row = DB::selectOne(
+                        'SELECT
+                            (SELECT COUNT(*) FROM lowongan WHERE klien_profile_id = ? AND status = ? AND deleted_at IS NULL) AS lowongan_aktif,
+                            (SELECT COUNT(*) FROM lamaran INNER JOIN lowongan ON lowongan.id = lamaran.lowongan_id WHERE lowongan.klien_profile_id = ? AND lowongan.deleted_at IS NULL) AS pelamar,
+                            (SELECT COUNT(*) FROM proyek WHERE klien_profile_id = ? AND status = ?) AS proyek_aktif',
+                        [$profile->id, StatusLowongan::AKTIF->value, $profile->id, $profile->id, StatusProyek::BERJALAN->value]
+                    );
+
+                    return [
+                        'lowongan_aktif' => (int) ($row->lowongan_aktif ?? 0),
+                        'pelamar' => (int) ($row->pelamar ?? 0),
+                        'proyek_aktif' => (int) ($row->proyek_aktif ?? 0),
+                    ];
+                }
+
+                return null;
+            },
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

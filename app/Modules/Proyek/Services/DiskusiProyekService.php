@@ -60,14 +60,11 @@ class DiskusiProyekService
             ->withTrashed()
             ->whereNull('parent_id')
             ->with([
-                // 'proyek' ikut di-eager load agar policy per pesan
-                // (partisipan/Berjalan) tidak memicu N+1.
                 'user:id,name',
-                'proyek',
                 'replies' => fn (HasMany $query) => $query
                     ->withTrashed()
                     // Balasan terhapus tetap dimuat sebagai placeholder.
-                    ->with(['user:id,name', 'proyek'])
+                    ->with(['user:id,name'])
                     ->orderBy('created_at')
                     ->orderBy('id'),
             ])
@@ -75,6 +72,11 @@ class DiskusiProyekService
             ->orderBy('id')
             ->paginate(self::PESAN_PER_HALAMAN)
             ->withQueryString();
+
+        $pesans->getCollection()->each(function (DiskusiProyek $pesan) use ($proyek): void {
+            $pesan->setRelation('proyek', $proyek);
+            $pesan->replies->each(fn (DiskusiProyek $reply) => $reply->setRelation('proyek', $proyek));
+        });
 
         $gate = Gate::forUser($user);
 
@@ -89,7 +91,7 @@ class DiskusiProyekService
                 'total' => $pesans->total(),
             ],
             'can' => [
-                'kirim' => $gate->allows('kirim', $proyek),
+                'kirim' => $gate->allows('kirim', [DiskusiProyek::class, $proyek]),
             ],
         ];
     }

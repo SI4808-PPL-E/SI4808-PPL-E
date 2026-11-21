@@ -1,17 +1,13 @@
+import InputError from '@/components/input-error';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useForm } from '@inertiajs/react';
 import { FormEventHandler, useRef } from 'react';
 
-// Components...
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+interface DeleteUserProps {
+    variant?: 'card' | 'link';
+}
 
-import HeadingSmall from '@/components/heading-small';
-
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-
-export default function DeleteUser() {
+export default function DeleteUser({ variant = 'card' }: DeleteUserProps) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const { data, setData, delete: destroy, processing, reset, errors, clearErrors } = useForm({ password: '' });
 
@@ -31,59 +27,90 @@ export default function DeleteUser() {
         reset();
     };
 
+    const dialog = (
+        <Dialog>
+            <DialogTrigger asChild>
+                {variant === 'link' ? (
+                    <button
+                        type="button"
+                        className="cursor-pointer text-sm font-semibold text-[#6D28D9] transition-colors hover:text-[#5B21B6] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                    >
+                        Tutup akun saya
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                    >
+                        Hapus Akun
+                    </button>
+                )}
+            </DialogTrigger>
+            <DialogContent className="border-[#E5E7EB] bg-white text-[#0F1115]">
+                <DialogTitle className="text-lg font-bold text-[#0F1115]">Yakin ingin menutup akun Anda?</DialogTitle>
+                <DialogDescription className="text-sm text-[#5A6270]">
+                    Setelah akun ditutup, seluruh data dan berkas terkait akan dihapus permanen. Masukkan kata sandi Anda untuk mengonfirmasi.
+                </DialogDescription>
+                <form className="mt-2 space-y-5" onSubmit={deleteUser}>
+                    <div className="space-y-1.5">
+                        <label htmlFor="delete-account-password" className="sr-only">
+                            Kata Sandi
+                        </label>
+                        <input
+                            id="delete-account-password"
+                            type="password"
+                            name="password"
+                            ref={passwordInput}
+                            value={data.password}
+                            onChange={(e) => setData('password', e.target.value)}
+                            placeholder="Masukkan kata sandi Anda"
+                            autoComplete="current-password"
+                            className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-500/15 focus:outline-none"
+                        />
+                        <InputError message={errors.password} />
+                    </div>
+
+                    <DialogFooter className="gap-2">
+                        <DialogClose asChild>
+                            <button
+                                type="button"
+                                onClick={closeModal}
+                                className="cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#F9F9FB]"
+                            >
+                                Batal
+                            </button>
+                        </DialogClose>
+
+                        <button
+                            type="submit"
+                            disabled={processing}
+                            className="cursor-pointer rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {processing ? 'Menghapus...' : 'Ya, Tutup Akun'}
+                        </button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+
+    if (variant === 'link') {
+        return dialog;
+    }
+
     return (
-        <div className="space-y-6">
-            <HeadingSmall title="Delete account" description="Delete your account and all of its resources" />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
-                    <p className="text-sm">Please proceed with caution, this cannot be undone.</p>
+        <div className="rounded-2xl border border-red-200 bg-white p-6">
+            <div className="border-b border-red-100 pb-4">
+                <h3 className="text-base font-bold text-[#0F1115]">Hapus Akun</h3>
+                <p className="mt-1 text-sm text-[#5A6270]">Hapus permanen akun Anda beserta seluruh data yang terhubung.</p>
+            </div>
+
+            <div className="mt-5 space-y-4 rounded-xl border border-red-200/80 bg-red-50/70 p-4">
+                <div className="space-y-1 text-red-800">
+                    <p className="text-sm font-semibold">Perhatian</p>
+                    <p className="text-sm text-red-700">Tindakan ini bersifat permanen dan tidak dapat dibatalkan setelah dikonfirmasi.</p>
                 </div>
-
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button variant="destructive">Delete account</Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>Are you sure you want to delete your account?</DialogTitle>
-                        <DialogDescription>
-                            Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password
-                            to confirm you would like to permanently delete your account.
-                        </DialogDescription>
-                        <form className="space-y-6" onSubmit={deleteUser}>
-                            <div className="grid gap-2">
-                                <Label htmlFor="password" className="sr-only">
-                                    Password
-                                </Label>
-
-                                <Input
-                                    id="password"
-                                    type="password"
-                                    name="password"
-                                    ref={passwordInput}
-                                    value={data.password}
-                                    onChange={(e) => setData('password', e.target.value)}
-                                    placeholder="Password"
-                                    autoComplete="current-password"
-                                />
-
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <DialogFooter>
-                                <DialogClose asChild>
-                                    <Button variant="secondary" onClick={closeModal}>
-                                        Cancel
-                                    </Button>
-                                </DialogClose>
-
-                                <Button variant="destructive" disabled={processing} asChild>
-                                    <button type="submit">Delete account</button>
-                                </Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
-                </Dialog>
+                {dialog}
             </div>
         </div>
     );
