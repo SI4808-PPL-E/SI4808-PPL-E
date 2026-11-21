@@ -1,29 +1,7 @@
-import { ModuleFooter, ModuleHeader } from '@/components/lamaran/module-chrome';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/textarea';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    ArrowRight,
-    BriefcaseBusiness,
-    Check,
-    ChevronRight,
-    CircleCheck,
-    CircleX,
-    Clock3,
-    ExternalLink,
-    FileText,
-    LockKeyhole,
-    Pencil,
-    PlusCircle,
-    Save,
-    ShieldCheck,
-    Trash2,
-    UsersRound,
-} from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 
 type ApplicationStatus = 'Dikirim' | 'Under Review' | 'Accepted' | 'Rejected' | 'Ditarik' | 'Ditutup';
 type DecisionStatus = 'Under Review' | 'Accepted' | 'Rejected';
@@ -38,7 +16,7 @@ interface Freelancer {
 function jobStatusLabel(status: string): string {
     const labels: Record<string, string> = {
         draf: 'Draf',
-        aktif: 'Sedang Menerima Lamaran',
+        aktif: 'Aktif',
         ditutup: 'Ditutup',
         dibatalkan: 'Dibatalkan',
     };
@@ -144,10 +122,10 @@ function initials(name: string | null): string {
 function statusStyles(status: ApplicationStatus): string {
     if (status === 'Accepted') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
     if (status === 'Rejected' || status === 'Ditutup') return 'border-rose-200 bg-rose-50 text-rose-800';
-    if (status === 'Ditarik') return 'border-slate-200 bg-slate-100 text-slate-600';
+    if (status === 'Ditarik') return 'border-[#E5E7EB] bg-[#F6F6F9] text-[#5A6270]';
     if (status === 'Under Review') return 'border-amber-200 bg-amber-50 text-amber-800';
 
-    return 'border-teal-200 bg-teal-50 text-teal-800';
+    return 'border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9]';
 }
 
 export default function ApplicantWorkspace({ lowongan, lamarans, statistik, status, selectedPelamar }: ApplicantWorkspaceProps) {
@@ -255,94 +233,66 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
     };
 
     return (
-        <div className="flex min-h-screen flex-col bg-[#f5f9f9] text-[#183638]">
+        <JobMateProyekShell activeNav="lamaran">
             <Head title={`Pelamar - ${lowongan.judul}`} />
-            <ModuleHeader audience="client" activePage="pelamar" />
 
-            <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-10 sm:px-6 lg:px-8">
-                <div className="-mx-4 border-b border-[#e4eceb] bg-white px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-                    <div className="mx-auto max-w-[1280px] py-3">
-                        <div className="flex items-center gap-2 text-xs text-[#52696a]">
-                            <Link href="/dashboard" className="hover:text-[#006a62]">
-                                Portal Klien
+            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8 lg:pr-12 lg:pl-16">
+                <div className="flex flex-col gap-7">
+                    {/* Header */}
+                    <header className="flex flex-col justify-between gap-4 border-b border-[#E5E7EB] pb-6 lg:flex-row lg:items-end">
+                        <div className="min-w-0">
+                            <Link
+                                href={route('lamaran.pelamar.lowongan')}
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A6270] transition-colors hover:text-[#6D28D9]"
+                            >
+                                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                                    arrow_back
+                                </span>
+                                <span>Kembali ke Daftar Lowongan Saya</span>
                             </Link>
-                            <ChevronRight className="size-3.5" />
-                            <Link href="/lowongan" className="hover:text-[#006a62]">
-                                Manajemen Pekerjaan
-                            </Link>
-                            <ChevronRight className="size-3.5" />
-                            <span className="font-medium text-[#06494a]">Kelola Pelamar</span>
-                        </div>
-                    </div>
-                </div>
-
-                <section className="mb-5 rounded-b-2xl bg-white px-4 py-5 shadow-sm sm:px-6">
-                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                        <div>
-                            <div className="mb-2 flex flex-wrap items-center gap-2">
-                                <span className="h-7 w-1.5 rounded-full bg-[#70e4d7]" />
-                                <h1 className="text-xl font-bold tracking-tight text-[#06494a] sm:text-2xl">Kelola Pelamar &amp; Seleksi Kandidat</h1>
-                                <Badge className="border-0 bg-[#e6f4f2] text-[10px] font-semibold tracking-wide text-[#075451] uppercase">
-                                    Modul 4 · UC-18 &amp; UC-35
-                                </Badge>
-                            </div>
-                            <p className="ml-3.5 max-w-3xl text-sm text-[#52696a]">
-                                Tinjau lamaran, perbarui status, dan kelola catatan seleksi privat untuk lowongan Anda.
+                            <h1 className="mt-2 truncate text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">
+                                {lowongan.judul}
+                            </h1>
+                            <p className="mt-1 text-sm text-[#5A6270]">
+                                Tinjau proposal, perbarui status seleksi, dan simpan catatan internal untuk setiap kandidat.
                             </p>
-                            <div className="mt-3 ml-3.5 flex flex-wrap gap-2">
-                                <Link
-                                    href={route('lowongan.show', { lowongan: lowongan.id })}
-                                    className="inline-flex items-center gap-1.5 rounded-full bg-[#f0f5f4] px-3.5 py-2 text-xs font-semibold text-[#315d5b] transition hover:bg-[#e3efed]"
-                                >
-                                    <ExternalLink className="size-3.5" />
-                                    Lihat Detail Lowongan
-                                </Link>
-                                <Link
-                                    href={route('lowongan.create')}
-                                    className="inline-flex items-center gap-1.5 rounded-full bg-[#08736d] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#06494a]"
-                                >
-                                    <PlusCircle className="size-3.5" />
-                                    Buka Lowongan Baru
-                                </Link>
-                            </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-3 rounded-xl bg-[#f0f5f4] p-3">
-                            <span className="flex size-11 items-center justify-center rounded-xl bg-[#06494a] text-[#8af2e6]">
-                                <BriefcaseBusiness className="size-5" />
+
+                        <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-1.5 text-xs font-semibold text-[#0F1115]">
+                                {jobStatusLabel(lowongan.status)} · {lamarans.total} pelamar
                             </span>
-                            <div className="min-w-0">
-                                <p className="text-[10px] font-bold tracking-wider text-[#08736d] uppercase">Lowongan</p>
-                                <p className="max-w-sm truncate text-sm font-semibold text-[#183638]">{lowongan.judul}</p>
-                                <div className="mt-1 flex items-center gap-2">
-                                    <Badge variant="outline" className="border-[#d5e8e5] bg-white text-[10px] text-[#426462]">
-                                        {jobStatusLabel(lowongan.status)}
-                                    </Badge>
-                                    <span className="text-xs text-[#52696a]">{lamarans.total} pelamar</span>
-                                </div>
-                            </div>
+                            <Link
+                                href={route('lowongan.create')}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9]"
+                            >
+                                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                                    add
+                                </span>
+                                <span>Buat Lowongan</span>
+                            </Link>
                         </div>
+                    </header>
+
+                    {/* 5 Summary Stats */}
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                        <SummaryCard label="Pelamar Masuk" value={statistik.total ?? 0} icon="groups" accent="violet" />
+                        <SummaryCard label="Under Review" value={statistik['Under Review'] ?? 0} icon="schedule" accent="amber" />
+                        <SummaryCard label="Diterima" value={statistik.Accepted ?? 0} icon="check_circle" accent="emerald" />
+                        <SummaryCard label="Ditolak" value={statistik.Rejected ?? 0} icon="cancel" accent="rose" />
+                        <SummaryCard label="Belum Ditinjau" value={statistik.Dikirim ?? 0} icon="description" accent="neutral" />
                     </div>
-                </section>
 
-                <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                    <SummaryCard icon={<UsersRound className="size-5" />} label="Pelamar Masuk" value={statistik.total} color="teal" />
-                    <SummaryCard icon={<Clock3 className="size-5" />} label="Under Review" value={statistik['Under Review'] ?? 0} color="amber" />
-                    <SummaryCard icon={<CircleCheck className="size-5" />} label="Diterima" value={statistik.Accepted ?? 0} color="green" />
-                    <SummaryCard icon={<CircleX className="size-5" />} label="Ditolak" value={statistik.Rejected ?? 0} color="red" />
-                    <SummaryCard icon={<FileText className="size-5" />} label="Belum Ditinjau" value={statistik.Dikirim ?? 0} color="slate" />
-                </div>
-
-                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(280px,0.38fr)_minmax(0,0.62fr)]">
-                    <section className="min-w-0">
-                        <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+                    {/* Split Workspace: Applicant List + Detail Panel */}
+                    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(300px,0.38fr)_minmax(0,0.62fr)]">
+                        {/* Left Column: Applicant List */}
+                        <section className="min-w-0 rounded-2xl border border-[#E5E7EB] bg-white p-5">
                             <div className="mb-4 flex items-center justify-between gap-3">
-                                <h2 className="flex items-center gap-2 font-semibold text-[#06494a]">
-                                    <UsersRound className="size-4 text-[#08736d]" />
-                                    Daftar Pelamar ({lamarans.total})
-                                </h2>
-                                <span className="text-[11px] text-[#52696a]">Urut terbaru</span>
+                                <h2 className="text-sm font-bold text-[#0F1115]">Daftar Pelamar ({lamarans.total})</h2>
+                                <span className="text-xs text-[#5A6270]">Urut terbaru</span>
                             </div>
-                            <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+
+                            <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
                                 <FilterChip active={!status} onClick={() => applyStatusFilter('')}>
                                     Semua
                                 </FilterChip>
@@ -354,11 +304,13 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                             </div>
 
                             {lamarans.data.length === 0 ? (
-                                <div className="rounded-xl border border-dashed border-[#cfdcda] px-5 py-10 text-center">
-                                    <UsersRound className="mx-auto mb-3 size-8 text-[#8aa2a1]" />
-                                    <h3 className="text-sm font-semibold text-[#183638]">Belum ada pelamar</h3>
-                                    <p className="mt-1 text-xs text-[#52696a]">
-                                        {status ? `Tidak ada lamaran berstatus “${status}”.` : 'Pelamar untuk lowongan ini akan tampil di sini.'}
+                                <div className="rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9F9FB] px-5 py-10 text-center">
+                                    <span className="material-symbols-outlined text-[28px] text-[#9CA3AF]" aria-hidden="true">
+                                        groups
+                                    </span>
+                                    <h3 className="mt-2 text-sm font-semibold text-[#0F1115]">Belum ada pelamar</h3>
+                                    <p className="mt-1 text-xs text-[#5A6270]">
+                                        {status ? `Tidak ada lamaran berstatus "${status}".` : 'Pelamar untuk lowongan ini akan tampil di sini.'}
                                     </p>
                                 </div>
                             ) : (
@@ -376,36 +328,37 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                                 key={applicant.id}
                                                 href={detailUrl}
                                                 preserveScroll
-                                                className={`block rounded-xl border p-3.5 transition hover:-translate-y-0.5 hover:shadow-md ${
+                                                className={`block rounded-xl border p-4 transition-colors ${
                                                     isSelected
-                                                        ? 'border-[#78d8ce] bg-gradient-to-r from-[#e8f8f6] to-white shadow-sm'
-                                                        : 'border-[#edf1f0] bg-white hover:border-[#c5e7e2]'
+                                                        ? 'border-[#7C3AED] bg-[#F5F3FF]/60'
+                                                        : 'border-[#E5E7EB] bg-white hover:border-[#C4B5FD] hover:bg-[#F9F9FB]'
                                                 }`}
                                             >
                                                 <div className="mb-3 flex items-start justify-between gap-2">
                                                     <div className="flex min-w-0 items-center gap-3">
                                                         <Avatar name={applicant.freelancer.name} selected={isSelected} />
                                                         <div className="min-w-0">
-                                                            <h3 className="truncate text-sm font-semibold text-[#183638]">
+                                                            <h3 className="truncate text-sm font-bold text-[#0F1115]">
                                                                 {applicant.freelancer.name || 'Nama belum tersedia'}
                                                             </h3>
-                                                            <p className="mt-0.5 truncate text-xs text-[#52696a]">
+                                                            <p className="truncate text-xs text-[#5A6270]">
                                                                 {applicant.freelancer.tingkat || 'Tingkat belum ditetapkan'}
                                                             </p>
                                                         </div>
                                                     </div>
                                                     <StatusBadge status={applicant.status} />
                                                 </div>
-                                                <div className="flex items-center justify-between gap-2 rounded-lg bg-[#f2f6f5] px-3 py-2.5">
-                                                    <p className="truncate text-xs text-[#52696a]">
+
+                                                <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F9F9FB] px-3 py-2 text-xs">
+                                                    <span className="truncate text-[#5A6270]">
                                                         {experienceLabel(applicant.freelancer.total_bulan_pengalaman)}
-                                                    </p>
-                                                    <p className="shrink-0 text-right text-xs font-semibold text-[#06494a]">
-                                                        {formatCurrency(applicant.penawaran_harga)}
-                                                        <span className="font-normal text-[#52696a]"> · {applicant.estimasi_hari} hari</span>
-                                                    </p>
+                                                    </span>
+                                                    <span className="shrink-0 font-semibold text-[#0F1115] tabular-nums">
+                                                        {formatCurrency(applicant.penawaran_harga)} · {applicant.estimasi_hari} hari
+                                                    </span>
                                                 </div>
-                                                <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-[#52696a]">{applicant.proposal}</p>
+
+                                                <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[#5A6270]">{applicant.proposal}</p>
                                             </Link>
                                         );
                                     })}
@@ -413,280 +366,268 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                             )}
 
                             {(lamarans.prev_page_url || lamarans.next_page_url) && (
-                                <div className="mt-4 flex items-center justify-between border-t border-[#edf1f0] pt-3 text-xs">
+                                <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3 text-xs">
                                     {lamarans.prev_page_url ? (
                                         <button
                                             type="button"
                                             onClick={() => visitPage(lamarans.prev_page_url)}
-                                            className="inline-flex items-center gap-1 font-semibold text-[#08736d] hover:underline"
+                                            className="cursor-pointer font-semibold text-[#6D28D9] hover:underline"
                                         >
-                                            <ArrowLeft className="size-3.5" />
                                             Sebelumnya
                                         </button>
                                     ) : (
-                                        <span className="text-[#52696a]">Sebelumnya</span>
+                                        <span className="text-[#9CA3AF]">Sebelumnya</span>
                                     )}
-                                    <span className="text-[#52696a]">
+                                    <span className="text-[#5A6270] tabular-nums">
                                         {lamarans.current_page} / {lamarans.last_page}
                                     </span>
                                     {lamarans.next_page_url ? (
                                         <button
                                             type="button"
                                             onClick={() => visitPage(lamarans.next_page_url)}
-                                            className="inline-flex items-center gap-1 font-semibold text-[#08736d] hover:underline"
+                                            className="cursor-pointer font-semibold text-[#6D28D9] hover:underline"
                                         >
                                             Berikutnya
-                                            <ArrowRight className="size-3.5" />
                                         </button>
                                     ) : (
-                                        <span className="text-[#52696a]">Berikutnya</span>
+                                        <span className="text-[#9CA3AF]">Berikutnya</span>
                                     )}
                                 </div>
                             )}
-                        </div>
-                    </section>
+                        </section>
 
-                    <section className="min-w-0 space-y-4">
-                        {!selected ? (
-                            <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl bg-white px-6 py-12 text-center shadow-sm">
-                                <FileText className="mb-3 size-9 text-[#78aaa5]" />
-                                <h2 className="font-semibold text-[#06494a]">Pilih pelamar untuk ditinjau</h2>
-                                <p className="mt-1 max-w-sm text-sm text-[#52696a]">
-                                    Detail proposal, keputusan seleksi, dan catatan privat akan tampil di panel ini.
-                                </p>
-                            </div>
-                        ) : (
-                            <>
-                                <section className="rounded-2xl bg-white p-5 shadow-sm">
-                                    <div className="flex flex-col gap-4 border-b border-[#edf1f0] pb-4 sm:flex-row sm:items-center">
-                                        <Avatar name={selected.freelancer.name} large />
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h2 className="text-lg font-bold text-[#06494a]">
-                                                    {selected.freelancer.name || 'Nama belum tersedia'}
-                                                </h2>
-                                                {selected.freelancer.tingkat && (
-                                                    <Badge className="border-0 bg-[#d9f5ef] text-xs text-[#075451]">
-                                                        {selected.freelancer.tingkat}
-                                                    </Badge>
+                        {/* Right Column: Selected Applicant Detail */}
+                        <section className="min-w-0 space-y-5">
+                            {!selected ? (
+                                <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-[#D1D5DB] bg-[#F9F9FB]/70 px-6 py-12 text-center">
+                                    <span className="material-symbols-outlined text-[32px] text-[#9CA3AF]" aria-hidden="true">
+                                        description
+                                    </span>
+                                    <h2 className="mt-3 text-sm font-bold text-[#0F1115]">Pilih pelamar untuk ditinjau</h2>
+                                    <p className="mt-1 max-w-sm text-xs text-[#5A6270]">
+                                        Detail proposal, keputusan seleksi, dan catatan privat akan tampil di panel ini.
+                                    </p>
+                                </div>
+                            ) : (
+                                <>
+                                    {/* Profile Summary Card */}
+                                    <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+                                        <div className="flex flex-col gap-4 border-b border-[#F3F4F6] pb-4 sm:flex-row sm:items-center">
+                                            <Avatar name={selected.freelancer.name} large />
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h2 className="text-lg font-bold text-[#0F1115]">
+                                                        {selected.freelancer.name || 'Nama belum tersedia'}
+                                                    </h2>
+                                                    {selected.freelancer.tingkat && (
+                                                        <span className="rounded-full bg-[#F5F3FF] px-2.5 py-0.5 text-xs font-semibold text-[#6D28D9]">
+                                                            {selected.freelancer.tingkat}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="mt-1 text-xs text-[#5A6270]">Profil Freelancer</p>
+                                                <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#5A6270]">
+                                                    {selected.freelancer.bio || 'Freelancer belum menambahkan ringkasan profil.'}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-4 grid grid-cols-2 gap-3">
+                                            <Metric label="Pengalaman" value={experienceLabel(selected.freelancer.total_bulan_pengalaman)} />
+                                            <Metric label="Lamaran dikirim" value={formatDate(selected.lamaran.created_at)} />
+                                        </div>
+                                    </section>
+
+                                    {/* Proposal Card */}
+                                    <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+                                        <div className="mb-4 flex items-center justify-between gap-3">
+                                            <h3 className="text-base font-bold text-[#0F1115]">Penawaran &amp; Proposal</h3>
+                                            <StatusBadge status={selected.lamaran.status} />
+                                        </div>
+                                        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                            <Metric label="Nilai penawaran" value={formatCurrency(selected.lamaran.penawaran_harga)} prominent />
+                                            <Metric label="Estimasi pengerjaan" value={`${selected.lamaran.estimasi_hari} hari`} prominent />
+                                        </div>
+                                        <h4 className="mb-2 text-xs font-semibold tracking-wider text-[#5A6270] uppercase">Surat Lamaran</h4>
+                                        <div className="rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-4 text-sm leading-relaxed whitespace-pre-wrap text-[#0F1115]">
+                                            {selected.lamaran.proposal}
+                                        </div>
+                                    </section>
+
+                                    {/* Decision Card */}
+                                    <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+                                        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                                            <h3 className="text-base font-bold text-[#0F1115]">Keputusan Seleksi</h3>
+                                            <span className="text-xs text-[#5A6270]">Status saat ini: {selected.lamaran.status}</span>
+                                        </div>
+                                        <p className="mb-4 text-xs text-[#5A6270]">
+                                            Perubahan status tercatat dan langsung terlihat pada halaman lamaran terkait.
+                                        </p>
+
+                                        {canReview && (
+                                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                                                {availableDecisions.includes('Under Review') && (
+                                                    <DecisionButton
+                                                        label="Under Review"
+                                                        selected={selected.lamaran.status === 'Under Review'}
+                                                        disabled={updatingStatus !== null}
+                                                        tone="amber"
+                                                        onClick={() => changeStatus('Under Review')}
+                                                    />
+                                                )}
+                                                {availableDecisions.includes('Accepted') && (
+                                                    <DecisionButton
+                                                        label="Terima"
+                                                        disabled={updatingStatus !== null}
+                                                        tone="green"
+                                                        onClick={() => changeStatus('Accepted')}
+                                                    />
+                                                )}
+                                                {availableDecisions.includes('Rejected') && (
+                                                    <DecisionButton
+                                                        label="Tolak"
+                                                        disabled={updatingStatus !== null}
+                                                        tone="red"
+                                                        onClick={() => changeStatus('Rejected')}
+                                                    />
                                                 )}
                                             </div>
-                                            <p className="mt-1 flex items-center gap-1.5 text-xs text-[#52696a]">
-                                                <ShieldCheck className="size-3.5 text-[#08736d]" />
-                                                Profil Freelancer
+                                        )}
+
+                                        {statusError && <p className="mt-3 text-xs font-medium text-rose-600">{statusError}</p>}
+
+                                        {!canReview && (
+                                            <p className="rounded-xl bg-[#F9F9FB] px-3.5 py-2.5 text-xs text-[#5A6270]">
+                                                Status ini sudah final dan tidak dapat diubah.
                                             </p>
-                                            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#52696a]">
-                                                {selected.freelancer.bio || 'Freelancer belum menambahkan ringkasan profil.'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="mt-4 grid grid-cols-2 gap-3">
-                                        <Metric label="Pengalaman" value={experienceLabel(selected.freelancer.total_bulan_pengalaman)} />
-                                        <Metric label="Lamaran dikirim" value={formatDate(selected.lamaran.created_at)} />
-                                    </div>
-                                </section>
+                                        )}
+                                    </section>
 
-                                <section className="rounded-2xl bg-white p-5 shadow-sm">
-                                    <div className="mb-4 flex items-center justify-between gap-3">
-                                        <h3 className="flex items-center gap-2 font-semibold text-[#06494a]">
-                                            <FileText className="size-4 text-[#08736d]" />
-                                            Penawaran &amp; Proposal
-                                        </h3>
-                                        <StatusBadge status={selected.lamaran.status} />
-                                    </div>
-                                    <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <Metric label="Nilai penawaran" value={formatCurrency(selected.lamaran.penawaran_harga)} prominent />
-                                        <Metric label="Estimasi pengerjaan" value={`${selected.lamaran.estimasi_hari} hari`} prominent />
-                                    </div>
-                                    <h4 className="mb-2 text-xs font-semibold tracking-wide text-[#52696a] uppercase">Surat lamaran</h4>
-                                    <div className="rounded-xl bg-[#f2f6f5] p-4 text-sm leading-relaxed whitespace-pre-wrap text-[#354f50]">
-                                        {selected.lamaran.proposal}
-                                    </div>
-                                </section>
-
-                                <section className="rounded-2xl bg-white p-5 shadow-sm">
-                                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                                        <h3 className="flex items-center gap-2 font-semibold text-[#06494a]">
-                                            <Check className="size-4 text-[#08736d]" />
-                                            Keputusan Seleksi Kandidat
-                                        </h3>
-                                        <span className="text-xs text-[#52696a]">Status saat ini: {selected.lamaran.status}</span>
-                                    </div>
-                                    <p className="mb-4 text-xs leading-relaxed text-[#52696a]">
-                                        Perubahan status akan tercatat dan terlihat pada halaman lamaran terkait.
-                                    </p>
-                                    {canReview && (
-                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                            {availableDecisions.includes('Under Review') && (
-                                                <DecisionButton
-                                                    label="Under Review"
-                                                    icon={<Clock3 className="size-4" />}
-                                                    selected={selected.lamaran.status === 'Under Review'}
-                                                    disabled={updatingStatus !== null}
-                                                    tone="amber"
-                                                    onClick={() => changeStatus('Under Review')}
-                                                />
-                                            )}
-                                            {availableDecisions.includes('Accepted') && (
-                                                <DecisionButton
-                                                    label="Terima"
-                                                    icon={<CircleCheck className="size-4" />}
-                                                    disabled={updatingStatus !== null}
-                                                    tone="green"
-                                                    onClick={() => changeStatus('Accepted')}
-                                                />
-                                            )}
-                                            {availableDecisions.includes('Rejected') && (
-                                                <DecisionButton
-                                                    label="Tolak"
-                                                    icon={<CircleX className="size-4" />}
-                                                    disabled={updatingStatus !== null}
-                                                    tone="red"
-                                                    onClick={() => changeStatus('Rejected')}
-                                                />
-                                            )}
-                                        </div>
-                                    )}
-                                    {statusError && <p className="mt-3 text-xs font-medium text-rose-700">{statusError}</p>}
-                                    {!canReview && (
-                                        <p className="rounded-lg bg-[#f2f6f5] px-3 py-2 text-xs text-[#52696a]">
-                                            Status ini sudah final dan tidak dapat diubah.
-                                        </p>
-                                    )}
-                                </section>
-
-                                <section className="rounded-2xl bg-white p-5 shadow-sm">
-                                    <div className="mb-4 flex items-start gap-3">
-                                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#06494a] text-[#8af2e6]">
-                                            <LockKeyhole className="size-5" />
-                                        </span>
-                                        <div>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="font-semibold text-[#06494a]">Catatan Seleksi Kandidat</h3>
-                                                <Badge variant="secondary" className="text-[10px]">
-                                                    Privat
-                                                </Badge>
+                                    {/* Private Notes Card */}
+                                    <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
+                                        <div className="mb-4 flex items-center justify-between gap-3">
+                                            <div>
+                                                <div className="flex items-center gap-2">
+                                                    <h3 className="text-base font-bold text-[#0F1115]">Catatan Seleksi Privat</h3>
+                                                    <span className="rounded-full bg-[#F6F6F9] px-2.5 py-0.5 text-[10px] font-semibold text-[#5A6270]">
+                                                        Hanya Anda
+                                                    </span>
+                                                </div>
+                                                <p className="mt-0.5 text-xs text-[#5A6270]">
+                                                    Catatan evaluasi ini tidak ditampilkan kepada Freelancer.
+                                                </p>
                                             </div>
-                                            <p className="mt-1 text-xs leading-relaxed text-[#52696a]">
-                                                Hanya Klien pemilik lowongan yang dapat melihat catatan ini.
-                                            </p>
                                         </div>
-                                    </div>
 
-                                    {selected.catatanPelamar.length > 0 ? (
-                                        <div className="mb-4 space-y-3">
-                                            {selected.catatanPelamar.map((note) => (
-                                                <article key={note.id} className="rounded-xl bg-[#f2f6f5] p-4">
-                                                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                                                        <span className="text-[11px] text-[#52696a]">
-                                                            Diperbarui {formatDate(note.waktu_ubah || note.updated_at)}
-                                                        </span>
-                                                        <div className="flex items-center gap-1">
-                                                            <Button
-                                                                type="button"
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                onClick={() => editNote(note)}
-                                                                className="h-8 px-2 text-xs text-[#315d5b] hover:bg-white"
-                                                            >
-                                                                <Pencil className="mr-1 size-3.5" />
-                                                                Sunting
-                                                            </Button>
-                                                            <Button
-                                                                type="button"
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                onClick={() => setNoteToDelete(note)}
-                                                                className="h-8 px-2 text-xs text-rose-700 hover:bg-rose-50"
-                                                            >
-                                                                <Trash2 className="mr-1 size-3.5" />
-                                                                Hapus
-                                                            </Button>
+                                        {selected.catatanPelamar.length > 0 ? (
+                                            <div className="mb-4 space-y-3">
+                                                {selected.catatanPelamar.map((note) => (
+                                                    <article key={note.id} className="rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-4">
+                                                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                                            <span className="text-[11px] text-[#5A6270]">
+                                                                Diperbarui {formatDate(note.waktu_ubah || note.updated_at)}
+                                                            </span>
+                                                            <div className="flex items-center gap-2">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => editNote(note)}
+                                                                    className="cursor-pointer text-xs font-semibold text-[#6D28D9] hover:underline"
+                                                                >
+                                                                    Sunting
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setNoteToDelete(note)}
+                                                                    className="cursor-pointer text-xs font-semibold text-rose-600 hover:underline"
+                                                                >
+                                                                    Hapus
+                                                                </button>
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#354f50]">{note.isi}</p>
-                                                </article>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <p className="mb-4 rounded-lg border border-dashed border-[#cfdcda] px-3 py-3 text-xs text-[#52696a]">
-                                            Belum ada catatan seleksi untuk pelamar ini.
-                                        </p>
-                                    )}
-
-                                    <form onSubmit={submitNote} className="space-y-2">
-                                        <label htmlFor="catatan-seleksi" className="text-xs font-semibold text-[#315d5b]">
-                                            {editingNoteId === null ? 'Tambahkan catatan privat' : 'Sunting catatan privat'}
-                                        </label>
-                                        <Textarea
-                                            id="catatan-seleksi"
-                                            value={noteForm.data.isi}
-                                            onChange={(event) => noteForm.setData('isi', event.target.value)}
-                                            placeholder="Tulis evaluasi kandidat untuk catatan internal Anda."
-                                            rows={4}
-                                            aria-invalid={Boolean(noteForm.errors.isi)}
-                                            className="resize-y rounded-xl border-[#d6e0df] bg-[#f8fbfa] text-sm focus-visible:ring-[#08736d]"
-                                        />
-                                        {noteForm.errors.isi && <p className="text-xs text-rose-700">{noteForm.errors.isi}</p>}
-                                        <div className="flex flex-col-reverse justify-between gap-2 pt-1 sm:flex-row sm:items-center">
-                                            <p className="flex items-center gap-1.5 text-[11px] text-[#52696a]">
-                                                <LockKeyhole className="size-3.5 text-[#08736d]" />
-                                                Catatan tidak ditampilkan kepada Freelancer.
+                                                        <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#0F1115]">{note.isi}</p>
+                                                    </article>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="mb-4 rounded-xl border border-dashed border-[#D1D5DB] px-4 py-3 text-xs text-[#5A6270]">
+                                                Belum ada catatan seleksi untuk pelamar ini.
                                             </p>
-                                            <div className="flex items-center justify-end gap-2">
+                                        )}
+
+                                        <form onSubmit={submitNote} className="space-y-2.5">
+                                            <label htmlFor="catatan-seleksi" className="block text-xs font-semibold text-[#0F1115]">
+                                                {editingNoteId === null ? 'Tambahkan catatan privat' : 'Sunting catatan privat'}
+                                            </label>
+                                            <textarea
+                                                id="catatan-seleksi"
+                                                value={noteForm.data.isi}
+                                                onChange={(event) => noteForm.setData('isi', event.target.value)}
+                                                placeholder="Tulis evaluasi kandidat untuk catatan internal Anda..."
+                                                rows={3}
+                                                aria-invalid={Boolean(noteForm.errors.isi)}
+                                                className="w-full resize-y rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-3.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                            />
+                                            {noteForm.errors.isi && <p className="text-xs text-rose-600">{noteForm.errors.isi}</p>}
+                                            <div className="flex items-center justify-end gap-2 pt-1">
                                                 {editingNoteId !== null && (
-                                                    <Button
+                                                    <button
                                                         type="button"
-                                                        variant="outline"
-                                                        size="sm"
                                                         onClick={cancelNoteEdit}
                                                         disabled={noteForm.processing}
+                                                        className="cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#374151] hover:bg-[#F9F9FB]"
                                                     >
                                                         Batal
-                                                    </Button>
+                                                    </button>
                                                 )}
-                                                <Button
+                                                <button
                                                     type="submit"
-                                                    size="sm"
                                                     disabled={noteForm.processing || !noteForm.data.isi.trim()}
-                                                    className="rounded-full bg-[#08736d] px-4 text-white hover:bg-[#06494a]"
+                                                    className="cursor-pointer rounded-full bg-[#7C3AED] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9] disabled:opacity-50"
                                                 >
-                                                    <Save className="mr-1.5 size-4" />
                                                     {noteForm.processing
                                                         ? 'Menyimpan...'
                                                         : editingNoteId === null
                                                           ? 'Simpan Catatan'
                                                           : 'Perbarui Catatan'}
-                                                </Button>
+                                                </button>
                                             </div>
-                                        </div>
-                                    </form>
-                                </section>
-                            </>
-                        )}
-                    </section>
+                                        </form>
+                                    </section>
+                                </>
+                            )}
+                        </section>
+                    </div>
                 </div>
-            </main>
-
-            <ModuleFooter section="Seleksi Pelamar" />
+            </div>
 
             <Dialog open={noteToDelete !== null} onOpenChange={(open) => !open && setNoteToDelete(null)}>
-                <DialogContent>
+                <DialogContent className="border-[#E5E7EB] bg-white text-[#0F1115]">
                     <DialogHeader>
-                        <DialogTitle>Hapus catatan seleksi?</DialogTitle>
-                        <DialogDescription>Catatan privat ini akan dihapus. Lamaran dan status seleksi pelamar tidak berubah.</DialogDescription>
+                        <DialogTitle className="text-lg font-bold text-[#0F1115]">Hapus catatan seleksi?</DialogTitle>
+                        <DialogDescription className="text-sm text-[#5A6270]">
+                            Catatan privat ini akan dihapus permanen. Lamaran dan status seleksi pelamar tidak berubah.
+                        </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setNoteToDelete(null)}>
+                    <DialogFooter className="gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setNoteToDelete(null)}
+                            className="cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#374151] hover:bg-[#F9F9FB]"
+                        >
                             Batal
-                        </Button>
-                        <Button variant="destructive" onClick={deleteNote} disabled={noteToDelete === null}>
-                            Hapus catatan
-                        </Button>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={deleteNote}
+                            disabled={noteToDelete === null}
+                            className="cursor-pointer rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                        >
+                            Hapus Catatan
+                        </button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </div>
+        </JobMateProyekShell>
     );
 }
 
@@ -694,28 +635,30 @@ function SummaryCard({
     icon,
     label,
     value,
-    color,
+    accent,
 }: {
-    icon: ReactNode;
+    icon: string;
     label: string;
     value: number | string;
-    color: 'teal' | 'amber' | 'green' | 'red' | 'slate';
+    accent: 'violet' | 'amber' | 'emerald' | 'rose' | 'neutral';
 }) {
-    const colors = {
-        teal: 'bg-[#e2f4f1] text-[#08736d]',
+    const styles = {
+        violet: 'bg-[#F5F3FF] text-[#7C3AED]',
         amber: 'bg-amber-50 text-amber-700',
-        green: 'bg-emerald-50 text-emerald-700',
-        red: 'bg-rose-50 text-rose-700',
-        slate: 'bg-slate-100 text-slate-600',
+        emerald: 'bg-emerald-50 text-emerald-700',
+        rose: 'bg-rose-50 text-rose-700',
+        neutral: 'bg-[#F6F6F9] text-[#5A6270]',
     };
 
     return (
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3.5">
             <div className="min-w-0">
-                <p className="text-[11px] text-[#52696a]">{label}</p>
-                <p className="truncate text-sm font-bold text-[#183638]">{value}</p>
+                <p className="text-xs text-[#5A6270]">{label}</p>
+                <p className="mt-0.5 truncate text-base font-bold text-[#0F1115] tabular-nums">{value}</p>
             </div>
-            <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${colors[color]}`}>{icon}</span>
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${styles[accent]}`} aria-hidden="true">
+                <span className="material-symbols-outlined text-[18px]">{icon}</span>
+            </span>
         </div>
     );
 }
@@ -726,8 +669,8 @@ function FilterChip({ active, children, onClick }: { active: boolean; children: 
             type="button"
             onClick={onClick}
             aria-pressed={active}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                active ? 'bg-[#06494a] text-white shadow-sm' : 'bg-[#f0f5f4] text-[#52696a] hover:bg-[#e3efed]'
+            className={`shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                active ? 'bg-[#7C3AED] text-white' : 'bg-[#F6F6F9] text-[#5A6270] hover:bg-[#EDE9FE] hover:text-[#6D28D9]'
             }`}
         >
             {children}
@@ -738,9 +681,9 @@ function FilterChip({ active, children, onClick }: { active: boolean; children: 
 function Avatar({ name, selected = false, large = false }: { name: string | null; selected?: boolean; large?: boolean }) {
     return (
         <span
-            className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${
-                large ? 'size-16 text-lg' : 'size-11 text-sm'
-            } ${selected ? 'bg-[#06494a] text-[#8af2e6]' : 'bg-[#e1efed] text-[#27615d]'}`}
+            className={`flex shrink-0 items-center justify-center rounded-full font-bold ${
+                large ? 'h-14 w-14 text-base' : 'h-10 w-10 text-xs'
+            } ${selected ? 'bg-[#7C3AED] text-white' : 'bg-[#F5F3FF] text-[#6D28D9]'}`}
             aria-label={name ? `Avatar ${name}` : 'Avatar Freelancer'}
         >
             {initials(name)}
@@ -750,52 +693,50 @@ function Avatar({ name, selected = false, large = false }: { name: string | null
 
 function StatusBadge({ status }: { status: ApplicationStatus }) {
     return (
-        <Badge variant="outline" className={`shrink-0 text-[10px] font-semibold whitespace-nowrap ${statusStyles(status)}`}>
+        <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${statusStyles(status)}`}>
             {status}
-        </Badge>
+        </span>
     );
 }
 
 function Metric({ label, value, prominent = false }: { label: string; value: string; prominent?: boolean }) {
     return (
-        <div className="rounded-xl bg-[#f0f5f4] px-3 py-3">
-            <p className="text-[10px] font-medium tracking-wide text-[#52696a] uppercase">{label}</p>
-            <p className={`mt-1 ${prominent ? 'text-base font-bold' : 'text-sm font-semibold'} text-[#06494a]`}>{value}</p>
+        <div className="rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-3">
+            <p className="text-[11px] font-medium text-[#5A6270]">{label}</p>
+            <p className={`mt-0.5 ${prominent ? 'text-base font-bold' : 'text-sm font-semibold'} text-[#0F1115] tabular-nums`}>{value}</p>
         </div>
     );
 }
 
 function DecisionButton({
     label,
-    icon,
     selected = false,
     disabled,
     tone,
     onClick,
 }: {
     label: string;
-    icon: ReactNode;
     selected?: boolean;
     disabled: boolean;
     tone: 'amber' | 'green' | 'red';
     onClick: () => void;
 }) {
     const styles = {
-        amber: selected ? 'border-amber-400 bg-amber-100 text-amber-900' : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100',
-        green: 'border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800',
-        red: 'border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100',
+        amber: selected
+            ? 'border-amber-400 bg-amber-100 text-amber-900'
+            : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100',
+        green: 'border-[#7C3AED] bg-[#7C3AED] text-white hover:bg-[#6D28D9]',
+        red: 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100',
     };
 
     return (
-        <Button
+        <button
             type="button"
-            variant="outline"
             onClick={onClick}
             disabled={disabled || selected}
-            className={`h-11 rounded-xl border font-semibold ${styles[tone]}`}
+            className={`h-10 cursor-pointer rounded-full border px-4 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${styles[tone]}`}
         >
-            {icon}
             {label}
-        </Button>
+        </button>
     );
 }

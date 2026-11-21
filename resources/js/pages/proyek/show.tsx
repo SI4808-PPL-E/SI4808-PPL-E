@@ -1,14 +1,7 @@
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import DiskusiProyek, { type DiskusiProyekProps } from '@/components/proyek/diskusi-proyek';
+import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm } from '@inertiajs/react';
-import { AlertCircle, Calendar, CheckCircle2, Clock, DollarSign, Edit2, Lock, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 interface MilestoneData {
@@ -52,49 +45,61 @@ interface ShowProps {
     authRole: string;
 }
 
+type WorkspaceTab = 'milestone' | 'diskusi';
+
 export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        {
-            title: 'Dashboard',
-            href: '/dashboard',
-        },
-        {
-            title: 'Proyek Berjalan',
-            href: '/proyek',
-        },
-        {
-            title: `#PRJ-${proyek.id.toString().padStart(4, '0')}`,
-            href: `/proyek/${proyek.id}`,
-        },
-    ];
+    const initialTab: WorkspaceTab =
+        typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('page') ? 'diskusi' : 'milestone';
 
-    const formatRupiah = (val: string | number) => {
-        return new Intl.NumberFormat('id-ID', {
-            style: 'currency',
-            currency: 'IDR',
-            maximumFractionDigits: 0,
-        }).format(Number(val));
-    };
-
-    // Dialog state
+    const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialTab);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [selectedMilestone, setSelectedMilestone] = useState<MilestoneData | null>(null);
+    const [markingId, setMarkingId] = useState<number | null>(null);
+    const [deleting, setDeleting] = useState(false);
+    const [draggedMilestone, setDraggedMilestone] = useState<MilestoneData | null>(null);
+    const [overColumn, setOverColumn] = useState<string | null>(null);
+    const [collapsedColumns, setCollapsedColumns] = useState<Record<string, boolean>>({});
 
-    // Form Tambah
+    const toggleColumnCollapse = (colKey: string) => {
+        setCollapsedColumns((prev) => ({ ...prev, [colKey]: !prev[colKey] }));
+    };
+
     const createForm = useForm({
         judul: '',
         bobot_nominal: '',
         deadline: '',
     });
 
-    // Form Edit
     const editForm = useForm({
         judul: '',
         bobot_nominal: '',
         deadline: '',
     });
+
+    const formatRupiah = (val: string | number) =>
+        new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0,
+        }).format(Number(val));
+
+    const formatTanggal = (val: string | null) => {
+        if (!val) {
+            return 'Belum ditentukan';
+        }
+        return new Intl.DateTimeFormat('id-ID', {
+            dateStyle: 'medium',
+        }).format(new Date(val));
+    };
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+
+    const isOverdue = (milestone: MilestoneData) =>
+        milestone.status !== 'Done' && Boolean(milestone.deadline) && milestone.deadline < todayIso;
+
+    const sumNominal = (items: MilestoneData[]) => items.reduce((acc, item) => acc + Number(item.bobot_nominal), 0);
 
     const handleOpenCreate = () => {
         createForm.reset();
@@ -145,289 +150,622 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
     const submitDelete = () => {
         if (!selectedMilestone) return;
 
+        setDeleting(true);
         router.delete(`/proyek/${proyek.id}/milestone/${selectedMilestone.id}`, {
             preserveScroll: true,
             onSuccess: () => {
                 setDeleteDialogOpen(false);
                 setSelectedMilestone(null);
             },
+            onFinish: () => setDeleting(false),
         });
     };
 
     const handleTandaiDone = (m: MilestoneData) => {
+        setMarkingId(m.id);
         router.post(
             `/proyek/${proyek.id}/milestone/${m.id}/done`,
             {},
             {
                 preserveScroll: true,
+                onFinish: () => setMarkingId(null),
             },
         );
     };
 
-    // Metrik Kalkulasi
+    const handleMoveStatus = (m: MilestoneData, targetStatus: string) => {
+        if (m.status === targetStatus) return;
+
+        if (targetStatus === 'Done') {
+            handleTandaiDone(m);
+            return;
+        }
+
+        setMarkingId(m.id);
+        router.patch(
+            `/proyek/${proyek.id}/milestone/${m.id}/status`,
+            { status: targetStatus },
+            {
+                preserveScroll: true,
+                onFinish: () => setMarkingId(null),
+            },
+        );
+    };
+
+    const handleDragStart = (event: React.DragEvent<HTMLElement>, milestone: MilestoneData) => {
+        if (!can.is_freelancer || !milestone.can_be_marked_done) {
+            event.preventDefault();
+            return;
+        }
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', String(milestone.id));
+        setDraggedMilestone(milestone);
+    };
+
+    const handleDragEnd = () => {
+        setDraggedMilestone(null);
+        setOverColumn(null);
+    };
+
+    const handleColumnDragOver = (event: React.DragEvent<HTMLDivElement>, colStatus: string, canDrop: boolean) => {
+        if (!canDrop || !draggedMilestone || !can.is_freelancer || !draggedMilestone.can_be_marked_done) {
+            return;
+        }
+        if (draggedMilestone.status === colStatus) {
+            return;
+        }
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        if (overColumn !== colStatus) {
+            setOverColumn(colStatus);
+        }
+    };
+
+    const handleColumnDragLeave = (event: React.DragEvent<HTMLDivElement>, colStatus: string) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null) && overColumn === colStatus) {
+            setOverColumn(null);
+        }
+    };
+
+    const handleColumnDrop = (event: React.DragEvent<HTMLDivElement>, colStatus: string, canDrop: boolean) => {
+        event.preventDefault();
+        setOverColumn(null);
+
+        if (canDrop && draggedMilestone && can.is_freelancer && draggedMilestone.can_be_marked_done) {
+            const target = draggedMilestone;
+            setDraggedMilestone(null);
+            handleMoveStatus(target, colStatus);
+        }
+    };
+
+    const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            event.preventDefault();
+            setActiveTab((prev) => (prev === 'milestone' ? 'diskusi' : 'milestone'));
+        }
+    };
+
     const totalMilestones = proyek.milestones.length;
     const doneMilestones = proyek.milestones.filter((m) => m.status === 'Done').length;
     const progressPercent = totalMilestones > 0 ? Math.round((doneMilestones / totalMilestones) * 100) : 0;
 
-    const todoList = proyek.milestones.filter((m) => m.status === 'To-Do');
-    const revisionList = proyek.milestones.filter((m) => m.status === 'Perlu Perbaikan');
-    const doneList = proyek.milestones.filter((m) => m.status === 'Done');
+    const kanbanColumns = [
+        {
+            key: 'To-Do',
+            label: 'To-Do',
+            icon: 'schedule',
+            canDrop: true,
+            items: proyek.milestones.filter((m) => m.status === 'To-Do'),
+            emptyText: 'Belum ada task To-Do.',
+            shellClass: 'border-[#E5E7EB] bg-[#F6F6F9]',
+            activeDropClass: 'border-[#7C3AED] bg-[#F5F3FF] ring-2 ring-[#7C3AED]',
+            titleClass: 'text-[#0F1115]',
+            mutedClass: 'text-[#5A6270]',
+            badgeClass: 'border-[#E5E7EB] bg-white text-[#0F1115]',
+        },
+        {
+            key: 'In Progress',
+            label: 'In Progress',
+            icon: 'pending',
+            canDrop: true,
+            items: proyek.milestones.filter((m) => m.status === 'In Progress'),
+            emptyText: 'Belum ada task dikerjakan.',
+            shellClass: 'border-sky-200 bg-sky-50/70',
+            activeDropClass: 'border-sky-500 bg-sky-100 ring-2 ring-sky-500',
+            titleClass: 'text-sky-900',
+            mutedClass: 'text-sky-700',
+            badgeClass: 'border-sky-200 bg-white text-sky-800',
+        },
+        {
+            key: 'In Review',
+            label: 'In Review',
+            icon: 'rate_review',
+            canDrop: true,
+            items: proyek.milestones.filter((m) => m.status === 'In Review'),
+            emptyText: 'Belum ada task ditinjau.',
+            shellClass: 'border-indigo-200 bg-indigo-50/70',
+            activeDropClass: 'border-indigo-500 bg-indigo-100 ring-2 ring-indigo-500',
+            titleClass: 'text-indigo-900',
+            mutedClass: 'text-indigo-700',
+            badgeClass: 'border-indigo-200 bg-white text-indigo-800',
+        },
+        {
+            key: 'Perlu Perbaikan',
+            label: 'Perlu Perbaikan',
+            icon: 'error_outline',
+            canDrop: false,
+            items: proyek.milestones.filter((m) => m.status === 'Perlu Perbaikan'),
+            emptyText: 'Tidak ada revisi.',
+            shellClass: 'border-[#fde68a] bg-[#fef9e7]',
+            activeDropClass: 'border-amber-500 bg-amber-100 ring-2 ring-amber-500',
+            titleClass: 'text-[#7c4a03]',
+            mutedClass: 'text-[#7c4a03]',
+            badgeClass: 'border-[#fde68a] bg-white text-[#7c4a03]',
+        },
+        {
+            key: 'Done',
+            label: 'Done',
+            icon: 'check_circle',
+            canDrop: true,
+            items: proyek.milestones.filter((m) => m.status === 'Done'),
+            emptyText: 'Belum ada task selesai.',
+            shellClass: 'border-[#DDD6FE] bg-[#F5F3FF]',
+            activeDropClass: 'border-[#7C3AED] bg-[#EDE9FE] ring-2 ring-[#7C3AED]',
+            titleClass: 'text-[#6D28D9]',
+            mutedClass: 'text-[#6D28D9]',
+            badgeClass: 'border-[#DDD6FE] bg-white text-[#6D28D9]',
+        },
+    ];
 
     const sisaAnggaran = Math.max(0, Number(proyek.harga_disepakati) - Number(proyek.total_bobot_nominal));
+    const contractCode = `#PRJ-${proyek.id.toString().padStart(4, '0')}`;
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`Workspace Proyek #PRJ-${proyek.id}`} />
+        <JobMateProyekShell activeNav="proyek">
+            <Head title={`JobMate - Workspace Proyek ${contractCode}`} />
 
-            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-6">
-                {/* Header Proyek */}
-                <Card className="border-border shadow-sm">
-                    <CardHeader className="pb-4">
-                        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-                            <div className="space-y-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <Badge
-                                        className={
-                                            proyek.is_berjalan
-                                                ? 'flex items-center gap-1.5 bg-teal-600 text-white hover:bg-teal-700'
-                                                : 'bg-muted text-muted-foreground'
-                                        }
-                                    >
-                                        {proyek.is_berjalan && <span className="h-2 w-2 animate-pulse rounded-full bg-white" />}
-                                        Status: {proyek.status}
-                                    </Badge>
-                                    <span className="text-muted-foreground font-mono text-xs">
-                                        ID Kontrak: #PRJ-{proyek.id.toString().padStart(4, '0')}
+            {/* Compact Workspace Header Strip */}
+            <section className="w-full border-b border-[#E5E7EB] bg-white">
+                <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-5 pt-6 sm:px-8 lg:pr-12 lg:pl-16">
+                    {/* Baris 1: Breadcrumb + Status + Primary CTA */}
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                        <div className="flex flex-col gap-1.5">
+                            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#5A6270]">
+                                <Link
+                                    href="/proyek"
+                                    className="inline-flex items-center gap-1 hover:text-[#0F1115] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                                >
+                                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                                        arrow_back
                                     </span>
-                                </div>
-                                <CardTitle className="text-foreground text-2xl font-bold tracking-tight">Proyek Kontrak Kerja #{proyek.id}</CardTitle>
-                                <CardDescription className="text-sm">
-                                    Klien: <strong>{proyek.klien.nama_organisasi}</strong> ({proyek.klien.user_name}) • Freelancer:{' '}
-                                    <strong>{proyek.freelancer.user_name}</strong>
-                                </CardDescription>
-                            </div>
+                                    Daftar Proyek
+                                </Link>
+                                <span aria-hidden="true">/</span>
+                                <span className="font-mono text-[#0F1115]">{contractCode}</span>
+                            </nav>
 
-                            {/* Escrow badge */}
-                            <div className="flex items-center gap-3 self-start rounded-xl border border-teal-200 bg-teal-50 p-3 text-teal-900 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-200">
-                                <ShieldCheck className="h-6 w-6 shrink-0 text-teal-600" />
-                                <div className="flex flex-col text-xs">
-                                    <span className="text-[11px] font-semibold tracking-wider uppercase">Rekening Bersama Escrow</span>
-                                    <span className="text-sm font-bold text-teal-700 dark:text-teal-300">
-                                        {formatRupiah(proyek.harga_disepakati)} Terproteksi
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <h1 className="text-xl font-bold tracking-tight text-[#0F1115] sm:text-2xl">
+                                    Proyek Kontrak Kerja #{proyek.id}
+                                </h1>
+                                <span
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                                        proyek.is_berjalan
+                                            ? 'border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9]'
+                                            : 'border-[#fde68a] bg-[#fef3c7] text-[#7c4a03]'
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                                        {proyek.is_berjalan ? 'play_circle' : 'lock'}
                                     </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Ringkasan Keuangan & Milestone */}
-                        <div className="border-border mt-4 grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-3">
-                            <div className="bg-muted/40 rounded-lg p-3">
-                                <span className="text-muted-foreground block text-xs">Nilai Kontrak Disepakati</span>
-                                <span className="text-foreground text-lg font-bold">{formatRupiah(proyek.harga_disepakati)}</span>
-                            </div>
-                            <div className="bg-muted/40 rounded-lg p-3">
-                                <span className="text-muted-foreground block text-xs">Total Bobot Dialokasikan</span>
-                                <span className="text-lg font-bold text-teal-700 dark:text-teal-400">{formatRupiah(proyek.total_bobot_nominal)}</span>
-                                <span className="text-muted-foreground mt-0.5 block text-[11px]">Sisa alokasi: {formatRupiah(sisaAnggaran)}</span>
-                            </div>
-                            <div className="bg-muted/40 rounded-lg p-3">
-                                <span className="text-muted-foreground block text-xs">Penyelesaian Task</span>
-                                <span className="text-foreground text-lg font-bold">
-                                    {progressPercent}%{' '}
-                                    <span className="text-muted-foreground text-xs font-normal">
-                                        ({doneMilestones}/{totalMilestones} Selesai)
-                                    </span>
+                                    {proyek.status}
                                 </span>
-                                <div className="bg-muted mt-1.5 h-1.5 w-full overflow-hidden rounded-full">
-                                    <div className="h-full rounded-full bg-teal-600 transition-all" style={{ width: `${progressPercent}%` }} />
-                                </div>
+                            </div>
+
+                            <p className="text-xs text-[#5A6270] sm:text-sm">
+                                Klien: <strong className="text-[#0F1115]">{proyek.klien.nama_organisasi}</strong> ({proyek.klien.user_name})
+                                {' · '}
+                                Talenta: <strong className="text-[#0F1115]">{proyek.freelancer.user_name}</strong>
+                                {(proyek.tgl_mulai || proyek.tgl_selesai) && (
+                                    <>
+                                        {' · '}
+                                        <span>
+                                            Jadwal: {formatTanggal(proyek.tgl_mulai)} s.d. {formatTanggal(proyek.tgl_selesai)}
+                                        </span>
+                                    </>
+                                )}
+                            </p>
+                        </div>
+
+                        {proyek.is_berjalan && can.manage_task && (
+                            <button
+                                type="button"
+                                onClick={handleOpenCreate}
+                                className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 self-start rounded-full bg-[#7C3AED] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                            >
+                                <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                                    add
+                                </span>
+                                Tambah Milestone
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Baris 2: Inline KPI Strip (Ringkas, langsung terbaca tanpa scroll) */}
+                    <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-3 sm:grid-cols-4 sm:gap-4">
+                        <div className="flex flex-col">
+                            <span className="text-[11px] font-semibold text-[#5A6270]">Nilai Kontrak (Escrow)</span>
+                            <span className="mt-0.5 text-sm font-extrabold text-[#0F1115] sm:text-base">
+                                {formatRupiah(proyek.harga_disepakati)}
+                            </span>
+                        </div>
+
+                        <div className="flex flex-col">
+                            <span className="text-[11px] font-semibold text-[#5A6270]">Dialokasikan</span>
+                            <span className="mt-0.5 text-sm font-extrabold text-[#0F1115] sm:text-base">
+                                {formatRupiah(proyek.total_bobot_nominal)}
+                            </span>
+                            <span className="text-[11px] text-[#5A6270]">Sisa: {formatRupiah(sisaAnggaran)}</span>
+                        </div>
+
+                        <div className="flex flex-col justify-center">
+                            <div className="flex items-center justify-between text-[11px]">
+                                <span className="font-semibold text-[#5A6270]">Progres Task</span>
+                                <span className="font-bold text-[#0F1115]">
+                                    {progressPercent}% ({doneMilestones}/{totalMilestones})
+                                </span>
+                            </div>
+                            <div
+                                className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]"
+                                role="progressbar"
+                                aria-valuenow={progressPercent}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-label="Progres penyelesaian task proyek"
+                            >
+                                <div className="h-full rounded-full bg-[#7C3AED] transition-all" style={{ width: `${progressPercent}%` }} />
                             </div>
                         </div>
-                    </CardHeader>
-                </Card>
 
-                {/* OVERLAY / KONDISI PROYEK BELUM BERJALAN */}
-                {!proyek.is_berjalan ? (
-                    <Card className="border-muted bg-muted/10 border-2 border-dashed p-8 text-center">
-                        <CardContent className="mx-auto flex max-w-lg flex-col items-center justify-center gap-3 py-6">
-                            <div className="bg-muted text-muted-foreground flex h-14 w-14 items-center justify-center rounded-full">
-                                <Lock className="h-7 w-7" />
+                        <div className="flex flex-col justify-center">
+                            <span className="text-[11px] font-semibold text-[#5A6270]">Peran Anda</span>
+                            <span className="mt-0.5 text-sm font-bold text-[#0F1115]">
+                                {can.manage_task ? 'Klien (Kelola Task)' : can.is_freelancer ? 'Talenta (Eksekusi)' : 'Pengamat'}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Baris 3: Local Workspace Tabs */}
+                    <div role="tablist" aria-label="Area kerja proyek" className="-mb-px flex items-center gap-6">
+                        <button
+                            id="tab-milestone"
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === 'milestone'}
+                            aria-controls="panel-milestone"
+                            tabIndex={activeTab === 'milestone' ? 0 : -1}
+                            onClick={() => setActiveTab('milestone')}
+                            onKeyDown={handleTabKeyDown}
+                            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 border-b-2 px-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7C3AED] ${
+                                activeTab === 'milestone'
+                                    ? 'border-[#7C3AED] text-[#0F1115]'
+                                    : 'border-transparent text-[#5A6270] hover:text-[#0F1115]'
+                            }`}
+                        >
+                            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                                view_kanban
+                            </span>
+                            <span>Papan Milestone</span>
+                            <span className="rounded-full bg-[#F6F6F9] px-2 py-0.5 text-xs font-bold text-[#0F1115]">{totalMilestones}</span>
+                        </button>
+
+                        <button
+                            id="tab-diskusi"
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === 'diskusi'}
+                            aria-controls="panel-diskusi"
+                            tabIndex={activeTab === 'diskusi' ? 0 : -1}
+                            onClick={() => setActiveTab('diskusi')}
+                            onKeyDown={handleTabKeyDown}
+                            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 border-b-2 px-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7C3AED] ${
+                                activeTab === 'diskusi'
+                                    ? 'border-[#7C3AED] text-[#0F1115]'
+                                    : 'border-transparent text-[#5A6270] hover:text-[#0F1115]'
+                            }`}
+                        >
+                            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                                forum
+                            </span>
+                            <span>Diskusi Proyek</span>
+                            <span className="rounded-full bg-[#F6F6F9] px-2 py-0.5 text-xs font-bold text-[#0F1115]">
+                                {diskusi.meta.total}
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            {/* Konten Tab Aktif */}
+            <section className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col px-5 py-6 sm:px-8 lg:pr-12 lg:pl-16">
+                {/* Panel 1: Papan Milestone */}
+                <div
+                    id="panel-milestone"
+                    role="tabpanel"
+                    aria-labelledby="tab-milestone"
+                    hidden={activeTab !== 'milestone'}
+                    className="flex flex-col gap-5"
+                >
+                    {!proyek.is_berjalan ? (
+                        <div className="mx-auto flex max-w-xl flex-col items-center justify-center rounded-2xl border border-dashed border-[#D1D5DB] bg-white px-6 py-12 text-center">
+                            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#F6F6F9] text-[#0F1115]">
+                                <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                                    lock
+                                </span>
                             </div>
-                            <h2 className="text-foreground text-lg font-bold">Workspace Proyek Terkunci (Status: {proyek.status})</h2>
-                            <p className="text-muted-foreground text-sm leading-relaxed">
-                                Pengelolaan task milestone dan pelacakan progres pengerjaan resmi hanya aktif ketika proyek berstatus{' '}
-                                <strong>Berjalan</strong> (setelah Klien menyelesaikan setoran escrow ke Rekening Bersama).
+                            <h2 className="text-base font-bold text-[#0F1115]">Workspace Terkunci (Status: {proyek.status})</h2>
+                            <p className="mt-1.5 text-sm leading-relaxed text-[#5A6270]">
+                                Pengelolaan milestone dan pembaruan status task hanya aktif ketika proyek berstatus{' '}
+                                <strong className="text-[#0F1115]">Berjalan</strong> setelah setoran Escrow diselesaikan oleh Klien.
                             </p>
-                        </CardContent>
-                    </Card>
-                ) : (
-                    /* WORKSPACE AKTIF: PAPAN PROGRES 3 KOLOM */
-                    <div className="flex flex-col gap-4">
-                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                            <div>
-                                <h2 className="text-foreground text-lg font-bold tracking-tight">Papan Milestone &amp; Task Proyek</h2>
-                                <p className="text-muted-foreground text-xs">
-                                    {can.manage_task
-                                        ? 'Kelola alokasi pembayaran dan tenggat waktu per task pengerjaan.'
-                                        : 'Perbarui status task yang telah Anda selesaikan menjadi Done.'}
+                        </div>
+                    ) : (
+                        <>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6270]">
+                                <p className="inline-flex items-center gap-1.5">
+                                    <span className="material-symbols-outlined text-base text-[#7C3AED]" aria-hidden="true">
+                                        {can.is_freelancer ? 'drag_pan' : 'info'}
+                                    </span>
+                                    <span>
+                                        {can.is_freelancer
+                                            ? 'Seret kartu antar kolom (To-Do, In Progress, In Review, Done) atau klik ikon panah kolom untuk menciutkan/melebarkan papan.'
+                                            : 'Klik ikon panah di tiap kolom untuk menciutkan atau melebarkan papan. Pembaruan progres dilakukan oleh Talenta.'}
+                                    </span>
                                 </p>
                             </div>
 
-                            {can.manage_task && (
-                                <Button
-                                    onClick={handleOpenCreate}
-                                    className="flex items-center gap-1.5 self-start bg-teal-700 text-white hover:bg-teal-800 sm:self-auto"
-                                >
-                                    <Plus className="h-4 w-4" />
-                                    <span>Tambah Milestone Baru</span>
-                                </Button>
-                            )}
+                            <div className="flex flex-col items-stretch gap-3.5 overflow-x-auto pb-2 lg:flex-row">
+                                {kanbanColumns.map((col) => {
+                                    const isCollapsed = Boolean(collapsedColumns[col.key]);
+                                    const isOver = overColumn === col.key;
+                                    const isDropTarget =
+                                        col.canDrop &&
+                                        Boolean(draggedMilestone) &&
+                                        draggedMilestone?.status !== col.key;
 
-                        </div>
+                                    if (isCollapsed) {
+                                        return (
+                                            <div
+                                                key={col.key}
+                                                onDragOver={(e) => handleColumnDragOver(e, col.key, col.canDrop)}
+                                                onDragLeave={(e) => handleColumnDragLeave(e, col.key)}
+                                                onDrop={(e) => handleColumnDrop(e, col.key, col.canDrop)}
+                                                className={`flex items-center justify-between rounded-2xl border p-3 transition-all lg:min-h-[420px] lg:w-14 lg:shrink-0 lg:flex-col lg:justify-start lg:gap-4 ${
+                                                    isOver
+                                                        ? col.activeDropClass
+                                                        : isDropTarget
+                                                          ? `border-dashed ${col.shellClass}`
+                                                          : col.shellClass
+                                                }`}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    onClick={() => toggleColumnCollapse(col.key)}
+                                                    aria-label={`Perluas kolom ${col.label}`}
+                                                    title={`Perluas kolom ${col.label}`}
+                                                    className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white/80 hover:bg-white ${col.titleClass}`}
+                                                >
+                                                    <span className="material-symbols-outlined text-[18px]">
+                                                        expand_content
+                                                    </span>
+                                                </button>
 
-                        {/* 3 Kolom Datar */}
-                        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-3">
-                            {/* KOLOM 1: TO-DO */}
-                            <div className="bg-muted/40 border-border flex min-h-[360px] flex-col gap-3 rounded-xl border p-3">
-                                <div className="flex items-center justify-between px-1">
-                                    <div className="flex items-center gap-2">
-                                        <Clock className="text-muted-foreground h-4 w-4" />
-                                        <h3 className="text-foreground text-sm font-bold tracking-wider uppercase">To-Do</h3>
-                                    </div>
-                                    <Badge variant="outline" className="text-xs font-semibold">
-                                        {todoList.length}
-                                    </Badge>
-                                </div>
+                                                <span
+                                                    className={`rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums ${col.badgeClass}`}
+                                                >
+                                                    {col.items.length}
+                                                </span>
 
-                                <div className="flex flex-col gap-2.5">
-                                    {todoList.length === 0 ? (
-                                        <div className="border-border text-muted-foreground rounded-lg border border-dashed p-4 text-center text-xs">
-                                            Tidak ada task To-Do
+                                                <button
+                                                    type="button"
+                                                    onClick={() => toggleColumnCollapse(col.key)}
+                                                    className={`cursor-pointer text-xs font-bold tracking-wide lg:[writing-mode:vertical-rl] lg:rotate-180 ${col.titleClass}`}
+                                                >
+                                                    {col.label}
+                                                </button>
+                                            </div>
+                                        );
+                                    }
+
+                                    return (
+                                        <div
+                                            key={col.key}
+                                            onDragOver={(e) => handleColumnDragOver(e, col.key, col.canDrop)}
+                                            onDragLeave={(e) => handleColumnDragLeave(e, col.key)}
+                                            onDrop={(e) => handleColumnDrop(e, col.key, col.canDrop)}
+                                            className={`flex min-h-[380px] flex-1 flex-col gap-3 rounded-2xl border p-3.5 transition-all lg:min-w-[230px] ${
+                                                isOver
+                                                    ? col.activeDropClass
+                                                    : isDropTarget
+                                                      ? `border-dashed ${col.shellClass}`
+                                                      : col.shellClass
+                                            }`}
+                                        >
+                                            <div className="flex items-start justify-between gap-2 px-1">
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span
+                                                            className={`material-symbols-outlined text-[18px] ${col.titleClass}`}
+                                                            aria-hidden="true"
+                                                        >
+                                                            {col.icon}
+                                                        </span>
+                                                        <h2 className={`truncate text-sm font-bold ${col.titleClass}`}>
+                                                            {col.label}
+                                                        </h2>
+                                                    </div>
+                                                    <p className={`mt-0.5 text-[11px] font-semibold tabular-nums ${col.mutedClass}`}>
+                                                        {formatRupiah(sumNominal(col.items))}
+                                                    </p>
+                                                </div>
+
+                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                    <span
+                                                        className={`rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums ${col.badgeClass}`}
+                                                    >
+                                                        {col.items.length}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => toggleColumnCollapse(col.key)}
+                                                        aria-label={`Ciutkan kolom ${col.label}`}
+                                                        title={`Ciutkan kolom ${col.label}`}
+                                                        className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-white/70 hover:bg-white ${col.mutedClass}`}
+                                                    >
+                                                        <span className="material-symbols-outlined text-[16px]">
+                                                            collapse_content
+                                                        </span>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {isDropTarget && (
+                                                <div
+                                                    className={`flex items-center justify-center gap-1.5 rounded-xl border border-dashed bg-white/85 px-3 py-2 text-[11px] font-semibold ${col.titleClass}`}
+                                                >
+                                                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                                                        move_to_inbox
+                                                    </span>
+                                                    <span>Lepaskan ke {col.label}</span>
+                                                </div>
+                                            )}
+
+                                            <div className="flex flex-col gap-2.5">
+                                                {col.items.length === 0 ? (
+                                                    <div
+                                                        className={`rounded-xl border border-dashed border-black/10 bg-white/70 p-5 text-center text-xs ${col.mutedClass}`}
+                                                    >
+                                                        {col.emptyText}
+                                                    </div>
+                                                ) : (
+                                                    col.items.map((m) => renderMilestoneCard(m))
+                                                )}
+                                            </div>
                                         </div>
-                                    ) : (
-                                        todoList.map((m) => renderMilestoneCard(m))
-                                    )}
-
-                                </div>
+                                    );
+                                })}
                             </div>
+                        </>
+                    )}
+                </div>
 
-                            {/* KOLOM 2: PERLU PERBAIKAN */}
-                            <div className="flex min-h-[360px] flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/40 p-3 dark:border-amber-900/40 dark:bg-amber-950/20">
-                                <div className="flex items-center justify-between px-1">
-                                    <div className="flex items-center gap-2">
-                                        <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                                        <h3 className="text-sm font-bold tracking-wider text-amber-900 uppercase dark:text-amber-300">
-                                            Perlu Perbaikan
-                                        </h3>
-                                    </div>
-                                    <Badge variant="outline" className="border-amber-300 text-xs font-semibold text-amber-800 dark:text-amber-300">
-                                        {revisionList.length}
-                                    </Badge>
-                                </div>
-
-                                <div className="flex flex-col gap-2.5">
-                                    {revisionList.length === 0 ? (
-                                        <div className="text-muted-foreground rounded-lg border border-dashed border-amber-200 p-4 text-center text-xs dark:border-amber-900">
-                                            Tidak ada task revisi
-                                        </div>
-                                    ) : (
-                                        revisionList.map((m) => renderMilestoneCard(m))
-                                    )}
-
-                                </div>
-                            </div>
-
-                            {/* KOLOM 3: DONE */}
-                            <div className="flex min-h-[360px] flex-col gap-3 rounded-xl border border-teal-200 bg-teal-50/40 p-3 dark:border-teal-900/40 dark:bg-teal-950/20">
-                                <div className="flex items-center justify-between px-1">
-                                    <div className="flex items-center gap-2">
-                                        <CheckCircle2 className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-                                        <h3 className="text-sm font-bold tracking-wider text-teal-900 uppercase dark:text-teal-300">Done</h3>
-                                    </div>
-                                    <Badge variant="outline" className="border-teal-300 text-xs font-semibold text-teal-800 dark:text-teal-300">
-                                        {doneList.length}
-                                    </Badge>
-                                </div>
-
-                                <div className="flex flex-col gap-2.5">
-                                    {doneList.length === 0 ? (
-                                        <div className="text-muted-foreground rounded-lg border border-dashed border-teal-200 p-4 text-center text-xs dark:border-teal-900">
-                                            Belum ada task selesai
-                                        </div>
-                                    ) : (
-                                        doneList.map((m) => renderMilestoneCard(m))
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                <DiskusiProyek proyekId={proyek.id} diskusi={diskusi} />
-            </div>
+                {/* Panel 2: Diskusi Proyek (Readable measure max-w-3xl) */}
+                <div
+                    id="panel-diskusi"
+                    role="tabpanel"
+                    aria-labelledby="tab-diskusi"
+                    hidden={activeTab !== 'diskusi'}
+                    className="mx-auto w-full max-w-3xl"
+                >
+                    <DiskusiProyek proyekId={proyek.id} diskusi={diskusi} />
+                </div>
+            </section>
 
             {/* Modal Tambah Milestone */}
             <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="border border-[#E5E7EB] bg-white text-[#0F1115] sm:max-w-md">
                     <form onSubmit={submitCreate}>
                         <DialogHeader>
-                            <DialogTitle>Tambah Milestone Baru</DialogTitle>
-                            <DialogDescription>Masukkan rincian milestone pengerjaan dan alokasi nilai pembayarannya.</DialogDescription>
+                            <DialogTitle className="text-lg font-bold text-[#0F1115]">Tambah Milestone Baru</DialogTitle>
+                            <DialogDescription className="text-sm text-[#5A6270]">
+                                Masukkan rincian milestone pengerjaan dan alokasi nilai pembayarannya.
+                            </DialogDescription>
                         </DialogHeader>
 
+                        {sisaAnggaran <= 0 && (
+                            <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#fde68a] bg-[#fef9e7] p-3 text-xs text-[#7c4a03]">
+                                <span className="material-symbols-outlined mt-0.5 text-base" aria-hidden="true">
+                                    warning
+                                </span>
+                                <p>
+                                    <strong>Sisa alokasi kontrak Rp 0.</strong> Kurangi nominal milestone yang ada atau hapus satu milestone terlebih
+                                    dahulu sebelum menambah milestone baru.
+                                </p>
+                            </div>
+                        )}
+
                         <div className="grid gap-4 py-4">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="create-judul">Judul Milestone / Task</Label>
-                                <Input
+                            <div className="flex flex-col gap-1.5">
+                                <label htmlFor="create-judul" className="text-xs font-semibold text-[#0F1115]">
+                                    Judul Milestone / Task
+                                </label>
+                                <input
                                     id="create-judul"
-                                    placeholder="Contoh: Wireframe UX & Alur Transaksi Kasir"
+                                    type="text"
+                                    placeholder="Contoh: Wireframe UX dan Alur Transaksi Kasir"
                                     value={createForm.data.judul}
                                     onChange={(e) => createForm.setData('judul', e.target.value)}
                                     required
+                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
                                 />
-                                {createForm.errors.judul && <span className="text-destructive text-xs">{createForm.errors.judul}</span>}
+                                {createForm.errors.judul && <span className="text-xs font-medium text-[#93000a]">{createForm.errors.judul}</span>}
                             </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="create-nominal">Bobot Nominal Pembayaran (Rp)</Label>
-                                <Input
+                            <div className="flex flex-col gap-1.5">
+                                <label htmlFor="create-nominal" className="text-xs font-semibold text-[#0F1115]">
+                                    Bobot Nominal Pembayaran (Rp)
+                                </label>
+                                <input
                                     id="create-nominal"
                                     type="number"
-                                    step="1000"
+                                    step="1"
                                     min="1"
                                     placeholder="Contoh: 450000"
                                     value={createForm.data.bobot_nominal}
                                     onChange={(e) => createForm.setData('bobot_nominal', e.target.value)}
                                     required
+                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
                                 />
-                                <span className="text-muted-foreground block text-[11px]">
-                                    Sisa batas alokasi kontrak: {formatRupiah(sisaAnggaran)}
-                                </span>
+                                <span className="text-xs text-[#5A6270]">Sisa batas alokasi kontrak: {formatRupiah(sisaAnggaran)}</span>
                                 {createForm.errors.bobot_nominal && (
-                                    <span className="text-destructive text-xs">{createForm.errors.bobot_nominal}</span>
+                                    <span className="text-xs font-medium text-[#93000a]">{createForm.errors.bobot_nominal}</span>
                                 )}
                             </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="create-deadline">Tenggat Waktu (Deadline)</Label>
-                                <Input
+                            <div className="flex flex-col gap-1.5">
+                                <label htmlFor="create-deadline" className="text-xs font-semibold text-[#0F1115]">
+                                    Tenggat Waktu (Deadline)
+                                </label>
+                                <input
                                     id="create-deadline"
                                     type="date"
                                     value={createForm.data.deadline}
                                     onChange={(e) => createForm.setData('deadline', e.target.value)}
                                     required
+                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
                                 />
-                                {createForm.errors.deadline && <span className="text-destructive text-xs">{createForm.errors.deadline}</span>}
+                                {createForm.errors.deadline && (
+                                    <span className="text-xs font-medium text-[#93000a]">{createForm.errors.deadline}</span>
+                                )}
                             </div>
                         </div>
 
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setCreateDialogOpen(false)} disabled={createForm.processing}>
+                        <DialogFooter className="gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setCreateDialogOpen(false)}
+                                disabled={createForm.processing}
+                                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#D1D5DB] bg-white px-5 text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
                                 Batal
-                            </Button>
-                            <Button type="submit" className="bg-teal-700 text-white hover:bg-teal-800" disabled={createForm.processing}>
-                                Simpan Milestone
-                            </Button>
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={createForm.processing || sisaAnggaran <= 0}
+                                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#7C3AED] px-6 text-sm font-semibold text-white hover:bg-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {createForm.processing ? 'Menyimpan...' : 'Simpan Milestone'}
+                            </button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
@@ -435,59 +773,82 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
 
             {/* Modal Edit Milestone */}
             <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="border border-[#E5E7EB] bg-white text-[#0F1115] sm:max-w-md">
                     <form onSubmit={submitEdit}>
                         <DialogHeader>
-                            <DialogTitle>Sunting Milestone</DialogTitle>
-                            <DialogDescription>Perbarui informasi judul, alokasi nominal, atau tenggat waktu milestone.</DialogDescription>
+                            <DialogTitle className="text-lg font-bold text-[#0F1115]">Sunting Milestone</DialogTitle>
+                            <DialogDescription className="text-sm text-[#5A6270]">
+                                Perbarui judul, alokasi nominal, atau tenggat waktu milestone ini.
+                            </DialogDescription>
                         </DialogHeader>
 
                         <div className="grid gap-4 py-4">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="edit-judul">Judul Milestone / Task</Label>
-                                <Input
+                            <div className="flex flex-col gap-1.5">
+                                <label htmlFor="edit-judul" className="text-xs font-semibold text-[#0F1115]">
+                                    Judul Milestone / Task
+                                </label>
+                                <input
                                     id="edit-judul"
+                                    type="text"
                                     value={editForm.data.judul}
                                     onChange={(e) => editForm.setData('judul', e.target.value)}
                                     required
+                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
                                 />
-                                {editForm.errors.judul && <span className="text-destructive text-xs">{editForm.errors.judul}</span>}
+                                {editForm.errors.judul && <span className="text-xs font-medium text-[#93000a]">{editForm.errors.judul}</span>}
                             </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="edit-nominal">Bobot Nominal Pembayaran (Rp)</Label>
-                                <Input
+                            <div className="flex flex-col gap-1.5">
+                                <label htmlFor="edit-nominal" className="text-xs font-semibold text-[#0F1115]">
+                                    Bobot Nominal Pembayaran (Rp)
+                                </label>
+                                <input
                                     id="edit-nominal"
                                     type="number"
-                                    step="1000"
+                                    step="1"
                                     min="1"
                                     value={editForm.data.bobot_nominal}
                                     onChange={(e) => editForm.setData('bobot_nominal', e.target.value)}
                                     required
+                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
                                 />
-                                {editForm.errors.bobot_nominal && <span className="text-destructive text-xs">{editForm.errors.bobot_nominal}</span>}
+                                {editForm.errors.bobot_nominal && (
+                                    <span className="text-xs font-medium text-[#93000a]">{editForm.errors.bobot_nominal}</span>
+                                )}
                             </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="edit-deadline">Tenggat Waktu (Deadline)</Label>
-                                <Input
+                            <div className="flex flex-col gap-1.5">
+                                <label htmlFor="edit-deadline" className="text-xs font-semibold text-[#0F1115]">
+                                    Tenggat Waktu (Deadline)
+                                </label>
+                                <input
                                     id="edit-deadline"
                                     type="date"
                                     value={editForm.data.deadline}
                                     onChange={(e) => editForm.setData('deadline', e.target.value)}
                                     required
+                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
                                 />
-                                {editForm.errors.deadline && <span className="text-destructive text-xs">{editForm.errors.deadline}</span>}
+                                {editForm.errors.deadline && <span className="text-xs font-medium text-[#93000a]">{editForm.errors.deadline}</span>}
                             </div>
                         </div>
 
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)} disabled={editForm.processing}>
+                        <DialogFooter className="gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setEditDialogOpen(false)}
+                                disabled={editForm.processing}
+                                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#D1D5DB] bg-white px-5 text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
                                 Batal
-                            </Button>
-                            <Button type="submit" className="bg-teal-700 text-white hover:bg-teal-800" disabled={editForm.processing}>
-                                Simpan Perubahan
-                            </Button>
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={editForm.processing}
+                                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#7C3AED] px-6 text-sm font-semibold text-white hover:bg-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {editForm.processing ? 'Menyimpan...' : 'Simpan Perubahan'}
+                            </button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
@@ -495,79 +856,130 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
 
             {/* Modal Konfirmasi Hapus */}
             <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="border border-[#E5E7EB] bg-white text-[#0F1115] sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Konfirmasi Hapus Milestone</DialogTitle>
-                        <DialogDescription>
-                            Apakah Anda yakin ingin menghapus milestone &ldquo;{selectedMilestone?.judul}&rdquo;? Tindakan ini bersifat permanen dan
-                            akan dicatat ke dalam log audit aktivitas sistem.
+                        <DialogTitle className="text-lg font-bold text-[#0F1115]">Hapus Milestone?</DialogTitle>
+                        <DialogDescription className="text-sm text-[#5A6270]">
+                            Milestone &ldquo;{selectedMilestone?.judul}&rdquo; akan dihapus permanen dan dicatat dalam log aktivitas proyek.
                         </DialogDescription>
                     </DialogHeader>
 
-                    <DialogFooter className="gap-2 sm:gap-0">
-                        <Button type="button" variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+                    <DialogFooter className="gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setDeleteDialogOpen(false)}
+                            disabled={deleting}
+                            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#D1D5DB] bg-white px-5 text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
                             Batal
-                        </Button>
-                        <Button type="button" variant="destructive" onClick={submitDelete}>
-                            Hapus Sekarang
-                        </Button>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={submitDelete}
+                            disabled={deleting}
+                            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#ba1a1a] px-6 text-sm font-semibold text-white hover:bg-[#93000a] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {deleting ? 'Menghapus...' : 'Hapus Permanen'}
+                        </button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </AppLayout>
+        </JobMateProyekShell>
     );
 
-    // Helper render kartu milestone
     function renderMilestoneCard(m: MilestoneData) {
+        const isMarking = markingId === m.id;
+        const overdue = isOverdue(m);
+        const canDrag = can.is_freelancer && m.can_be_marked_done && !isMarking;
+        const isBeingDragged = draggedMilestone?.id === m.id;
+
         return (
-            <Card key={m.id} className="bg-card border-border flex flex-col gap-2.5 border p-3 shadow-sm">
+            <article
+                key={m.id}
+                draggable={canDrag}
+                onDragStart={(event) => handleDragStart(event, m)}
+                onDragEnd={handleDragEnd}
+                className={`flex flex-col gap-3 rounded-xl border bg-white p-4 shadow-xs transition-all ${
+                    isBeingDragged
+                        ? 'scale-[0.98] border-[#7C3AED] opacity-50'
+                        : canDrag
+                          ? 'cursor-grab border-[#E5E7EB] hover:border-[#7C3AED]/60 active:cursor-grabbing'
+                          : 'border-[#E5E7EB]'
+                }`}
+            >
                 <div className="flex items-start justify-between gap-2">
-                    <h4 className="text-foreground line-clamp-2 text-sm leading-snug font-semibold">{m.judul}</h4>
-                    {can.manage_task && (
-                        <div className="flex shrink-0 items-center gap-1">
-                            <button
-                                onClick={() => handleOpenEdit(m)}
-                                className="text-muted-foreground hover:text-foreground hover:bg-muted rounded p-1 transition-colors"
-                                title="Sunting task"
-                                type="button"
+                    <div className="flex min-w-0 items-start gap-1.5">
+                        {canDrag && (
+                            <span
+                                className="material-symbols-outlined mt-0.5 shrink-0 text-base text-[#5A6270]"
+                                aria-hidden="true"
+                                title="Seret ke kolom Done"
                             >
-                                <Edit2 className="h-3.5 w-3.5" />
+                                drag_indicator
+                            </span>
+                        )}
+                        <h3 className="text-sm leading-snug font-bold text-[#0F1115]">{m.judul}</h3>
+                    </div>
+                    {can.manage_task && (
+                        <div className="flex shrink-0 items-center gap-0.5">
+                            <button
+                                type="button"
+                                onClick={() => handleOpenEdit(m)}
+                                aria-label={`Sunting milestone ${m.judul}`}
+                                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#5A6270] transition-colors hover:bg-[#F6F6F9] hover:text-[#0F1115] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
+                            >
+                                <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                                    edit
+                                </span>
                             </button>
                             <button
-                                onClick={() => handleOpenDelete(m)}
-                                className="text-destructive hover:bg-destructive/10 rounded p-1 transition-colors"
-                                title="Hapus task"
                                 type="button"
+                                onClick={() => handleOpenDelete(m)}
+                                aria-label={`Hapus milestone ${m.judul}`}
+                                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#93000a] transition-colors hover:bg-[#ffdad6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#93000a]"
                             >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                                    delete
+                                </span>
                             </button>
                         </div>
                     )}
                 </div>
 
-                <div className="border-border/60 flex items-center justify-between border-t pt-1 text-xs">
-                    <div className="flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-400">
-                        <DollarSign className="h-3.5 w-3.5" />
-                        <span>{formatRupiah(m.bobot_nominal)}</span>
-                    </div>
-                    <div className="text-muted-foreground flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5" />
-                        <span>{m.deadline}</span>
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-2.5 text-xs">
+                    <span className="inline-flex items-center gap-1 font-bold text-[#7C3AED]">
+                        <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            payments
+                        </span>
+                        {formatRupiah(m.bobot_nominal)}
+                    </span>
+
+                    <span
+                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold ${
+                            overdue ? 'bg-[#ffdad6] text-[#93000a]' : 'text-[#5A6270]'
+                        }`}
+                    >
+                        <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            {overdue ? 'event_busy' : 'calendar_today'}
+                        </span>
+                        <span>{overdue ? `Melewati tenggat (${m.deadline})` : m.deadline}</span>
+                    </span>
                 </div>
 
-                {/* Tombol aksi Freelancer: Tandai Done */}
                 {can.is_freelancer && m.can_be_marked_done && (
-                    <Button
-                        size="sm"
+                    <button
+                        type="button"
+                        disabled={isMarking}
                         onClick={() => handleTandaiDone(m)}
-                        className="mt-1 flex h-8 w-full items-center justify-center gap-1.5 bg-teal-600 text-xs text-white hover:bg-teal-700"
+                        className="mt-0.5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7C3AED] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>Tandai Selesai (Done)</span>
-                    </Button>
+                        <span className="material-symbols-outlined text-base" aria-hidden="true">
+                            check_circle
+                        </span>
+                        <span>{isMarking ? 'Memperbarui...' : 'Tandai Selesai'}</span>
+                    </button>
                 )}
-            </Card>
+            </article>
         );
     }
 }
