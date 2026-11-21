@@ -155,4 +155,38 @@ class MilestoneService
 
         return $milestone->fresh();
     }
+
+    /**
+     * Memperbarui status progres task di papan Kanban oleh Freelancer.
+     *
+     * @throws ValidationException
+     */
+    public function ubahStatus(Milestone $milestone, StatusTask $targetStatus): Milestone
+    {
+        $proyek = $milestone->proyek;
+
+        if (! $proyek->isBerjalan()) {
+            throw ValidationException::withMessages([
+                'proyek' => 'Pembaruan progres hanya dapat dilakukan pada proyek yang berstatus Berjalan.',
+            ]);
+        }
+
+        if ($milestone->isDone()) {
+            throw ValidationException::withMessages([
+                'status' => 'Task yang sudah Done tidak dapat dipindahkan kembali.',
+            ]);
+        }
+
+        if ($targetStatus === StatusTask::PERLU_PERBAIKAN) {
+            throw ValidationException::withMessages([
+                'status' => 'Status Perlu Perbaikan hanya ditetapkan melalui peninjauan Klien.',
+            ]);
+        }
+
+        $milestone->update([
+            'status' => $targetStatus,
+        ]);
+
+        return $milestone->fresh();
+    }
 }

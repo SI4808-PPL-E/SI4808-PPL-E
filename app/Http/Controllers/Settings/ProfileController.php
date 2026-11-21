@@ -7,6 +7,7 @@ use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,9 +19,17 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+        $klienProfile = $user?->isKlien() ? $user->klienProfile : null;
+
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'klienProfile' => $klienProfile ? [
+                'nama_organisasi' => $klienProfile->nama_organisasi,
+                'jenis' => $klienProfile->jenis,
+                'alamat' => $klienProfile->alamat,
+            ] : null,
         ]);
     }
 
@@ -29,13 +38,23 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $validated = $request->validated();
+        $user = $request->user();
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $user->fill(Arr::only($validated, ['name', 'email']));
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user->save();
+
+        if ($user->isKlien() && Arr::hasAny($validated, ['nama_organisasi', 'jenis', 'alamat'])) {
+            $user->klienProfile()->updateOrCreate(
+                ['user_id' => $user->id],
+                Arr::only($validated, ['nama_organisasi', 'jenis', 'alamat']),
+            );
+        }
 
         return to_route('profile.edit');
     }

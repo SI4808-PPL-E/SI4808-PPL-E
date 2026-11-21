@@ -27,6 +27,10 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+
+            'nama_organisasi' => ['sometimes', 'required', 'string', 'max:255'],
+            'jenis' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'alamat' => ['sometimes', 'nullable', 'string', 'max:500'],
         ];
     }
 }
