@@ -1,11 +1,10 @@
-import { Badge } from '@/components/ui/badge';
+import DynamicIslandNav from '@/components/dynamic-island-nav';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Toaster } from '@/components/ui/sonner';
 import { useFlashToast } from '@/hooks/use-flash-toast';
-import { Head, Link, router } from '@inertiajs/react';
-import { ArrowDownRight, ArrowUpRight, BriefcaseBusiness, CalendarDays, FileText, RotateCcw, Send, WalletCards } from 'lucide-react';
-import { useState } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 
 type ApplicationStatus = 'Dikirim' | 'Under Review' | 'Accepted' | 'Rejected' | 'Ditarik' | 'Ditutup';
 
@@ -29,45 +28,109 @@ interface PaginatedApplications {
     next_page_url: string | null;
 }
 
+interface QuotaSummary {
+    terpakai: number;
+    batas: number | null;
+    tersisa: number | null;
+    tingkat: string | null;
+}
+
+type ApplicationSummary = Record<ApplicationStatus, number> & { total: number };
+
 interface IndexProps {
     lamarans: PaginatedApplications;
     status: ApplicationStatus | '';
+    statistik: ApplicationSummary;
+    quota: QuotaSummary;
 }
 
-const statuses: ApplicationStatus[] = ['Dikirim', 'Under Review', 'Accepted', 'Rejected', 'Ditarik', 'Ditutup'];
+const activeStatuses: ApplicationStatus[] = ['Accepted', 'Under Review', 'Dikirim'];
+const archivedStatuses: ApplicationStatus[] = ['Rejected', 'Ditarik', 'Ditutup'];
+const allStatuses: ApplicationStatus[] = ['Accepted', 'Under Review', 'Dikirim', 'Rejected', 'Ditarik', 'Ditutup'];
+
+const sectionMeta: Record<
+    ApplicationStatus,
+    { title: string; subtitle: string; badgeClass: string }
+> = {
+    Accepted: {
+        title: 'Lamaran Diterima',
+        subtitle: 'Proposal yang telah disetujui oleh Klien',
+        badgeClass: 'bg-emerald-100 text-emerald-800',
+    },
+    'Under Review': {
+        title: 'Sedang Ditinjau',
+        subtitle: 'Klien sedang meninjau proposal dan portofolio Anda',
+        badgeClass: 'bg-amber-100 text-amber-800',
+    },
+    Dikirim: {
+        title: 'Lamaran Terkirim',
+        subtitle: 'Menunggu tinjauan Klien dan masih dapat ditarik',
+        badgeClass: 'bg-[#EDE9FE] text-[#6D28D9]',
+    },
+    Rejected: {
+        title: 'Tidak Lolos Seleksi',
+        subtitle: 'Klien memilih kandidat lain untuk lowongan ini',
+        badgeClass: 'bg-rose-100 text-rose-800',
+    },
+    Ditarik: {
+        title: 'Lamaran Ditarik',
+        subtitle: 'Lamaran yang Anda batalkan sebelum ditinjau',
+        badgeClass: 'bg-[#F3F4F6] text-[#5A6270]',
+    },
+    Ditutup: {
+        title: 'Lowongan Ditutup',
+        subtitle: 'Lowongan sudah tidak menerima pelamar baru',
+        badgeClass: 'bg-[#F3F4F6] text-[#5A6270]',
+    },
+};
 
 function formatCurrency(value: string): string {
     return new Intl.NumberFormat('id-ID', {
         style: 'currency',
         currency: 'IDR',
-        maximumFractionDigits: 2,
-    }).format(Number(value));
+        maximumFractionDigits: 0,
+    }).format(Number(value) || 0);
 }
 
 function formatDate(value: string): string {
     return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' }).format(new Date(value));
 }
 
-function statusClass(status: ApplicationStatus): string {
-    if (status === 'Dikirim') return 'border-[#7bf7e8]/60 bg-[#7bf7e8]/25 text-[#005049]';
-    if (status === 'Accepted') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
-    if (status === 'Rejected' || status === 'Ditutup') return 'border-rose-200 bg-rose-50 text-rose-800';
-    if (status === 'Ditarik') return 'border-slate-200 bg-slate-100 text-slate-600';
-
-    return 'border-amber-200 bg-amber-50 text-amber-800';
-}
-
-export default function IndexLamaran({ lamarans, status }: IndexProps) {
+export default function IndexLamaran({ lamarans, status, statistik, quota }: IndexProps) {
     useFlashToast();
+
+    const { auth } = usePage().props as {
+        auth?: {
+            user?: {
+                id: number;
+                name: string;
+                email: string;
+            };
+        };
+    };
+
+    const userName = auth?.user?.name ?? 'Pengguna';
+    const userEmail = auth?.user?.email ?? '';
+
+    const initialViewTab: 'aktif' | 'arsip' | 'semua' = status
+        ? archivedStatuses.includes(status)
+            ? 'arsip'
+            : 'aktif'
+        : 'aktif';
+
+    const [viewTab, setViewTab] = useState<'aktif' | 'arsip' | 'semua'>(initialViewTab);
     const [selected, setSelected] = useState<Application | null>(null);
     const [processing, setProcessing] = useState(false);
 
-    const changeFilter = (value: string) => {
-        router.get('/lamaran', value ? { status: value } : {}, { preserveState: true, preserveScroll: true });
+    const changeServerFilter = (value: string) => {
+        router.get(route('lamaran.index'), value ? { status: value } : {}, {
+            preserveState: true,
+            preserveScroll: true,
+        });
     };
 
     const visitPage = (url: string | null) => {
-        if (url) router.visit(url);
+        if (url) router.visit(url, { preserveScroll: true });
     };
 
     const withdraw = () => {
@@ -87,176 +150,337 @@ export default function IndexLamaran({ lamarans, status }: IndexProps) {
         );
     };
 
+    const groupedItems = useMemo(() => {
+        const map: Record<ApplicationStatus, Application[]> = {
+            Accepted: [],
+            'Under Review': [],
+            Dikirim: [],
+            Rejected: [],
+            Ditarik: [],
+            Ditutup: [],
+        };
+
+        for (const item of lamarans.data) {
+            if (map[item.status]) {
+                map[item.status].push(item);
+            }
+        }
+
+        return map;
+    }, [lamarans.data]);
+
+    const sectionsToRender: ApplicationStatus[] = useMemo(() => {
+        if (status) {
+            return [status];
+        }
+        if (viewTab === 'aktif') {
+            return activeStatuses;
+        }
+        if (viewTab === 'arsip') {
+            return archivedStatuses;
+        }
+
+        return allStatuses;
+    }, [status, viewTab]);
+
+    const activeTotal = (statistik.Accepted ?? 0) + (statistik['Under Review'] ?? 0) + (statistik.Dikirim ?? 0);
+    const archivedTotal = (statistik.Rejected ?? 0) + (statistik.Ditarik ?? 0) + (statistik.Ditutup ?? 0);
+
     return (
-        <div className="min-h-screen bg-[#f7fafa] text-[#181c1d]">
-            <Head title="Lamaran Saya" />
-            <header className="bg-[#0b4f52] px-4 py-4 text-white sm:px-6">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-                    <Link href="/dashboard" className="text-lg font-bold">
-                        JobMate<span className="ml-1 text-[#7bf7e8]">•</span>
-                    </Link>
-                    <nav className="flex items-center gap-5 text-xs">
-                        <Link href="/lamaran" className="font-semibold text-white">
-                            Lamaran
-                        </Link>
-                        <Link href="/proyek" className="text-[#b2edf0] hover:text-white">
-                            Proyek
-                        </Link>
-                        <Link href="/profil/freelancer/edit" className="text-[#b2edf0] hover:text-white">
-                            Profil
-                        </Link>
-                    </nav>
-                </div>
-            </header>
+        <div className="min-h-screen bg-white text-[#0F1115] font-sans antialiased flex flex-col">
+            <Head title="Lamaran Saya - JobMate" />
 
-            <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-                <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div>
-                        <p className="mb-1 text-xs text-[#707979]">
-                            <Link href="/dashboard" className="hover:text-[#006a62]">
-                                Beranda
-                            </Link>{' '}
-                            › Lamaran
-                        </p>
-                        <h1 className="text-2xl font-extrabold tracking-tight">Lamaran Saya</h1>
-                        <p className="mt-1 text-sm text-[#707979]">Pantau status dan detail proposal yang telah Anda kirim.</p>
-                    </div>
-                    <div className="flex items-center gap-2 self-start rounded-full bg-[#7bf7e8]/30 px-3 py-1.5 text-xs font-medium text-[#005049]">
-                        <Send className="size-3.5" />
-                        {lamarans.total} lamaran
-                    </div>
-                </div>
+            <DynamicIslandNav
+                activeSection="peluang"
+                userName={userName}
+                userEmail={userEmail}
+                tingkatPengalaman={quota.tingkat || 'Freelancer'}
+                statusVerifikasi="Aktif"
+                isTerverifikasi={true}
+                hasFoto={false}
+                bookmarkCount={0}
+                lamaranCount={statistik.total}
+                proyekAktifCount={0}
+                portofolioCount={0}
+            />
 
-                <div className="mb-5 flex flex-col justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm sm:flex-row sm:items-center">
-                    <label className="flex items-center gap-2 text-xs font-semibold">
-                        Status
-                        <select
-                            value={status}
-                            onChange={(event) => changeFilter(event.target.value)}
-                            className="rounded-lg border border-[#bfc8c8] bg-white px-3 py-2 text-xs font-normal focus:border-[#006a62] focus:outline-none"
+            <main className="max-w-[1280px] mx-auto w-full flex-1 px-5 sm:px-8 lg:pl-16 lg:pr-12 pt-10 sm:pt-12 pb-16">
+                <div className="flex flex-col gap-6">
+                    {/* Clean Upwork-Style Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div>
+                            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#0F1115]">
+                                Lamaran Saya
+                            </h1>
+                            <p className="mt-1 text-sm text-[#5A6270]">
+                                Pantau status proposal, penawaran harga, dan estimasi pengerjaan Anda.
+                            </p>
+                        </div>
+
+                        {/* Compact Daily Quota Pill */}
+                        <div
+                            className="self-start sm:self-auto inline-flex items-center gap-2.5 rounded-full bg-[#F9F9FB] border border-[#E5E7EB] px-4 py-2 text-xs"
+                            aria-label="Ringkasan kuota lamaran harian"
                         >
-                            <option value="">Semua status</option>
-                            {statuses.map((item) => (
-                                <option key={item} value={item}>
-                                    {item}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <Link href="/lamaran" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#006a62] hover:underline">
-                        <RotateCcw className="size-3.5" />
-                        Reset filter
-                    </Link>
-                </div>
+                            <span className="material-symbols-outlined text-[16px] text-[#7C3AED]">send</span>
+                            <span className="text-[#5A6270]">
+                                Kuota{quota.tingkat ? ` ${quota.tingkat}` : ''}:
+                            </span>
+                            <span className="font-semibold text-[#0F1115] tabular-nums">
+                                {quota.batas === null
+                                    ? 'Belum ditetapkan'
+                                    : `${quota.tersisa ?? 0} / ${quota.batas} tersisa`}
+                            </span>
+                        </div>
+                    </div>
 
-                {lamarans.data.length === 0 ? (
-                    <section className="flex flex-col items-center rounded-2xl bg-white px-6 py-16 text-center shadow-sm">
-                        <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-[#f1f4f4] text-[#006a62]">
-                            <FileText className="size-6" />
-                        </span>
-                        <h2 className="text-base font-bold">Belum ada lamaran</h2>
-                        <p className="mt-1 max-w-md text-sm text-[#707979]">
-                            {status ? `Tidak ada lamaran dengan status “${status}”.` : 'Lamaran yang Anda kirim akan tampil di halaman ini.'}
-                        </p>
-                    </section>
-                ) : (
-                    <div className="space-y-3">
-                        {lamarans.data.map((application) => (
-                            <article key={application.id} className="rounded-2xl bg-white p-5 shadow-sm">
-                                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                                    <div className="flex min-w-0 items-start gap-3">
-                                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#003739] text-white">
-                                            <BriefcaseBusiness className="size-5" />
-                                        </span>
-                                        <div className="min-w-0">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h2 className="font-bold">Lowongan #{application.lowongan_id}</h2>
-                                                <Badge variant="outline" className={statusClass(application.status)}>
-                                                    {application.status}
-                                                </Badge>
-                                            </div>
-                                            <p className="mt-1 line-clamp-2 text-sm text-[#404849]">{application.proposal}</p>
-                                            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#707979]">
-                                                <span className="inline-flex items-center gap-1">
-                                                    <CalendarDays className="size-3.5" /> Dikirim {formatDate(application.created_at)}
+                    {/* Upwork-Style Underline Tabs */}
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB]">
+                        <div className="flex items-center gap-7 overflow-x-auto" role="tablist" aria-label="Kategori lamaran">
+                            {(
+                                [
+                                    { id: 'aktif', label: `Aktif (${activeTotal})` },
+                                    { id: 'arsip', label: `Diarsipkan (${archivedTotal})` },
+                                    { id: 'semua', label: `Semua (${statistik.total})` },
+                                ] as const
+                            ).map((tab) => {
+                                const isActive = !status && viewTab === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={isActive}
+                                        onClick={() => {
+                                            setViewTab(tab.id);
+                                            if (status) {
+                                                changeServerFilter('');
+                                            }
+                                        }}
+                                        className={`pb-3 text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                                            isActive
+                                                ? 'border-[#7C3AED] text-[#0F1115] font-semibold'
+                                                : 'border-transparent text-[#5A6270] font-medium hover:text-[#0F1115]'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {status && (
+                            <div className="pb-2 flex items-center gap-2 text-xs">
+                                <span className="px-2.5 py-1 rounded-full bg-[#F5F3FF] text-[#6D28D9] font-semibold">
+                                    Filter: {status}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => changeServerFilter('')}
+                                    className="text-[#5A6270] hover:text-[#0F1115] underline underline-offset-4 cursor-pointer"
+                                >
+                                    Reset
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Stacked Section Cards (Upwork Proposals & Offers Pattern) */}
+                    <div className="flex flex-col gap-4">
+                        {sectionsToRender.map((secStatus) => {
+                            const meta = sectionMeta[secStatus];
+                            const count = statistik[secStatus] ?? 0;
+                            const items = groupedItems[secStatus] ?? [];
+
+                            return (
+                                <section
+                                    key={secStatus}
+                                    className="rounded-2xl bg-white border border-[#E5E7EB] overflow-hidden"
+                                >
+                                    {/* Section Header Row */}
+                                    <div className="px-6 py-5 flex flex-wrap items-center justify-between gap-3">
+                                        <div className="flex flex-wrap items-center gap-2.5">
+                                            <h2 className="text-base sm:text-lg font-semibold text-[#0F1115]">
+                                                {meta.title}{' '}
+                                                <span className="font-normal text-[#5A6270] tabular-nums">({count})</span>
+                                            </h2>
+                                            {secStatus === 'Dikirim' && quota.batas !== null && (
+                                                <span className="px-2.5 py-0.5 rounded-full bg-[#F5F3FF] text-[#6D28D9] text-[11px] font-semibold">
+                                                    {quota.terpakai} terpakai hari ini
                                                 </span>
-                                                <span className="inline-flex items-center gap-1">
-                                                    <WalletCards className="size-3.5" /> {formatCurrency(application.penawaran_harga)}
-                                                </span>
-                                                <span className="inline-flex items-center gap-1">
-                                                    <ArrowUpRight className="size-3.5" /> {application.estimasi_hari} hari kerja
-                                                </span>
-                                            </div>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center gap-3 text-xs text-[#5A6270]">
+                                            <span className="hidden sm:inline">{meta.subtitle}</span>
+                                            {count > 0 && !status && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => changeServerFilter(secStatus)}
+                                                    className="font-semibold text-[#6D28D9] hover:text-[#5B21B6] cursor-pointer"
+                                                >
+                                                    Filter
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
 
-                                    {application.status === 'Dikirim' && (
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => setSelected(application)}
-                                            className="self-start rounded-full border-[#bfc8c8] text-xs text-[#404849] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
-                                        >
-                                            <ArrowDownRight className="size-4" />
-                                            Tarik Lamaran
-                                        </Button>
-                                    )}
-                                </div>
-                            </article>
-                        ))}
-                    </div>
-                )}
+                                    {/* Items inside this status bucket */}
+                                    {items.length > 0 && (
+                                        <div className="border-t border-[#E5E7EB] divide-y divide-[#E5E7EB]">
+                                            {items.map((item) => (
+                                                <article
+                                                    key={item.id}
+                                                    className="px-6 py-5 hover:bg-[#FAFAFC] transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                                                >
+                                                    <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+                                                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A6270]">
+                                                            <Link
+                                                                href={`/lowongan/${item.lowongan_id}`}
+                                                                className="font-semibold text-[#0F1115] hover:text-[#6D28D9] hover:underline underline-offset-4"
+                                                            >
+                                                                Lowongan #{item.lowongan_id}
+                                                            </Link>
+                                                            <span>·</span>
+                                                            <span>Dikirim {formatDate(item.created_at)}</span>
+                                                            <span
+                                                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${meta.badgeClass}`}
+                                                            >
+                                                                {item.status}
+                                                            </span>
+                                                        </div>
 
-                {lamarans.last_page > 1 && (
-                    <div className="mt-5 flex items-center justify-between rounded-xl bg-white px-4 py-3 text-xs shadow-sm">
-                        {lamarans.prev_page_url ? (
-                            <button
-                                type="button"
-                                onClick={() => visitPage(lamarans.prev_page_url)}
-                                className="font-semibold text-[#006a62] hover:underline"
-                            >
-                                ← Sebelumnya
-                            </button>
-                        ) : (
-                            <span className="text-[#bfc8c8]">← Sebelumnya</span>
-                        )}
-                        <span className="text-[#707979]">
-                            Halaman {lamarans.current_page} dari {lamarans.last_page}
-                        </span>
-                        {lamarans.next_page_url ? (
-                            <button
-                                type="button"
-                                onClick={() => visitPage(lamarans.next_page_url)}
-                                className="font-semibold text-[#006a62] hover:underline"
-                            >
-                                Berikutnya →
-                            </button>
-                        ) : (
-                            <span className="text-[#bfc8c8]">Berikutnya →</span>
-                        )}
+                                                        <p className="text-sm text-[#374151] line-clamp-2 leading-relaxed">
+                                                            {item.proposal}
+                                                        </p>
+
+                                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5A6270] pt-0.5">
+                                                            <span className="font-medium text-[#0F1115] tabular-nums">
+                                                                Penawaran {formatCurrency(item.penawaran_harga)}
+                                                            </span>
+                                                            <span>·</span>
+                                                            <span>Estimasi {item.estimasi_hari} hari</span>
+                                                            {item.waktu_penarikan && (
+                                                                <>
+                                                                    <span>·</span>
+                                                                    <span>Ditarik {formatDate(item.waktu_penarikan)}</span>
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex items-center gap-2 shrink-0">
+                                                        <Link
+                                                            href={`/lowongan/${item.lowongan_id}`}
+                                                            className="px-3.5 py-2 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#0F1115] hover:border-[#0F1115] transition-colors"
+                                                        >
+                                                            Lihat Lowongan
+                                                        </Link>
+
+                                                        {item.status === 'Dikirim' && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setSelected(item)}
+                                                                className="px-3.5 py-2 rounded-full border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer"
+                                                            >
+                                                                Tarik Lamaran
+                                                            </button>
+                                                        )}
+
+                                                        {item.status === 'Accepted' && (
+                                                            <Link
+                                                                href="/proyek"
+                                                                className="px-3.5 py-2 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors"
+                                                            >
+                                                                Buka Proyek
+                                                            </Link>
+                                                        )}
+                                                    </div>
+                                                </article>
+                                            ))}
+                                        </div>
+                                    )}
+                                </section>
+                            );
+                        })}
                     </div>
-                )}
+
+                    {/* Pagination */}
+                    {lamarans.last_page > 1 && (
+                        <div className="pt-2 flex items-center justify-between text-xs text-[#5A6270]">
+                            <span>
+                                Halaman {lamarans.current_page} dari {lamarans.last_page} ({lamarans.total} lamaran)
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    disabled={!lamarans.prev_page_url}
+                                    onClick={() => visitPage(lamarans.prev_page_url)}
+                                    className="px-3.5 py-1.5 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#0F1115] hover:border-[#0F1115] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                                >
+                                    Sebelumnya
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!lamarans.next_page_url}
+                                    onClick={() => visitPage(lamarans.next_page_url)}
+                                    className="px-3.5 py-1.5 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#0F1115] hover:border-[#0F1115] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                                >
+                                    Berikutnya
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Clean Bottom Quick Links (Upwork Pattern) */}
+                    <div className="pt-4 flex items-center justify-end gap-3 text-xs text-[#5A6270]">
+                        <Link href="/lowongan" className="underline underline-offset-4 hover:text-[#6D28D9] font-medium">
+                            Cari lowongan
+                        </Link>
+                        <span>|</span>
+                        <Link
+                            href="/profil/freelancer/edit"
+                            className="underline underline-offset-4 hover:text-[#6D28D9] font-medium"
+                        >
+                            Kelola profil Anda
+                        </Link>
+                    </div>
+                </div>
             </main>
 
+            {/* Withdraw Confirmation Dialog */}
             <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-md rounded-2xl">
                     <DialogHeader>
-                        <DialogTitle>Tarik lamaran?</DialogTitle>
-                        <DialogDescription>
-                            Lamaran untuk Lowongan #{selected?.lowongan_id} akan berubah menjadi Ditarik. Lamaran ini tetap dihitung dalam kuota
-                            harian.
+                        <DialogTitle className="text-base font-bold text-[#0F1115]">Tarik Lamaran Ini?</DialogTitle>
+                        <DialogDescription className="text-xs text-[#5A6270] leading-relaxed">
+                            Lamaran untuk Lowongan #{selected?.lowongan_id} akan dibatalkan dan dipindahkan ke tab
+                            Diarsipkan. Kuota lamaran harian yang sudah terpakai tidak dikembalikan.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setSelected(null)} disabled={processing}>
+                    <DialogFooter className="gap-2 sm:gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setSelected(null)}
+                            disabled={processing}
+                            className="rounded-full text-xs"
+                        >
                             Batal
                         </Button>
-                        <Button variant="destructive" onClick={withdraw} disabled={processing}>
-                            {processing ? 'Memproses...' : 'Ya, tarik lamaran'}
+                        <Button
+                            type="button"
+                            onClick={withdraw}
+                            disabled={processing}
+                            className="rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs"
+                        >
+                            {processing ? 'Memproses...' : 'Ya, Tarik Lamaran'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            <Toaster />
+
+            <Toaster position="bottom-right" />
         </div>
     );
 }

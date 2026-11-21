@@ -11,6 +11,7 @@
 | PBI-M4-01 | KE-7 | Pengiriman, Pemantauan, dan Penarikan Lamaran Freelancer | Dimas Chairul Anam | 1 | FR-M4-01, FR-M4-02; UC-15, UC-16, UC-17 |
 | PBI-M4-03 | KE-18 | Seleksi Pelamar dan Catatan Seleksi oleh Klien | Dimas Chairul Anam | 1 | FR-M4-03; UC-18; UC-35 (baru) |
 | PBI-M4-04 | KE-19 | Konfirmasi Lamaran dan Pembentukan Proyek | Dimas Chairul Anam | 2 | FR-M4-03; UC-19; NFR-15 |
+| PBI-M4-02 | TBD | Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer | Dimas Chairul Anam | 2 | Perluasan Sprint 2 (disetujui Dosen PPL 21 Nov 2026; wajib update proposal) |
 
 ---
 
@@ -49,6 +50,19 @@ Status: Partial CRUD (C, R, U)
 - Update: mengonfirmasi atau menolak.
 - Delete: tidak ada.
 
+### PBI-M4-02 - Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer *(Perluasan Sprint 2)*
+
+> **Konteks Perluasan**: Fitur ini ditambahkan pada Sprint 2 berdasarkan persetujuan Dosen Pengampu PPL (Pak Rizqi, 21 November 2026: *"boleh dengan catatan proposal di update jg"*). Sebelum perluasan, Klien tidak dapat mengundang talenta secara langsung ke lowongan miliknya, padahal `PBI-M3-04` (Cari Talenta & Shortlist milik Dawai) sudah menyediakan pencarian kandidat. Penugasan ini juga mengisi slot kosong `PBI-M4-02` dan menyeimbangkan beban PBI seluruh anggota non-PM menjadi minimal 4 PBI (Dimas naik dari 3 menjadi 4 PBI). Nomor tiket Jira akan diisi PM setelah tiket dibuat (`TBD`; dilarang mengarang nomor `KE-XX`).
+
+Sebagai Klien, saya ingin mengundang Freelancer terverifikasi secara langsung ke salah satu lowongan aktif milik saya agar dapat merekrut kandidat pilihan secara proaktif; dan sebagai Freelancer, saya ingin melihat serta merespons undangan lowongan yang masuk agar dapat memutuskan untuk melamar atau menolaknya.
+
+Status: Full CRUD
+
+- Create: Klien mengirim undangan lowongan `aktif` miliknya ke Freelancer terverifikasi disertai pesan undangan singkat.
+- Read: Klien memantau daftar undangan terkirim beserta statusnya; Freelancer melihat daftar undangan masuk dan detail lowongannya.
+- Update: Klien menyunting pesan undangan selama berstatus `Menunggu`; Freelancer merespons undangan dengan **Terima** (lanjut ke form lamaran lowongan terkait) atau **Tolak** (dengan alasan opsional).
+- Delete: Klien membatalkan/menghapus undangan yang masih berstatus `Menunggu` dengan dialog konfirmasi.
+
 ---
 
 ## PBI-M4-01 Kirim, Pantau, dan Tarik Lamaran (UC-15, UC-16, UC-17) - Aktor: Freelancer
@@ -84,7 +98,7 @@ Status: Partial CRUD (C, R, U)
 ## PBI-M4-03 Seleksi Pelamar dan Catatan Privat (UC-18, UC-35) - Aktor: Klien
 
 ### UC-18 Kelola Pelamar:
-- Klien melihat daftar pelamar pada lowongan miliknya.
+- Klien dapat membuka daftar lowongan miliknya untuk memilih lowongan, lalu melihat daftar pelamar pada lowongan tersebut.
 - Klien dapat membuka detail isi proposal dan meninjau profil lengkap Freelancer.
 - Klien dapat memperbarui status pelamar menjadi:
   - `Under Review`
@@ -115,16 +129,56 @@ Status: Partial CRUD (C, R, U)
 
 ---
 
+## PBI-M4-02 Pengelolaan Undangan Lowongan (*Invite to Job*) - Aktor: Klien & Freelancer *(Perluasan Sprint 2)*
+
+### Alur Klien — Kirim, Pantau, Ubah, dan Batalkan Undangan (`/undangan-lowongan` atau tab di `/pelamar`):
+- **Prakondisi**: Pengguna berperan **Klien** dan memiliki minimal satu lowongan berstatus `aktif`. Target adalah Freelancer dengan `users.status = Aktif` dan `freelancer_profiles.status_verifikasi` terverifikasi.
+- **Create (Kirim Undangan)**:
+  - Dapat dipicu dari halaman Profil Publik Freelancer (`/profil/freelancer/{user}`) maupun dari kartu talenta/shortlist hasil `PBI-M3-04` (Dawai).
+  - Klien memilih salah satu lowongan `aktif` miliknya dan menulis pesan undangan (`pesan`, wajib, maks. 1000 karakter).
+  - **Validasi Integritas**:
+    - Tolak jika lowongan bukan milik Klien tersebut atau statusnya bukan `aktif`.
+    - Tolak jika Freelancer sudah pernah melamar pada lowongan tersebut (`lamaran` sudah ada dengan status selain `Ditarik`).
+    - Tolak duplikasi undangan aktif: hanya boleh ada 1 undangan berstatus `Menunggu` untuk pasangan `(lowongan_id, freelancer_profile_id)`.
+  - Simpan record dengan status awal `Menunggu` dan catat di `log_aktivitas`.
+- **Read (Pantau Undangan Terkirim)**:
+  - Klien melihat daftar seluruh undangan yang pernah dikirim, difilter berdasarkan lowongan atau status (`Menunggu`, `Diterima`, `Ditolak`, `Dibatalkan`), lengkap dengan tautan profil Freelancer, judul lowongan, pesan, waktu kirim, dan status respons.
+- **Update (Ubah Pesan Undangan)**:
+  - Klien dapat menyunting `pesan` undangan **hanya selama status masih `Menunggu`**. Jika sudah direspons Freelancer, sistem menolak perubahan.
+- **Delete (Batalkan Undangan)**:
+  - Klien dapat membatalkan undangan yang masih berstatus `Menunggu` setelah dialog konfirmasi (ubah status menjadi `Dibatalkan` atau hapus sesuai desain transaksi; wajib catat di `log_aktivitas`).
+  - **Aturan Ketat**: Undangan yang sudah `Diterima` atau `Ditolak` oleh Freelancer tidak dapat dibatalkan oleh Klien.
+
+### Alur Freelancer — Lihat dan Respons Undangan Masuk (`/undangan` atau tab di `/lamaran`):
+- **Read (Daftar Undangan Masuk)**:
+  - Freelancer terverifikasi melihat daftar undangan lowongan yang ditujukan kepadanya (status `Menunggu`, `Diterima`, `Ditolak`, `Dibatalkan`), menampilkan nama Klien/organisasi, judul & mode lowongan, anggaran/tenggat, pesan dari Klien, serta status lowongan (jika lowongan asal sudah ditutup/dibatalkan oleh Klien, tandai `Lowongan tidak aktif` dan nonaktifkan tombol Terima).
+- **Update (Terima atau Tolak Undangan)**:
+  - **Terima Undangan**:
+    - Hanya berlaku jika status undangan `Menunggu` dan lowongan masih `aktif`.
+    - Sistem mengubah status undangan menjadi `Diterima` (`waktu_respons = now()`), mencatat di `log_aktivitas`, lalu mengarahkan Freelancer ke halaman kirim lamaran lowongan terkait (`/lamaran/create?lowongan_id=...`) agar Freelancer tetap mengirim proposal/penawaran melalui alur resmi `PBI-M4-01`.
+    - **Keputusan Bisnis**: Menerima undangan tetap mengikuti verifikasi dan aturan kuota harian `PBI-M4-01` saat Freelancer mengirimkan lamarannya (tidak melompati pembentukan `lamaran`).
+  - **Tolak Undangan**:
+    - Freelancer menolak undangan dengan alasan singkat opsional (`alasan_tolak`, maks. 500 karakter).
+    - Status berubah menjadi `Ditolak` (`waktu_respons = now()`) dan langsung terlihat oleh Klien di daftar undangan terkirim.
+- **Aturan Bebas Notifikasi (`AGENTS.md` #3)**: Tidak ada push notification/email/badge notifikasi real-time. Status undangan cukup terlihat langsung saat Klien/Freelancer membuka halaman undangan/lamaran masing-masing.
+- **Standar UI & Performa**: Wajib memakai `JobMateProyekShell` (navbar radial pojok kiri atas) dengan palet Closewise (`DESIGN.md`), bebas N+1 query, dan seluruh kolom FK wajib diberi index di migrasi PostgreSQL.
+
+---
+
 ## Skema Data Modul 4
 | Tabel | Keterangan Kolom |
 |---|---|
 | `lamaran` | id, lowongan_id (FK), freelancer_profile_id (FK), proposal, penawaran_harga (`NUMERIC`), estimasi_hari, status (`Dikirim`/`Under Review`/`Accepted`/`Rejected`/`Ditarik`/`Ditutup`), waktu_tinjau, waktu_konfirmasi, waktu_penarikan, timestamps |
 | `catatan_pelamar` | id, lamaran_id (FK), klien_profile_id (FK), isi, waktu_ubah, timestamps |
+| `undangan_lowongan` | id, lowongan_id (FK, indexed), klien_profile_id (FK, indexed), freelancer_profile_id (FK, indexed), pesan (text), status (`Menunggu`/`Diterima`/`Ditolak`/`Dibatalkan`), alasan_tolak (text nullable), waktu_respons (timestamp nullable), timestamps *(baru — PBI-M4-02)* |
 
 **Relasi**:
 - `lowongan` **1 : N** `lamaran`
 - `lamaran` **1 : N** `catatan_pelamar`
 - `lamaran` **1 : 1** `proyek` (terbentuk saat lamaran freelance dikonfirmasi)
+- `lowongan` **1 : N** `undangan_lowongan`
+- `klien_profiles` **1 : N** `undangan_lowongan`
+- `freelancer_profiles` **1 : N** `undangan_lowongan`
 
 ---
 
@@ -132,7 +186,8 @@ Status: Partial CRUD (C, R, U)
 - Status verifikasi dan tingkat pengalaman Freelancer dibaca dari **Modul 1** dan **Modul 2**.
 - Parameter kuota harian dan batas waktu kedaluwarsa konfirmasi dibaca dari `pengaturan_sistem` (**Modul 2 - PBI-M2-03**).
 - Pembuatan entitas `proyek` (**Modul 5**) dan `invoice` tagihan escrow (**Modul 6**) dipicu langsung saat Freelancer melakukan konfirmasi penerimaan di UC-19.
-- **Aturan Bebas Notifikasi**: Perubahan status cukup tercermin langsung di antarmuka halaman daftar lamaran pengguna tanpa push notification/email.
+- **Integrasi Cari Talenta (`PBI-M3-04`)**: Pemicu *Invite to Job* pada `PBI-M4-02` dapat dipanggil dari halaman profil publik Freelancer dan dari daftar hasil/shortlist talenta milik **Modul 3 (`PBI-M3-04`, Dawai)**.
+- **Aturan Bebas Notifikasi**: Perubahan status lamaran maupun undangan cukup tercermin langsung di antarmuka halaman terkait tanpa push notification/email.
 
 ---
 
@@ -142,6 +197,7 @@ Status: Partial CRUD (C, R, U)
 - [ ] Penarikan lamaran ditolak sistem jika lamaran telah berstatus ditinjau/diputuskan Klien; data lamaran yang ditarik tidak dihapus secara fisik.
 - [ ] Catatan seleksi pelamar terbukti privat dan tidak dapat diakses oleh pihak selain Klien pemilik.
 - [ ] Konfirmasi lamaran mode Freelance berhasil membentuk record proyek dan tagihan escrow; lamaran yang melewati batas waktu konfirmasi otomatis ditutup oleh Scheduler.
+- [ ] (`PBI-M4-02`) Klien hanya dapat mengundang Freelancer terverifikasi ke lowongan `aktif` miliknya sendiri, tanpa duplikasi undangan `Menunggu`; Klien hanya bisa mengubah/membatalkan saat status `Menunggu`; Freelancer dapat menerima (diarahkan ke form lamaran) atau menolak; hak akses dijaga Policy & tercatat di `log_aktivitas`; lolos `php artisan migrate:fresh --seed` di PostgreSQL lokal dan uji fitur otomatis.
 
 ## Catatan PM untuk PIC (4 November 2026)
 
@@ -150,6 +206,19 @@ Standar seluruh anggota: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, Po
 **Dimas**: kuota berlaku pada kedua mode dan tetap bersumber dari tingkat_pengalaman melalui ConfigurationService. Koordinasikan accessor efektif H+1 dengan Noval/Rafsan agar LamaranService tidak membaca kuota lama setelah tengah malam WIB. Konfirmasi lamaran memakai parameter 48 jam, bukan hardcode. Integrasi FK proyek-lamaran tetap perlu koordinasi Galih.
 
 Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementasi/tes telah selesai. Laporan SQLite dari PIC tidak menggantikan bukti PostgreSQL. Nomor tiket teknis session belum tersedia; jangan mengarang KE.
+
+## Catatan PM untuk PIC (21 November 2026 — Perluasan Sprint 2: PBI-M4-02)
+
+- **Alasan penambahan**: Berdasarkan evaluasi kesiapan produk sebelum Sprint 2 dan persetujuan Dosen Pengampu PPL (Pak Rizqi, 21 November 2026 — *"boleh dengan catatan proposal di update jg"*), JobMate menambahkan fitur **Undangan Lowongan (*Invite to Job*)** sebagai **`PBI-M4-02`** pada Sprint 2.
+- **Alasan delegasi ke Dimas**: Sebelum perluasan, Dimas memiliki 3 PBI (`M4-01`, `M4-03`, `M4-04`) dengan slot `PBI-M4-02` yang kosong, sementara fitur *Invite to Job* berada langsung di domain perekrutan/lamaran (Modul 4). Penambahan ini menyeimbangkan beban seluruh anggota non-PM menjadi minimal 4 PBI (Satriya 5, Rafsan 4, Dawai 4, Noval 4, Dimas 4; Galih 3 + PM).
+- **Koordinasi lintas PIC**:
+  - Koordinasikan tombol/tautan masuk *Undang ke Lowongan* dari halaman Cari Talenta & Shortlist dengan **Dawai** (`PBI-M3-04`).
+  - Pastikan menerima undangan tetap mengalir ke form lamaran `PBI-M4-01` (bukan langsung membentuk proyek tanpa lamaran/kuota).
+- **Catatan Teknis**:
+  - Tambahkan rute di `routes/modul4.php` (dilarang menyentuh `routes/web.php` tanpa koordinasi PM).
+  - Seluruh logika bisnis berada di `app/Modules/Lamaran/` (Controller tipis, validasi via Form Request, bisnis via `UndanganLowonganService`, hak akses via `UndanganLowonganPolicy`).
+  - Wajib menambahkan index pada semua kolom FK (`lowongan_id`, `klien_profile_id`, `freelancer_profile_id`) dan composite index `(freelancer_profile_id, status)` di migrasi PostgreSQL.
+  - Tunggu nomor tiket Jira dari PM sebelum membuat commit `PBI-M4-02` (jangan mengarang nomor `KE-XX`).
 
 ## Kontrak Integrasi Modul 4
 

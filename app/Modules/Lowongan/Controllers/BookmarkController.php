@@ -63,7 +63,7 @@ class BookmarkController extends Controller
             $request->input('catatan')
         );
 
-        if ($request->wantsJson()) {
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
             return response()->json($result);
         }
 

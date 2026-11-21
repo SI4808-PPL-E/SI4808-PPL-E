@@ -57,6 +57,39 @@ class FreelancerProfileController extends Controller
     }
 
     /**
+     * Menampilkan halaman pengelolaan riwayat pendidikan dan pengalaman kerja (PBI-M1-02).
+     */
+    public function pendidikanPengalaman(Request $request): Response
+    {
+        $user = $request->user();
+        $profile = $user->freelancerProfile;
+
+        abort_unless($profile, 404, 'Profil freelancer tidak ditemukan.');
+
+        $profile->load([
+            'riwayatPendidikan' => fn ($q) => $q->orderBy('tahun_lulus', 'desc'),
+            'pengalamanKerja' => fn ($q) => $q->orderBy('tanggal_mulai', 'desc'),
+            'tingkatPengalaman',
+        ]);
+
+        return Inertia::render('profil/freelancer/pendidikan-pengalaman', [
+            'profile' => [
+                'id' => $profile->id,
+                'user_id' => $profile->user_id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'bio' => $profile->bio,
+                'foto_path' => $profile->foto_path,
+                'status_verifikasi' => $profile->status_verifikasi,
+                'total_bulan_pengalaman' => $profile->total_bulan_pengalaman,
+                'tingkat_pengalaman' => $profile->tingkatPengalaman?->nama ?? null,
+            ],
+            'pendidikan' => $profile->riwayatPendidikan,
+            'pengalaman' => $profile->pengalamanKerja,
+        ]);
+    }
+
+    /**
      * Memperbarui biodata dan/atau foto profil freelancer.
      */
     public function update(UpdateFreelancerProfileRequest $request): RedirectResponse

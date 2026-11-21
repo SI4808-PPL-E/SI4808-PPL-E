@@ -1,5 +1,7 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import KlienDashboard, { type KlienSummaryData } from '@/components/dashboard/klien-dashboard';
+import DynamicIslandNav from '@/components/dynamic-island-nav';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useMemo, useState } from 'react';
 
 interface PengumumanItem {
     id: number;
@@ -11,6 +13,22 @@ interface PengumumanItem {
     tanggal_selesai: string;
 }
 
+interface KuotaSummary {
+    terpakai: number;
+    batas: number | null;
+    tersisa: number | null;
+    tingkat: string | null;
+}
+
+interface FreelancerMyStats {
+    lamaran_diterima_count: number;
+    rasio_diterima: number;
+    proyek_selesai_count: number;
+    total_nilai_proyek_selesai: number;
+    rating_avg: number | null;
+    rating_count: number;
+}
+
 interface FreelancerSummary {
     status_verifikasi: string;
     total_bulan_pengalaman: number;
@@ -18,12 +36,49 @@ interface FreelancerSummary {
     pendidikan_count: number;
     pengalaman_count: number;
     portofolio_count: number;
+    bio?: string | null;
+    has_foto?: boolean;
+    kelengkapan_profil?: number;
+    kuota?: KuotaSummary;
+    lamaran_count?: number;
+    proyek_aktif_count?: number;
+    bookmark_count?: number;
+    my_stats?: FreelancerMyStats;
 }
 
-interface KlienSummary {
-    nama_organisasi: string;
-    jenis_organisasi: string;
-    alamat: string;
+interface KlienUlasanItem {
+    id: number;
+    rating: number;
+    komentar: string;
+    pemberi_nama: string;
+    tanggal: string;
+}
+
+interface LowonganFeedItem {
+    id: number;
+    judul: string;
+    deskripsi: string;
+    mode: string;
+    kategori_nama: string;
+    anggaran_min: number | null;
+    anggaran_maks: number | null;
+    tenggat: string | null;
+    waktu_terbit_label: string;
+    klien_profile_id?: number;
+    klien_nama: string;
+    klien_jenis: string;
+    klien_alamat?: string | null;
+    klien_lowongan_count?: number;
+    klien_lowongan_aktif_count?: number;
+    klien_proyek_selesai_count?: number;
+    klien_total_nilai_proyek?: number;
+    klien_rating_avg?: number | null;
+    klien_rating_count?: number;
+    klien_ulasan_terbaru?: KlienUlasanItem[];
+    lamaran_count: number;
+    lamaran_under_review_count?: number;
+    lamaran_accepted_count?: number;
+    is_bookmarked: boolean;
 }
 
 interface AdminSummary {
@@ -34,12 +89,13 @@ interface AdminSummary {
 
 interface Props {
     role: 'Freelancer' | 'Klien' | 'Admin';
-    summary: FreelancerSummary | KlienSummary | AdminSummary | Record<string, unknown>;
+    summary: FreelancerSummary | KlienSummaryData | AdminSummary | Record<string, unknown>;
     pengumuman?: PengumumanItem[];
+    lowongan_feed?: LowonganFeedItem[];
 }
 
-export default function Dashboard({ role, summary, pengumuman = [] }: Props) {
-    const { auth } = usePage().props as {
+export default function Dashboard({ role, summary, pengumuman = [], lowongan_feed = [] }: Props) {
+    const { auth, flash } = usePage().props as {
         auth: {
             user: {
                 id: number;
@@ -47,24 +103,33 @@ export default function Dashboard({ role, summary, pengumuman = [] }: Props) {
                 email: string;
             };
         };
+        flash?: {
+            success?: string | null;
+            error?: string | null;
+        };
     };
 
     const userName = auth.user?.name ?? 'Pengguna';
     const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-    const triggerActionToast = (actionName: string) => {
-        setToastMessage(`${actionName} berhasil diproses!`);
-        setTimeout(() => {
-            setToastMessage(null);
-        }, 3200);
-    };
+    useEffect(() => {
+        if (flash?.success) {
+            setToastMessage(flash.success);
+            const t = window.setTimeout(() => setToastMessage(null), 3200);
+            return () => window.clearTimeout(t);
+        }
+    }, [flash?.success]);
 
     const freelancerSummary = role === 'Freelancer' ? (summary as FreelancerSummary) : null;
-    const klienSummary = role === 'Klien' ? (summary as KlienSummary) : null;
+    const klienSummary = role === 'Klien' ? (summary as KlienSummaryData) : null;
     const adminSummary = role === 'Admin' ? (summary as AdminSummary) : null;
 
     return (
-        <div className="bg-[#f7fafa] font-sans text-[#181c1d] antialiased min-h-screen flex flex-col">
+        <div
+            className={`${
+                role === 'Freelancer' || role === 'Klien' ? 'bg-white text-[#0F1115]' : 'bg-[#f7fafa] text-[#181c1d]'
+            } font-sans antialiased min-h-screen flex flex-col`}
+        >
             <Head title={`JobMate - Dashboard ${role}`} />
 
             {role === 'Freelancer' && (
@@ -73,14 +138,14 @@ export default function Dashboard({ role, summary, pengumuman = [] }: Props) {
                     userEmail={auth.user?.email ?? ''}
                     summary={freelancerSummary}
                     pengumuman={pengumuman}
+                    lowonganFeed={lowongan_feed}
                 />
             )}
 
             {role === 'Klien' && (
-                <KlienDashboardView
+                <KlienDashboard
                     userName={userName}
                     klienSummary={klienSummary}
-                    triggerActionToast={triggerActionToast}
                 />
             )}
 
@@ -94,8 +159,8 @@ export default function Dashboard({ role, summary, pengumuman = [] }: Props) {
             {/* Action Toast Notification */}
             {toastMessage && (
                 <div className="fixed bottom-6 right-6 z-50 transition-all duration-300">
-                    <div className="bg-[#003739] text-white px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-3 border border-white/10">
-                        <span className="material-symbols-outlined text-[#7bf7e8] text-[20px]">check_circle</span>
+                    <div className="bg-[#0F1115] text-white px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-3 border border-white/10">
+                        <span className="material-symbols-outlined text-[#A78BFA] text-[20px]">check_circle</span>
                         <span className="text-sm font-semibold">{toastMessage}</span>
                     </div>
                 </div>
@@ -104,929 +169,1048 @@ export default function Dashboard({ role, summary, pengumuman = [] }: Props) {
     );
 }
 
+function formatRupiahRingkas(nominal: number | null): string {
+    if (nominal === null || Number.isNaN(nominal)) {
+        return '-';
+    }
+
+    return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+    }).format(nominal);
+}
+
+function formatRentangAnggaran(min: number | null, maks: number | null): string {
+    if (min !== null && maks !== null && min !== maks) {
+        return `${formatRupiahRingkas(min)} - ${formatRupiahRingkas(maks)}`;
+    }
+    if (min !== null) {
+        return formatRupiahRingkas(min);
+    }
+    if (maks !== null) {
+        return formatRupiahRingkas(maks);
+    }
+
+    return 'Anggaran didiskusikan';
+}
+
 /* =========================================================================
-   1. FREELANCER DASHBOARD VIEW
+   1. FREELANCER DASHBOARD VIEW (Upwork 3-Zone Structure + Closewise Spine)
    ========================================================================= */
 function FreelancerDashboardView({
     userName,
     userEmail,
     summary,
     pengumuman,
+    lowonganFeed,
 }: {
     userName: string;
     userEmail: string;
     summary: FreelancerSummary | null;
     pengumuman: PengumumanItem[];
+    lowonganFeed: LowonganFeedItem[];
 }) {
-    const [mode, setMode] = useState<'karier' | 'freelance'>('karier');
-    const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+    const [activeTab, setActiveTab] = useState<'semua' | 'freelance' | 'karier' | 'tersimpan'>('semua');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [announcementIdx, setAnnouncementIdx] = useState(0);
+    const [bannerDismissed, setBannerDismissed] = useState(false);
+    const [bookmarkBusyId, setBookmarkBusyId] = useState<number | null>(null);
+    const [selectedJobId, setSelectedJobId] = useState<number | null>(null);
+    const viewedStorageKey = `jobmate_viewed_jobs_${userEmail || 'guest'}`;
+    const [viewedJobIds, setViewedJobIds] = useState<number[]>(() => {
+        if (typeof window === 'undefined') {
+            return [];
+        }
+        try {
+            const raw = window.localStorage.getItem(viewedStorageKey);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed.filter((id): id is number => typeof id === 'number') : [];
+        } catch {
+            return [];
+        }
+    });
+
+    const handleOpenJob = (jobId: number) => {
+        setSelectedJobId(jobId);
+        setViewedJobIds((prev) => {
+            if (prev.includes(jobId)) {
+                return prev;
+            }
+            const next = [...prev, jobId].slice(-100);
+            try {
+                window.localStorage.setItem(viewedStorageKey, JSON.stringify(next));
+            } catch {
+                // Ignore storage quota errors
+            }
+            return next;
+        });
+    };
+
+    const selectedJob = useMemo(
+        () => (selectedJobId !== null ? lowonganFeed.find((j) => j.id === selectedJobId) ?? null : null),
+        [lowonganFeed, selectedJobId],
+    );
+
+    useEffect(() => {
+        if (selectedJobId === null) {
+            return;
+        }
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setSelectedJobId(null);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [selectedJobId]);
 
     const tingkatPengalaman = summary?.tingkat_pengalaman ?? 'Pemula';
-    const statusVerifikasi = summary?.status_verifikasi ?? 'Terverifikasi';
+    const statusVerifikasi = summary?.status_verifikasi ?? 'Belum Terverifikasi';
     const isTerverifikasi =
         statusVerifikasi.toLowerCase().includes('terverifikasi') &&
         !statusVerifikasi.toLowerCase().includes('belum');
+    const isMenungguVerifikasi =
+        statusVerifikasi.toLowerCase().includes('menunggu') ||
+        statusVerifikasi.toLowerCase().includes('proses');
+
+    const kelengkapanProfil = summary?.kelengkapan_profil ?? 0;
+    const pendidikanCount = summary?.pendidikan_count ?? 0;
+    const pengalamanCount = summary?.pengalaman_count ?? 0;
+    const portofolioCount = summary?.portofolio_count ?? 0;
+    const lamaranCount = summary?.lamaran_count ?? 0;
+    const proyekAktifCount = summary?.proyek_aktif_count ?? 0;
+    const bookmarkCount = summary?.bookmark_count ?? lowonganFeed.filter((j) => j.is_bookmarked).length;
+    const kuota = summary?.kuota;
+    const hasFoto = Boolean(summary?.has_foto);
+    const userInitial = userName.trim().charAt(0).toUpperCase() || 'F';
+
+    const currentAnnouncement = pengumuman.length > 0 ? pengumuman[announcementIdx % pengumuman.length] : null;
+
+    const filteredJobs = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+
+        return lowonganFeed.filter((job) => {
+            if (activeTab === 'freelance' && job.mode.toLowerCase() !== 'freelance') {
+                return false;
+            }
+            if (activeTab === 'karier' && job.mode.toLowerCase() !== 'karier') {
+                return false;
+            }
+            if (activeTab === 'tersimpan' && !job.is_bookmarked) {
+                return false;
+            }
+            if (q.length > 0) {
+                const haystack = `${job.judul} ${job.deskripsi} ${job.kategori_nama} ${job.klien_nama} ${job.mode}`.toLowerCase();
+                return haystack.includes(q);
+            }
+
+            return true;
+        });
+    }, [lowonganFeed, activeTab, searchQuery]);
+
+    const handleSearchSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmed = searchQuery.trim();
+        router.get('/lowongan', trimmed ? { q: trimmed } : {});
+    };
+
+    const handleToggleBookmark = (lowonganId: number) => {
+        if (bookmarkBusyId === lowonganId) {
+            return;
+        }
+        setBookmarkBusyId(lowonganId);
+        router.post(
+            `/lowongan/${lowonganId}/bookmark`,
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onFinish: () => setBookmarkBusyId(null),
+            },
+        );
+    };
+
+    const renderAvatar = (sizeClass: string, textClass: string) =>
+        hasFoto ? (
+            <img
+                src="/profil/freelancer/foto/saya"
+                alt={`Foto profil ${userName}`}
+                className={`${sizeClass} rounded-full object-cover border border-[#E5E7EB] shrink-0`}
+            />
+        ) : (
+            <div
+                className={`${sizeClass} rounded-full bg-[#7C3AED] text-white font-bold ${textClass} flex items-center justify-center shrink-0`}
+            >
+                {userInitial}
+            </div>
+        );
 
     return (
-        <>
-            {/* Top Navigation Bar */}
-            <header className="fixed top-0 left-0 right-0 z-50 bg-[#003739] shadow-[0_1px_8px_rgba(0,0,0,0.08)]">
-                <div className="h-20 max-w-[1440px] mx-auto px-4 lg:px-8 flex items-center justify-between">
-                    <div className="flex items-center gap-6">
-                        <Link href="/dashboard" className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-full bg-white p-1.5 shadow-sm flex items-center justify-center shrink-0">
-                                <div className="w-full h-full rounded-full bg-[#003739] flex items-center justify-center text-white font-extrabold text-xs tracking-tighter">
-                                    JM
-                                </div>
-                            </div>
-                            <span className="text-xl font-bold text-white tracking-tight">JobMate</span>
-                            <span className="w-2 h-2 rounded-full bg-[#7bf7e8] inline-block" />
-                        </Link>
+        <div className="min-h-screen bg-white text-[#0F1115]">
+            {/* Floating Dynamic Island Navigation (Top Center) */}
+            <DynamicIslandNav
+                activeSection="beranda"
+                userName={userName}
+                userEmail={userEmail}
+                tingkatPengalaman={tingkatPengalaman}
+                statusVerifikasi={statusVerifikasi}
+                isTerverifikasi={isTerverifikasi}
+                hasFoto={hasFoto}
+                bookmarkCount={bookmarkCount}
+                lamaranCount={lamaranCount}
+                proyekAktifCount={proyekAktifCount}
+                portofolioCount={portofolioCount}
+            />
 
-                        <div className="hidden xl:flex items-center bg-[#0b4f52] p-1 rounded-full border border-white/10">
-                            <button
-                                type="button"
-                                onClick={() => setMode('karier')}
-                                className={`px-4 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                                    mode === 'karier'
-                                        ? 'bg-[#006a62] text-white shadow-xs'
-                                        : 'text-[#86bfc2] hover:text-white'
-                                }`}
-                            >
-                                Mode Karier
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setMode('freelance')}
-                                className={`px-4 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                                    mode === 'freelance'
-                                        ? 'bg-[#006a62] text-white shadow-xs'
-                                        : 'text-[#86bfc2] hover:text-white'
-                                }`}
-                            >
-                                Mode Freelance
-                            </button>
-                        </div>
-                    </div>
+            {/* Spacious 2-Column Content Grid (Balanced Wide Container + Left Orb Safe Lane) */}
+            <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:pl-16 lg:pr-12 pt-10 sm:pt-12 pb-16">
+                <div className="flex flex-col lg:flex-row items-start gap-8 lg:gap-10">
+                    {/* Main Center Feed */}
+                    <main className="flex-1 min-w-0 w-full flex flex-col gap-5">
+                            {/* Dark Highlight Banner (Closewise #0F1115 + #7C3AED) */}
+                            {!bannerDismissed && (
+                                <section className="relative rounded-2xl bg-[#0F1115] text-white p-5 sm:p-6 overflow-hidden">
+                                    <div className="absolute -top-20 -right-16 w-56 h-56 rounded-full bg-[#7C3AED]/25 blur-3xl pointer-events-none" />
 
-                    <nav className="hidden md:flex items-center gap-8">
-                        <Link
-                            href="/lowongan"
-                            className="transition-colors py-1 text-white font-semibold text-sm relative after:content-[''] after:absolute after:-bottom-2 after:left-0 after:right-0 after:h-[3px] after:bg-[#7bf7e8] after:rounded-full"
-                        >
-                            Cari Lowongan
-                        </Link>
-                        <Link href="/lamaran" className="text-sm font-semibold text-[#86bfc2] hover:text-white transition-colors py-1">
-                            Lamaran
-                        </Link>
-                        <Link href="/proyek" className="text-sm font-semibold text-[#86bfc2] hover:text-white transition-colors py-1">
-                            Proyek
-                        </Link>
-                        <Link href="/dompet" className="text-sm font-semibold text-[#86bfc2] hover:text-white transition-colors py-1">
-                            Dompet
-                        </Link>
-                    </nav>
+                                    <button
+                                        type="button"
+                                        onClick={() => setBannerDismissed(true)}
+                                        aria-label="Tutup banner"
+                                        className="absolute top-3.5 right-3.5 w-7 h-7 rounded-full text-white/70 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                        <span className="material-symbols-outlined text-[17px]">close</span>
+                                    </button>
 
-                    <div className="flex items-center gap-6">
-                        <Link href="/profil" className="hidden sm:inline-block text-sm font-semibold text-white hover:text-[#5cdacc] transition-colors">
-                            Ruang Saya
-                        </Link>
-
-                        <div className="relative">
-                            <button
-                                type="button"
-                                onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                                className="flex items-center gap-2 py-1.5 px-2 rounded-full hover:bg-[#0b4f52] transition-colors focus:outline-none cursor-pointer"
-                            >
-                                <div className="w-8 h-8 rounded-full bg-[#7bf7e8] text-[#003739] font-bold text-xs flex items-center justify-center ring-2 ring-[#7bf7e8]">
-                                    {userName.charAt(0).toUpperCase()}
-                                </div>
-                                <span className="material-symbols-outlined text-[#86bfc2] text-lg transition-transform duration-200">
-                                    {profileDropdownOpen ? 'expand_less' : 'expand_more'}
-                                </span>
-                            </button>
-
-                            {profileDropdownOpen && (
-                                <div className="absolute right-0 top-full pt-2 w-56 z-50">
-                                    <div className="bg-white rounded-2xl shadow-xl p-2 border border-gray-100 flex flex-col">
-                                        <div className="px-4 py-3 border-b border-gray-100">
-                                            <p className="text-xs font-bold text-[#181c1d]">{userName}</p>
-                                            <p className="text-[11px] text-[#404849] truncate">{userEmail}</p>
-                                            <span className="mt-1 inline-block text-[10px] bg-teal-50 text-[#006a62] font-semibold px-2 py-0.5 rounded-full">
-                                                Freelancer • {tingkatPengalaman}
-                                            </span>
-                                        </div>
-                                        <Link
-                                            href="/profil"
-                                            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#181c1d] hover:bg-gray-50 hover:text-[#003739] transition-colors flex items-center justify-between"
-                                        >
-                                            <span>Profil Saya</span>
-                                            <span className="material-symbols-outlined text-sm text-gray-400">badge</span>
-                                        </Link>
-                                        <Link
-                                            href="/settings/profile"
-                                            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#181c1d] hover:bg-gray-50 hover:text-[#003739] transition-colors flex items-center justify-between"
-                                        >
-                                            <span>Pengaturan</span>
-                                            <span className="material-symbols-outlined text-sm text-gray-400">settings</span>
-                                        </Link>
-                                        <div className="h-[1px] bg-gray-100 my-1" />
-                                        <Link
-                                            href={route('logout')}
-                                            method="post"
-                                            as="button"
-                                            className="w-full text-left px-4 py-2.5 rounded-xl text-xs font-semibold text-[#ba1a1a] hover:bg-[#ffdad6]/40 transition-colors flex items-center justify-between cursor-pointer"
-                                        >
-                                            <span>Keluar</span>
-                                            <span className="material-symbols-outlined text-sm text-[#ba1a1a]">logout</span>
-                                        </Link>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </header>
-
-            {/* Main Content */}
-            <main className="w-full pt-28 pb-16 bg-[#f7fafa] flex-1">
-                <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
-                    <div className="flex flex-col w-full gap-8">
-                        {/* Hero Banner */}
-                        <section className="relative w-full rounded-3xl bg-[#003739] p-6 lg:p-10 text-white shadow-xl overflow-hidden">
-                            <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#7bf7e8]/10 blur-3xl pointer-events-none" />
-                            <div className="absolute -bottom-20 left-1/3 w-80 h-80 rounded-full bg-[#0b4f52]/40 blur-2xl pointer-events-none" />
-
-                            <div className="relative z-10 flex flex-col gap-6">
-                                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                                    <div className="flex flex-col gap-2">
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            <h1 className="text-2xl lg:text-3xl text-white font-bold tracking-tight">Halo, {userName}</h1>
-                                            <span className="bg-[#136367] text-white px-3 py-1 rounded-full text-xs font-semibold shadow-xs">
-                                                {tingkatPengalaman}
-                                            </span>
-                                            <span className="bg-emerald-950/60 text-emerald-300 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-xs border border-emerald-500/20">
-                                                <span className="material-symbols-outlined text-[15px]">{isTerverifikasi ? 'verified' : 'pending'}</span>
-                                                {statusVerifikasi}
-                                            </span>
-                                        </div>
-                                        <p className="text-sm lg:text-base text-[#86bfc2] max-w-2xl leading-relaxed">
-                                            Siap menemukan peluang baru hari ini? Tingkatkan portofolio dan selesaikan proyek tepat waktu.
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center gap-3 self-start lg:self-center shrink-0">
-                                        <Link
-                                            href="/lowongan"
-                                            className="inline-flex items-center gap-2 bg-[#7bf7e8] text-[#00201d] font-bold text-sm px-6 py-3 rounded-full shadow-md hover:bg-[#5cdacc] transition-all hover:scale-[1.02] active:scale-[0.98]"
-                                        >
-                                            <span className="material-symbols-outlined text-[20px]">search</span>
-                                            <span>Cari Lowongan</span>
-                                        </Link>
-                                    </div>
-                                </div>
-
-                                {!isTerverifikasi && (
-                                    <div className="w-full bg-[#FFFBEB] text-[#B45309] p-3.5 rounded-2xl text-xs sm:text-sm font-medium flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs border border-amber-200">
-                                        <div className="flex items-center gap-2">
-                                            <span className="material-symbols-outlined text-[20px] text-[#B45309] shrink-0">warning</span>
-                                            <span>Lengkapi verifikasi dokumen agar bisa melamar ke lowongan bertanda <strong>Klien Prioritas</strong></span>
-                                        </div>
-                                        <Link href="/profil" className="text-[#B45309] font-bold text-xs hover:underline flex items-center gap-1 shrink-0">
-                                            <span>Verifikasi Sekarang</span>
-                                            <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                                        </Link>
-                                    </div>
-                                )}
-                            </div>
-                        </section>
-
-                        {/* 4 Stat Cards */}
-                        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <div className="bg-white rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between border border-gray-100">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-semibold text-[#404849]">Sisa Kuota Lamaran</span>
-                                    <div className="w-8 h-8 rounded-full bg-[#f1f4f4] flex items-center justify-center text-[#003739]">
-                                        <span className="material-symbols-outlined text-[18px]">send_time_extension</span>
-                                    </div>
-                                </div>
-                                <div className="flex items-baseline justify-between mt-3">
-                                    <div className="flex items-baseline gap-1">
-                                        <span className="text-2xl font-bold text-[#003739]">7</span>
-                                        <span className="text-sm font-semibold text-[#404849]">/ 10</span>
-                                    </div>
-                                    <div className="relative w-9 h-9">
-                                        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                                            <path className="text-[#ebeeee]" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeWidth="4" />
-                                            <path className="text-[#7bf7e8]" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeDasharray="70, 100" strokeLinecap="round" strokeWidth="4.2" />
-                                        </svg>
-                                    </div>
-                                </div>
-                                <p className="text-[11px] text-[#404849] mt-2">Tingkat {tingkatPengalaman} (Maks. 10 per hari)</p>
-                            </div>
-
-                            <div className="bg-white rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between border border-gray-100">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-semibold text-[#404849]">Lamaran Aktif</span>
-                                    <div className="w-8 h-8 rounded-full bg-[#f1f4f4] flex items-center justify-center text-[#003739]">
-                                        <span className="material-symbols-outlined text-[18px]">pending_actions</span>
-                                    </div>
-                                </div>
-                                <div className="mt-3">
-                                    <span className="text-2xl font-bold text-[#003739]">4</span>
-                                </div>
-                                <p className="text-[11px] text-amber-700 mt-2 flex items-center gap-1.5 font-medium">
-                                    <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-                                    <span>2 Menunggu review klien</span>
-                                </p>
-                            </div>
-
-                            <div className="bg-white rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between border border-gray-100">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-semibold text-[#404849]">Proyek Berjalan</span>
-                                    <div className="w-8 h-8 rounded-full bg-[#f1f4f4] flex items-center justify-center text-[#003739]">
-                                        <span className="material-symbols-outlined text-[18px]">rocket_launch</span>
-                                    </div>
-                                </div>
-                                <div className="mt-3">
-                                    <span className="text-2xl font-bold text-[#003739]">1</span>
-                                </div>
-                                <p className="text-[11px] text-[#404849] mt-2">Milestone 2 dari 3 dikerjakan</p>
-                            </div>
-
-                            <div className="bg-white rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between border border-gray-100">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-semibold text-[#404849]">Saldo Dompet</span>
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#f1f4f4] text-[#404849]">Simulasi Escrow</span>
-                                </div>
-                                <div className="mt-3 flex items-center justify-between">
-                                    <span className="text-2xl font-bold text-[#003739]">Rp 1.250.000</span>
-                                    <span className="flex items-center text-emerald-600 text-xs font-bold">
-                                        <span className="material-symbols-outlined text-[16px]">arrow_upward</span> +100%
-                                    </span>
-                                </div>
-                                <p className="text-[11px] text-[#404849] mt-2">Tersimpan aman di Rekening Bersama</p>
-                            </div>
-                        </section>
-
-                        {/* Content Grid (8 cols & 4 cols) */}
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                            <div className="lg:col-span-8 flex flex-col gap-6">
-                                {pengumuman.length > 0 ? (
-                                    <article className="bg-white rounded-3xl overflow-hidden shadow-xs border border-gray-100 flex flex-col md:flex-row hover:shadow-md transition-shadow">
-                                        <div className="md:w-5/12 h-48 md:h-auto bg-[#003739] relative flex items-center justify-center p-6 text-white overflow-hidden">
-                                            <div className="absolute top-3 left-3 bg-[#002021]/80 text-[#7bf7e8] text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-md border border-white/10 uppercase tracking-wider">
-                                                {pengumuman[0].target === 'Semua' ? 'Pengumuman Resmi' : `Khusus ${pengumuman[0].target}`}
-                                            </div>
-                                            <span className="material-symbols-outlined text-6xl text-white/30">campaign</span>
-                                        </div>
-                                        <div className="md:w-7/12 p-6 flex flex-col justify-between gap-4">
-                                            <div className="flex flex-col gap-1.5">
-                                                <div className="flex items-center gap-1.5 text-[#404849] text-xs">
-                                                    <span className="material-symbols-outlined text-[16px]">calendar_today</span>
-                                                    <span>{pengumuman[0].tanggal_mulai} s.d. {pengumuman[0].tanggal_selesai}</span>
-                                                </div>
-                                                <h2 className="text-base font-bold text-[#003739] leading-snug">{pengumuman[0].judul}</h2>
-                                                <p className="text-xs text-[#404849] line-clamp-3 leading-relaxed">{pengumuman[0].isi}</p>
-                                            </div>
-                                            <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                                                <span className="text-[11px] text-[#404849]">JobMate Announcement</span>
-                                                <span className="text-xs font-bold text-[#006a62] hover:underline flex items-center gap-1">
-                                                    Baca Selengkapnya
-                                                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                                    {currentAnnouncement ? (
+                                        <div className="relative z-10 flex flex-col gap-3 pr-8">
+                                            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                                                <span className="px-2.5 py-0.5 rounded-full bg-[#7C3AED] text-white font-semibold">
+                                                    {currentAnnouncement.target === 'Semua'
+                                                        ? 'Pengumuman Resmi'
+                                                        : `Khusus ${currentAnnouncement.target}`}
+                                                </span>
+                                                <span className="text-white/65">
+                                                    {currentAnnouncement.tanggal_mulai} s.d. {currentAnnouncement.tanggal_selesai}
                                                 </span>
                                             </div>
-                                        </div>
-                                    </article>
-                                ) : (
-                                    <article className="bg-white rounded-3xl overflow-hidden shadow-xs border border-gray-100 flex flex-col md:flex-row hover:shadow-md transition-shadow">
-                                        <div className="md:w-5/12 h-48 md:h-auto bg-[#0b4f52] relative flex flex-col items-center justify-center p-6 text-white text-center">
-                                            <div className="absolute top-3 left-3 bg-[#002021]/80 text-[#7bf7e8] text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-md border border-white/10 uppercase tracking-wider">
-                                                Program Spesial
-                                            </div>
-                                            <span className="material-symbols-outlined text-5xl text-[#7bf7e8] mb-2">school</span>
-                                            <p className="text-xs font-medium text-white/90">Workshop Interaktif Desain</p>
-                                        </div>
-                                        <div className="md:w-7/12 p-6 flex flex-col justify-between gap-4">
-                                            <div className="flex flex-col gap-1.5">
-                                                <div className="flex items-center gap-1.5 text-[#404849] text-xs">
-                                                    <span className="material-symbols-outlined text-[16px]">calendar_today</span>
-                                                    <span>24 Okt 2026 • <strong className="text-[#006a62]">Live Mentoring Gratis</strong></span>
-                                                </div>
-                                                <h2 className="text-base font-bold text-[#003739] leading-snug">
-                                                    Program Mentoring Karir &amp; Penulisan Proposal Batch 3
-                                                </h2>
-                                                <p className="text-xs text-[#404849] line-clamp-2 leading-relaxed">
-                                                    Tingkatkan daya pikat portofolio serta pelajari formula proposal penawaran terbukti memenangkan proyek pertama dari UMKM terverifikasi.
+                                            <div>
+                                                <h1 className="text-lg sm:text-xl font-bold tracking-tight leading-snug">
+                                                    {currentAnnouncement.judul}
+                                                </h1>
+                                                <p className="mt-1 text-xs sm:text-sm text-white/75 line-clamp-2 max-w-2xl leading-relaxed">
+                                                    {currentAnnouncement.isi}
                                                 </p>
                                             </div>
-                                            <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                                                <span className="text-[11px] text-[#404849]">Kuota Terbatas 50 Peserta</span>
+                                            <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+                                                <Link
+                                                    href="/lowongan"
+                                                    className="inline-flex items-center gap-1.5 bg-white text-[#0F1115] hover:bg-[#F6F6F9] font-semibold text-xs px-4 py-2 rounded-full transition-colors"
+                                                >
+                                                    <span>Jelajahi Lowongan</span>
+                                                    <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+                                                </Link>
+
+                                                {pengumuman.length > 1 && (
+                                                    <div className="flex items-center gap-1.5" aria-label="Navigasi pengumuman">
+                                                        {pengumuman.map((item, idx) => (
+                                                            <button
+                                                                key={item.id}
+                                                                type="button"
+                                                                onClick={() => setAnnouncementIdx(idx)}
+                                                                aria-label={`Pengumuman ${idx + 1}`}
+                                                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                                                    idx === announcementIdx % pengumuman.length
+                                                                        ? 'w-5 bg-white'
+                                                                        : 'w-2 bg-white/30 hover:bg-white/50'
+                                                                }`}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="relative z-10 flex flex-col items-start gap-3.5 pr-8 max-w-xl">
+                                            <div className="flex flex-col gap-1.5">
+                                                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#C4B5FD]">
+                                                    Halo, {userName.split(' ')[0]}
+                                                </p>
+                                                <h1 className="text-lg sm:text-[21px] font-bold tracking-tight leading-snug">
+                                                    {kelengkapanProfil < 100
+                                                        ? `Profil Anda ${kelengkapanProfil}% lengkap. Lengkapi agar lebih mudah dipilih klien.`
+                                                        : 'Temukan proyek UMKM dan peluang karier yang cocok dengan keahlian Anda.'}
+                                                </h1>
+                                            </div>
+                                            <Link
+                                                href={kelengkapanProfil < 100 ? '/profil/freelancer/edit' : '/lowongan'}
+                                                className="inline-flex items-center gap-1.5 bg-white text-[#0F1115] hover:bg-[#F6F6F9] font-semibold text-xs px-4 py-2 rounded-full transition-colors"
+                                            >
+                                                <span>{kelengkapanProfil < 100 ? 'Lengkapi Profil' : 'Cari Lowongan'}</span>
+                                                <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+                                            </Link>
+                                        </div>
+                                    )}
+                                </section>
+                            )}
+
+                            {/* Clean Single-Piece Search Input (Upwork-style) */}
+                            <form onSubmit={handleSearchSubmit} className="relative">
+                                <span className="material-symbols-outlined text-[19px] text-[#5A6270] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                                    search
+                                </span>
+                                <input
+                                    type="search"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Cari lowongan berdasarkan judul, kategori, atau klien..."
+                                    aria-label="Cari lowongan"
+                                    className="w-full h-10 pl-10 pr-4 rounded-xl bg-white border border-[#E5E7EB] text-sm text-[#0F1115] placeholder:text-[#5A6270] focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 transition-all"
+                                />
+                            </form>
+
+                            {/* Feed Section Header & Upwork-style Underline Tabs */}
+                            <section aria-label="Daftar lowongan untuk Anda">
+                                <div className="flex items-center justify-between gap-4 border-b border-[#E5E7EB]">
+                                    <div className="flex items-center gap-6 overflow-x-auto" role="tablist" aria-label="Filter tab lowongan">
+                                        {(
+                                            [
+                                                { id: 'semua', label: 'Terbaru' },
+                                                { id: 'freelance', label: 'Mode Freelance' },
+                                                { id: 'karier', label: 'Mode Karier' },
+                                                { id: 'tersimpan', label: `Tersimpan (${bookmarkCount})` },
+                                            ] as const
+                                        ).map((tab) => {
+                                            const selected = activeTab === tab.id;
+                                            return (
+                                                <button
+                                                    key={tab.id}
+                                                    type="button"
+                                                    role="tab"
+                                                    aria-selected={selected}
+                                                    onClick={() => setActiveTab(tab.id)}
+                                                    className={`pb-3 text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                                                        selected
+                                                            ? 'border-[#7C3AED] text-[#0F1115] font-semibold'
+                                                            : 'border-transparent text-[#5A6270] font-medium hover:text-[#0F1115]'
+                                                    }`}
+                                                >
+                                                    {tab.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <Link
+                                        href="/lowongan"
+                                        aria-label="Buka filter lengkap di direktori lowongan"
+                                        title="Filter lengkap di direktori lowongan"
+                                        className="mb-2 w-9 h-9 rounded-full border border-[#E5E7EB] text-[#0F1115] hover:border-[#7C3AED] hover:text-[#6D28D9] flex items-center justify-center shrink-0 transition-colors"
+                                    >
+                                        <span className="material-symbols-outlined text-[18px]">tune</span>
+                                    </Link>
+                                </div>
+
+                                {/* Job Feed List */}
+                                {filteredJobs.length === 0 ? (
+                                    <div className="py-12 px-4 text-center border-b border-[#E5E7EB]">
+                                        <div className="w-12 h-12 rounded-2xl bg-[#F6F6F9] text-[#5A6270] flex items-center justify-center mx-auto mb-3">
+                                            <span className="material-symbols-outlined text-[24px]">work_outline</span>
+                                        </div>
+                                        <h2 className="text-base font-semibold text-[#0F1115]">
+                                            {activeTab === 'tersimpan'
+                                                ? 'Belum ada lowongan tersimpan'
+                                                : searchQuery.trim()
+                                                  ? 'Tidak ada lowongan yang cocok'
+                                                  : 'Belum ada lowongan aktif saat ini'}
+                                        </h2>
+                                        <p className="mt-1 text-sm text-[#5A6270] max-w-md mx-auto">
+                                            {activeTab === 'tersimpan'
+                                                ? 'Klik ikon markah pada lowongan untuk menyimpannya agar mudah ditinjau kembali.'
+                                                : 'Coba ubah kata kunci pencarian atau buka direktori lengkap untuk melihat semua lowongan.'}
+                                        </p>
+                                        <div className="mt-4 flex items-center justify-center gap-3">
+                                            {(activeTab !== 'semua' || searchQuery.trim() !== '') && (
                                                 <button
                                                     type="button"
-                                                    className="bg-[#003739] text-white hover:bg-[#0b4f52] px-4 py-1.5 rounded-full text-xs font-semibold transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                                    onClick={() => {
+                                                        setActiveTab('semua');
+                                                        setSearchQuery('');
+                                                    }}
+                                                    className="px-4 py-2 rounded-full border border-[#E5E7EB] text-sm font-medium text-[#0F1115] hover:bg-[#F6F6F9] cursor-pointer"
                                                 >
-                                                    Daftar Kelas
-                                                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                                                    Reset Filter
                                                 </button>
-                                            </div>
+                                            )}
+                                            <Link
+                                                href="/lowongan"
+                                                className="px-4 py-2 rounded-full bg-[#0F1115] text-white text-sm font-semibold hover:bg-[#1F242D]"
+                                            >
+                                                Buka Direktori Lowongan
+                                            </Link>
                                         </div>
-                                    </article>
+                                    </div>
+                                ) : (
+                                    <div className="divide-y divide-[#E5E7EB]">
+                                        {filteredJobs.map((job) => {
+                                            const isViewed = viewedJobIds.includes(job.id);
+
+                                            return (
+                                                <article
+                                                    key={job.id}
+                                                    onClick={() => handleOpenJob(job.id)}
+                                                    className={`py-5 px-4 rounded-xl transition-colors flex flex-col gap-2.5 cursor-pointer ${
+                                                        isViewed
+                                                            ? 'bg-[#FAFAFC] hover:bg-[#F4F4F8] border-l-2 border-[#C4B5FD] pl-3.5'
+                                                            : 'hover:bg-[#FAFAFC]'
+                                                    }`}
+                                                >
+                                                    {/* Top Meta + Visited Badge + Bookmark */}
+                                                    <div className="flex items-start justify-between gap-4">
+                                                        <div className="min-w-0">
+                                                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5A6270]">
+                                                                <span>
+                                                                    Diposting {job.waktu_terbit_label} · {job.lamaran_count} pelamar
+                                                                </span>
+                                                                {isViewed && (
+                                                                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#F5F3FF] text-[#6D28D9] text-[10px] font-semibold">
+                                                                        <span className="material-symbols-outlined text-[12px]">
+                                                                            visibility
+                                                                        </span>
+                                                                        Sudah dilihat
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <h2 className="mt-1.5 text-[18px] sm:text-[19px] font-semibold leading-snug">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleOpenJob(job.id);
+                                                                    }}
+                                                                    className={`text-left hover:text-[#6D28D9] hover:underline underline-offset-4 transition-colors cursor-pointer ${
+                                                                        isViewed ? 'text-[#4B5563]' : 'text-[#0F1115]'
+                                                                    }`}
+                                                                >
+                                                                    {job.judul}
+                                                                </button>
+                                                            </h2>
+                                                        </div>
+
+                                                        <button
+                                                            type="button"
+                                                            disabled={bookmarkBusyId === job.id}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleToggleBookmark(job.id);
+                                                            }}
+                                                            aria-label={
+                                                                job.is_bookmarked
+                                                                    ? `Hapus ${job.judul} dari tersimpan`
+                                                                    : `Simpan lowongan ${job.judul}`
+                                                            }
+                                                            aria-pressed={job.is_bookmarked}
+                                                            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-50 ${
+                                                                job.is_bookmarked
+                                                                    ? 'bg-[#F5F3FF] text-[#6D28D9]'
+                                                                    : 'text-[#5A6270] hover:bg-[#F3F4F6] hover:text-[#6D28D9]'
+                                                            }`}
+                                                        >
+                                                            <span
+                                                                className="material-symbols-outlined text-[19px]"
+                                                                style={{
+                                                                    fontVariationSettings: job.is_bookmarked ? "'FILL' 1" : "'FILL' 0",
+                                                                }}
+                                                            >
+                                                                bookmark
+                                                            </span>
+                                                        </button>
+                                                    </div>
+
+                                                    {/* Quiet Specs Line */}
+                                                    <p className="text-xs text-[#5A6270] flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                                                        <span>Mode {job.mode}</span>
+                                                        <span>·</span>
+                                                        <span>{formatRentangAnggaran(job.anggaran_min, job.anggaran_maks)}</span>
+                                                        {job.tenggat && (
+                                                            <>
+                                                                <span>·</span>
+                                                                <span>Tenggat {job.tenggat}</span>
+                                                            </>
+                                                        )}
+                                                    </p>
+
+                                                    {/* Description Snippet */}
+                                                    <p
+                                                        className={`text-[13.5px] line-clamp-3 leading-relaxed pt-0.5 ${
+                                                            isViewed ? 'text-[#5A6270]' : 'text-[#1F2937]'
+                                                        }`}
+                                                    >
+                                                        {job.deskripsi}
+                                                    </p>
+
+                                                    {/* Soft Category Pills */}
+                                                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                                                        <span className="px-2.5 py-1 rounded-full bg-[#F3F4F6] text-[#374151] text-[11px] font-medium">
+                                                            {job.kategori_nama}
+                                                        </span>
+                                                        <span className="px-2.5 py-1 rounded-full bg-[#F3F4F6] text-[#5A6270] text-[11px] font-medium">
+                                                            {job.mode}
+                                                        </span>
+                                                    </div>
+
+                                                    {/* Quiet Trust & Location Footer (No Competing Bold CTAs) */}
+                                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1.5 text-xs text-[#5A6270]">
+                                                        {job.klien_profile_id ? (
+                                                            <Link
+                                                                href={`/profil/klien/${job.klien_profile_id}`}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                className="inline-flex items-center gap-1 font-medium text-[#374151] hover:text-[#6D28D9] hover:underline underline-offset-2 transition-colors"
+                                                            >
+                                                                <span className="material-symbols-outlined text-[14px] text-[#7C3AED]">
+                                                                    business
+                                                                </span>
+                                                                {job.klien_nama}
+                                                            </Link>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1">
+                                                                <span className="material-symbols-outlined text-[14px] text-[#7C3AED]">
+                                                                    business
+                                                                </span>
+                                                                {job.klien_nama}
+                                                            </span>
+                                                        )}
+
+                                                        {job.klien_rating_avg !== null && job.klien_rating_avg !== undefined ? (
+                                                            <span className="inline-flex items-center gap-1 tabular-nums">
+                                                                <span className="material-symbols-outlined text-[14px] text-amber-500">
+                                                                    star
+                                                                </span>
+                                                                <span className="font-medium text-[#374151]">
+                                                                    {job.klien_rating_avg.toFixed(1)}
+                                                                </span>
+                                                                <span>({job.klien_rating_count ?? 0})</span>
+                                                            </span>
+                                                        ) : (
+                                                            <span>Klien baru</span>
+                                                        )}
+
+                                                        {(job.klien_total_nilai_proyek ?? 0) > 0 && (
+                                                            <span className="tabular-nums">
+                                                                {formatRupiahRingkas(job.klien_total_nilai_proyek ?? 0)} proyek
+                                                            </span>
+                                                        )}
+
+                                                        <span className="inline-flex items-center gap-1">
+                                                            <span className="material-symbols-outlined text-[14px]">
+                                                                location_on
+                                                            </span>
+                                                            <span className="max-w-[200px] truncate">
+                                                                {job.klien_alamat?.trim() || 'Indonesia'}
+                                                            </span>
+                                                        </span>
+                                                    </div>
+                                                </article>
+                                            );
+                                        })}
+                                    </div>
                                 )}
 
-                                {/* Recent Applications List */}
-                                <div className="bg-white rounded-3xl p-6 shadow-xs border border-gray-100 flex flex-col gap-4">
-                                    <div className="flex items-center justify-between">
-                                        <div>
-                                            <h2 className="text-lg font-bold text-[#181c1d] tracking-tight">Lamaran Terbaru</h2>
-                                            <p className="text-xs text-[#404849]">Pantau status penawaran dan respons dari pemilik proyek</p>
-                                        </div>
-                                        <Link href="/lamaran" className="text-xs font-bold text-[#006a62] hover:text-[#003739] flex items-center gap-0.5">
-                                            <span>Lihat Semua</span>
-                                            <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                                {lowonganFeed.length > 0 && (
+                                    <div className="pt-5 flex justify-center">
+                                        <Link
+                                            href="/lowongan"
+                                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#E5E7EB] text-sm font-semibold text-[#0F1115] hover:border-[#0F1115] transition-colors"
+                                        >
+                                            <span>Lihat Semua Lowongan di Direktori</span>
+                                            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                                         </Link>
                                     </div>
+                                )}
+                            </section>
+                        </main>
 
-                                    <div className="flex flex-col gap-3">
-                                        <div className="p-4 rounded-2xl bg-[#f7fafa] hover:bg-[#ebeeee] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-gray-100">
-                                            <div className="flex items-start gap-3 min-w-0">
-                                                <div className="w-10 h-10 rounded-full bg-[#e0e3e3] flex items-center justify-center text-[#003739] font-bold text-xs shrink-0">KN</div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <h3 className="text-sm font-semibold text-[#181c1d] truncate">Desain UI/UX Landing Page UMKM Kopi Lokal</h3>
-                                                    <div className="flex items-center gap-2 text-xs text-[#404849] mt-0.5">
-                                                        <span>Kopi Nusantara</span> • <span>Rp 850.000</span> • <span>Diajukan kemarin</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                                                <span className="bg-[#FEF3C7] text-[#92400E] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" /> Under Review
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div className="p-4 rounded-2xl bg-[#f7fafa] hover:bg-[#ebeeee] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-gray-100">
-                                            <div className="flex items-start gap-3 min-w-0">
-                                                <div className="w-10 h-10 rounded-full bg-[#e0e3e3] flex items-center justify-center text-[#003739] font-bold text-xs shrink-0">MK</div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <h3 className="text-sm font-semibold text-[#181c1d] truncate">Frontend React Developer untuk Portal Berita</h3>
-                                                    <div className="flex items-center gap-2 text-xs text-[#404849] mt-0.5">
-                                                        <span>PT Media Kreasi</span> • <span>Rp 3.500.000</span> • <span>Diajukan 3 hari lalu</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                                                <span className="bg-[#e0e3e3] text-[#3e4853] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#707979]" /> Dikirim
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div className="p-4 rounded-2xl bg-[#f7fafa] hover:bg-[#ebeeee] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-gray-100">
-                                            <div className="flex items-start gap-3 min-w-0">
-                                                <div className="w-10 h-10 rounded-full bg-[#e0e3e3] flex items-center justify-center text-[#003739] font-bold text-xs shrink-0">TB</div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <h3 className="text-sm font-semibold text-[#181c1d] truncate">Redesain Kemasan &amp; Banner Digital</h3>
-                                                    <div className="flex items-center gap-2 text-xs text-[#404849] mt-0.5">
-                                                        <span>Toko Berkah Mandiri</span> • <span>Rp 1.200.000</span> • <span className="text-emerald-700 font-semibold">Proposal Disetujui!</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                                                <span className="bg-[#D1FAE5] text-[#065F46] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" /> Accepted
-                                                </span>
-                                                <Link href="/proyek" className="bg-[#006a62] text-white px-3 py-1 rounded-full text-xs font-semibold hover:bg-[#003739] transition-colors">
-                                                    Konfirmasi Proyek
-                                                </Link>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Right Section */}
-                            <div className="lg:col-span-4 flex flex-col gap-6">
-                                <section className="bg-white rounded-3xl p-6 shadow-xs border border-gray-100 flex flex-col gap-4">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold uppercase tracking-wider text-[#006a62]">PROYEK BERJALAN</span>
-                                        <span className="inline-flex items-center gap-1.5 text-emerald-600 text-xs font-semibold">
-                                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> Aktif
-                                        </span>
-                                    </div>
-                                    <div className="flex flex-col gap-0.5">
-                                        <h2 className="text-base font-bold text-[#003739]">Sistem Kasir Web Toko Sembako</h2>
-                                        <p className="text-xs text-[#404849]">Klien: CV Maju Lancar</p>
-                                    </div>
-                                    <div className="flex flex-col gap-2 bg-[#f7fafa] p-4 rounded-2xl border border-gray-100">
-                                        <div className="flex items-center justify-between text-xs">
-                                            <span className="text-[#404849] font-medium">Kemajuan Proyek</span>
-                                            <span className="text-[#003739] font-bold">65% Selesai</span>
-                                        </div>
-                                        <div className="w-full bg-[#e0e3e3] h-2 rounded-full overflow-hidden">
-                                            <div className="bg-[#7bf7e8] h-full rounded-full transition-all duration-500" style={{ width: '65%' }} />
-                                        </div>
-                                        <div className="flex flex-col gap-0.5 mt-1 text-[#404849] text-xs">
-                                            <span className="font-semibold text-[#181c1d]">Target Milestone 2:</span>
-                                            <span className="text-[11px]">Penyelesaian Modul Laporan Penjualan</span>
-                                            <div className="flex items-center gap-1 text-[#ba1a1a] text-xs font-medium mt-1">
-                                                <span className="material-symbols-outlined text-[15px]">schedule</span>
-                                                <span>Tenggat: 28 Okt 2026 (WIB)</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <Link
-                                        href="/proyek"
-                                        className="w-full text-center bg-[#003739] text-white hover:bg-[#0b4f52] text-xs font-semibold py-3 rounded-full transition-colors shadow-xs flex items-center justify-center gap-1.5"
-                                    >
-                                        <span className="material-symbols-outlined text-[18px]">forum</span>
-                                        <span>Buka Ruang Diskusi &amp; Workspace</span>
-                                    </Link>
-                                </section>
-
-                                <aside className="bg-[#003739] text-white rounded-3xl p-6 shadow-xs relative overflow-hidden flex flex-col gap-3">
-                                    <div className="w-10 h-10 rounded-full bg-[#7bf7e8]/20 flex items-center justify-center text-[#7bf7e8]">
-                                        <span className="material-symbols-outlined text-[22px]">lightbulb</span>
-                                    </div>
-                                    <div className="flex flex-col gap-1">
-                                        <h3 className="text-sm font-bold text-white">Tips Sukses Melamar</h3>
-                                        <p className="text-xs text-[#86bfc2] leading-relaxed">
-                                            Klien JobMate memprioritaskan pelamar yang melampirkan portofolio nyata dan estimasi pengerjaan realistis. Hindari menyalin template proposal umum.
+                        {/* Right Contextual Rail (Airy & Borderless like Upwork) */}
+                        <aside className="w-full lg:w-[288px] shrink-0 flex flex-col gap-4">
+                            {/* Card 1: Profile Summary & Completeness */}
+                            <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-4">
+                                <div className="flex items-center gap-3">
+                                    {renderAvatar('w-11 h-11', 'text-sm')}
+                                    <div className="min-w-0 flex-1">
+                                        <Link
+                                            href="/profil/freelancer/edit"
+                                            className="text-sm font-bold text-[#0F1115] hover:text-[#6D28D9] underline underline-offset-4 truncate block"
+                                        >
+                                            {userName}
+                                        </Link>
+                                        <p className="text-xs text-[#5A6270] truncate mt-0.5">
+                                            {summary?.bio?.trim() || `Freelancer · ${tingkatPengalaman}`}
                                         </p>
                                     </div>
-                                    <Link href="/profil" className="text-xs text-[#7bf7e8] hover:underline inline-flex items-center gap-1 pt-1 font-semibold">
-                                        <span>Baca Panduan Proposal Singkat</span>
-                                        <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-                                    </Link>
-                                </aside>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </main>
-
-            {/* Footer */}
-            <footer className="w-full bg-[#f1f4f4] border-t border-gray-200/60 mt-auto py-8">
-                <div className="max-w-[1440px] mx-auto px-4 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-2">
-                        <span className="text-base font-bold text-[#003739]">JobMate</span>
-                        <span className="text-xs text-[#404849]">© 2025 JobMate Indonesia. Platform Karier &amp; Proyek Terpercaya.</span>
-                    </div>
-                    <div className="flex items-center gap-6">
-                        <a href="#" className="text-xs text-[#404849] hover:text-[#003739] transition-colors">Ketentuan Layanan</a>
-                        <a href="#" className="text-xs text-[#404849] hover:text-[#003739] transition-colors">Kebijakan Privasi</a>
-                        <a href="#" className="text-xs text-[#404849] hover:text-[#003739] transition-colors">Pusat Bantuan</a>
-                    </div>
-                </div>
-            </footer>
-        </>
-    );
-}
-
-/* =========================================================================
-   2. KLIEN / UMKM DASHBOARD VIEW
-   ========================================================================= */
-function KlienDashboardView({
-    userName,
-    klienSummary,
-    triggerActionToast,
-}: {
-    userName: string;
-    klienSummary: KlienSummary | null;
-    triggerActionToast: (name: string) => void;
-}) {
-    const namaOrganisasi = klienSummary?.nama_organisasi && klienSummary.nama_organisasi !== '-' ? klienSummary.nama_organisasi : userName;
-
-    return (
-        <>
-            {/* Header: Portal Klien UMKM */}
-            <header className="sticky top-0 z-50 w-full bg-white border-b border-[#bfc8c8]/40 shadow-[0_1px_8px_rgba(11,79,82,0.04)]">
-                <div className="h-18 max-w-[1280px] mx-auto px-4 lg:px-8 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                        <Link href="/dashboard" className="flex items-center gap-1.5">
-                            <span className="text-2xl font-bold tracking-tight text-[#003739]">JobMate</span>
-                            <div className="w-2 h-2 rounded-full bg-[#7bf7e8]" />
-                        </Link>
-                        <div className="flex items-center px-3 py-0.5 rounded-full bg-[#ebeeee] border border-[#bfc8c8]/30 text-[#404849] text-[11px] font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#006a62] mr-1.5" />
-                            Portal Klien UMKM
-                        </div>
-                    </div>
-
-                    <nav className="hidden md:flex items-center gap-6 h-full">
-                        <Link href="/dashboard" className="h-full flex items-center transition-colors text-[#003739] text-sm font-semibold border-b-2 border-[#7bf7e8]">
-                            Dashboard
-                        </Link>
-                        <Link href="/lowongan" className="h-full flex items-center text-[#404849] hover:text-[#181c1d] text-sm font-medium transition-colors border-b-2 border-transparent">
-                            Lowongan Saya
-                        </Link>
-                        <Link href="/lamaran" className="h-full flex items-center text-[#404849] hover:text-[#181c1d] text-sm font-medium transition-colors border-b-2 border-transparent">
-                            Pelamar
-                        </Link>
-                        <Link href="/proyek" className="h-full flex items-center text-[#404849] hover:text-[#181c1d] text-sm font-medium transition-colors border-b-2 border-transparent">
-                            Proyek
-                        </Link>
-                        <Link href="/dompet" className="h-full flex items-center text-[#404849] hover:text-[#181c1d] text-sm font-medium transition-colors border-b-2 border-transparent">
-                            Tagihan
-                        </Link>
-                    </nav>
-
-                    <div className="flex items-center gap-6">
-                        <Link href="/profil" className="text-sm font-medium text-[#404849] hover:text-[#003739] transition-colors">
-                            Ruang Saya
-                        </Link>
-                        <div className="flex items-center gap-3 pl-4 border-l border-[#bfc8c8]/30">
-                            <div className="flex flex-col text-right hidden sm:block">
-                                <span className="text-xs text-[#181c1d] font-semibold leading-tight">{namaOrganisasi}</span>
-                                <span className="text-[11px] text-[#404849] leading-none">Klien Terverifikasi</span>
-                            </div>
-                            <div className="w-8 h-8 rounded-full bg-[#003739] flex items-center justify-center text-white">
-                                <span className="material-symbols-outlined text-[18px]">person</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </header>
-
-            {/* Main Content */}
-            <main className="w-full bg-[#f7fafa] min-h-[calc(100vh-72px)] py-8">
-                <div className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 flex flex-col gap-8">
-                    {/* Dark Teal Hero Banner (#0B4F52) */}
-                    <section className="relative overflow-hidden bg-[#003739] rounded-2xl text-white p-6 lg:p-10 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-                        <div className="absolute -right-20 -top-24 w-96 h-96 rounded-full bg-[#7bf7e8]/10 blur-3xl pointer-events-none" />
-                        <div className="absolute -left-12 -bottom-16 w-64 h-64 rounded-full bg-[#2c676a]/20 blur-2xl pointer-events-none" />
-
-                        <div className="relative z-10 flex flex-col gap-2 max-w-2xl">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-[#7bf7e8] text-xs font-semibold tracking-wide">
-                                    <span className="material-symbols-outlined text-[16px] text-[#7bf7e8]">verified</span>
-                                    Klien Terverifikasi
-                                </span>
-                                <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 text-[#86bfc2] text-xs font-medium">
-                                    Akun Bisnis / UMKM
-                                </span>
-                                <span className="text-xs text-[#bfc8c8]/80 hidden sm:inline">• ID: JM-94821</span>
-                            </div>
-                            <h1 className="text-3xl lg:text-4xl text-white font-extrabold tracking-tight mt-1">
-                                Halo, {namaOrganisasi}
-                            </h1>
-                            <p className="text-sm lg:text-base text-[#86bfc2] max-w-xl leading-relaxed">
-                                Kelola lowongan aktif, tinjau berkas pelamar terkurasi, dan pantau progres pengerjaan proyek Anda secara transparan.
-                            </p>
-                            <div className="flex items-center gap-4 pt-2 text-xs text-[#bfc8c8]/90">
-                                <div className="flex items-center gap-1.5">
-                                    <span className="w-2 h-2 rounded-full bg-[#7bf7e8] animate-pulse" />
-                                    <span>Rekening Bersama Aktif</span>
                                 </div>
-                                <span className="text-[#bfc8c8]/40">•</span>
-                                <div className="flex items-center gap-1.5">
-                                    <span className="material-symbols-outlined text-[16px]">schedule</span>
-                                    <span>Update: 24 Okt 2026, 14:15 WIB</span>
-                                </div>
-                            </div>
-                        </div>
 
-                        <div className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full lg:w-auto">
-                            <button
-                                type="button"
-                                onClick={() => triggerActionToast('Formulir buat lowongan baru')}
-                                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#7bf7e8] hover:bg-[#5cdacc] text-[#007168] text-sm font-bold shadow-lg hover:shadow-xl transition-all cursor-pointer"
-                            >
-                                <span className="material-symbols-outlined text-[20px]">add</span>
-                                <span>Buat Lowongan</span>
-                            </button>
-                            <Link
-                                href="/lowongan"
-                                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors"
-                            >
-                                <span className="material-symbols-outlined text-[18px]">folder_open</span>
-                                <span>Kelola Draf</span>
-                            </Link>
-                        </div>
-                    </section>
-
-                    {/* 4 Metric Stats */}
-                    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className="bg-white rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between border border-gray-100">
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-xs font-semibold text-[#404849]">Lowongan Terbit</span>
-                                <div className="w-10 h-10 rounded-full bg-[#f1f4f4] flex items-center justify-center text-[#003739]">
-                                    <span className="material-symbols-outlined text-[22px]">campaign</span>
-                                </div>
-                            </div>
-                            <div>
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-3xl text-[#181c1d] font-bold">3</span>
-                                    <span className="text-xs text-[#006a62] font-semibold">Aktif</span>
-                                </div>
-                                <p className="text-xs text-[#404849] mt-1">2 Mode Freelance, 1 Mode Karier</p>
-                            </div>
-                        </div>
-
-                        <div className="bg-white rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between border border-gray-100">
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-xs font-semibold text-[#404849]">Pelamar Baru</span>
-                                <div className="w-10 h-10 rounded-full bg-[#7bf7e8]/30 flex items-center justify-center text-[#006a62]">
-                                    <span className="material-symbols-outlined text-[22px]">group_add</span>
-                                </div>
-                            </div>
-                            <div>
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-3xl text-[#181c1d] font-bold">12</span>
-                                    <span className="text-xs text-[#404849]">Menunggu Tinjauan</span>
-                                </div>
-                                <div className="flex items-center gap-1 text-[#006a62] text-xs font-semibold mt-1">
-                                    <span className="material-symbols-outlined text-[15px]">trending_up</span>
-                                    <span>+4 pelamar hari ini</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="bg-white rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between border border-gray-100">
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-xs font-semibold text-[#404849]">Proyek Berjalan</span>
-                                <div className="w-10 h-10 rounded-full bg-[#f1f4f4] flex items-center justify-center text-[#0b4f52]">
-                                    <span className="material-symbols-outlined text-[22px]">assignment_turned_in</span>
-                                </div>
-                            </div>
-                            <div>
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-3xl text-[#181c1d] font-bold">2</span>
-                                    <span className="text-xs text-[#006a62] font-semibold">Sedang Dikerjakan</span>
-                                </div>
-                                <p className="text-xs text-[#404849] mt-1">Milestone aktif berjalan lancar</p>
-                            </div>
-                        </div>
-
-                        <div className="bg-white rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between relative overflow-hidden border border-gray-100">
-                            <div className="absolute top-0 right-0 w-2 h-full bg-amber-500" />
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-xs font-semibold text-[#404849]">Tagihan Menunggu</span>
-                                <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700">
-                                    <span className="material-symbols-outlined text-[22px]">payments</span>
-                                </div>
-                            </div>
-                            <div>
-                                <div className="flex items-baseline gap-1.5">
-                                    <span className="text-2xl text-[#181c1d] font-bold">Rp 2.450.000</span>
-                                </div>
-                                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-semibold mt-1">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                    <span>1 tagihan jatuh tempo segera</span>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    {/* Split Layout: 8 cols left, 4 cols right */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        {/* LEFT COLUMN */}
-                        <section className="lg:col-span-8 flex flex-col gap-6">
-                            {/* Announcement Banner */}
-                            <div className="bg-white rounded-2xl p-6 shadow-xs border border-gray-100 flex flex-col md:flex-row items-center gap-6 relative overflow-hidden">
-                                <div className="w-full md:w-44 h-32 md:h-full min-h-[128px] rounded-xl overflow-hidden bg-[#003739] relative flex-shrink-0 flex items-center justify-center text-white">
-                                    <span className="material-symbols-outlined text-5xl text-[#7bf7e8]">store</span>
-                                </div>
-                                <div className="flex-1 flex flex-col gap-1">
-                                    <div className="flex items-center justify-between">
-                                        <span className="px-2.5 py-0.5 rounded-full bg-[#7bf7e8]/40 text-[#007168] text-xs font-semibold">
-                                            Program Pembinaan UMKM Batch 2
-                                        </span>
-                                        <span className="text-xs text-[#404849] flex items-center gap-1">
-                                            <span className="material-symbols-outlined text-[15px]">event</span> 24 Okt 2026
-                                        </span>
-                                    </div>
-                                    <h2 className="text-base font-bold text-[#181c1d] mt-1">
-                                        Subsidi Komisi Platform &amp; SPK Proyek Digital
-                                    </h2>
-                                    <p className="text-xs text-[#404849] leading-relaxed">
-                                        Dapatkan subsidi komisi platform dan bimbingan pembuatan SPK proyek digital bersama tim JobMate Mentor untuk rekrutmen talenta muda yang aman.
-                                    </p>
-                                    <div className="pt-2 flex items-center gap-4">
-                                        <button
-                                            type="button"
-                                            onClick={() => triggerActionToast('Program Pembinaan UMKM Batch 2')}
-                                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#003739] hover:bg-[#0b4f52] text-white text-xs font-semibold transition-colors cursor-pointer"
+                                <div className="flex flex-col gap-1.5">
+                                    <div className="flex items-center justify-between text-xs">
+                                        <Link
+                                            href="/profil/freelancer/edit"
+                                            className="font-medium text-[#0F1115] hover:text-[#6D28D9] underline underline-offset-4"
                                         >
-                                            <span>Pelajari Program</span>
-                                            <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                                        </button>
-                                        <a href="#" className="text-xs font-semibold text-[#006a62] hover:text-[#003739] transition-colors">
-                                            Syarat &amp; Ketentuan
-                                        </a>
+                                            Kelengkapan profil
+                                        </Link>
+                                        <span className="font-semibold text-[#0F1115] tabular-nums">{kelengkapanProfil}%</span>
+                                    </div>
+                                    <div className="w-full h-1.5 rounded-full bg-[#E5E7EB] overflow-hidden">
+                                        <div
+                                            className="h-full rounded-full bg-[#7C3AED] transition-all duration-300"
+                                            style={{ width: `${Math.min(100, Math.max(0, kelengkapanProfil))}%` }}
+                                        />
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* Pelamar Terbaru Section */}
-                            <div className="bg-white rounded-2xl p-6 shadow-xs border border-gray-100 flex flex-col gap-4">
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2">
-                                    <div>
-                                        <h2 className="text-base font-bold text-[#181c1d]">Pelamar Terbaru</h2>
-                                        <p className="text-xs text-[#404849]">Daftar talenta yang baru mengajukan lamaran ke lowongan Anda</p>
-                                    </div>
-                                    <Link href="/lamaran" className="inline-flex items-center gap-1 text-[#006a62] hover:text-[#003739] text-xs font-semibold transition-colors">
-                                        <span>Lihat Semua Pelamar (12)</span>
-                                        <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                                <div className="flex items-center justify-between text-[11px] text-[#5A6270] pt-1 border-t border-[#E5E7EB]/70">
+                                    <Link href="/profil/freelancer/pendidikan-pengalaman" className="hover:text-[#6D28D9]">
+                                        {pendidikanCount} Pend. · {pengalamanCount} Peng.
+                                    </Link>
+                                    <Link href="/profil/freelancer/portofolio" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                                        {portofolioCount} Portofolio
                                     </Link>
                                 </div>
+                            </section>
 
-                                <div className="w-full overflow-x-auto">
-                                    <table className="w-full text-left border-collapse min-w-[640px]">
-                                        <thead>
-                                            <tr className="bg-[#f1f4f4] text-[#404849] text-xs uppercase tracking-wider font-semibold">
-                                                <th className="py-3 px-4 rounded-l-xl">Nama Pelamar</th>
-                                                <th className="py-3 px-4">Lowongan &amp; Mode</th>
-                                                <th className="py-3 px-4">Tawaran / Portofolio</th>
-                                                <th className="py-3 px-4">Status</th>
-                                                <th className="py-3 px-4 text-right rounded-r-xl">Aksi</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-gray-100 text-xs">
-                                            <tr className="hover:bg-gray-50 transition-colors">
-                                                <td className="py-3.5 px-4">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="w-9 h-9 rounded-full bg-[#003739] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                                                            RF
-                                                        </div>
-                                                        <div className="flex flex-col">
-                                                            <span className="font-bold text-[#181c1d]">Rafsanzani</span>
-                                                            <div className="flex items-center gap-1 mt-0.5">
-                                                                <span className="px-2 py-0.2 rounded-full bg-[#7bf7e8]/30 text-[#007168] text-[10px] font-semibold">Pemula</span>
-                                                                <span className="material-symbols-outlined text-[14px] text-[#006a62]">verified</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="py-3.5 px-4">
-                                                    <div className="flex flex-col">
-                                                        <span className="font-semibold text-[#181c1d]">Desain UI/UX Landing Page UMKM</span>
-                                                        <span className="text-[11px] text-[#404849]">Mode Freelance</span>
-                                                    </div>
-                                                </td>
-                                                <td className="py-3.5 px-4">
-                                                    <div className="flex flex-col">
-                                                        <span className="font-bold text-[#003739]">Rp 850.000</span>
-                                                        <span className="text-[11px] text-[#404849]">3 Studi Kasus Figma</span>
-                                                    </div>
-                                                </td>
-                                                <td className="py-3.5 px-4">
-                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-semibold">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Under Review
-                                                    </span>
-                                                </td>
-                                                <td className="py-3.5 px-4 text-right">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => triggerActionToast('Membuka tinjauan Rafsanzani')}
-                                                        className="px-4 py-1.5 rounded-full bg-[#ebeeee] hover:bg-[#e0e3e3] text-[#181c1d] text-xs font-semibold transition-colors cursor-pointer"
-                                                    >
-                                                        Tinjau
-                                                    </button>
-                                                </td>
-                                            </tr>
-
-                                            <tr className="hover:bg-gray-50 transition-colors">
-                                                <td className="py-3.5 px-4">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="w-9 h-9 rounded-full bg-[#006a62] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                                                            SP
-                                                        </div>
-                                                        <div className="flex flex-col">
-                                                            <span className="font-bold text-[#181c1d]">Salsabila Putri</span>
-                                                            <div className="flex items-center gap-1 mt-0.5">
-                                                                <span className="px-2 py-0.2 rounded-full bg-[#d9e3f1] text-[#121d26] text-[10px] font-semibold">Menengah</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="py-3.5 px-4">
-                                                    <div className="flex flex-col">
-                                                        <span className="font-semibold text-[#181c1d]">Frontend React Portal Berita</span>
-                                                        <span className="text-[11px] text-[#404849]">Mode Freelance</span>
-                                                    </div>
-                                                </td>
-                                                <td className="py-3.5 px-4">
-                                                    <div className="flex flex-col">
-                                                        <span className="font-bold text-[#003739]">Rp 3.200.000</span>
-                                                        <span className="text-[11px] text-[#404849]">Live Demo + GitHub</span>
-                                                    </div>
-                                                </td>
-                                                <td className="py-3.5 px-4">
-                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7bf7e8]/30 text-[#007168] text-[11px] font-semibold">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-[#006a62]" /> Baru
-                                                    </span>
-                                                </td>
-                                                <td className="py-3.5 px-4 text-right">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => triggerActionToast('Membuka tinjauan Salsabila Putri')}
-                                                        className="px-4 py-1.5 rounded-full bg-[#7bf7e8] hover:bg-[#5cdacc] text-[#007168] text-xs font-bold transition-colors cursor-pointer"
-                                                    >
-                                                        Tinjau
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                            {/* Card 2: Identity Verification */}
+                            <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-2.5">
+                                <div className="flex items-center gap-2">
+                                    <span className="material-symbols-outlined text-[18px] text-[#0F1115]">badge</span>
+                                    <h2 className="text-[13px] font-bold text-[#0F1115]">Verifikasi Identitas</h2>
                                 </div>
-                            </div>
-                        </section>
 
-                        {/* RIGHT COLUMN */}
-                        <section className="lg:col-span-4 flex flex-col gap-6">
-                            {/* Proyek Menunggu Pendanaan (Escrow Simulasi) */}
-                            <div className="bg-white rounded-2xl p-6 shadow-xs border border-gray-100 flex flex-col gap-4 relative overflow-hidden">
-                                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-500" />
+                                <span
+                                    className={`self-start text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${
+                                        isTerverifikasi
+                                            ? 'bg-emerald-100 text-emerald-800'
+                                            : isMenungguVerifikasi
+                                              ? 'bg-amber-100 text-amber-800'
+                                              : 'bg-white text-[#5A6270] border border-[#E5E7EB]'
+                                    }`}
+                                >
+                                    {statusVerifikasi}
+                                </span>
+
+                                <p className="text-xs text-[#5A6270] leading-relaxed">
+                                    {isTerverifikasi
+                                        ? 'Lencana terverifikasi aktif di profil Anda.'
+                                        : 'Tingkatkan kepercayaan klien UMKM melalui verifikasi dokumen.'}
+                                </p>
+
+                                <Link
+                                    href="/verifikasi"
+                                    className="text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6] underline underline-offset-4 self-start"
+                                >
+                                    {isTerverifikasi ? 'Lihat detail' : 'Ajukan verifikasi'}
+                                </Link>
+                            </section>
+
+                            {/* Card 3: Quota & Activity Summary */}
+                            <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-3">
+                                <h2 className="text-xs font-bold text-[#0F1115]">Kuota &amp; Aktivitas</h2>
+
+                                <div className="flex flex-col gap-2 text-xs">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[#5A6270]">Tingkat</span>
+                                        <span className="font-semibold text-[#0F1115]">{tingkatPengalaman}</span>
+                                    </div>
+
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[#5A6270]">Kuota Hari Ini</span>
+                                        <span className="font-semibold text-[#0F1115] tabular-nums">
+                                            {kuota && kuota.batas !== null && kuota.tersisa !== null
+                                                ? `${kuota.tersisa} / ${kuota.batas}`
+                                                : 'Menunggu'}
+                                        </span>
+                                    </div>
+
+                                    <div className="h-px bg-[#E5E7EB]/70 my-0.5" />
+
+                                    <Link
+                                        href="/lamaran"
+                                        className="flex items-center justify-between py-0.5 hover:text-[#6D28D9] transition-colors"
+                                    >
+                                        <span className="text-[#5A6270]">Lamaran Saya</span>
+                                        <span className="font-semibold text-[#0F1115] tabular-nums flex items-center gap-0.5">
+                                            {lamaranCount}
+                                            <span className="material-symbols-outlined text-[15px] text-[#5A6270]">
+                                                chevron_right
+                                            </span>
+                                        </span>
+                                    </Link>
+
+                                    <Link
+                                        href="/proyek"
+                                        className="flex items-center justify-between py-0.5 hover:text-[#6D28D9] transition-colors"
+                                    >
+                                        <span className="text-[#5A6270]">Proyek Berjalan</span>
+                                        <span className="font-semibold text-[#0F1115] tabular-nums flex items-center gap-0.5">
+                                            {proyekAktifCount}
+                                            <span className="material-symbols-outlined text-[15px] text-[#5A6270]">
+                                                chevron_right
+                                            </span>
+                                        </span>
+                                    </Link>
+                                </div>
+                            </section>
+
+                            {/* Card 4: Statistik Saya (My Stats) */}
+                            <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-3">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-sm font-bold text-[#181c1d]">Menunggu Pendanaan</span>
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">
-                                        <span className="material-symbols-outlined text-[14px]">timer</span>
-                                        Jatuh tempo 2 hari lagi
-                                    </span>
+                                    <h2 className="text-xs font-bold text-[#0F1115]">Statistik Saya</h2>
+                                    <span className="text-[11px] font-medium text-[#5A6270]">Ringkasan</span>
                                 </div>
 
-                                <div className="bg-[#f1f4f4] rounded-xl p-3.5 flex flex-col gap-1.5">
-                                    <span className="text-[10px] text-[#404849] uppercase tracking-wider font-bold">Proyek Terpilih</span>
-                                    <h3 className="text-xs font-bold text-[#181c1d] leading-snug">
-                                        Pengembangan Website Toko Sembako (Katalog &amp; Kasir)
-                                    </h3>
-                                    <div className="flex items-center gap-2 pt-1">
-                                        <div className="w-6 h-6 rounded-full bg-[#7bf7e8] flex items-center justify-center text-[#007168] text-[10px] font-bold">
-                                            BS
-                                        </div>
-                                        <span className="text-xs text-[#181c1d] font-semibold">Budi Santoso</span>
-                                        <span className="px-2 py-0.2 rounded-full bg-[#e0e3e3] text-[#404849] text-[10px] font-semibold">Menengah</span>
+                                <div className="grid grid-cols-2 gap-2.5">
+                                    <div className="rounded-xl bg-white border border-[#E5E7EB]/80 p-3">
+                                        <p className="text-[11px] text-[#5A6270]">Rating</p>
+                                        <p className="mt-1 flex items-center gap-1 text-sm font-bold text-[#0F1115] tabular-nums">
+                                            <span className="material-symbols-outlined text-[15px] text-amber-500">
+                                                star
+                                            </span>
+                                            {summary?.my_stats?.rating_avg !== null &&
+                                            summary?.my_stats?.rating_avg !== undefined
+                                                ? summary.my_stats.rating_avg.toFixed(1)
+                                                : '-'}
+                                        </p>
+                                        <p className="mt-0.5 text-[10px] text-[#5A6270] tabular-nums">
+                                            {summary?.my_stats?.rating_count ?? 0} ulasan
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-xl bg-white border border-[#E5E7EB]/80 p-3">
+                                        <p className="text-[11px] text-[#5A6270]">Rasio Diterima</p>
+                                        <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">
+                                            {summary?.my_stats?.rasio_diterima ?? 0}%
+                                        </p>
+                                        <p className="mt-0.5 text-[10px] text-[#5A6270] tabular-nums">
+                                            {summary?.my_stats?.lamaran_diterima_count ?? 0} dari {lamaranCount}
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-xl bg-white border border-[#E5E7EB]/80 p-3">
+                                        <p className="text-[11px] text-[#5A6270]">Proyek Selesai</p>
+                                        <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">
+                                            {summary?.my_stats?.proyek_selesai_count ?? 0}
+                                        </p>
+                                        <p className="mt-0.5 text-[10px] text-[#5A6270]">Kolaborasi tuntas</p>
+                                    </div>
+
+                                    <div className="rounded-xl bg-white border border-[#E5E7EB]/80 p-3">
+                                        <p className="text-[11px] text-[#5A6270]">Nilai Selesai</p>
+                                        <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums truncate">
+                                            {(summary?.my_stats?.total_nilai_proyek_selesai ?? 0) > 0
+                                                ? formatRupiahRingkas(
+                                                      summary?.my_stats?.total_nilai_proyek_selesai ?? 0,
+                                                  )
+                                                : 'Rp 0'}
+                                        </p>
+                                        <p className="mt-0.5 text-[10px] text-[#5A6270]">Total proyek</p>
                                     </div>
                                 </div>
+                            </section>
+                        </aside>
+                    </div>
+                </div>
 
-                                <div className="flex flex-col gap-1 text-xs">
-                                    <div className="flex items-center justify-between text-[#404849]">
-                                        <span>Nominal Kontrak:</span>
-                                        <span className="font-semibold text-[#181c1d]">Rp 1.850.000</span>
-                                    </div>
-                                    <div className="flex items-center justify-between text-[#404849]">
-                                        <span>Biaya Garansi Escrow:</span>
-                                        <span className="text-[#006a62] font-semibold">Gratis (Subsidi UMKM)</span>
-                                    </div>
-                                    <div className="flex items-center justify-between pt-2 border-t border-gray-100 font-bold text-[#181c1d]">
-                                        <span>Total Setoran Simulasi:</span>
-                                        <span className="text-[#003739] text-base font-extrabold">Rp 1.850.000</span>
-                                    </div>
-                                </div>
+                {/* Slide-Over Job Detail Drawer (Upwork Pattern + Closewise Spine) */}
+                {selectedJob && (
+                    <div
+                        className="fixed inset-0 z-50 flex justify-end"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="job-drawer-title"
+                    >
+                        <div
+                            className="fixed inset-0 bg-[#0F1115]/40 backdrop-blur-[1px]"
+                            onClick={() => setSelectedJobId(null)}
+                            aria-hidden="true"
+                        />
 
-                                <div className="flex items-start gap-2 p-2.5 rounded-xl bg-[#f1f4f4] text-[#404849] text-xs leading-relaxed">
-                                    <span className="material-symbols-outlined text-[#006a62] text-[18px] mt-0.5">shield</span>
-                                    <span>Dana aman tersimpan di Rekening Bersama JobMate hingga proyek disetujui tuntas oleh Anda.</span>
-                                </div>
-
+                        <div className="relative z-10 w-full max-w-[920px] bg-white h-full overflow-y-auto shadow-2xl flex flex-col">
+                            {/* Sticky Top Drawer Bar */}
+                            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB] px-5 sm:px-7 py-3.5 flex items-center justify-between gap-4">
                                 <button
                                     type="button"
-                                    onClick={() => triggerActionToast('Setor dana escrow simulasi')}
-                                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#7bf7e8] hover:bg-[#5cdacc] text-[#007168] text-sm font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
+                                    onClick={() => setSelectedJobId(null)}
+                                    aria-label="Tutup rincian lowongan"
+                                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0F1115] hover:text-[#6D28D9] transition-colors cursor-pointer"
                                 >
-                                    <span className="material-symbols-outlined text-[20px]">account_balance_wallet</span>
-                                    <span>Setor Dana Sekarang (Simulasi)</span>
+                                    <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                                    <span className="hidden sm:inline">Kembali</span>
                                 </button>
+
+                                <Link
+                                    href={`/lowongan/${selectedJob.id}`}
+                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6]"
+                                >
+                                    <span>Buka di halaman penuh</span>
+                                    <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                                </Link>
                             </div>
 
-                            {/* Tips Memilih Talenta Pemula */}
-                            <div className="bg-white rounded-2xl p-6 shadow-xs border border-gray-100 flex flex-col gap-3">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-8 h-8 rounded-full bg-[#f1f4f4] flex items-center justify-center text-[#003739]">
-                                        <span className="material-symbols-outlined text-[18px]">lightbulb</span>
+                            {/* Drawer 2-Column Content */}
+                            <div className="grid grid-cols-1 md:grid-cols-12 flex-1">
+                                {/* Left Main Detail Column */}
+                                <div className="md:col-span-8 md:border-r border-[#E5E7EB] divide-y divide-[#E5E7EB]">
+                                    {/* Title & Meta */}
+                                    <div className="p-6 sm:p-7 flex flex-col gap-3">
+                                        <h2 id="job-drawer-title" className="text-xl sm:text-2xl font-bold text-[#0F1115] leading-snug">
+                                            {selectedJob.judul}
+                                        </h2>
+                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#5A6270]">
+                                            <span>Diposting {selectedJob.waktu_terbit_label}</span>
+                                            <span className="inline-flex items-center gap-1">
+                                                <span className="material-symbols-outlined text-[15px]">location_on</span>
+                                                {selectedJob.klien_alamat?.trim() || 'Indonesia'}
+                                            </span>
+                                        </div>
                                     </div>
-                                    <h3 className="text-sm font-bold text-[#181c1d]">Tips Memilih Talenta Pemula</h3>
+
+                                    {/* Full Description */}
+                                    <div className="p-6 sm:p-7 flex flex-col gap-3">
+                                        <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6270]">
+                                            Ringkasan Pekerjaan
+                                        </h3>
+                                        <p className="text-sm text-[#1F2937] leading-relaxed whitespace-pre-line">
+                                            {selectedJob.deskripsi}
+                                        </p>
+                                    </div>
+
+                                    {/* Key Specs Row */}
+                                    <div className="p-6 sm:p-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                        <div className="flex items-start gap-2.5">
+                                            <span className="material-symbols-outlined text-[19px] text-[#7C3AED] mt-0.5">
+                                                payments
+                                            </span>
+                                            <div>
+                                                <p className="text-sm font-semibold text-[#0F1115]">
+                                                    {formatRentangAnggaran(selectedJob.anggaran_min, selectedJob.anggaran_maks)}
+                                                </p>
+                                                <p className="text-xs text-[#5A6270]">Estimasi Anggaran</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-start gap-2.5">
+                                            <span className="material-symbols-outlined text-[19px] text-[#7C3AED] mt-0.5">
+                                                work_outline
+                                            </span>
+                                            <div>
+                                                <p className="text-sm font-semibold text-[#0F1115]">Mode {selectedJob.mode}</p>
+                                                <p className="text-xs text-[#5A6270]">Skema Kerja</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-start gap-2.5">
+                                            <span className="material-symbols-outlined text-[19px] text-[#7C3AED] mt-0.5">
+                                                event
+                                            </span>
+                                            <div>
+                                                <p className="text-sm font-semibold text-[#0F1115]">
+                                                    {selectedJob.tenggat || 'Fleksibel'}
+                                                </p>
+                                                <p className="text-xs text-[#5A6270]">Batas Lamaran</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Category & Skills */}
+                                    <div className="p-6 sm:p-7 flex flex-col gap-3">
+                                        <h3 className="text-sm font-bold text-[#0F1115]">Kategori &amp; Bidang</h3>
+                                        <div className="flex flex-wrap gap-2">
+                                            <span className="px-3 py-1 rounded-full bg-[#F6F6F9] text-[#0F1115] text-xs font-medium">
+                                                {selectedJob.kategori_nama}
+                                            </span>
+                                            <span className="px-3 py-1 rounded-full bg-[#F6F6F9] text-[#5A6270] text-xs font-medium">
+                                                Mode {selectedJob.mode}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Activity on this job */}
+                                    <div className="p-6 sm:p-7 flex flex-col gap-3">
+                                        <h3 className="text-sm font-bold text-[#0F1115]">Aktivitas Lowongan Ini</h3>
+                                        <div className="flex flex-col gap-2 text-xs">
+                                            <div className="flex items-center justify-between max-w-xs">
+                                                <span className="text-[#5A6270]">Total pelamar</span>
+                                                <span className="font-semibold text-[#0F1115] tabular-nums">
+                                                    {selectedJob.lamaran_count}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center justify-between max-w-xs">
+                                                <span className="text-[#5A6270]">Sedang ditinjau klien</span>
+                                                <span className="font-semibold text-[#0F1115] tabular-nums">
+                                                    {selectedJob.lamaran_under_review_count ?? 0}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center justify-between max-w-xs">
+                                                <span className="text-[#5A6270]">Pelamar diterima</span>
+                                                <span className="font-semibold text-[#0F1115] tabular-nums">
+                                                    {selectedJob.lamaran_accepted_count ?? 0}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Client Recent History (Reviews) */}
+                                    <div className="p-6 sm:p-7 flex flex-col gap-3.5">
+                                        <h3 className="text-sm font-bold text-[#0F1115]">
+                                            Riwayat Ulasan Klien ({selectedJob.klien_rating_count ?? 0})
+                                        </h3>
+
+                                        {(selectedJob.klien_ulasan_terbaru?.length ?? 0) === 0 ? (
+                                            <p className="text-xs text-[#5A6270]">
+                                                Klien ini belum memiliki riwayat ulasan proyek selesai di JobMate.
+                                            </p>
+                                        ) : (
+                                            <div className="flex flex-col gap-3">
+                                                {selectedJob.klien_ulasan_terbaru?.map((ulasan) => (
+                                                    <div
+                                                        key={ulasan.id}
+                                                        className="rounded-xl bg-[#F6F6F9] p-4 flex flex-col gap-1.5"
+                                                    >
+                                                        <div className="flex items-center justify-between gap-2 text-xs">
+                                                            <span className="inline-flex items-center gap-1 font-semibold text-[#0F1115]">
+                                                                <span className="material-symbols-outlined text-[15px] text-amber-500">
+                                                                    star
+                                                                </span>
+                                                                {ulasan.rating}.0 · {ulasan.pemberi_nama}
+                                                            </span>
+                                                            <span className="text-[#5A6270]">{ulasan.tanggal}</span>
+                                                        </div>
+                                                        <p className="text-xs text-[#374151] leading-relaxed">
+                                                            {ulasan.komentar}
+                                                        </p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
-                                <p className="text-xs text-[#404849] leading-relaxed">
-                                    Periksa bukti portofolio mandiri atau riwayat jalur bootcamp pelamar untuk melihat kecocokan kualitas pengerjaan sebelum menjadwalkan wawancara singkat.
-                                </p>
-                                <div className="space-y-1.5 pt-1 text-xs text-[#181c1d]">
-                                    <div className="flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-[#006a62] text-[16px]">check_circle</span>
-                                        <span>Prioritaskan pelamar dengan badge Terverifikasi</span>
+
+                                {/* Right Action & Client Info Column */}
+                                <div className="md:col-span-4 p-6 flex flex-col gap-6 bg-[#FAFAFC]">
+                                    {/* Action Buttons + Daily Quota */}
+                                    <div className="flex flex-col gap-2.5">
+                                        <Link
+                                            href={`/lamaran/create?lowongan_id=${selectedJob.id}`}
+                                            className="w-full h-10 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-sm font-semibold flex items-center justify-center transition-colors"
+                                        >
+                                            Lamar Lowongan
+                                        </Link>
+
+                                        <button
+                                            type="button"
+                                            disabled={bookmarkBusyId === selectedJob.id}
+                                            onClick={() => handleToggleBookmark(selectedJob.id)}
+                                            className={`w-full h-10 rounded-full border text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 ${
+                                                selectedJob.is_bookmarked
+                                                    ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
+                                                    : 'border-[#0F1115] bg-white text-[#0F1115] hover:bg-[#F6F6F9]'
+                                            }`}
+                                        >
+                                            <span
+                                                className="material-symbols-outlined text-[18px]"
+                                                style={{
+                                                    fontVariationSettings: selectedJob.is_bookmarked ? "'FILL' 1" : "'FILL' 0",
+                                                }}
+                                            >
+                                                bookmark
+                                            </span>
+                                            <span>{selectedJob.is_bookmarked ? 'Tersimpan' : 'Simpan Lowongan'}</span>
+                                        </button>
+
+                                        <div className="mt-1 rounded-xl bg-white border border-[#E5E7EB] p-3 text-xs text-[#5A6270] flex flex-col gap-1">
+                                            <div className="flex items-center justify-between">
+                                                <span>Kuota lamaran hari ini</span>
+                                                <span className="font-semibold text-[#0F1115] tabular-nums">
+                                                    {kuota && kuota.batas !== null && kuota.tersisa !== null
+                                                        ? `${kuota.tersisa} / ${kuota.batas}`
+                                                        : 'Belum ditetapkan'}
+                                                </span>
+                                            </div>
+                                            <span className="text-[11px]">
+                                                Tingkat {tingkatPengalaman} · 1 kuota per lamaran
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-[#006a62] text-[16px]">check_circle</span>
-                                        <span>Gunakan Milestone untuk membagi tenggat proyek</span>
+
+                                    <div className="h-px bg-[#E5E7EB]" />
+
+                                    {/* About the Client */}
+                                    <div className="flex flex-col gap-3.5">
+                                        <h3 className="text-sm font-bold text-[#0F1115]">Tentang Klien</h3>
+
+                                        <div className="flex flex-col gap-1">
+                                            {selectedJob.klien_profile_id ? (
+                                                <Link
+                                                    href={`/profil/klien/${selectedJob.klien_profile_id}`}
+                                                    className="inline-flex items-center gap-1 text-sm font-semibold text-[#0F1115] hover:text-[#6D28D9] hover:underline underline-offset-2 self-start transition-colors"
+                                                >
+                                                    <span>{selectedJob.klien_nama}</span>
+                                                    <span className="material-symbols-outlined text-[15px]">
+                                                        open_in_new
+                                                    </span>
+                                                </Link>
+                                            ) : (
+                                                <p className="text-sm font-semibold text-[#0F1115]">
+                                                    {selectedJob.klien_nama}
+                                                </p>
+                                            )}
+                                            <p className="text-xs text-[#5A6270]">{selectedJob.klien_jenis}</p>
+                                        </div>
+
+                                        {selectedJob.klien_rating_avg !== null && selectedJob.klien_rating_avg !== undefined ? (
+                                            <div className="flex items-center gap-1.5 text-xs">
+                                                <span className="material-symbols-outlined text-[16px] text-amber-500">star</span>
+                                                <span className="font-bold text-[#0F1115] tabular-nums">
+                                                    {selectedJob.klien_rating_avg.toFixed(1)}
+                                                </span>
+                                                <span className="text-[#5A6270]">
+                                                    dari {selectedJob.klien_rating_count ?? 0} ulasan
+                                                </span>
+                                            </div>
+                                        ) : (
+                                            <p className="text-xs text-[#5A6270]">Belum ada ulasan proyek</p>
+                                        )}
+
+                                        <div className="flex flex-col gap-2.5 text-xs text-[#0F1115]">
+                                            <div>
+                                                <p className="font-semibold">
+                                                    {selectedJob.klien_alamat?.trim() || 'Indonesia'}
+                                                </p>
+                                                <p className="text-[#5A6270]">Lokasi organisasi</p>
+                                            </div>
+
+                                            <div>
+                                                <p className="font-semibold tabular-nums">
+                                                    {selectedJob.klien_lowongan_count ?? 1} lowongan diposting
+                                                </p>
+                                                <p className="text-[#5A6270] tabular-nums">
+                                                    {selectedJob.klien_lowongan_aktif_count ?? 1} lowongan sedang aktif
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p className="font-semibold tabular-nums">
+                                                    {selectedJob.klien_proyek_selesai_count ?? 0} proyek selesai
+                                                </p>
+                                                <p className="text-[#5A6270] tabular-nums">
+                                                    Total nilai proyek:{' '}
+                                                    {formatRupiahRingkas(selectedJob.klien_total_nilai_proyek ?? 0)}
+                                                </p>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </section>
+                        </div>
                     </div>
-                </div>
-            </main>
-
-            <footer className="w-full bg-white border-t border-[#bfc8c8]/40 py-6 mt-auto">
-                <div className="max-w-[1280px] mx-auto px-4 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <span className="text-xs text-[#404849]">© 2024 JobMate Indonesia. Seluruh hak cipta dilindungi undang-undang.</span>
-                    <div className="flex items-center gap-6 text-xs text-[#404849]">
-                        <a href="#" className="hover:text-[#003739] transition-colors">Ketentuan Layanan</a>
-                        <a href="#" className="hover:text-[#003739] transition-colors">Kebijakan Privasi</a>
-                        <a href="#" className="hover:text-[#003739] transition-colors">Pusat Bantuan</a>
-                    </div>
-                </div>
-            </footer>
-        </>
+                )}
+        </div>
     );
 }
 
@@ -1084,7 +1268,7 @@ function AdminDashboardView({
                     </nav>
 
                     <div className="flex items-center gap-4 shrink-0">
-                        <Link href="/profil" className="text-xs font-semibold text-[#86bfc2] hover:text-white transition-colors">
+                        <Link href="/settings/profile" className="text-xs font-semibold text-[#86bfc2] hover:text-white transition-colors">
                             Ruang Saya
                         </Link>
                         <div className="h-4 w-px bg-white/20" />

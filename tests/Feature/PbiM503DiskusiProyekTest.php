@@ -127,6 +127,17 @@ class PbiM503DiskusiProyekTest extends TestCase
             'user_id' => $this->freelancerUser->id,
             'pesan' => 'Sip, akan saya mulai dari milestone pertama.',
         ]);
+
+        // Pastikan props Inertia untuk partisipan proyek Berjalan mengizinkan kirim pesan.
+        $this->actingAs($this->freelancerUser)
+            ->get(route('proyek.show', $this->proyekBerjalan))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('diskusi.can.kirim', true));
+
+        $this->actingAs($this->klienUser)
+            ->get(route('proyek.show', $this->proyekBerjalan))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('diskusi.can.kirim', true));
     }
 
     /**

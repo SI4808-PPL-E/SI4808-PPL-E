@@ -60,6 +60,11 @@ class Milestone extends Model
 
     public function canBeMarkedDone(): bool
     {
-        return in_array($this->status, [StatusTask::TODO, StatusTask::PERLU_PERBAIKAN], true);
+        return in_array($this->status, [
+            StatusTask::TODO,
+            StatusTask::IN_PROGRESS,
+            StatusTask::IN_REVIEW,
+            StatusTask::PERLU_PERBAIKAN,
+        ], true);
     }
 }

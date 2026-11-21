@@ -1,18 +1,5 @@
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    Bookmark,
-    Building2,
-    Calendar,
-    ExternalLink,
-    Filter,
-    MapPin,
-    RotateCcw,
-    Search,
-    ShieldCheck,
-    Users,
-} from 'lucide-react';
+import DynamicIslandNav from '@/components/dynamic-island-nav';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 interface KategoriItem {
@@ -33,6 +20,7 @@ interface LowonganItem {
     is_bookmarked: boolean;
     kategori: KategoriItem | null;
     klien: {
+        id?: number | null;
         nama_organisasi: string;
         jenis: string;
         alamat: string;
@@ -69,17 +57,6 @@ interface IndexProps {
     };
 }
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-    {
-        title: 'Cari Lowongan',
-        href: '/lowongan',
-    },
-];
-
 export default function IndexLowongan({
     lowonganList = {
         data: [],
@@ -92,9 +69,38 @@ export default function IndexLowongan({
     kategori = [],
     filters = {},
 }: IndexProps) {
-    const searchInputRef = useRef<HTMLInputElement>(null);
+    const { auth, flash } = usePage().props as {
+        auth?: {
+            user?: {
+                id: number;
+                name: string;
+                email: string;
+                role?: string;
+            };
+        };
+        flash?: {
+            success?: string | null;
+            error?: string | null;
+        };
+    };
 
-    // Defensive guards on props
+    const userName = auth?.user?.name ?? 'Pengguna';
+    const userEmail = auth?.user?.email ?? '';
+    const userRole = auth?.user?.role ?? 'Freelancer';
+    const isFreelancer = userRole === 'Freelancer';
+
+    const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (flash?.success) {
+            setToastMessage(flash.success);
+            const t = window.setTimeout(() => setToastMessage(null), 3200);
+            return () => window.clearTimeout(t);
+        }
+    }, [flash?.success]);
+
+    const modalInputRef = useRef<HTMLInputElement>(null);
+
     const safeLowonganList = lowonganList || {
         data: [],
         current_page: 1,
@@ -103,9 +109,11 @@ export default function IndexLowongan({
         total: 0,
         links: [],
     };
+
     const safeData: LowonganItem[] = useMemo(() => {
         return Array.isArray(safeLowonganList?.data) ? safeLowonganList.data : [];
     }, [safeLowonganList?.data]);
+
     const safeKategori: KategoriItem[] = Array.isArray(kategori) ? kategori : [];
     const safeFilters = filters || {};
 
@@ -113,22 +121,52 @@ export default function IndexLowongan({
     const [searchQuery, setSearchQuery] = useState<string>(safeFilters?.q || '');
     const [selectedMode, setSelectedMode] = useState<string>(safeFilters?.mode || '');
     const [selectedKategori, setSelectedKategori] = useState<string>(
-        safeFilters?.kategori_id ? String(safeFilters.kategori_id) : ''
+        safeFilters?.kategori_id ? String(safeFilters.kategori_id) : '',
     );
     const [minAnggaran, setMinAnggaran] = useState<string | number>(safeFilters?.min_anggaran || '');
     const [maxAnggaran, setMaxAnggaran] = useState<string | number>(safeFilters?.max_anggaran || '');
     const [sortBy, setSortBy] = useState<string>(safeFilters?.sort || 'terbaru');
-    const [showFilterDrawer, setShowFilterDrawer] = useState<boolean>(false);
+    const [showBudgetFilter, setShowBudgetFilter] = useState<boolean>(false);
 
-    // Selected job for detail preview
+    // Upwork-style Quick Search Command Overlay
+    const [searchModalOpen, setSearchModalOpen] = useState<boolean>(false);
+
+    // Visited jobs persistence (shared with Dashboard)
+    const viewedStorageKey = `jobmate_viewed_jobs_${userEmail || 'guest'}`;
+    const [viewedJobIds, setViewedJobIds] = useState<number[]>(() => {
+        if (typeof window === 'undefined') {
+            return [];
+        }
+        try {
+            const raw = window.localStorage.getItem(viewedStorageKey);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed.filter((id): id is number => typeof id === 'number') : [];
+        } catch {
+            return [];
+        }
+    });
+
+    const markJobViewed = (jobId: number) => {
+        setViewedJobIds((prev) => {
+            if (prev.includes(jobId)) {
+                return prev;
+            }
+            const next = [...prev, jobId].slice(-100);
+            try {
+                window.localStorage.setItem(viewedStorageKey, JSON.stringify(next));
+            } catch {
+                // Ignore storage quota errors
+            }
+            return next;
+        });
+    };
+
+    // Selected job for right-hand detail preview
     const [selectedJobId, setSelectedJobId] = useState<number | null>(() => {
         return safeData.length > 0 ? safeData[0].id : null;
     });
-
-    // Bookmark animation state
     const [bookmarkingId, setBookmarkingId] = useState<number | null>(null);
 
-    // Sync selectedJobId if safeData changes
     useEffect(() => {
         if (safeData.length > 0) {
             if (!selectedJobId || !safeData.some((j) => j.id === selectedJobId)) {
@@ -139,26 +177,32 @@ export default function IndexLowongan({
         }
     }, [safeData, selectedJobId]);
 
-    // Active selected job
     const selectedJob: LowonganItem | null = useMemo(() => {
         if (!selectedJobId || safeData.length === 0) return safeData[0] || null;
         return safeData.find((j) => j.id === selectedJobId) || safeData[0] || null;
     }, [selectedJobId, safeData]);
 
-    // Keyboard shortcut Ctrl+K / Cmd+K
+    // Ctrl+K / Cmd+K opens the Upwork-style Quick Search Overlay
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
-                searchInputRef.current?.focus();
+                setSearchModalOpen(true);
+            } else if (e.key === 'Escape' && searchModalOpen) {
+                setSearchModalOpen(false);
             }
         };
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, []);
+    }, [searchModalOpen]);
 
-    // Format currency IDR
+    useEffect(() => {
+        if (searchModalOpen) {
+            window.setTimeout(() => modalInputRef.current?.focus(), 20);
+        }
+    }, [searchModalOpen]);
+
     const formatRupiah = (val: number | string | null | undefined): string => {
         const num = Number(val) || 0;
         return new Intl.NumberFormat('id-ID', {
@@ -168,7 +212,15 @@ export default function IndexLowongan({
         }).format(num);
     };
 
-    // Apply filters
+    const formatRentang = (min: number, maks: number): string => {
+        if (min > 0 && maks > 0 && min !== maks) {
+            return `${formatRupiah(min)} - ${formatRupiah(maks)}`;
+        }
+        if (min > 0) return formatRupiah(min);
+        if (maks > 0) return formatRupiah(maks);
+        return 'Anggaran didiskusikan';
+    };
+
     const applyFilters = (newParams: Record<string, unknown> = {}) => {
         const params: Record<string, unknown> = {
             q: searchQuery || undefined,
@@ -181,7 +233,7 @@ export default function IndexLowongan({
         };
 
         const cleanParams = Object.fromEntries(
-            Object.entries(params).filter(([, v]) => v !== undefined && v !== '')
+            Object.entries(params).filter(([, v]) => v !== undefined && v !== ''),
         );
 
         router.get('/lowongan', cleanParams, {
@@ -192,6 +244,7 @@ export default function IndexLowongan({
 
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        setSearchModalOpen(false);
         applyFilters();
     };
 
@@ -200,9 +253,9 @@ export default function IndexLowongan({
         applyFilters({ mode: mode || undefined });
     };
 
-    const handleKategoriChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const val = e.target.value;
+    const handleKategoriChange = (val: string) => {
         setSelectedKategori(val);
+        setSearchModalOpen(false);
         applyFilters({ kategori_id: val || undefined });
     };
 
@@ -219,530 +272,675 @@ export default function IndexLowongan({
         setMinAnggaran('');
         setMaxAnggaran('');
         setSortBy('terbaru');
+        setShowBudgetFilter(false);
         router.get('/lowongan', {}, { preserveState: true });
     };
 
-    // Toggle bookmark
     const handleToggleBookmark = (jobId: number, e?: React.MouseEvent) => {
         if (e) e.stopPropagation();
+        if (bookmarkingId === jobId) return;
         setBookmarkingId(jobId);
 
         router.post(
             `/lowongan/${jobId}/bookmark`,
             {},
             {
+                preserveState: true,
                 preserveScroll: true,
                 onFinish: () => setBookmarkingId(null),
-            }
+            },
         );
+    };
+
+    const handleSelectJob = (jobId: number) => {
+        setSelectedJobId(jobId);
+        markJobViewed(jobId);
     };
 
     const hasActiveFilters = Boolean(
         searchQuery ||
-        selectedMode ||
-        selectedKategori ||
-        minAnggaran ||
-        maxAnggaran ||
-        (sortBy && sortBy !== 'terbaru')
+            selectedMode ||
+            selectedKategori ||
+            minAnggaran ||
+            maxAnggaran ||
+            (sortBy && sortBy !== 'terbaru'),
     );
 
+    const bookmarkedInPage = safeData.filter((j) => j.is_bookmarked).length;
+
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Cari & Temukan Lowongan - JobMate" />
+        <div className="min-h-screen bg-white text-[#0F1115] font-sans antialiased">
+            <Head title="Cari Lowongan - JobMate" />
 
-            <div className="flex flex-col gap-6 p-6 min-h-screen bg-neutral-950 text-neutral-100">
-                {/* Welcome & Discovery Banner (Dashboard Style) */}
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-600 via-emerald-600 to-teal-700 p-6 text-white shadow-md md:p-8">
-                    <div className="relative z-10 max-w-2xl">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
-                                UC-13 Discovery
+            {/* Unified Top-Left Radial Navigation */}
+            {isFreelancer || userRole === 'Klien' ? (
+                <DynamicIslandNav
+                    activeSection="peluang"
+                    userName={userName}
+                    userEmail={userEmail}
+                    tingkatPengalaman={isFreelancer ? 'Freelancer' : 'Klien'}
+                    statusVerifikasi="Aktif"
+                    isTerverifikasi={true}
+                    hasFoto={false}
+                    bookmarkCount={bookmarkedInPage}
+                    lamaranCount={0}
+                    proyekAktifCount={0}
+                    portofolioCount={0}
+                />
+            ) : (
+                <header className="sticky top-0 z-40 h-14 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]">
+                    <div className="max-w-[1280px] mx-auto h-full px-5 sm:px-8 lg:px-12 flex items-center justify-between">
+                        <Link href="/dashboard" className="flex items-center gap-2">
+                            <span className="w-7 h-7 rounded-lg bg-[#7C3AED] text-white font-extrabold text-[11px] flex items-center justify-center">
+                                JM
                             </span>
-                            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
-                                {safeLowonganList?.total ?? 0} Lowongan Aktif
-                            </span>
-                        </div>
-                        <h1 className="mt-3 text-2xl font-bold tracking-tight md:text-3xl">
-                            Eksplorasi Lowongan Proyek & Karier
-                        </h1>
-                        <p className="mt-2 text-sm text-teal-50 md:text-base">
-                            Temukan peluang freelance dan karier terpercaya dari mitra klien UMKM terverifikasi di seluruh Indonesia.
-                        </p>
-
-                        <div className="mt-5 flex flex-wrap items-center gap-3">
-                            <Link
-                                href="/lowongan/tersimpan"
-                                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-teal-800 shadow transition hover:bg-teal-50"
-                            >
-                                <Bookmark className="h-4 w-4 fill-amber-500 text-amber-500" />
-                                <span>Buka Lowongan Tersimpan</span>
+                            <span className="font-bold text-sm tracking-tight text-[#0F1115]">JobMate</span>
+                        </Link>
+                        <div className="flex items-center gap-4 text-xs font-medium">
+                            <Link href="/dashboard" className="text-[#5A6270] hover:text-[#0F1115]">
+                                Beranda
                             </Link>
-                        </div>
-                    </div>
-
-                    <div className="absolute -right-8 -bottom-8 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
-                </div>
-
-                {/* Search & Filter Controls Surface */}
-                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-5 shadow-sm">
-                    {/* Search Bar */}
-                    <form onSubmit={handleSearchSubmit} className="flex flex-col gap-3 md:flex-row md:items-center">
-                        <div className="relative flex-1">
-                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-500">
-                                <Search className="h-5 w-5" />
-                            </div>
-                            <input
-                                ref={searchInputRef}
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Cari lowongan berdasarkan judul, deskripsi, atau nama klien..."
-                                className="w-full rounded-xl border border-neutral-700 bg-neutral-950 py-3 pl-11 pr-24 text-sm text-white placeholder:text-neutral-500 transition focus:border-teal-500 focus:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                            />
-                            <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                                <kbd className="hidden rounded border border-neutral-700 bg-neutral-800 px-2 py-0.5 text-[11px] font-semibold text-neutral-400 sm:inline-block">
-                                    Ctrl+K
-                                </kbd>
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white shadow transition hover:bg-teal-500 active:scale-[0.99]"
-                        >
-                            <Search className="h-4 w-4" />
-                            <span>Cari</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => setShowFilterDrawer(!showFilterDrawer)}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-3 text-sm font-semibold text-neutral-200 shadow transition hover:bg-neutral-700 md:hidden"
-                        >
-                            <Filter className="h-4 w-4" />
-                            <span>Filter</span>
-                        </button>
-                    </form>
-
-                    {/* Filter Toolbar */}
-                    <div className={`mt-4 pt-4 border-t border-neutral-800 flex-wrap items-center justify-between gap-4 ${showFilterDrawer ? 'flex' : 'hidden md:flex'}`}>
-                        {/* Segmented Mode Control Pills */}
-                        <div className="flex items-center gap-1.5 rounded-xl bg-neutral-950 p-1 border border-neutral-800">
-                            <button
-                                type="button"
-                                onClick={() => handleModeChange('')}
-                                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                                    selectedMode === ''
-                                        ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30'
-                                        : 'text-neutral-400 hover:text-white'
-                                }`}
-                            >
-                                Semua Mode
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleModeChange('Freelance')}
-                                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                                    selectedMode === 'Freelance'
-                                        ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30'
-                                        : 'text-neutral-400 hover:text-white'
-                                }`}
-                            >
-                                Mode Freelance
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleModeChange('Karier')}
-                                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                                    selectedMode === 'Karier'
-                                        ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30'
-                                        : 'text-neutral-400 hover:text-white'
-                                }`}
-                            >
-                                Mode Karier
-                            </button>
-                        </div>
-
-                        {/* Dropdowns: Kategori & Sort */}
-                        <div className="flex flex-wrap items-center gap-3">
-                            {/* Kategori Dropdown */}
-                            <div className="flex items-center gap-2">
-                                <label htmlFor="kategori-select" className="text-xs font-medium text-neutral-400">
-                                    Keahlian:
-                                </label>
-                                <select
-                                    id="kategori-select"
-                                    value={selectedKategori}
-                                    onChange={handleKategoriChange}
-                                    className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs font-medium text-neutral-200 focus:border-teal-500 focus:outline-none"
-                                >
-                                    <option value="">Semua Kategori</option>
-                                    {safeKategori.map((k) => (
-                                        <option key={k.id} value={k.id}>
-                                            {k.nama}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            {/* Sort Dropdown */}
-                            <div className="flex items-center gap-2">
-                                <label htmlFor="sort-select" className="text-xs font-medium text-neutral-400">
-                                    Urutkan:
-                                </label>
-                                <select
-                                    id="sort-select"
-                                    value={sortBy}
-                                    onChange={handleSortChange}
-                                    className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs font-medium text-neutral-200 focus:border-teal-500 focus:outline-none"
-                                >
-                                    <option value="terbaru">Terbaru Diterbitkan</option>
-                                    <option value="tenggat">Tenggat Terdekat</option>
-                                    <option value="budget_tinggi">Anggaran Tertinggi</option>
-                                    <option value="relevan">Paling Relevan</option>
-                                </select>
-                            </div>
-
-                            {hasActiveFilters && (
-                                <button
-                                    type="button"
-                                    onClick={handleResetFilters}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-rose-400 hover:text-rose-300 transition"
-                                >
-                                    <RotateCcw className="h-3 w-3" />
-                                    <span>Reset Filter</span>
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Result Status Indicator */}
-                <div className="flex items-center justify-between text-xs text-neutral-400">
-                    <span>
-                        Menampilkan <strong className="text-white">{safeData.length}</strong> dari{' '}
-                        <strong className="text-white">{safeLowonganList?.total ?? 0}</strong> lowongan aktif
-                    </span>
-                    <span>
-                        Halaman {safeLowonganList?.current_page ?? 1} dari {safeLowonganList?.last_page || 1}
-                    </span>
-                </div>
-
-                {/* Main Content Area: 2 Columns */}
-                {safeData.length === 0 ? (
-                    /* Empty State */
-                    <div className="rounded-2xl border border-dashed border-neutral-800 bg-neutral-900/40 p-12 text-center shadow-sm">
-                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-950/60 text-teal-400 border border-teal-800/40">
-                            <Search className="h-7 w-7" />
-                        </div>
-                        <h3 className="mt-4 text-base font-semibold text-white">
-                            Belum ada lowongan yang sesuai
-                        </h3>
-                        <p className="mt-2 text-sm text-neutral-400 max-w-md mx-auto leading-relaxed">
-                            Coba sesuaikan kata kunci pencarian, ubah filter kategori keahlian, atau periksa kembali nanti untuk lowongan terbaru.
-                        </p>
-                        <div className="mt-6 flex justify-center gap-3">
-                            {hasActiveFilters ? (
-                                <button
-                                    onClick={handleResetFilters}
-                                    className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow hover:bg-teal-500 transition"
-                                >
-                                    Reset Semua Filter
-                                </button>
-                            ) : (
+                            <Link href="/lowongan" className="text-[#0F1115] font-semibold">
+                                Lowongan
+                            </Link>
+                            {userRole === 'Klien' && (
                                 <Link
-                                    href="/dashboard"
-                                    className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow hover:bg-teal-500 transition"
+                                    href="/lowongan/buat"
+                                    className="px-3.5 py-1.5 rounded-full bg-[#0F1115] text-white font-semibold hover:bg-[#1F242D]"
                                 >
-                                    Kembali ke Dashboard
+                                    Buat Lowongan
                                 </Link>
                             )}
                         </div>
                     </div>
-                ) : (
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-                        {/* Column 1: Job Cards List (5 Cols on large screen) */}
-                        <div className="space-y-4 lg:col-span-5">
-                            {safeData.map((job) => {
-                                const isSelected = selectedJob?.id === job.id;
+                </header>
+            )}
 
-                                return (
-                                    <div
-                                        key={job.id}
-                                        onClick={() => setSelectedJobId(job.id)}
-                                        className={`cursor-pointer rounded-2xl border p-5 transition-all duration-200 ${
-                                            isSelected
-                                                ? 'border-teal-500/80 bg-neutral-900 shadow-md ring-2 ring-teal-500/20'
-                                                : 'border-neutral-800 bg-neutral-900/80 hover:border-neutral-700 hover:bg-neutral-900'
-                                        }`}
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center gap-2 mb-2 flex-wrap">
-                                                    <span
-                                                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
-                                                            job.mode === 'Freelance'
-                                                                ? 'bg-amber-950/50 text-amber-300 border-amber-800/40'
-                                                                : 'bg-indigo-950/50 text-indigo-300 border-indigo-800/40'
-                                                        }`}
-                                                    >
-                                                        {job.mode}
-                                                    </span>
-                                                    {job.kategori && (
-                                                        <span className="inline-flex items-center rounded-md bg-neutral-800 px-2 py-0.5 text-[11px] font-medium text-neutral-300 border border-neutral-700/50">
-                                                            {job.kategori.nama}
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                <h3 className="font-bold text-white line-clamp-2 hover:text-teal-400 transition">
-                                                    {job.judul}
-                                                </h3>
-
-                                                <div className="mt-1.5 flex items-center gap-1.5 text-xs text-neutral-400">
-                                                    <Building2 className="h-3.5 w-3.5 flex-shrink-0 text-neutral-500" />
-                                                    <span className="truncate">
-                                                        {job.klien?.nama_organisasi || 'Klien UMKM'}
-                                                    </span>
-                                                    <span>•</span>
-                                                    <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-neutral-500" />
-                                                    <span className="truncate">
-                                                        {job.klien?.alamat || 'Indonesia'}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            {/* Bookmark Toggle Button */}
-                                            <button
-                                                type="button"
-                                                title={job.is_bookmarked ? 'Hapus dari tersimpan' : 'Simpan lowongan ini'}
-                                                disabled={bookmarkingId === job.id}
-                                                onClick={(e) => handleToggleBookmark(job.id, e)}
-                                                className={`rounded-xl p-2 transition ${
-                                                    job.is_bookmarked
-                                                        ? 'text-amber-400 bg-amber-950/40 border border-amber-800/40'
-                                                        : 'text-neutral-500 hover:bg-neutral-800 hover:text-neutral-200'
-                                                }`}
-                                            >
-                                                <Bookmark
-                                                    className={`h-5 w-5 ${job.is_bookmarked ? 'fill-amber-400 text-amber-400' : ''}`}
-                                                />
-                                            </button>
-                                        </div>
-
-                                        {/* Excerpt */}
-                                        <p className="mt-3 text-xs leading-relaxed text-neutral-400 line-clamp-2">
-                                            {job.deskripsi}
-                                        </p>
-
-                                        {/* Meta Footer */}
-                                        <div className="mt-4 flex items-center justify-between border-t border-neutral-800/80 pt-3 text-xs text-neutral-400">
-                                            <span className="font-bold text-teal-400">
-                                                {formatRupiah(job.anggaran_min)} - {formatRupiah(job.anggaran_maks)}
-                                            </span>
-                                            <div className="flex items-center gap-3">
-                                                {job.tenggat_formatted && (
-                                                    <span className="flex items-center gap-1 text-neutral-400">
-                                                        <Calendar className="h-3.5 w-3.5" />
-                                                        {job.tenggat_formatted}
-                                                    </span>
-                                                )}
-                                                <span className="flex items-center gap-1 text-neutral-400">
-                                                    <Users className="h-3.5 w-3.5" />
-                                                    {job.pelamar_count}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-
-                            {/* Pagination Links */}
-                            {safeLowonganList?.links && safeLowonganList.links.length > 3 && (
-                                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-4">
-                                    {safeLowonganList.links.map((link, idx) => (
-                                        <button
-                                            key={idx}
-                                            disabled={!link.url}
-                                            onClick={() => {
-                                                if (link.url) router.visit(link.url, { preserveScroll: true });
-                                            }}
-                                            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                                                link.active
-                                                    ? 'bg-teal-600 text-white shadow'
-                                                    : link.url
-                                                    ? 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800 border border-neutral-800'
-                                                    : 'cursor-not-allowed text-neutral-600'
-                                            }`}
-                                            dangerouslySetInnerHTML={{ __html: link.label || '' }}
-                                        />
-                                    ))}
-                                </div>
-                            )}
+            {/* Main Wide Container (Matches Dashboard Width & Left Orb Safe Lane) */}
+            <main className={`max-w-[1280px] mx-auto px-5 sm:px-8 lg:pr-12 pb-16 ${isFreelancer || userRole === 'Klien' ? 'lg:pl-16 pt-10 sm:pt-12' : 'lg:pl-12 pt-8'}`}>
+                <div className="flex flex-col gap-6">
+                    {/* Clean Minimal Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div>
+                            <div className="flex items-center gap-2.5">
+                                <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#0F1115]">
+                                    Cari Lowongan
+                                </h1>
+                                <span className="px-2.5 py-0.5 rounded-full bg-[#F6F6F9] text-[#5A6270] text-xs font-semibold tabular-nums">
+                                    {safeLowonganList.total} aktif
+                                </span>
+                            </div>
+                            <p className="mt-1 text-sm text-[#5A6270]">
+                                Jelajahi proyek UMKM dan peluang karier terbaru yang sesuai dengan keahlian Anda.
+                            </p>
                         </div>
 
-                        {/* Column 2: Sticky Job Detail Panel (7 Cols on large screen) */}
-                        <div className="lg:col-span-7">
-                            {selectedJob ? (
-                                <div className="sticky top-6 rounded-2xl border border-neutral-800 bg-neutral-900 p-6 shadow-sm">
-                                    {/* Top Meta & Badges */}
+                        {isFreelancer && (
+                            <Link
+                                href="/lowongan/tersimpan"
+                                className="inline-flex items-center gap-1.5 self-start sm:self-auto px-4 py-2 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#0F1115] hover:border-[#7C3AED] hover:text-[#6D28D9] transition-colors"
+                            >
+                                <span className="material-symbols-outlined text-[16px]">bookmark</span>
+                                <span>Lowongan Tersimpan</span>
+                            </Link>
+                        )}
+                    </div>
+
+                    {/* Search Bar Trigger (Opens Upwork-style Quick Search Modal) + Filter Controls */}
+                    <div className="flex flex-col gap-3.5">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => setSearchModalOpen(true)}
+                                className="flex-1 h-11 px-4 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] text-left flex items-center justify-between gap-3 transition-colors cursor-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                            >
+                                <span className="flex items-center gap-2.5 min-w-0">
+                                    <span className="material-symbols-outlined text-[19px] text-[#5A6270] shrink-0">
+                                        search
+                                    </span>
+                                    <span className={`text-sm truncate ${searchQuery ? 'text-[#0F1115] font-medium' : 'text-[#5A6270]'}`}>
+                                        {searchQuery || 'Cari lowongan berdasarkan judul, kategori, atau nama klien...'}
+                                    </span>
+                                </span>
+                                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-[#F6F6F9] border border-[#E5E7EB] text-[11px] font-medium text-[#5A6270] shrink-0">
+                                    Ctrl+K
+                                </kbd>
+                            </button>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                                <select
+                                    value={selectedKategori}
+                                    onChange={(e) => handleKategoriChange(e.target.value)}
+                                    aria-label="Filter kategori keahlian"
+                                    className="h-11 px-3.5 rounded-xl bg-white border border-[#E5E7EB] text-xs sm:text-sm text-[#0F1115] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                                >
+                                    <option value="">Semua Kategori</option>
+                                    {safeKategori.map((kat) => (
+                                        <option key={kat.id} value={kat.id}>
+                                            {kat.nama}
+                                        </option>
+                                    ))}
+                                </select>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowBudgetFilter((v) => !v)}
+                                    aria-expanded={showBudgetFilter}
+                                    className={`h-11 px-3.5 rounded-xl border text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                        showBudgetFilter || minAnggaran || maxAnggaran
+                                            ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
+                                            : 'border-[#E5E7EB] bg-white text-[#0F1115] hover:bg-[#F9F9FB]'
+                                    }`}
+                                >
+                                    <span className="material-symbols-outlined text-[18px]">tune</span>
+                                    <span className="hidden sm:inline">Anggaran</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Collapsible Budget Filter Row */}
+                        {showBudgetFilter && (
+                            <form
+                                onSubmit={handleSearchSubmit}
+                                className="rounded-xl bg-[#F9F9FB] border border-[#E5E7EB] p-4 flex flex-wrap items-end gap-3"
+                            >
+                                <div className="flex flex-col gap-1">
+                                    <label htmlFor="min_anggaran" className="text-[11px] font-semibold text-[#5A6270]">
+                                        Anggaran Minimal (Rp)
+                                    </label>
+                                    <input
+                                        id="min_anggaran"
+                                        type="number"
+                                        min="0"
+                                        step="50000"
+                                        value={minAnggaran}
+                                        onChange={(e) => setMinAnggaran(e.target.value)}
+                                        placeholder="Contoh: 500000"
+                                        className="h-9 w-44 px-3 rounded-lg bg-white border border-[#E5E7EB] text-xs text-[#0F1115] focus:outline-none focus:border-[#7C3AED]"
+                                    />
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <label htmlFor="max_anggaran" className="text-[11px] font-semibold text-[#5A6270]">
+                                        Anggaran Maksimal (Rp)
+                                    </label>
+                                    <input
+                                        id="max_anggaran"
+                                        type="number"
+                                        min="0"
+                                        step="50000"
+                                        value={maxAnggaran}
+                                        onChange={(e) => setMaxAnggaran(e.target.value)}
+                                        placeholder="Contoh: 5000000"
+                                        className="h-9 w-44 px-3 rounded-lg bg-white border border-[#E5E7EB] text-xs text-[#0F1115] focus:outline-none focus:border-[#7C3AED]"
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    className="h-9 px-4 rounded-lg bg-[#0F1115] text-white text-xs font-semibold hover:bg-[#1F242D] cursor-pointer"
+                                >
+                                    Terapkan
+                                </button>
+                            </form>
+                        )}
+
+                        {/* Mode Underline Tabs + Sort */}
+                        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB]">
+                            <div className="flex items-center gap-6 overflow-x-auto" role="tablist" aria-label="Mode lowongan">
+                                {[
+                                    { value: '', label: 'Semua Mode' },
+                                    { value: 'Freelance', label: 'Mode Freelance' },
+                                    { value: 'Karier', label: 'Mode Karier' },
+                                ].map((tab) => {
+                                    const active = selectedMode === tab.value;
+                                    return (
+                                        <button
+                                            key={tab.label}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={active}
+                                            onClick={() => handleModeChange(tab.value)}
+                                            className={`pb-3 text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                                                active
+                                                    ? 'border-[#7C3AED] text-[#0F1115] font-semibold'
+                                                    : 'border-transparent text-[#5A6270] font-medium hover:text-[#0F1115]'
+                                            }`}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="flex items-center gap-3 pb-2">
+                                {hasActiveFilters && (
+                                    <button
+                                        type="button"
+                                        onClick={handleResetFilters}
+                                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6] cursor-pointer"
+                                    >
+                                        <span className="material-symbols-outlined text-[15px]">restart_alt</span>
+                                        <span>Reset</span>
+                                    </button>
+                                )}
+
+                                <select
+                                    value={sortBy}
+                                    onChange={handleSortChange}
+                                    aria-label="Urutkan lowongan"
+                                    className="h-8 px-2.5 rounded-lg bg-[#F9F9FB] border border-[#E5E7EB] text-xs font-medium text-[#0F1115] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                                >
+                                    <option value="terbaru">Terbaru</option>
+                                    <option value="anggaran_tertinggi">Anggaran Tertinggi</option>
+                                    <option value="anggaran_terendah">Anggaran Terendah</option>
+                                    <option value="tenggat_terdekat">Tenggat Terdekat</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Results Meta */}
+                    <div className="flex items-center justify-between text-xs text-[#5A6270]">
+                        <span>
+                            Menampilkan <strong className="text-[#0F1115]">{safeData.length}</strong> dari{' '}
+                            <strong className="text-[#0F1115]">{safeLowonganList.total}</strong> lowongan aktif
+                        </span>
+                        <span>
+                            Halaman {safeLowonganList.current_page} dari {safeLowonganList.last_page}
+                        </span>
+                    </div>
+
+                    {/* Master-Detail Split View */}
+                    {safeData.length === 0 ? (
+                        <div className="py-16 px-6 rounded-2xl bg-[#F9F9FB] text-center flex flex-col items-center gap-3">
+                            <div className="w-12 h-12 rounded-2xl bg-white border border-[#E5E7EB] text-[#5A6270] flex items-center justify-center">
+                                <span className="material-symbols-outlined text-[24px]">search_off</span>
+                            </div>
+                            <h2 className="text-base font-semibold text-[#0F1115]">Tidak ada lowongan yang sesuai</h2>
+                            <p className="text-sm text-[#5A6270] max-w-md">
+                                Coba ubah kata kunci pencarian, kategori, atau rentang anggaran untuk menemukan peluang lainnya.
+                            </p>
+                            {hasActiveFilters && (
+                                <button
+                                    type="button"
+                                    onClick={handleResetFilters}
+                                    className="mt-1 px-5 py-2 rounded-full bg-[#0F1115] text-white text-xs font-semibold hover:bg-[#1F242D] cursor-pointer"
+                                >
+                                    Reset Semua Filter
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                            {/* Left List Column */}
+                            <div className="lg:col-span-5 flex flex-col divide-y divide-[#E5E7EB]">
+                                {safeData.map((job) => {
+                                    const isSelected = selectedJob?.id === job.id;
+                                    const isViewed = viewedJobIds.includes(job.id);
+
+                                    return (
+                                        <article
+                                            key={job.id}
+                                            onClick={() => handleSelectJob(job.id)}
+                                            className={`py-5 px-4 rounded-xl transition-colors cursor-pointer flex flex-col gap-2 ${
+                                                isSelected
+                                                    ? 'bg-[#F5F3FF]/80 ring-1 ring-[#7C3AED]/40'
+                                                    : isViewed
+                                                      ? 'bg-[#FAFAFC] hover:bg-[#F4F4F8] border-l-2 border-[#C4B5FD] pl-3.5'
+                                                      : 'hover:bg-[#FAFAFC]'
+                                            }`}
+                                        >
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5A6270]">
+                                                        <span>Mode {job.mode}</span>
+                                                        <span>·</span>
+                                                        <span>{job.pelamar_count} pelamar</span>
+                                                        {isViewed && (
+                                                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#F5F3FF] text-[#6D28D9] text-[10px] font-semibold">
+                                                                <span className="material-symbols-outlined text-[11px]">
+                                                                    visibility
+                                                                </span>
+                                                                Dilihat
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <h2
+                                                        className={`mt-1 text-base font-semibold leading-snug ${
+                                                            isViewed && !isSelected ? 'text-[#4B5563]' : 'text-[#0F1115]'
+                                                        }`}
+                                                    >
+                                                        {job.judul}
+                                                    </h2>
+                                                </div>
+
+                                                {isFreelancer && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={bookmarkingId === job.id}
+                                                        onClick={(e) => handleToggleBookmark(job.id, e)}
+                                                        aria-label={job.is_bookmarked ? 'Hapus dari tersimpan' : 'Simpan lowongan'}
+                                                        aria-pressed={job.is_bookmarked}
+                                                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-50 ${
+                                                            job.is_bookmarked
+                                                                ? 'bg-[#F5F3FF] text-[#6D28D9]'
+                                                                : 'text-[#5A6270] hover:bg-[#F3F4F6] hover:text-[#6D28D9]'
+                                                        }`}
+                                                    >
+                                                        <span
+                                                            className="material-symbols-outlined text-[18px]"
+                                                            style={{
+                                                                fontVariationSettings: job.is_bookmarked ? "'FILL' 1" : "'FILL' 0",
+                                                            }}
+                                                        >
+                                                            bookmark
+                                                        </span>
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            <p className="text-xs text-[#5A6270]">
+                                                {formatRentang(job.anggaran_min, job.anggaran_maks)}
+                                                {job.tenggat_formatted ? ` · Tenggat ${job.tenggat_formatted}` : ''}
+                                            </p>
+
+                                            <p className="text-xs text-[#374151] line-clamp-2 leading-relaxed">{job.deskripsi}</p>
+
+                                            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-[#5A6270]">
+                                                {job.kategori && (
+                                                    <span className="px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#374151] font-medium">
+                                                        {job.kategori.nama}
+                                                    </span>
+                                                )}
+                                                {job.klien?.id ? (
+                                                    <Link
+                                                        href={`/profil/klien/${job.klien.id}`}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        className="inline-flex items-center gap-1 truncate font-medium text-[#374151] hover:text-[#6D28D9] hover:underline underline-offset-2 transition-colors"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[13px] text-[#7C3AED]">
+                                                            business
+                                                        </span>
+                                                        {job.klien.nama_organisasi || 'Klien JobMate'}
+                                                    </Link>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 truncate">
+                                                        <span className="material-symbols-outlined text-[13px] text-[#7C3AED]">
+                                                            business
+                                                        </span>
+                                                        {job.klien?.nama_organisasi || 'Klien JobMate'}
+                                                    </span>
+                                                )}
+                                                <span className="inline-flex items-center gap-0.5 truncate">
+                                                    <span className="material-symbols-outlined text-[13px]">location_on</span>
+                                                    {job.klien?.alamat || 'Indonesia'}
+                                                </span>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Right Sticky Preview Panel */}
+                            {selectedJob && (
+                                <aside className="lg:col-span-7 lg:sticky lg:top-16 rounded-2xl bg-[#F9F9FB] p-6 sm:p-7 flex flex-col gap-6">
                                     <div className="flex items-start justify-between gap-4">
-                                        <div>
-                                            <div className="flex items-center gap-2 mb-2 flex-wrap">
-                                                <span
-                                                    className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-semibold border ${
-                                                        selectedJob.mode === 'Freelance'
-                                                            ? 'bg-amber-950/50 text-amber-300 border-amber-800/40'
-                                                            : 'bg-indigo-950/50 text-indigo-300 border-indigo-800/40'
-                                                    }`}
-                                                >
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                                                <span className="px-2.5 py-0.5 rounded-full bg-white text-[#0F1115] font-semibold">
                                                     Mode {selectedJob.mode}
                                                 </span>
                                                 {selectedJob.kategori && (
-                                                    <span className="inline-flex items-center rounded-md bg-teal-950/50 border border-teal-800/40 px-2.5 py-0.5 text-xs font-medium text-teal-300">
+                                                    <span className="px-2.5 py-0.5 rounded-full bg-[#EDE9FE] text-[#6D28D9] font-medium">
                                                         {selectedJob.kategori.nama}
                                                     </span>
                                                 )}
-                                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-950/50 border border-emerald-800/40 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-                                                    <ShieldCheck className="h-3.5 w-3.5" />
-                                                    <span>Klien Terverifikasi</span>
-                                                </span>
                                             </div>
-
-                                            <h2 className="text-xl font-bold text-white md:text-2xl">
+                                            <h2 className="mt-2.5 text-xl sm:text-2xl font-bold text-[#0F1115] leading-snug">
                                                 {selectedJob.judul}
                                             </h2>
-
-                                            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-400">
-                                                <span className="font-semibold text-neutral-200">
-                                                    {selectedJob.klien?.nama_organisasi || 'Klien UMKM'}
+                                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A6270]">
+                                                {selectedJob.klien?.id ? (
+                                                    <Link
+                                                        href={`/profil/klien/${selectedJob.klien.id}`}
+                                                        className="inline-flex items-center gap-1 font-medium text-[#0F1115] hover:text-[#6D28D9] hover:underline underline-offset-2 transition-colors"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">
+                                                            business
+                                                        </span>
+                                                        <span>{selectedJob.klien.nama_organisasi || 'Klien JobMate'}</span>
+                                                        <span className="material-symbols-outlined text-[14px]">
+                                                            open_in_new
+                                                        </span>
+                                                    </Link>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 font-medium text-[#0F1115]">
+                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">
+                                                            business
+                                                        </span>
+                                                        {selectedJob.klien?.nama_organisasi || 'Klien JobMate'}
+                                                    </span>
+                                                )}
+                                                {selectedJob.klien?.jenis && (
+                                                    <>
+                                                        <span>·</span>
+                                                        <span>{selectedJob.klien.jenis}</span>
+                                                    </>
+                                                )}
+                                                <span>·</span>
+                                                <span className="inline-flex items-center gap-1">
+                                                    <span className="material-symbols-outlined text-[14px]">location_on</span>
+                                                    {selectedJob.klien?.alamat || 'Indonesia'}
                                                 </span>
-                                                <span>•</span>
-                                                <span>{selectedJob.klien?.jenis || 'UMKM'}</span>
-                                                <span>•</span>
-                                                <span>{selectedJob.klien?.alamat || 'Indonesia'}</span>
                                             </div>
                                         </div>
 
-                                        {/* Action Bookmark */}
-                                        <button
-                                            type="button"
-                                            onClick={() => handleToggleBookmark(selectedJob.id)}
-                                            className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-                                                selectedJob.is_bookmarked
-                                                    ? 'border-amber-800/60 bg-amber-950/50 text-amber-300'
-                                                    : 'border-neutral-700 bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
-                                            }`}
-                                        >
-                                            <Bookmark
-                                                className={`h-4 w-4 ${selectedJob.is_bookmarked ? 'fill-amber-400 text-amber-400' : ''}`}
-                                            />
-                                            <span>{selectedJob.is_bookmarked ? 'Tersimpan' : 'Simpan'}</span>
-                                        </button>
-                                    </div>
-
-                                    {/* Key Stats Bar */}
-                                    <div className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-neutral-800 bg-neutral-950 p-4 sm:grid-cols-3">
-                                        <div>
-                                            <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider">
-                                                Rentang Anggaran
-                                            </span>
-                                            <p className="mt-1 text-sm font-bold text-teal-400">
-                                                {formatRupiah(selectedJob.anggaran_min)} - {formatRupiah(selectedJob.anggaran_maks)}
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider">
-                                                Batas Tenggat
-                                            </span>
-                                            <p className="mt-1 text-sm font-semibold text-white">
-                                                {selectedJob.tenggat_formatted || 'Fleksibel'}
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider">
-                                                Total Pelamar
-                                            </span>
-                                            <p className="mt-1 text-sm font-semibold text-white">
-                                                {selectedJob.pelamar_count} Freelancer
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {/* Action Bar (Apply & Bookmark Link) */}
-                                    <div className="mt-6 flex items-center gap-3">
-                                        <a
-                                            href={`/lamaran/buat?lowongan_id=${selectedJob.id}`}
-                                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-sm font-bold text-white shadow transition hover:bg-teal-500 active:scale-[0.99]"
-                                        >
-                                            <span>Kirim Lamaran Sekarang</span>
-                                            <ExternalLink className="h-4 w-4" />
-                                        </a>
-
                                         <Link
-                                            href="/lowongan/tersimpan"
-                                            className="inline-flex items-center justify-center rounded-xl border border-neutral-700 bg-neutral-800 px-4 py-3 text-sm font-semibold text-neutral-200 shadow transition hover:bg-neutral-700"
+                                            href={`/lowongan/${selectedJob.id}`}
+                                            aria-label="Buka halaman penuh lowongan"
+                                            title="Buka halaman penuh"
+                                            className="w-9 h-9 rounded-full bg-white text-[#5A6270] hover:text-[#6D28D9] flex items-center justify-center shrink-0 transition-colors"
                                         >
-                                            Catatan Bookmark
+                                            <span className="material-symbols-outlined text-[18px]">open_in_new</span>
                                         </Link>
                                     </div>
 
-                                    {/* Job Description */}
-                                    <div className="mt-8 border-t border-neutral-800 pt-6">
-                                        <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-                                            Deskripsi & Kebutuhan Pekerjaan
+                                    {/* Key Specs Strip */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        <div className="rounded-xl bg-white p-3.5">
+                                            <p className="text-[11px] text-[#5A6270]">Rentang Anggaran</p>
+                                            <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">
+                                                {formatRentang(selectedJob.anggaran_min, selectedJob.anggaran_maks)}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-xl bg-white p-3.5">
+                                            <p className="text-[11px] text-[#5A6270]">Batas Tenggat</p>
+                                            <p className="mt-1 text-sm font-bold text-[#0F1115]">
+                                                {selectedJob.tenggat_formatted || 'Fleksibel'}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-xl bg-white p-3.5">
+                                            <p className="text-[11px] text-[#5A6270]">Total Pelamar</p>
+                                            <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">
+                                                {selectedJob.pelamar_count} pelamar
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Description */}
+                                    <div className="flex flex-col gap-2">
+                                        <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6270]">
+                                            Deskripsi Pekerjaan
                                         </h3>
-                                        <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-neutral-300">
+                                        <p className="text-sm text-[#1F2937] leading-relaxed whitespace-pre-line">
                                             {selectedJob.deskripsi}
-                                        </div>
-                                    </div>
-
-                                    {/* Client Overview Card */}
-                                    <div className="mt-8 rounded-xl border border-neutral-800 bg-neutral-950/60 p-4">
-                                        <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-300">
-                                            Tentang Klien Pemberi Kerja
-                                        </h4>
-                                        <div className="mt-3 space-y-2 text-xs text-neutral-400">
-                                            <div className="flex justify-between">
-                                                <span className="text-neutral-500">Nama Usaha / Mitra:</span>
-                                                <span className="font-semibold text-neutral-200">
-                                                    {selectedJob.klien?.nama_organisasi || 'Klien UMKM'}
-                                                </span>
-                                            </div>
-                                            <div className="flex justify-between">
-                                                <span className="text-neutral-500">Kategori Bisnis:</span>
-                                                <span>{selectedJob.klien?.jenis || 'UMKM'}</span>
-                                            </div>
-                                            <div className="flex justify-between">
-                                                <span className="text-neutral-500">Lokasi:</span>
-                                                <span>{selectedJob.klien?.alamat || 'Indonesia'}</span>
-                                            </div>
-                                            <div className="flex justify-between">
-                                                <span className="text-neutral-500">Kontak Person:</span>
-                                                <span>{selectedJob.klien?.nama_kontak || 'Klien'}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Escrow Tips */}
-                                    <div className="mt-6 flex items-start gap-3 rounded-xl border border-teal-800/40 bg-teal-950/30 p-4 text-xs text-teal-200">
-                                        <ShieldCheck className="h-5 w-5 flex-shrink-0 text-teal-400" />
-                                        <p className="leading-relaxed">
-                                            <strong>Jaminan Pembayaran Escrow JobMate:</strong> Pembayaran proyek freelance Anda diamankan dalam rekening penampungan bersama (escrow) sebelum Anda mulai bekerja.
                                         </p>
                                     </div>
-                                </div>
-                            ) : (
-                                <div className="flex h-96 items-center justify-center rounded-2xl border border-dashed border-neutral-800 bg-neutral-900/40 p-8 text-center text-sm text-neutral-500">
-                                    Pilih salah satu kartu lowongan untuk melihat rincian lengkapnya.
-                                </div>
+
+                                    {/* Actions */}
+                                    <div className="pt-2 border-t border-[#E5E7EB] flex flex-wrap items-center gap-3">
+                                        {isFreelancer && (
+                                            <>
+                                                <Link
+                                                    href={`/lamaran/create?lowongan_id=${selectedJob.id}`}
+                                                    className="inline-flex items-center justify-center gap-1.5 px-6 h-10 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-sm font-semibold transition-colors"
+                                                >
+                                                    <span>Lamar Lowongan</span>
+                                                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                                                </Link>
+
+                                                <button
+                                                    type="button"
+                                                    disabled={bookmarkingId === selectedJob.id}
+                                                    onClick={() => handleToggleBookmark(selectedJob.id)}
+                                                    className={`inline-flex items-center justify-center gap-1.5 px-5 h-10 rounded-full border text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                                                        selectedJob.is_bookmarked
+                                                            ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
+                                                            : 'border-[#0F1115] bg-white text-[#0F1115] hover:bg-[#F3F4F6]'
+                                                    }`}
+                                                >
+                                                    <span
+                                                        className="material-symbols-outlined text-[17px]"
+                                                        style={{
+                                                            fontVariationSettings: selectedJob.is_bookmarked ? "'FILL' 1" : "'FILL' 0",
+                                                        }}
+                                                    >
+                                                        bookmark
+                                                    </span>
+                                                    <span>{selectedJob.is_bookmarked ? 'Tersimpan' : 'Simpan'}</span>
+                                                </button>
+                                            </>
+                                        )}
+
+                                        <Link
+                                            href={`/lowongan/${selectedJob.id}`}
+                                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#5A6270] hover:text-[#0F1115] ml-auto"
+                                        >
+                                            <span>Lihat Halaman Penuh</span>
+                                            <span className="material-symbols-outlined text-[15px]">open_in_new</span>
+                                        </Link>
+                                    </div>
+                                </aside>
                             )}
                         </div>
+                    )}
+
+                    {/* Pagination */}
+                    {safeLowonganList.last_page > 1 && (
+                        <nav className="pt-4 flex flex-wrap items-center justify-center gap-1.5" aria-label="Navigasi halaman">
+                            {safeLowonganList.links.map((link, idx) => {
+                                const cleanLabel = link.label
+                                    .replace(/&laquo;/g, '«')
+                                    .replace(/&raquo;/g, '»');
+
+                                if (!link.url) {
+                                    return (
+                                        <span
+                                            key={idx}
+                                            className="px-3 py-1.5 rounded-lg text-xs text-[#9CA3AF] select-none"
+                                        >
+                                            {cleanLabel}
+                                        </span>
+                                    );
+                                }
+
+                                return (
+                                    <Link
+                                        key={idx}
+                                        href={link.url}
+                                        preserveScroll
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                            link.active
+                                                ? 'bg-[#0F1115] text-white'
+                                                : 'bg-[#F9F9FB] text-[#0F1115] hover:bg-[#EDE9FE] hover:text-[#6D28D9]'
+                                        }`}
+                                    >
+                                        {cleanLabel}
+                                    </Link>
+                                );
+                            })}
+                        </nav>
+                    )}
+                </div>
+            </main>
+
+            {/* Upwork-Style Quick Search Command Overlay (Ctrl+K) */}
+            {searchModalOpen && (
+                <div
+                    className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Pencarian cepat lowongan"
+                >
+                    <div
+                        className="fixed inset-0 bg-[#0F1115]/35 backdrop-blur-[2px]"
+                        onClick={() => setSearchModalOpen(false)}
+                        aria-hidden="true"
+                    />
+
+                    <div className="relative z-10 w-full max-w-2xl rounded-2xl bg-white border border-[#E5E7EB] shadow-[0_24px_64px_rgba(15,17,21,0.2)] overflow-hidden">
+                        <form onSubmit={handleSearchSubmit} className="flex items-center border-b border-[#E5E7EB] px-4">
+                            <span className="material-symbols-outlined text-[20px] text-[#5A6270] shrink-0">search</span>
+                            <input
+                                ref={modalInputRef}
+                                type="search"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Cari lowongan, proyek UMKM, atau nama klien..."
+                                className="flex-1 h-14 px-3 bg-transparent text-sm text-[#0F1115] placeholder:text-[#5A6270] focus:outline-none"
+                            />
+                            <select
+                                value={selectedMode}
+                                onChange={(e) => setSelectedMode(e.target.value)}
+                                aria-label="Pilih mode pencarian"
+                                className="h-8 px-2.5 rounded-lg bg-[#F6F6F9] text-xs font-semibold text-[#0F1115] focus:outline-none cursor-pointer"
+                            >
+                                <option value="">Semua</option>
+                                <option value="Freelance">Freelance</option>
+                                <option value="Karier">Karier</option>
+                            </select>
+                            <button
+                                type="submit"
+                                className="ml-2 px-3.5 h-8 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold cursor-pointer"
+                            >
+                                Cari
+                            </button>
+                        </form>
+
+                        <div className="p-4 flex flex-col gap-2">
+                            <p className="px-2 text-[11px] font-medium text-[#5A6270] flex items-center gap-1.5">
+                                <span className="material-symbols-outlined text-[15px]">lightbulb</span>
+                                <span>Coba cari berdasarkan kategori</span>
+                            </p>
+
+                            <div className="flex flex-col">
+                                {safeKategori.slice(0, 6).map((kat) => (
+                                    <button
+                                        key={kat.id}
+                                        type="button"
+                                        onClick={() => handleKategoriChange(String(kat.id))}
+                                        className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-[#0F1115] hover:bg-[#F6F6F9] hover:text-[#6D28D9] transition-colors flex items-center justify-between cursor-pointer"
+                                    >
+                                        <span>{kat.nama}</span>
+                                        <span className="material-symbols-outlined text-[16px] text-[#9CA3AF]">
+                                            north_west
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                     </div>
-                )}
-            </div>
-        </AppLayout>
+                </div>
+            )}
+
+            {/* Flash Toast Feedback */}
+            {toastMessage && (
+                <div className="fixed bottom-6 right-6 z-50">
+                    <div className="bg-[#0F1115] text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 border border-white/10">
+                        <span className="material-symbols-outlined text-[#A78BFA] text-[18px]">check_circle</span>
+                        <span className="text-xs sm:text-sm font-semibold">{toastMessage}</span>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 }

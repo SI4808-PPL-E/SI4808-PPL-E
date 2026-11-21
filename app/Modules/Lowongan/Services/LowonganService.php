@@ -165,6 +165,7 @@ class LowonganService
                     'nama' => $lowongan->kategori->nama,
                 ] : null,
                 'klien' => [
+                    'id' => $lowongan->klienProfile?->id,
                     'nama_organisasi' => $lowongan->klienProfile?->nama_organisasi ?? 'Klien UMKM',
                     'jenis' => $lowongan->klienProfile?->jenis ?? 'UMKM',
                     'alamat' => $lowongan->klienProfile?->alamat ?? 'Indonesia',

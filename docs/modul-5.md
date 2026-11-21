@@ -12,7 +12,7 @@
 | PBI-M5-03 | KE-21 | Diskusi Proyek | Galih Hirpana | 1 | FR-M5-03; UC-25 |
 | PBI-M5-02 | KE-20 | Bukti Kerja dan Konfirmasi Penyelesaian | Galih Hirpana | 2 | FR-M5-02; UC-22, UC-23; NFR-15 |
 
-> **Catatan Pembagian**: Modul 5 berfokus pada 3 PBI workspace proyek. Untuk fitur Laporan Kendala, Sengketa & Pengembalian Dana (UC-31, UC-32) dikelompokkan ke dalam **PBI-M6-05** yang juga diampu oleh Galih.
+> **Catatan Pembagian**: Modul 5 berfokus pada 3 PBI workspace proyek yang diampu oleh Galih. Untuk fitur Laporan Kendala, Sengketa & Pengembalian Dana (UC-31, UC-32) dikelompokkan ke dalam **PBI-M6-05 (KE-28)** di Modul 6 yang diampu oleh I Gede Satriya Pradnya Wiguna.
 
 ---
 
@@ -25,8 +25,8 @@ Sebagai Klien, saya ingin mengelola task; sebagai Freelancer, saya ingin menanda
 Status: Full CRUD
 
 - Create: Klien menambah task.
-- Read: papan To-Do, Done, Perlu Perbaikan.
-- Update: Klien mengubah task; Freelancer menandai Done.
+- Read: papan To-Do, In Progress, In Review, Perlu Perbaikan, Done (kolom dapat diciutkan/diperluas).
+- Update: Klien mengubah task; Freelancer memperbarui progres task (To-Do, In Progress, In Review, Done).
 - Delete: Klien menghapus task dengan konfirmasi.
 
 ### PBI-M5-03 - Diskusi Proyek
@@ -176,7 +176,7 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 
 Standar seluruh anggota: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+**. Gunakan `composer install` dan `npm ci`; jangan mengubah lockfile atau dependensi untuk mengatasi beda versi lokal. Detail, alasan, dan status penerapan ada pada [keputusan PM bersama](00-keputusan-pm.md).
 
-**Galih**: bukti kerja dan konfirmasi selesai tetap M5-02 / KE-20, kendala tetap M6-05 / KE-26. Baca parameter lintas modul melalui ConfigurationService, audit memakai entitas_tipe + entitas_id / JSONB tanpa ip_address. Integrasi dua proyek lokal tanpa lamaran belum selesai; jangan menebak relasi atau menghapus data. Koordinasikan dengan Dimas.
+**Galih**: bukti kerja dan konfirmasi selesai tetap M5-02 / KE-20 (kendala M6-05 / KE-28 dialihkan ke Satriya). Baca parameter lintas modul melalui ConfigurationService, audit memakai entitas_tipe + entitas_id / JSONB tanpa ip_address. Integrasi dua proyek lokal tanpa lamaran belum selesai; jangan menebak relasi atau menghapus data. Koordinasikan dengan Dimas.
 
 Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementasi/tes telah selesai. Laporan SQLite dari PIC tidak menggantikan bukti PostgreSQL. Nomor tiket teknis session belum tersedia; jangan mengarang KE.
 

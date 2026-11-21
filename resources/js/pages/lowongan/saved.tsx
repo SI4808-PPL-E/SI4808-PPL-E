@@ -1,19 +1,5 @@
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    AlertTriangle,
-    Bookmark,
-    CheckCircle2,
-    Edit3,
-    ExternalLink,
-    FileText,
-    MapPin,
-    Search,
-    ShieldCheck,
-    Sparkles,
-    Trash2,
-} from 'lucide-react';
+import DynamicIslandNav from '@/components/dynamic-island-nav';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 interface LowonganItem {
@@ -69,21 +55,6 @@ interface SavedProps {
     };
 }
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-    {
-        title: 'Lowongan',
-        href: '/lowongan',
-    },
-    {
-        title: 'Lowongan Tersimpan',
-        href: '/lowongan/tersimpan',
-    },
-];
-
 export default function SavedJobs({
     savedJobs = [],
     quotaStats = {
@@ -93,21 +64,31 @@ export default function SavedJobs({
         tier_nama: 'Pemula',
     },
 }: SavedProps) {
+    const { auth } = usePage().props as {
+        auth?: {
+            user?: {
+                id: number;
+                name: string;
+                email: string;
+            };
+        };
+    };
+
+    const userName = auth?.user?.name ?? 'Pengguna';
+    const userEmail = auth?.user?.email ?? '';
+
     const searchInputRef = useRef<HTMLInputElement>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [activeFilter, setActiveFilter] = useState<'all' | 'deadline' | 'notes' | 'applied'>('all');
     const [sortOption, setSortOption] = useState<'recent' | 'deadline' | 'budget' | 'freelance'>('recent');
 
-    // State for editable notes per card
     const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
     const [noteDrafts, setNoteDrafts] = useState<Record<number, string>>({});
     const [saveStatus, setSaveStatus] = useState<Record<number, boolean>>({});
     const [isSavingNote, setIsSavingNote] = useState<Record<number, boolean>>({});
 
-    // Defensive list
     const safeSavedJobs = useMemo(() => (Array.isArray(savedJobs) ? savedJobs : []), [savedJobs]);
 
-    // Keyboard shortcut (Ctrl+K or Cmd+K)
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -120,7 +101,6 @@ export default function SavedJobs({
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []);
 
-    // Format currency to IDR
     const formatRupiah = (val: number | string | null | undefined): string => {
         const num = Number(val) || 0;
         return new Intl.NumberFormat('id-ID', {
@@ -130,11 +110,18 @@ export default function SavedJobs({
         }).format(num);
     };
 
-    // Filter and Sort saved jobs
+    const formatRentang = (min: number, maks: number): string => {
+        if (min > 0 && maks > 0 && min !== maks) {
+            return `${formatRupiah(min)} - ${formatRupiah(maks)}`;
+        }
+        if (min > 0) return formatRupiah(min);
+        if (maks > 0) return formatRupiah(maks);
+        return 'Anggaran didiskusikan';
+    };
+
     const filteredAndSortedJobs = useMemo(() => {
         let result = [...safeSavedJobs];
 
-        // 1. Text Search Filter
         if (searchQuery.trim() !== '') {
             const q = searchQuery.toLowerCase().trim();
             result = result.filter((item) => {
@@ -146,7 +133,6 @@ export default function SavedJobs({
             });
         }
 
-        // 2. Category Tab Filter
         if (activeFilter === 'deadline') {
             result = result.filter((item) => item.mendekati_tenggat);
         } else if (activeFilter === 'notes') {
@@ -158,7 +144,6 @@ export default function SavedJobs({
             result = result.filter((item) => item.sudah_dilamar);
         }
 
-        // 3. Sorting
         result.sort((a, b) => {
             if (sortOption === 'deadline') {
                 const dateA = a.lowongan?.tenggat ? new Date(a.lowongan.tenggat).getTime() : Infinity;
@@ -175,24 +160,22 @@ export default function SavedJobs({
                 const isFreelanceB = b.lowongan?.mode === 'Freelance' ? 1 : 0;
                 return isFreelanceB - isFreelanceA;
             }
-            // 'recent' by default
             return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
         });
 
         return result;
     }, [safeSavedJobs, searchQuery, activeFilter, sortOption, noteDrafts]);
 
-    // Counts for tabs
-    const tabCounts = useMemo(() => {
-        return {
+    const tabCounts = useMemo(
+        () => ({
             all: safeSavedJobs.length,
             deadline: safeSavedJobs.filter((i) => i.mendekati_tenggat).length,
             notes: safeSavedJobs.filter((i) => (i.catatan || '').trim().length > 0).length,
             applied: safeSavedJobs.filter((i) => i.sudah_dilamar).length,
-        };
-    }, [safeSavedJobs]);
+        }),
+        [safeSavedJobs],
+    );
 
-    // Handle single bookmark deletion
     const handleRemoveBookmark = (item: SavedJobItem) => {
         if (confirm(`Hapus lowongan "${item.lowongan?.judul || 'ini'}" dari daftar tersimpan?`)) {
             router.delete(`/lowongan/tersimpan/${item.id}`, {
@@ -201,7 +184,6 @@ export default function SavedJobs({
         }
     };
 
-    // Handle remove all bookmarks
     const handleRemoveAllBookmarks = () => {
         if (safeSavedJobs.length === 0) return;
         if (confirm('Apakah Anda yakin ingin menghapus seluruh lowongan dari daftar tersimpan?')) {
@@ -211,10 +193,8 @@ export default function SavedJobs({
         }
     };
 
-    // Toggle note edit mode
     const handleToggleEditNote = (item: SavedJobItem) => {
         if (editingNoteId === item.id) {
-            // Save note
             const currentDraft = noteDrafts[item.id] !== undefined ? noteDrafts[item.id] : item.catatan;
             setIsSavingNote((prev) => ({ ...prev, [item.id]: true }));
 
@@ -234,10 +214,9 @@ export default function SavedJobs({
                     onError: () => {
                         setIsSavingNote((prev) => ({ ...prev, [item.id]: false }));
                     },
-                }
+                },
             );
         } else {
-            // Enter edit mode
             setEditingNoteId(item.id);
             if (noteDrafts[item.id] === undefined) {
                 setNoteDrafts((prev) => ({ ...prev, [item.id]: item.catatan || '' }));
@@ -245,457 +224,371 @@ export default function SavedJobs({
         }
     };
 
+    const quotaPercent =
+        quotaStats.kuota_harian > 0
+            ? Math.min(100, Math.max(0, Math.round((quotaStats.sisa / quotaStats.kuota_harian) * 100)))
+            : 0;
+
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <div className="min-h-screen bg-white text-[#0F1115] font-sans antialiased">
             <Head title="Lowongan Tersimpan - JobMate" />
 
-            <div className="flex flex-col gap-6 p-6 min-h-screen bg-neutral-950 text-neutral-100">
-                {/* Header Banner Zone (Dashboard Style) */}
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-600 via-emerald-600 to-teal-700 p-6 text-white shadow-md md:p-8">
-                    <div className="relative z-10 max-w-2xl">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
-                                UC-14 • Mode Freelancer
-                            </span>
-                            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white backdrop-blur-xs">
-                                {safeSavedJobs.length} Tersimpan
-                            </span>
-                        </div>
-                        <h1 className="mt-3 text-2xl font-bold tracking-tight md:text-3xl">
-                            Lowongan Tersimpan
-                        </h1>
-                        <p className="mt-2 text-sm text-teal-50 md:text-base">
-                            Pantau tenggat waktu lowongan favorit dan susun catatan strategi penawaran sebelum mengajukan lamaran.
-                        </p>
+            <DynamicIslandNav
+                activeSection="peluang"
+                userName={userName}
+                userEmail={userEmail}
+                tingkatPengalaman={quotaStats.tier_nama || 'Freelancer'}
+                statusVerifikasi="Aktif"
+                isTerverifikasi={true}
+                hasFoto={false}
+                bookmarkCount={safeSavedJobs.length}
+                lamaranCount={0}
+                proyekAktifCount={0}
+                portofolioCount={0}
+            />
 
-                        <div className="mt-5 flex flex-wrap items-center gap-3">
-                            <Link
-                                href="/lowongan"
-                                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-teal-800 shadow transition hover:bg-teal-50"
-                            >
-                                <Search className="h-4 w-4" />
-                                <span>Jelajahi Lowongan Baru</span>
-                            </Link>
-
-                            <button
-                                type="button"
-                                onClick={handleRemoveAllBookmarks}
-                                disabled={safeSavedJobs.length === 0}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-rose-600/80 hover:border-rose-500 disabled:opacity-40"
-                            >
-                                <Trash2 className="h-4 w-4" />
-                                <span>Hapus Semua</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="absolute -right-8 -bottom-8 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
-                </div>
-
-                {/* Filter & Search Surface */}
-                <div className="rounded-2xl border border-neutral-800 bg-neutral-900/90 p-5 shadow-sm">
-                    {/* Search & Sort Row */}
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                        {/* Search bar with Ctrl+K */}
-                        <div className="relative flex-1">
-                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-neutral-500">
-                                <Search className="h-4 w-4" />
+            <main className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:pl-16 lg:pr-12 pt-10 sm:pt-12 pb-16">
+                <div className="flex flex-col lg:flex-row items-start gap-8 lg:gap-10">
+                    {/* Main Column */}
+                    <div className="flex-1 min-w-0 w-full flex flex-col gap-6">
+                        {/* Clean Minimal Header */}
+                        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div>
+                                <div className="flex items-center gap-2.5">
+                                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#0F1115]">
+                                        Lowongan Tersimpan
+                                    </h1>
+                                    <span className="px-2.5 py-0.5 rounded-full bg-[#F6F6F9] text-[#5A6270] text-xs font-semibold tabular-nums">
+                                        {safeSavedJobs.length} tersimpan
+                                    </span>
+                                </div>
+                                <p className="mt-1 text-sm text-[#5A6270]">
+                                    Pantau tenggat waktu lowongan favorit dan susun catatan strategi sebelum melamar.
+                                </p>
                             </div>
-                            <input
-                                ref={searchInputRef}
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Cari judul lowongan, klien, atau catatan pribadi..."
-                                className="w-full rounded-xl border border-neutral-700 bg-neutral-950 py-2.5 pl-10 pr-20 text-xs text-white placeholder:text-neutral-500 transition focus:border-teal-500 focus:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                            />
-                            <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                                <kbd className="hidden rounded border border-neutral-700 bg-neutral-800 px-2 py-0.5 text-[10px] font-semibold text-neutral-400 sm:inline-block">
+
+                            <div className="flex items-center gap-2 shrink-0">
+                                <Link
+                                    href="/lowongan"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F1115] hover:bg-[#1F242D] text-white text-xs font-semibold transition-colors"
+                                >
+                                    <span className="material-symbols-outlined text-[16px]">search</span>
+                                    <span>Jelajahi Lowongan</span>
+                                </Link>
+
+                                {safeSavedJobs.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={handleRemoveAllBookmarks}
+                                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#B91C1C] hover:bg-red-50 hover:border-red-200 transition-colors cursor-pointer"
+                                    >
+                                        <span className="material-symbols-outlined text-[15px]">delete_sweep</span>
+                                        <span>Hapus Semua</span>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Search & Tabs */}
+                        <div className="flex flex-col gap-3.5">
+                            <div className="relative">
+                                <span className="material-symbols-outlined text-[19px] text-[#5A6270] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                                    search
+                                </span>
+                                <input
+                                    ref={searchInputRef}
+                                    type="search"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Cari judul lowongan, klien, atau catatan pribadi..."
+                                    aria-label="Cari lowongan tersimpan"
+                                    className="w-full h-10 pl-10 pr-16 rounded-xl bg-white border border-[#E5E7EB] text-sm text-[#0F1115] placeholder:text-[#5A6270] focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 transition-all"
+                                />
+                                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-[#F6F6F9] border border-[#E5E7EB] text-[10px] font-medium text-[#5A6270] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                                     Ctrl+K
                                 </kbd>
                             </div>
-                        </div>
 
-                        {/* Sort Selector */}
-                        <div className="flex items-center gap-2">
-                            <label htmlFor="sortOption" className="text-xs font-medium text-neutral-400">
-                                Urutkan:
-                            </label>
-                            <select
-                                id="sortOption"
-                                value={sortOption}
-                                onChange={(e) => setSortOption(e.target.value as 'recent' | 'deadline' | 'budget' | 'freelance')}
-                                className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs font-medium text-neutral-200 focus:border-teal-500 focus:outline-none"
-                            >
-                                <option value="recent">Terbaru Disimpan</option>
-                                <option value="deadline">Tenggat Terdekat</option>
-                                <option value="budget">Anggaran Tertinggi</option>
-                                <option value="freelance">Mode Freelance Saja</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    {/* Segmented Filter Tabs */}
-                    <div className="mt-4 flex items-center gap-2 overflow-x-auto border-t border-neutral-800 pt-4">
-                        <button
-                            type="button"
-                            onClick={() => setActiveFilter('all')}
-                            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                                activeFilter === 'all'
-                                    ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30'
-                                    : 'bg-neutral-950 text-neutral-400 border border-neutral-800 hover:text-white'
-                            }`}
-                        >
-                            Semua ({tabCounts.all})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveFilter('deadline')}
-                            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                                activeFilter === 'deadline'
-                                    ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30'
-                                    : 'bg-neutral-950 text-neutral-400 border border-neutral-800 hover:text-white'
-                            }`}
-                        >
-                            Mendekati Tenggat ({tabCounts.deadline})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveFilter('notes')}
-                            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                                activeFilter === 'notes'
-                                    ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30'
-                                    : 'bg-neutral-950 text-neutral-400 border border-neutral-800 hover:text-white'
-                            }`}
-                        >
-                            Ada Catatan ({tabCounts.notes})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveFilter('applied')}
-                            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                                activeFilter === 'applied'
-                                    ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30'
-                                    : 'bg-neutral-950 text-neutral-400 border border-neutral-800 hover:text-white'
-                            }`}
-                        >
-                            Sudah Dilamar ({tabCounts.applied})
-                        </button>
-                    </div>
-                </div>
-
-                {/* Main 12-Column Responsive Content Grid */}
-                <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-                    {/* Primary Content (8 Columns on desktop) */}
-                    <div className="space-y-5 lg:col-span-8">
-                        {filteredAndSortedJobs.length === 0 ? (
-                            /* Empty State */
-                            <div className="rounded-2xl border border-dashed border-neutral-800 bg-neutral-900/40 p-12 text-center shadow-sm">
-                                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-950/60 text-teal-400 border border-teal-800/40">
-                                    <Bookmark className="h-6 w-6" />
+                            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB]">
+                                <div className="flex items-center gap-5 overflow-x-auto" role="tablist" aria-label="Filter tersimpan">
+                                    {(
+                                        [
+                                            { id: 'all', label: `Semua (${tabCounts.all})` },
+                                            { id: 'deadline', label: `Mendekati Tenggat (${tabCounts.deadline})` },
+                                            { id: 'notes', label: `Ada Catatan (${tabCounts.notes})` },
+                                            { id: 'applied', label: `Sudah Dilamar (${tabCounts.applied})` },
+                                        ] as const
+                                    ).map((tab) => {
+                                        const active = activeFilter === tab.id;
+                                        return (
+                                            <button
+                                                key={tab.id}
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={active}
+                                                onClick={() => setActiveFilter(tab.id)}
+                                                className={`pb-3 text-xs sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                                                    active
+                                                        ? 'border-[#7C3AED] text-[#0F1115] font-semibold'
+                                                        : 'border-transparent text-[#5A6270] font-medium hover:text-[#0F1115]'
+                                                }`}
+                                            >
+                                                {tab.label}
+                                            </button>
+                                        );
+                                    })}
                                 </div>
-                                <h3 className="mt-4 text-base font-semibold text-white">
-                                    {searchQuery || activeFilter !== 'all'
-                                        ? 'Tidak ada lowongan tersimpan yang cocok dengan filter'
-                                        : 'Belum ada lowongan tersimpan'}
-                                </h3>
-                                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-neutral-400">
-                                    {searchQuery || activeFilter !== 'all'
-                                        ? 'Coba ganti filter tab atau kata kunci pencarian Anda.'
-                                        : 'Jelajahi lowongan proyek atau karier dan klik ikon bookmark untuk menyimpannya di sini.'}
-                                </p>
-                                <div className="mt-6 flex justify-center gap-3">
-                                    <Link
-                                        href="/lowongan"
-                                        className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow transition hover:bg-teal-500"
+
+                                <div className="pb-2">
+                                    <select
+                                        value={sortOption}
+                                        onChange={(e) => setSortOption(e.target.value as typeof sortOption)}
+                                        aria-label="Urutkan lowongan tersimpan"
+                                        className="h-8 px-2.5 rounded-lg bg-[#F9F9FB] border border-[#E5E7EB] text-xs font-medium text-[#0F1115] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
                                     >
-                                        Jelajahi Lowongan Sekarang
-                                    </Link>
+                                        <option value="recent">Terbaru Disimpan</option>
+                                        <option value="deadline">Tenggat Terdekat</option>
+                                        <option value="budget">Anggaran Tertinggi</option>
+                                        <option value="freelance">Prioritas Freelance</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Saved Jobs List / Empty State */}
+                        {filteredAndSortedJobs.length === 0 ? (
+                            <div className="py-16 px-6 rounded-2xl bg-[#F9F9FB] text-center flex flex-col items-center gap-3">
+                                <div className="w-12 h-12 rounded-2xl bg-white border border-[#E5E7EB] text-[#5A6270] flex items-center justify-center">
+                                    <span className="material-symbols-outlined text-[24px]">bookmark_border</span>
+                                </div>
+                                <h2 className="text-base font-semibold text-[#0F1115]">
+                                    {safeSavedJobs.length === 0
+                                        ? 'Belum ada lowongan tersimpan'
+                                        : 'Tidak ada lowongan yang cocok dengan filter'}
+                                </h2>
+                                <p className="text-sm text-[#5A6270] max-w-md">
+                                    {safeSavedJobs.length === 0
+                                        ? 'Jelajahi lowongan proyek atau karier dan klik ikon markah untuk menyimpannya di sini.'
+                                        : 'Coba ubah kata kunci pencarian atau pilih tab Semua.'}
+                                </p>
+                                <div className="mt-1 flex items-center gap-2.5">
+                                    {safeSavedJobs.length > 0 ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSearchQuery('');
+                                                setActiveFilter('all');
+                                            }}
+                                            className="px-4 py-2 rounded-full border border-[#E5E7EB] bg-white text-xs font-semibold text-[#0F1115] hover:bg-[#F3F4F6] cursor-pointer"
+                                        >
+                                            Reset Filter
+                                        </button>
+                                    ) : (
+                                        <Link
+                                            href="/lowongan"
+                                            className="px-5 py-2.5 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors"
+                                        >
+                                            Jelajahi Lowongan Sekarang
+                                        </Link>
+                                    )}
                                 </div>
                             </div>
                         ) : (
-                            filteredAndSortedJobs.map((item) => {
-                                const lowongan = item.lowongan;
-                                const isEditing = editingNoteId === item.id;
-                                const currentNoteValue =
-                                    noteDrafts[item.id] !== undefined
-                                        ? noteDrafts[item.id]
-                                        : item.catatan || '';
-                                const isSavedSuccess = saveStatus[item.id];
-                                const isSaving = isSavingNote[item.id];
+                            <div className="divide-y divide-[#E5E7EB]">
+                                {filteredAndSortedJobs.map((item) => {
+                                    const job = item.lowongan;
+                                    if (!job) return null;
+                                    const isEditing = editingNoteId === item.id;
+                                    const noteValue = noteDrafts[item.id] !== undefined ? noteDrafts[item.id] : item.catatan || '';
 
-                                return (
-                                    <article
-                                        key={item.id}
-                                        className="flex flex-col gap-4 rounded-2xl border border-neutral-800 bg-neutral-900/90 p-5 shadow-sm transition-all hover:border-neutral-700 hover:shadow-lg md:p-6"
-                                    >
-                                        {/* Top Row: Client & Removal */}
-                                        <div className="flex items-start justify-between gap-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-950/60 border border-teal-800/40 font-bold text-teal-300">
-                                                    {lowongan?.klien?.nama_organisasi?.charAt(0).toUpperCase() || 'K'}
-                                                </div>
-                                                <div>
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span className="text-sm font-bold text-white">
-                                                            {lowongan?.klien?.nama_organisasi || 'Klien UMKM'}
-                                                        </span>
-                                                        <span className="inline-flex items-center rounded-md bg-emerald-950/50 border border-emerald-800/40 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
-                                                            <ShieldCheck className="h-3 w-3 mr-0.5" />
-                                                            UMKM
-                                                        </span>
+                                    return (
+                                        <article key={item.id} className="py-6 flex flex-col gap-3">
+                                            {/* Top Meta + Remove */}
+                                            <div className="flex items-start justify-between gap-4">
+                                                <div className="min-w-0">
+                                                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5A6270]">
+                                                        <span>Disimpan {item.disimpan_pada}</span>
+                                                        <span>·</span>
+                                                        <span>Mode {job.mode}</span>
+                                                        {item.sudah_dilamar && (
+                                                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">
+                                                                Sudah Dilamar
+                                                            </span>
+                                                        )}
+                                                        {item.mendekati_tenggat && (
+                                                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                                                                Tenggat {item.sisa_hari_tenggat} hari lagi
+                                                            </span>
+                                                        )}
+                                                        {!item.is_aktif && (
+                                                            <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold">
+                                                                Ditutup
+                                                            </span>
+                                                        )}
                                                     </div>
-                                                    <div className="flex items-center gap-2 text-xs text-neutral-400">
-                                                        <MapPin className="h-3 w-3 text-neutral-500" />
-                                                        <span>{lowongan?.klien?.alamat || 'Indonesia'}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
 
-                                            {/* Remove Bookmark Button */}
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemoveBookmark(item)}
-                                                className="rounded-xl p-2 text-neutral-400 transition hover:bg-rose-950/40 hover:text-rose-400"
-                                                title="Hapus dari Tersimpan"
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </button>
-                                        </div>
-
-                                        {/* Job Title & Badges */}
-                                        <div>
-                                            <div className="mb-2 flex flex-wrap items-center gap-2">
-                                                <span
-                                                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold border ${
-                                                        lowongan?.mode === 'Freelance'
-                                                            ? 'bg-amber-950/50 text-amber-300 border-amber-800/40'
-                                                            : 'bg-indigo-950/50 text-indigo-300 border-indigo-800/40'
-                                                    }`}
-                                                >
-                                                    {lowongan?.mode || 'Freelance'}
-                                                </span>
-                                                {lowongan?.kategori && (
-                                                    <span className="inline-flex items-center rounded-md bg-neutral-800 px-2 py-0.5 text-[11px] font-medium text-neutral-300 border border-neutral-700/50">
-                                                        {lowongan.kategori.nama}
-                                                    </span>
-                                                )}
-                                                {item.sudah_dilamar && (
-                                                    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-950/50 border border-emerald-800/40 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
-                                                        <CheckCircle2 className="h-3 w-3" />
-                                                        Sudah Dilamar
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            <h3 className="text-base font-bold text-white md:text-lg">
-                                                <Link
-                                                    href={`/lowongan/${lowongan?.id || item.lowongan_id}`}
-                                                    className="hover:text-teal-400 transition"
-                                                >
-                                                    {lowongan?.judul || 'Lowongan Kerja'}
-                                                </Link>
-                                            </h3>
-
-                                            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-neutral-400">
-                                                {lowongan?.deskripsi || ''}
-                                            </p>
-                                        </div>
-
-                                        {/* Meta Stats Row */}
-                                        <div className="flex flex-wrap items-center justify-between gap-3 border-y border-neutral-800/80 py-3 text-xs text-neutral-400">
-                                            <div>
-                                                <span className="text-neutral-500 block text-[11px]">Anggaran:</span>
-                                                <span className="font-bold text-teal-400">
-                                                    {formatRupiah(lowongan?.anggaran_min)} - {formatRupiah(lowongan?.anggaran_maks)}
-                                                </span>
-                                            </div>
-                                            <div>
-                                                <span className="text-neutral-500 block text-[11px]">Tenggat Waktu:</span>
-                                                <span className="font-semibold text-white">
-                                                    {lowongan?.tenggat_formatted || 'Fleksibel'}
-                                                </span>
-                                            </div>
-                                            <div>
-                                                <span className="text-neutral-500 block text-[11px]">Disimpan Pada:</span>
-                                                <span>{item.disimpan_pada}</span>
-                                            </div>
-                                        </div>
-
-                                        {/* Warning Alert if Deadline is Near (< 48 jam) */}
-                                        {item.mendekati_tenggat && (
-                                            <div className="flex items-center gap-2 rounded-xl border border-amber-800/60 bg-amber-950/40 p-3 text-xs text-amber-200">
-                                                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
-                                                <span>
-                                                    <strong>Perhatian:</strong> Batas pendaftaran berakhir dalam kurun waktu kurang dari 48 jam. Segera kirimkan penawaran Anda!
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        {/* Inline Strategy Note Section */}
-                                        <div className="rounded-xl border border-neutral-800 bg-neutral-950/60 p-4">
-                                            <div className="flex items-center justify-between mb-2">
-                                                <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-300">
-                                                    <FileText className="h-3.5 w-3.5 text-teal-400" />
-                                                    <span>Catatan Strategi Pribadi</span>
+                                                    <h2 className="mt-1 text-lg font-semibold text-[#0F1115] leading-snug">
+                                                        <Link
+                                                            href={`/lowongan/${job.id}`}
+                                                            className="hover:text-[#6D28D9] hover:underline underline-offset-4 transition-colors"
+                                                        >
+                                                            {job.judul}
+                                                        </Link>
+                                                    </h2>
                                                 </div>
 
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleToggleEditNote(item)}
-                                                    disabled={isSaving}
-                                                    className="inline-flex items-center gap-1 text-xs font-semibold text-teal-400 hover:text-teal-300 transition"
+                                                    onClick={() => handleRemoveBookmark(item)}
+                                                    aria-label={`Hapus ${job.judul} dari tersimpan`}
+                                                    title="Hapus dari tersimpan"
+                                                    className="w-8 h-8 rounded-full text-[#5A6270] hover:bg-red-50 hover:text-[#B91C1C] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                                                 >
-                                                    {isEditing ? (
-                                                        <>
-                                                            <CheckCircle2 className="h-3.5 w-3.5" />
-                                                            <span>{isSaving ? 'Menyimpan...' : 'Simpan Catatan'}</span>
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <Edit3 className="h-3.5 w-3.5" />
-                                                            <span>{item.catatan ? 'Edit Catatan' : 'Tambah Catatan'}</span>
-                                                        </>
-                                                    )}
+                                                    <span className="material-symbols-outlined text-[18px]">delete</span>
                                                 </button>
                                             </div>
 
-                                            {isEditing ? (
-                                                <div className="space-y-2">
+                                            {/* Specs & Client */}
+                                            <p className="text-xs text-[#5A6270] flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                <span>{formatRentang(job.anggaran_min, job.anggaran_maks)}</span>
+                                                {job.tenggat_formatted && (
+                                                    <>
+                                                        <span>·</span>
+                                                        <span>Tenggat {job.tenggat_formatted}</span>
+                                                    </>
+                                                )}
+                                                <span>·</span>
+                                                <span>{job.klien?.nama_organisasi || 'Klien JobMate'}</span>
+                                                {job.klien?.alamat && (
+                                                    <>
+                                                        <span>·</span>
+                                                        <span>{job.klien.alamat}</span>
+                                                    </>
+                                                )}
+                                            </p>
+
+                                            {/* Strategy Note Box */}
+                                            <div className="rounded-xl bg-[#F9F9FB] p-4 flex flex-col gap-2">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-[11px] font-semibold text-[#5A6270] flex items-center gap-1.5">
+                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">
+                                                            edit_note
+                                                        </span>
+                                                        Catatan Strategi Pribadi
+                                                    </span>
+                                                    <div className="flex items-center gap-2">
+                                                        {saveStatus[item.id] && (
+                                                            <span className="text-[11px] font-semibold text-emerald-700">
+                                                                Tersimpan
+                                                            </span>
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            disabled={Boolean(isSavingNote[item.id])}
+                                                            onClick={() => handleToggleEditNote(item)}
+                                                            className="text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6] cursor-pointer disabled:opacity-50"
+                                                        >
+                                                            {isSavingNote[item.id]
+                                                                ? 'Menyimpan...'
+                                                                : isEditing
+                                                                  ? 'Simpan Catatan'
+                                                                  : noteValue.trim()
+                                                                    ? 'Sunting'
+                                                                    : '+ Tambah Catatan'}
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {isEditing ? (
                                                     <textarea
-                                                        value={currentNoteValue}
-                                                        onChange={(e) =>
-                                                            setNoteDrafts((prev) => ({
-                                                                ...prev,
-                                                                [item.id]: e.target.value,
-                                                            }))
-                                                        }
-                                                        placeholder="Tulis strategi penawaran Anda (misal: fokus ke portofolio landing page, tawarkan garansi revisi, dll)..."
                                                         rows={3}
-                                                        className="w-full rounded-xl border border-neutral-700 bg-neutral-900 p-3 text-xs text-neutral-100 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                                                        value={noteValue}
+                                                        onChange={(e) =>
+                                                            setNoteDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                                                        }
+                                                        placeholder="Tulis poin keunggulan portofolio atau estimasi harga yang akan diajukan..."
+                                                        className="w-full rounded-lg bg-white border border-[#E5E7EB] p-2.5 text-xs text-[#0F1115] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#7C3AED]"
                                                     />
-                                                </div>
-                                            ) : (
-                                                <div className="text-xs text-neutral-300">
-                                                    {item.catatan ? (
-                                                        <p className="whitespace-pre-line leading-relaxed">{item.catatan}</p>
-                                                    ) : (
-                                                        <p className="italic text-neutral-500">
-                                                            Belum ada catatan strategi pribadi untuk lowongan ini. Klik &quot;Tambah Catatan&quot; untuk menyusun rencana penawaran.
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            )}
+                                                ) : noteValue.trim() ? (
+                                                    <p className="text-xs text-[#374151] leading-relaxed whitespace-pre-line">
+                                                        {noteValue}
+                                                    </p>
+                                                ) : (
+                                                    <p className="text-xs text-[#9CA3AF]">
+                                                        Belum ada catatan strategi untuk lowongan ini.
+                                                    </p>
+                                                )}
+                                            </div>
 
-                                            {isSavedSuccess && (
-                                                <p className="mt-2 text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
-                                                    <CheckCircle2 className="h-3.5 w-3.5" />
-                                                    <span>Catatan strategi berhasil diperbarui!</span>
-                                                </p>
-                                            )}
-                                        </div>
+                                            {/* Actions Row */}
+                                            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                                                {item.is_aktif && !item.sudah_dilamar && (
+                                                    <Link
+                                                        href={`/lamaran/create?lowongan_id=${job.id}`}
+                                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors"
+                                                    >
+                                                        <span>Lamar Sekarang</span>
+                                                        <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+                                                    </Link>
+                                                )}
 
-                                        {/* Bottom Card Actions */}
-                                        <div className="flex items-center justify-between pt-2">
-                                            <a
-                                                href={`/lamaran/buat?lowongan_id=${lowongan?.id || item.lowongan_id}`}
-                                                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-5 py-2.5 text-xs font-semibold text-white shadow transition hover:bg-teal-500 active:scale-[0.99]"
-                                            >
-                                                <span>Kirim Lamaran</span>
-                                                <ExternalLink className="h-3.5 w-3.5" />
-                                            </a>
-
-                                            <Link
-                                                href={`/lowongan/${lowongan?.id || item.lowongan_id}`}
-                                                className="text-xs font-medium text-neutral-400 hover:text-teal-400 transition"
-                                            >
-                                                Lihat Detail Lowongan &rarr;
-                                            </Link>
-                                        </div>
-                                    </article>
-                                );
-                            })
+                                                <Link
+                                                    href={`/lowongan/${job.id}`}
+                                                    className="inline-flex items-center gap-1 px-4 py-2 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#0F1115] hover:border-[#0F1115] transition-colors"
+                                                >
+                                                    <span>Lihat Detail</span>
+                                                    <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+                                                </Link>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
+                            </div>
                         )}
                     </div>
 
-                    {/* Right Sidebar Widgets (4 Columns on desktop) */}
-                    <div className="space-y-6 lg:col-span-4">
-                        {/* Widget 1: Quota Stats Card */}
-                        <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5 shadow-sm">
-                            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
-                                <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-300">
-                                    Pengingat Kuota Harian
-                                </h4>
-                                <span className="rounded-md bg-teal-950/60 border border-teal-800/40 px-2 py-0.5 text-[11px] font-semibold text-teal-300">
-                                    Tier {quotaStats.tier_nama}
+                    {/* Right Contextual Rail (Matches Dashboard Rail) */}
+                    <aside className="w-full lg:w-[288px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-20">
+                        <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <h2 className="text-xs font-bold text-[#0F1115]">Kuota Lamaran Harian</h2>
+                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#EDE9FE] text-[#6D28D9]">
+                                    {quotaStats.tier_nama}
                                 </span>
                             </div>
 
-                            <div className="mt-4">
-                                <div className="flex justify-between text-xs mb-1.5 font-medium">
-                                    <span className="text-neutral-400">Sisa Kuota Lamaran:</span>
-                                    <span className="font-bold text-teal-400">
-                                        {quotaStats.sisa} / {quotaStats.kuota_harian}
-                                    </span>
-                                </div>
-
-                                {/* Progress Bar */}
-                                <div className="h-2 w-full rounded-full bg-neutral-950 overflow-hidden border border-neutral-800">
-                                    <div
-                                        className="h-full bg-teal-500 rounded-full transition-all"
-                                        style={{
-                                            width: `${Math.min(100, Math.max(0, (quotaStats.sisa / (quotaStats.kuota_harian || 1)) * 100))}%`,
-                                        }}
-                                    />
-                                </div>
-                                <p className="mt-2 text-[11px] text-neutral-500">
-                                    Kuota lamaran Anda diperbarui otomatis setiap pukul 00:00 WIB.
-                                </p>
+                            <div className="flex items-baseline justify-between text-xs">
+                                <span className="text-[#5A6270]">Sisa hari ini</span>
+                                <span className="text-sm font-bold text-[#0F1115] tabular-nums">
+                                    {quotaStats.sisa} / {quotaStats.kuota_harian}
+                                </span>
                             </div>
-                        </div>
 
-                        {/* Widget 2: Strategy Tips */}
-                        <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5 shadow-sm">
-                            <div className="flex items-center gap-2 mb-3 text-white font-bold text-xs uppercase tracking-wider">
-                                <Sparkles className="h-4 w-4 text-amber-400" />
-                                <span>Tips Sukses Menang Proyek</span>
+                            <div className="w-full h-1.5 rounded-full bg-[#E5E7EB] overflow-hidden">
+                                <div
+                                    className="h-full rounded-full bg-[#7C3AED] transition-all duration-300"
+                                    style={{ width: `${quotaPercent}%` }}
+                                />
                             </div>
-                            <ul className="space-y-2.5 text-xs text-neutral-400">
-                                <li className="flex items-start gap-2">
-                                    <span className="font-bold text-teal-400">•</span>
-                                    <span>Gunakan fitur Catatan Strategi untuk merangkum poin unik yang diminta klien.</span>
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <span className="font-bold text-teal-400">•</span>
-                                    <span>Prioritaskan lowongan bertanda mendekati tenggat (&lt; 48 jam) untuk respon cepat.</span>
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <span className="font-bold text-teal-400">•</span>
-                                    <span>Sesuaikan tawaran biaya di dalam rentang anggaran klien agar proposal dipertimbangkan.</span>
-                                </li>
-                            </ul>
-                        </div>
 
-                        {/* Widget 3: Escrow & Talent Space Link */}
-                        <div className="rounded-2xl border border-teal-800/40 bg-gradient-to-br from-teal-900/60 to-neutral-900 p-5 text-white shadow-sm">
-                            <h4 className="text-sm font-bold">Ruang Talenta JobMate</h4>
-                            <p className="mt-1 text-xs text-teal-200 leading-relaxed">
-                                Seluruh transaksi freelance di JobMate dilindungi rekening penampungan bersama (Escrow) terpercaya.
+                            <p className="text-[11px] text-[#5A6270] leading-relaxed">
+                                Kuota diperbarui otomatis setiap pukul 00:00 WIB sesuai tingkat pengalaman Anda.
                             </p>
-                            <div className="mt-4 pt-4 border-t border-teal-800/40 flex justify-between items-center text-xs">
-                                <span className="text-teal-300">Keamanan Terjamin</span>
-                                <Link
-                                    href="/dashboard"
-                                    className="font-bold text-white hover:underline flex items-center gap-1"
-                                >
-                                    <span>Buka Dashboard</span>
-                                    <ExternalLink className="h-3 w-3" />
-                                </Link>
+                        </section>
+
+                        <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-2.5">
+                            <div className="flex items-center gap-1.5">
+                                <span className="material-symbols-outlined text-[17px] text-[#7C3AED]">lightbulb</span>
+                                <h2 className="text-xs font-bold text-[#0F1115]">Tips Strategi Lamaran</h2>
                             </div>
-                        </div>
-                    </div>
+                            <ul className="text-xs text-[#5A6270] space-y-2 leading-relaxed list-disc pl-4">
+                                <li>Catat poin relevan portofolio Anda di setiap lowongan sebelum mengirim lamaran.</li>
+                                <li>Prioritaskan lowongan yang mendekati tenggat agar tidak terlewat.</li>
+                            </ul>
+                        </section>
+                    </aside>
                 </div>
-            </div>
-        </AppLayout>
+            </main>
+        </div>
     );
 }
