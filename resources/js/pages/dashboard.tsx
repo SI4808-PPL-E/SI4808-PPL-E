@@ -20,6 +20,15 @@ interface KuotaSummary {
     tingkat: string | null;
 }
 
+interface FreelancerMyStats {
+    lamaran_diterima_count: number;
+    rasio_diterima: number;
+    proyek_selesai_count: number;
+    total_nilai_proyek_selesai: number;
+    rating_avg: number | null;
+    rating_count: number;
+}
+
 interface FreelancerSummary {
     status_verifikasi: string;
     total_bulan_pengalaman: number;
@@ -34,6 +43,7 @@ interface FreelancerSummary {
     lamaran_count?: number;
     proyek_aktif_count?: number;
     bookmark_count?: number;
+    my_stats?: FreelancerMyStats;
 }
 
 interface KlienUlasanItem {
@@ -54,6 +64,7 @@ interface LowonganFeedItem {
     anggaran_maks: number | null;
     tenggat: string | null;
     waktu_terbit_label: string;
+    klien_profile_id?: number;
     klien_nama: string;
     klien_jenis: string;
     klien_alamat?: string | null;
@@ -650,12 +661,25 @@ function FreelancerDashboardView({
 
                                                     {/* Quiet Trust & Location Footer (No Competing Bold CTAs) */}
                                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1.5 text-xs text-[#5A6270]">
-                                                        <span className="inline-flex items-center gap-1">
-                                                            <span className="material-symbols-outlined text-[14px] text-[#7C3AED]">
-                                                                business
+                                                        {job.klien_profile_id ? (
+                                                            <Link
+                                                                href={`/profil/klien/${job.klien_profile_id}`}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                className="inline-flex items-center gap-1 font-medium text-[#374151] hover:text-[#6D28D9] hover:underline underline-offset-2 transition-colors"
+                                                            >
+                                                                <span className="material-symbols-outlined text-[14px] text-[#7C3AED]">
+                                                                    business
+                                                                </span>
+                                                                {job.klien_nama}
+                                                            </Link>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1">
+                                                                <span className="material-symbols-outlined text-[14px] text-[#7C3AED]">
+                                                                    business
+                                                                </span>
+                                                                {job.klien_nama}
                                                             </span>
-                                                            {job.klien_nama}
-                                                        </span>
+                                                        )}
 
                                                         {job.klien_rating_avg !== null && job.klien_rating_avg !== undefined ? (
                                                             <span className="inline-flex items-center gap-1 tabular-nums">
@@ -707,7 +731,7 @@ function FreelancerDashboardView({
                         </main>
 
                         {/* Right Contextual Rail (Airy & Borderless like Upwork) */}
-                        <aside className="w-full lg:w-[288px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-20">
+                        <aside className="w-full lg:w-[288px] shrink-0 flex flex-col gap-4">
                             {/* Card 1: Profile Summary & Completeness */}
                             <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-4">
                                 <div className="flex items-center gap-3">
@@ -832,6 +856,62 @@ function FreelancerDashboardView({
                                             </span>
                                         </span>
                                     </Link>
+                                </div>
+                            </section>
+
+                            {/* Card 4: Statistik Saya (My Stats) */}
+                            <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-3">
+                                <div className="flex items-center justify-between">
+                                    <h2 className="text-xs font-bold text-[#0F1115]">Statistik Saya</h2>
+                                    <span className="text-[11px] font-medium text-[#5A6270]">Ringkasan</span>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2.5">
+                                    <div className="rounded-xl bg-white border border-[#E5E7EB]/80 p-3">
+                                        <p className="text-[11px] text-[#5A6270]">Rating</p>
+                                        <p className="mt-1 flex items-center gap-1 text-sm font-bold text-[#0F1115] tabular-nums">
+                                            <span className="material-symbols-outlined text-[15px] text-amber-500">
+                                                star
+                                            </span>
+                                            {summary?.my_stats?.rating_avg !== null &&
+                                            summary?.my_stats?.rating_avg !== undefined
+                                                ? summary.my_stats.rating_avg.toFixed(1)
+                                                : '-'}
+                                        </p>
+                                        <p className="mt-0.5 text-[10px] text-[#5A6270] tabular-nums">
+                                            {summary?.my_stats?.rating_count ?? 0} ulasan
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-xl bg-white border border-[#E5E7EB]/80 p-3">
+                                        <p className="text-[11px] text-[#5A6270]">Rasio Diterima</p>
+                                        <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">
+                                            {summary?.my_stats?.rasio_diterima ?? 0}%
+                                        </p>
+                                        <p className="mt-0.5 text-[10px] text-[#5A6270] tabular-nums">
+                                            {summary?.my_stats?.lamaran_diterima_count ?? 0} dari {lamaranCount}
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-xl bg-white border border-[#E5E7EB]/80 p-3">
+                                        <p className="text-[11px] text-[#5A6270]">Proyek Selesai</p>
+                                        <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">
+                                            {summary?.my_stats?.proyek_selesai_count ?? 0}
+                                        </p>
+                                        <p className="mt-0.5 text-[10px] text-[#5A6270]">Kolaborasi tuntas</p>
+                                    </div>
+
+                                    <div className="rounded-xl bg-white border border-[#E5E7EB]/80 p-3">
+                                        <p className="text-[11px] text-[#5A6270]">Nilai Selesai</p>
+                                        <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums truncate">
+                                            {(summary?.my_stats?.total_nilai_proyek_selesai ?? 0) > 0
+                                                ? formatRupiahRingkas(
+                                                      summary?.my_stats?.total_nilai_proyek_selesai ?? 0,
+                                                  )
+                                                : 'Rp 0'}
+                                        </p>
+                                        <p className="mt-0.5 text-[10px] text-[#5A6270]">Total proyek</p>
+                                    </div>
                                 </div>
                             </section>
                         </aside>
@@ -1065,7 +1145,21 @@ function FreelancerDashboardView({
                                         <h3 className="text-sm font-bold text-[#0F1115]">Tentang Klien</h3>
 
                                         <div className="flex flex-col gap-1">
-                                            <p className="text-sm font-semibold text-[#0F1115]">{selectedJob.klien_nama}</p>
+                                            {selectedJob.klien_profile_id ? (
+                                                <Link
+                                                    href={`/profil/klien/${selectedJob.klien_profile_id}`}
+                                                    className="inline-flex items-center gap-1 text-sm font-semibold text-[#0F1115] hover:text-[#6D28D9] hover:underline underline-offset-2 self-start transition-colors"
+                                                >
+                                                    <span>{selectedJob.klien_nama}</span>
+                                                    <span className="material-symbols-outlined text-[15px]">
+                                                        open_in_new
+                                                    </span>
+                                                </Link>
+                                            ) : (
+                                                <p className="text-sm font-semibold text-[#0F1115]">
+                                                    {selectedJob.klien_nama}
+                                                </p>
+                                            )}
                                             <p className="text-xs text-[#5A6270]">{selectedJob.klien_jenis}</p>
                                         </div>
 

@@ -41,7 +41,12 @@ class DashboardService
             $pengalamanCount = 0;
             $portofolioCount = 0;
             $lamaranCount = 0;
+            $lamaranDiterimaCount = 0;
             $proyekAktifCount = 0;
+            $proyekSelesaiCount = 0;
+            $totalNilaiProyekSelesai = 0.0;
+            $ratingAvg = null;
+            $ratingCount = 0;
             $bookmarkCount = 0;
             $kuota = [
                 'terpakai' => 0,
@@ -59,7 +64,12 @@ class DashboardService
                         (SELECT COUNT(*) FROM pengalaman_kerja WHERE freelancer_profile_id = ?) AS pengalaman_count,
                         (SELECT COUNT(*) FROM portofolio WHERE freelancer_profile_id = ?) AS portofolio_count,
                         (SELECT COUNT(*) FROM lamaran WHERE freelancer_profile_id = ?) AS lamaran_count,
+                        (SELECT COUNT(*) FROM lamaran WHERE freelancer_profile_id = ? AND status = ?) AS lamaran_diterima_count,
                         (SELECT COUNT(*) FROM proyek WHERE freelancer_profile_id = ? AND status = ?) AS proyek_aktif_count,
+                        (SELECT COUNT(*) FROM proyek WHERE freelancer_profile_id = ? AND status = ?) AS proyek_selesai_count,
+                        (SELECT COALESCE(SUM(harga_disepakati), 0) FROM proyek WHERE freelancer_profile_id = ? AND status = ?) AS total_nilai_proyek_selesai,
+                        (SELECT AVG(rating) FROM ulasan WHERE penerima_id = ? AND deleted_at IS NULL) AS rating_avg,
+                        (SELECT COUNT(*) FROM ulasan WHERE penerima_id = ? AND deleted_at IS NULL) AS rating_count,
                         (SELECT COUNT(*) FROM lowongan_tersimpan WHERE freelancer_profile_id = ?) AS bookmark_count',
                     [
                         $profile->id,
@@ -67,7 +77,15 @@ class DashboardService
                         $profile->id,
                         $profile->id,
                         $profile->id,
+                        StatusLamaran::ACCEPTED->value,
+                        $profile->id,
                         StatusProyek::BERJALAN->value,
+                        $profile->id,
+                        StatusProyek::SELESAI->value,
+                        $profile->id,
+                        StatusProyek::SELESAI->value,
+                        $user->id,
+                        $user->id,
                         $profile->id,
                     ]
                 );
@@ -76,7 +94,12 @@ class DashboardService
                 $pengalamanCount = (int) ($counts->pengalaman_count ?? 0);
                 $portofolioCount = (int) ($counts->portofolio_count ?? 0);
                 $lamaranCount = (int) ($counts->lamaran_count ?? 0);
+                $lamaranDiterimaCount = (int) ($counts->lamaran_diterima_count ?? 0);
                 $proyekAktifCount = (int) ($counts->proyek_aktif_count ?? 0);
+                $proyekSelesaiCount = (int) ($counts->proyek_selesai_count ?? 0);
+                $totalNilaiProyekSelesai = (float) ($counts->total_nilai_proyek_selesai ?? 0);
+                $ratingAvg = $counts->rating_avg !== null ? round((float) $counts->rating_avg, 1) : null;
+                $ratingCount = (int) ($counts->rating_count ?? 0);
                 $bookmarkCount = (int) ($counts->bookmark_count ?? 0);
                 $kuota = $this->lamaranService->ringkasanKuota($profile);
             }
@@ -112,6 +135,14 @@ class DashboardService
                 'lamaran_count' => $lamaranCount,
                 'proyek_aktif_count' => $proyekAktifCount,
                 'bookmark_count' => $bookmarkCount,
+                'my_stats' => [
+                    'lamaran_diterima_count' => $lamaranDiterimaCount,
+                    'rasio_diterima' => $lamaranCount > 0 ? (int) round(($lamaranDiterimaCount / $lamaranCount) * 100) : 0,
+                    'proyek_selesai_count' => $proyekSelesaiCount,
+                    'total_nilai_proyek_selesai' => $totalNilaiProyekSelesai,
+                    'rating_avg' => $ratingAvg,
+                    'rating_count' => $ratingCount,
+                ],
             ];
 
             $lowonganFeed = $this->getFreelancerJobFeed($profile);
@@ -402,6 +433,7 @@ class DashboardService
                     'anggaran_maks' => $lowongan->anggaran_maks !== null ? (float) $lowongan->anggaran_maks : null,
                     'tenggat' => $lowongan->tenggat?->format('d M Y'),
                     'waktu_terbit_label' => $terbit ? $terbit->locale('id')->diffForHumans() : 'Baru diterbitkan',
+                    'klien_profile_id' => $kid,
                     'klien_nama' => $lowongan->klienProfile?->nama_organisasi ?: 'Klien JobMate',
                     'klien_jenis' => $lowongan->klienProfile?->jenis ?: 'UMKM',
                     'klien_alamat' => $lowongan->klienProfile?->alamat ?: null,

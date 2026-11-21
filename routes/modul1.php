@@ -11,6 +11,7 @@ declare(strict_types=1);
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
 use App\Modules\Profil\Controllers\FreelancerProfileController;
+use App\Modules\Profil\Controllers\KlienProfileController;
 use App\Modules\Profil\Controllers\PengalamanKerjaController;
 use App\Modules\Profil\Controllers\PortofolioController;
 use App\Modules\Profil\Controllers\RiwayatPendidikanController;
@@ -90,6 +91,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profil/freelancer/{user}', [FreelancerProfileController::class, 'show'])
         ->whereNumber('user')
         ->name('freelancer-profile.show');
+
+    Route::get('/profil/klien/{klienProfile}', [KlienProfileController::class, 'show'])
+        ->whereNumber('klienProfile')
+        ->name('klien-profile.show');
 
     Route::get('/portofolio/{portofolio}/berkas', [PortofolioController::class, 'file'])
         ->name('portofolio.file');

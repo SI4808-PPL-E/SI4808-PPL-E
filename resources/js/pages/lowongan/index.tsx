@@ -20,6 +20,7 @@ interface LowonganItem {
     is_bookmarked: boolean;
     kategori: KategoriItem | null;
     klien: {
+        id?: number | null;
         nama_organisasi: string;
         jenis: string;
         alamat: string;
@@ -650,12 +651,25 @@ export default function IndexLowongan({
                                                         {job.kategori.nama}
                                                     </span>
                                                 )}
-                                                <span className="inline-flex items-center gap-1 truncate">
-                                                    <span className="material-symbols-outlined text-[13px] text-[#7C3AED]">
-                                                        business
+                                                {job.klien?.id ? (
+                                                    <Link
+                                                        href={`/profil/klien/${job.klien.id}`}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        className="inline-flex items-center gap-1 truncate font-medium text-[#374151] hover:text-[#6D28D9] hover:underline underline-offset-2 transition-colors"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[13px] text-[#7C3AED]">
+                                                            business
+                                                        </span>
+                                                        {job.klien.nama_organisasi || 'Klien JobMate'}
+                                                    </Link>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 truncate">
+                                                        <span className="material-symbols-outlined text-[13px] text-[#7C3AED]">
+                                                            business
+                                                        </span>
+                                                        {job.klien?.nama_organisasi || 'Klien JobMate'}
                                                     </span>
-                                                    {job.klien?.nama_organisasi || 'Klien JobMate'}
-                                                </span>
+                                                )}
                                                 <span className="inline-flex items-center gap-0.5 truncate">
                                                     <span className="material-symbols-outlined text-[13px]">location_on</span>
                                                     {job.klien?.alamat || 'Indonesia'}
@@ -685,12 +699,27 @@ export default function IndexLowongan({
                                                 {selectedJob.judul}
                                             </h2>
                                             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A6270]">
-                                                <span className="inline-flex items-center gap-1 font-medium text-[#0F1115]">
-                                                    <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">
-                                                        business
+                                                {selectedJob.klien?.id ? (
+                                                    <Link
+                                                        href={`/profil/klien/${selectedJob.klien.id}`}
+                                                        className="inline-flex items-center gap-1 font-medium text-[#0F1115] hover:text-[#6D28D9] hover:underline underline-offset-2 transition-colors"
+                                                    >
+                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">
+                                                            business
+                                                        </span>
+                                                        <span>{selectedJob.klien.nama_organisasi || 'Klien JobMate'}</span>
+                                                        <span className="material-symbols-outlined text-[14px]">
+                                                            open_in_new
+                                                        </span>
+                                                    </Link>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 font-medium text-[#0F1115]">
+                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">
+                                                            business
+                                                        </span>
+                                                        {selectedJob.klien?.nama_organisasi || 'Klien JobMate'}
                                                     </span>
-                                                    {selectedJob.klien?.nama_organisasi || 'Klien JobMate'}
-                                                </span>
+                                                )}
                                                 {selectedJob.klien?.jenis && (
                                                     <>
                                                         <span>·</span>
