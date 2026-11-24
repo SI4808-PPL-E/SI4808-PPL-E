@@ -1,6 +1,6 @@
 import DynamicIslandNav from '@/components/dynamic-island-nav';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 interface LowonganItem {
     id: number;
@@ -224,13 +224,10 @@ export default function SavedJobs({
         }
     };
 
-    const quotaPercent =
-        quotaStats.kuota_harian > 0
-            ? Math.min(100, Math.max(0, Math.round((quotaStats.sisa / quotaStats.kuota_harian) * 100)))
-            : 0;
+    const quotaPercent = quotaStats.kuota_harian > 0 ? Math.min(100, Math.max(0, Math.round((quotaStats.sisa / quotaStats.kuota_harian) * 100))) : 0;
 
     return (
-        <div className="min-h-screen bg-white text-[#0F1115] font-sans antialiased">
+        <div className="min-h-screen bg-white font-sans text-[#0F1115] antialiased">
             <Head title="Lowongan Tersimpan - JobMate" />
 
             <DynamicIslandNav
@@ -247,18 +244,16 @@ export default function SavedJobs({
                 portofolioCount={0}
             />
 
-            <main className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:pl-16 lg:pr-12 pt-10 sm:pt-12 pb-16">
-                <div className="flex flex-col lg:flex-row items-start gap-8 lg:gap-10">
+            <main className="mx-auto max-w-[1280px] px-5 pt-10 pb-16 sm:px-8 sm:pt-12 lg:pr-12 lg:pl-16">
+                <div className="flex flex-col items-start gap-8 lg:flex-row lg:gap-10">
                     {/* Main Column */}
-                    <div className="flex-1 min-w-0 w-full flex flex-col gap-6">
+                    <div className="flex w-full min-w-0 flex-1 flex-col gap-6">
                         {/* Clean Minimal Header */}
-                        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                             <div>
                                 <div className="flex items-center gap-2.5">
-                                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#0F1115]">
-                                        Lowongan Tersimpan
-                                    </h1>
-                                    <span className="px-2.5 py-0.5 rounded-full bg-[#F6F6F9] text-[#5A6270] text-xs font-semibold tabular-nums">
+                                    <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[26px]">Lowongan Tersimpan</h1>
+                                    <span className="rounded-full bg-[#F6F6F9] px-2.5 py-0.5 text-xs font-semibold text-[#5A6270] tabular-nums">
                                         {safeSavedJobs.length} tersimpan
                                     </span>
                                 </div>
@@ -267,10 +262,10 @@ export default function SavedJobs({
                                 </p>
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex shrink-0 items-center gap-2">
                                 <Link
                                     href="/lowongan"
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F1115] hover:bg-[#1F242D] text-white text-xs font-semibold transition-colors"
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0F1115] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F242D]"
                                 >
                                     <span className="material-symbols-outlined text-[16px]">search</span>
                                     <span>Jelajahi Lowongan</span>
@@ -280,7 +275,7 @@ export default function SavedJobs({
                                     <button
                                         type="button"
                                         onClick={handleRemoveAllBookmarks}
-                                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#B91C1C] hover:bg-red-50 hover:border-red-200 transition-colors cursor-pointer"
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E5E7EB] px-3.5 py-2 text-xs font-semibold text-[#B91C1C] transition-colors hover:border-red-200 hover:bg-red-50"
                                     >
                                         <span className="material-symbols-outlined text-[15px]">delete_sweep</span>
                                         <span>Hapus Semua</span>
@@ -292,7 +287,7 @@ export default function SavedJobs({
                         {/* Search & Tabs */}
                         <div className="flex flex-col gap-3.5">
                             <div className="relative">
-                                <span className="material-symbols-outlined text-[19px] text-[#5A6270] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                                <span className="material-symbols-outlined pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[19px] text-[#5A6270]">
                                     search
                                 </span>
                                 <input
@@ -302,9 +297,9 @@ export default function SavedJobs({
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Cari judul lowongan, klien, atau catatan pribadi..."
                                     aria-label="Cari lowongan tersimpan"
-                                    className="w-full h-10 pl-10 pr-16 rounded-xl bg-white border border-[#E5E7EB] text-sm text-[#0F1115] placeholder:text-[#5A6270] focus:outline-none focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 transition-all"
+                                    className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white pr-16 pl-10 text-sm text-[#0F1115] transition-all placeholder:text-[#5A6270] focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
                                 />
-                                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-[#F6F6F9] border border-[#E5E7EB] text-[10px] font-medium text-[#5A6270] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 items-center rounded-md border border-[#E5E7EB] bg-[#F6F6F9] px-2 py-0.5 text-[10px] font-medium text-[#5A6270] sm:inline-flex">
                                     Ctrl+K
                                 </kbd>
                             </div>
@@ -327,10 +322,10 @@ export default function SavedJobs({
                                                 role="tab"
                                                 aria-selected={active}
                                                 onClick={() => setActiveFilter(tab.id)}
-                                                className={`pb-3 text-xs sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                                                className={`cursor-pointer border-b-2 pb-3 text-xs whitespace-nowrap transition-colors sm:text-sm ${
                                                     active
-                                                        ? 'border-[#7C3AED] text-[#0F1115] font-semibold'
-                                                        : 'border-transparent text-[#5A6270] font-medium hover:text-[#0F1115]'
+                                                        ? 'border-[#7C3AED] font-semibold text-[#0F1115]'
+                                                        : 'border-transparent font-medium text-[#5A6270] hover:text-[#0F1115]'
                                                 }`}
                                             >
                                                 {tab.label}
@@ -344,7 +339,7 @@ export default function SavedJobs({
                                         value={sortOption}
                                         onChange={(e) => setSortOption(e.target.value as typeof sortOption)}
                                         aria-label="Urutkan lowongan tersimpan"
-                                        className="h-8 px-2.5 rounded-lg bg-[#F9F9FB] border border-[#E5E7EB] text-xs font-medium text-[#0F1115] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                                        className="h-8 cursor-pointer rounded-lg border border-[#E5E7EB] bg-[#F9F9FB] px-2.5 text-xs font-medium text-[#0F1115] focus:border-[#7C3AED] focus:outline-none"
                                     >
                                         <option value="recent">Terbaru Disimpan</option>
                                         <option value="deadline">Tenggat Terdekat</option>
@@ -357,16 +352,14 @@ export default function SavedJobs({
 
                         {/* Saved Jobs List / Empty State */}
                         {filteredAndSortedJobs.length === 0 ? (
-                            <div className="py-16 px-6 rounded-2xl bg-[#F9F9FB] text-center flex flex-col items-center gap-3">
-                                <div className="w-12 h-12 rounded-2xl bg-white border border-[#E5E7EB] text-[#5A6270] flex items-center justify-center">
+                            <div className="flex flex-col items-center gap-3 rounded-2xl bg-[#F9F9FB] px-6 py-16 text-center">
+                                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E5E7EB] bg-white text-[#5A6270]">
                                     <span className="material-symbols-outlined text-[24px]">bookmark_border</span>
                                 </div>
                                 <h2 className="text-base font-semibold text-[#0F1115]">
-                                    {safeSavedJobs.length === 0
-                                        ? 'Belum ada lowongan tersimpan'
-                                        : 'Tidak ada lowongan yang cocok dengan filter'}
+                                    {safeSavedJobs.length === 0 ? 'Belum ada lowongan tersimpan' : 'Tidak ada lowongan yang cocok dengan filter'}
                                 </h2>
-                                <p className="text-sm text-[#5A6270] max-w-md">
+                                <p className="max-w-md text-sm text-[#5A6270]">
                                     {safeSavedJobs.length === 0
                                         ? 'Jelajahi lowongan proyek atau karier dan klik ikon markah untuk menyimpannya di sini.'
                                         : 'Coba ubah kata kunci pencarian atau pilih tab Semua.'}
@@ -379,14 +372,14 @@ export default function SavedJobs({
                                                 setSearchQuery('');
                                                 setActiveFilter('all');
                                             }}
-                                            className="px-4 py-2 rounded-full border border-[#E5E7EB] bg-white text-xs font-semibold text-[#0F1115] hover:bg-[#F3F4F6] cursor-pointer"
+                                            className="cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] hover:bg-[#F3F4F6]"
                                         >
                                             Reset Filter
                                         </button>
                                     ) : (
                                         <Link
                                             href="/lowongan"
-                                            className="px-5 py-2.5 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors"
+                                            className="rounded-full bg-[#7C3AED] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9]"
                                         >
                                             Jelajahi Lowongan Sekarang
                                         </Link>
@@ -402,7 +395,7 @@ export default function SavedJobs({
                                     const noteValue = noteDrafts[item.id] !== undefined ? noteDrafts[item.id] : item.catatan || '';
 
                                     return (
-                                        <article key={item.id} className="py-6 flex flex-col gap-3">
+                                        <article key={item.id} className="flex flex-col gap-3 py-6">
                                             {/* Top Meta + Remove */}
                                             <div className="flex items-start justify-between gap-4">
                                                 <div className="min-w-0">
@@ -411,26 +404,26 @@ export default function SavedJobs({
                                                         <span>·</span>
                                                         <span>Mode {job.mode}</span>
                                                         {item.sudah_dilamar && (
-                                                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">
+                                                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
                                                                 Sudah Dilamar
                                                             </span>
                                                         )}
                                                         {item.mendekati_tenggat && (
-                                                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                                                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                                                                 Tenggat {item.sisa_hari_tenggat} hari lagi
                                                             </span>
                                                         )}
                                                         {!item.is_aktif && (
-                                                            <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-semibold">
+                                                            <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">
                                                                 Ditutup
                                                             </span>
                                                         )}
                                                     </div>
 
-                                                    <h2 className="mt-1 text-lg font-semibold text-[#0F1115] leading-snug">
+                                                    <h2 className="mt-1 text-lg leading-snug font-semibold text-[#0F1115]">
                                                         <Link
                                                             href={`/lowongan/${job.id}`}
-                                                            className="hover:text-[#6D28D9] hover:underline underline-offset-4 transition-colors"
+                                                            className="underline-offset-4 transition-colors hover:text-[#6D28D9] hover:underline"
                                                         >
                                                             {job.judul}
                                                         </Link>
@@ -442,14 +435,14 @@ export default function SavedJobs({
                                                     onClick={() => handleRemoveBookmark(item)}
                                                     aria-label={`Hapus ${job.judul} dari tersimpan`}
                                                     title="Hapus dari tersimpan"
-                                                    className="w-8 h-8 rounded-full text-[#5A6270] hover:bg-red-50 hover:text-[#B91C1C] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                                                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#5A6270] transition-colors hover:bg-red-50 hover:text-[#B91C1C]"
                                                 >
                                                     <span className="material-symbols-outlined text-[18px]">delete</span>
                                                 </button>
                                             </div>
 
                                             {/* Specs & Client */}
-                                            <p className="text-xs text-[#5A6270] flex flex-wrap items-center gap-x-2 gap-y-1">
+                                            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#5A6270]">
                                                 <span>{formatRentang(job.anggaran_min, job.anggaran_maks)}</span>
                                                 {job.tenggat_formatted && (
                                                     <>
@@ -468,25 +461,21 @@ export default function SavedJobs({
                                             </p>
 
                                             {/* Strategy Note Box */}
-                                            <div className="rounded-xl bg-[#F9F9FB] p-4 flex flex-col gap-2">
+                                            <div className="flex flex-col gap-2 rounded-xl bg-[#F9F9FB] p-4">
                                                 <div className="flex items-center justify-between gap-2">
-                                                    <span className="text-[11px] font-semibold text-[#5A6270] flex items-center gap-1.5">
-                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">
-                                                            edit_note
-                                                        </span>
+                                                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#5A6270]">
+                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">edit_note</span>
                                                         Catatan Strategi Pribadi
                                                     </span>
                                                     <div className="flex items-center gap-2">
                                                         {saveStatus[item.id] && (
-                                                            <span className="text-[11px] font-semibold text-emerald-700">
-                                                                Tersimpan
-                                                            </span>
+                                                            <span className="text-[11px] font-semibold text-emerald-700">Tersimpan</span>
                                                         )}
                                                         <button
                                                             type="button"
                                                             disabled={Boolean(isSavingNote[item.id])}
                                                             onClick={() => handleToggleEditNote(item)}
-                                                            className="text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6] cursor-pointer disabled:opacity-50"
+                                                            className="cursor-pointer text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6] disabled:opacity-50"
                                                         >
                                                             {isSavingNote[item.id]
                                                                 ? 'Menyimpan...'
@@ -503,20 +492,14 @@ export default function SavedJobs({
                                                     <textarea
                                                         rows={3}
                                                         value={noteValue}
-                                                        onChange={(e) =>
-                                                            setNoteDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                                                        }
+                                                        onChange={(e) => setNoteDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
                                                         placeholder="Tulis poin keunggulan portofolio atau estimasi harga yang akan diajukan..."
-                                                        className="w-full rounded-lg bg-white border border-[#E5E7EB] p-2.5 text-xs text-[#0F1115] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#7C3AED]"
+                                                        className="w-full rounded-lg border border-[#E5E7EB] bg-white p-2.5 text-xs text-[#0F1115] placeholder:text-[#9CA3AF] focus:border-[#7C3AED] focus:outline-none"
                                                     />
                                                 ) : noteValue.trim() ? (
-                                                    <p className="text-xs text-[#374151] leading-relaxed whitespace-pre-line">
-                                                        {noteValue}
-                                                    </p>
+                                                    <p className="text-xs leading-relaxed whitespace-pre-line text-[#374151]">{noteValue}</p>
                                                 ) : (
-                                                    <p className="text-xs text-[#9CA3AF]">
-                                                        Belum ada catatan strategi untuk lowongan ini.
-                                                    </p>
+                                                    <p className="text-xs text-[#9CA3AF]">Belum ada catatan strategi untuk lowongan ini.</p>
                                                 )}
                                             </div>
 
@@ -525,7 +508,7 @@ export default function SavedJobs({
                                                 {item.is_aktif && !item.sudah_dilamar && (
                                                     <Link
                                                         href={`/lamaran/create?lowongan_id=${job.id}`}
-                                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors"
+                                                        className="inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9]"
                                                     >
                                                         <span>Lamar Sekarang</span>
                                                         <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
@@ -534,7 +517,7 @@ export default function SavedJobs({
 
                                                 <Link
                                                     href={`/lowongan/${job.id}`}
-                                                    className="inline-flex items-center gap-1 px-4 py-2 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#0F1115] hover:border-[#0F1115] transition-colors"
+                                                    className="inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#0F1115]"
                                                 >
                                                     <span>Lihat Detail</span>
                                                     <span className="material-symbols-outlined text-[14px]">open_in_new</span>
@@ -548,11 +531,11 @@ export default function SavedJobs({
                     </div>
 
                     {/* Right Contextual Rail (Matches Dashboard Rail) */}
-                    <aside className="w-full lg:w-[288px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-20">
-                        <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-3">
+                    <aside className="flex w-full shrink-0 flex-col gap-4 lg:sticky lg:top-20 lg:w-[288px]">
+                        <section className="flex flex-col gap-3 rounded-2xl bg-[#F9F9FB] p-5">
                             <div className="flex items-center justify-between gap-2">
                                 <h2 className="text-xs font-bold text-[#0F1115]">Kuota Lamaran Harian</h2>
-                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#EDE9FE] text-[#6D28D9]">
+                                <span className="rounded-full bg-[#EDE9FE] px-2 py-0.5 text-[11px] font-semibold text-[#6D28D9]">
                                     {quotaStats.tier_nama}
                                 </span>
                             </div>
@@ -564,24 +547,21 @@ export default function SavedJobs({
                                 </span>
                             </div>
 
-                            <div className="w-full h-1.5 rounded-full bg-[#E5E7EB] overflow-hidden">
-                                <div
-                                    className="h-full rounded-full bg-[#7C3AED] transition-all duration-300"
-                                    style={{ width: `${quotaPercent}%` }}
-                                />
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
+                                <div className="h-full rounded-full bg-[#7C3AED] transition-all duration-300" style={{ width: `${quotaPercent}%` }} />
                             </div>
 
-                            <p className="text-[11px] text-[#5A6270] leading-relaxed">
+                            <p className="text-[11px] leading-relaxed text-[#5A6270]">
                                 Kuota diperbarui otomatis setiap pukul 00:00 WIB sesuai tingkat pengalaman Anda.
                             </p>
                         </section>
 
-                        <section className="rounded-2xl bg-[#F9F9FB] p-5 flex flex-col gap-2.5">
+                        <section className="flex flex-col gap-2.5 rounded-2xl bg-[#F9F9FB] p-5">
                             <div className="flex items-center gap-1.5">
                                 <span className="material-symbols-outlined text-[17px] text-[#7C3AED]">lightbulb</span>
                                 <h2 className="text-xs font-bold text-[#0F1115]">Tips Strategi Lamaran</h2>
                             </div>
-                            <ul className="text-xs text-[#5A6270] space-y-2 leading-relaxed list-disc pl-4">
+                            <ul className="list-disc space-y-2 pl-4 text-xs leading-relaxed text-[#5A6270]">
                                 <li>Catat poin relevan portofolio Anda di setiap lowongan sebelum mengirim lamaran.</li>
                                 <li>Prioritaskan lowongan yang mendekati tenggat agar tidak terlewat.</li>
                             </ul>

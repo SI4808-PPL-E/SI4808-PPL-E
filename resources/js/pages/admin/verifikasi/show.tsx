@@ -1,6 +1,6 @@
+import InputError from '@/components/input-error';
 import { formatRentangBulan, formatTanggal, formatTanggalWaktu, formatUkuran } from '@/components/modul2/format';
 import { StatusPill, toneUntukStatus } from '@/components/modul2/status-pill';
-import InputError from '@/components/input-error';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
@@ -178,7 +178,9 @@ export default function VerifikasiShow({ pengajuan, freelancer, dokumen, riwayat
                                     </dd>
                                 </div>
                             </dl>
-                            {freelancer.bio && <p className="text-jm-ink-soft border-jm-line mt-4 border-t pt-4 text-sm leading-relaxed">{freelancer.bio}</p>}
+                            {freelancer.bio && (
+                                <p className="text-jm-ink-soft border-jm-line mt-4 border-t pt-4 text-sm leading-relaxed">{freelancer.bio}</p>
+                            )}
                         </section>
 
                         <section aria-labelledby="daftar-dokumen" className="border-jm-line bg-jm-panel overflow-hidden rounded-2xl border">
@@ -286,8 +288,8 @@ export default function VerifikasiShow({ pengajuan, freelancer, dokumen, riwayat
                                 <form onSubmit={kirimSetujui} className="border-jm-line bg-jm-panel flex flex-col gap-3 rounded-2xl border p-5">
                                     <h2 className="text-base font-semibold">Setujui pengajuan</h2>
                                     <p className="text-jm-ink-soft text-sm">
-                                        Tingkat harus sesuai total pengalaman {freelancer.total_bulan_pengalaman} bulan. Keputusan menetapkan
-                                        tingkat pada profil freelancer.
+                                        Tingkat harus sesuai total pengalaman {freelancer.total_bulan_pengalaman} bulan. Keputusan menetapkan tingkat
+                                        pada profil freelancer.
                                     </p>
 
                                     {tingkat.length === 0 ? (
@@ -338,7 +340,7 @@ export default function VerifikasiShow({ pengajuan, freelancer, dokumen, riwayat
                                         onChange={(event) => formTolak.setData('alasan', event.target.value)}
                                         placeholder="Contoh: foto KTM buram dan masa berlaku tidak terbaca."
                                         aria-invalid={Boolean(errors.alasan ?? formTolak.errors.alasan)}
-                                        aria-describedby={errors.alasan ?? formTolak.errors.alasan ? 'alasan-tolak-error' : undefined}
+                                        aria-describedby={(errors.alasan ?? formTolak.errors.alasan) ? 'alasan-tolak-error' : undefined}
                                         required
                                     />
                                     <InputError id="alasan-tolak-error" role="alert" message={errors.alasan ?? formTolak.errors.alasan} />
@@ -369,7 +371,7 @@ export default function VerifikasiShow({ pengajuan, freelancer, dokumen, riwayat
                                     value={formTingkat.data.tingkat_id}
                                     onChange={(event) => formTingkat.setData('tingkat_id', event.target.value)}
                                     aria-invalid={Boolean(errors.tingkat_id ?? formTingkat.errors.tingkat_id)}
-                                    aria-describedby={errors.tingkat_id ?? formTingkat.errors.tingkat_id ? 'tingkat-ubah-error' : undefined}
+                                    aria-describedby={(errors.tingkat_id ?? formTingkat.errors.tingkat_id) ? 'tingkat-ubah-error' : undefined}
                                     required
                                 >
                                     {tingkat.map((item) => (
@@ -387,8 +389,7 @@ export default function VerifikasiShow({ pengajuan, freelancer, dokumen, riwayat
 
                         {pengajuan.status === 'Dibatalkan' && (
                             <div className="border-jm-line bg-jm-panel-muted text-jm-ink-soft rounded-2xl border p-5 text-sm">
-                                Pengajuan ini dibatalkan oleh freelancer sebelum ditinjau, sehingga tidak ada keputusan Admin yang perlu
-                                diambil.
+                                Pengajuan ini dibatalkan oleh freelancer sebelum ditinjau, sehingga tidak ada keputusan Admin yang perlu diambil.
                             </div>
                         )}
                     </aside>

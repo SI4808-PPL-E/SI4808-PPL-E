@@ -14,11 +14,31 @@ use App\Modules\Lowongan\Controllers\JobController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
-    // PBI-M3-01 / UC-11: Rute Klien: Manajemen Lowongan
+    // PBI-M3-01 / UC-11 & PBI-M3-02 / UC-12, UC-36: Rute Klien: Manajemen & Penggandaan Lowongan
     Route::middleware(['role:Klien'])->group(function () {
+        Route::get('/lowongan/kelola', [JobController::class, 'manage'])->name('lowongan.manage');
         Route::get('/lowongan/buat', [JobController::class, 'create'])->name('lowongan.create');
         Route::get('/lowongan/create', [JobController::class, 'create']);
         Route::post('/lowongan', [JobController::class, 'store'])->name('lowongan.store');
+
+        Route::get('/lowongan/{lowongan}/edit', [JobController::class, 'edit'])
+            ->name('lowongan.edit')
+            ->whereNumber('lowongan');
+        Route::match(['patch', 'put'], '/lowongan/{lowongan}', [JobController::class, 'update'])
+            ->name('lowongan.update')
+            ->whereNumber('lowongan');
+        Route::post('/lowongan/{lowongan}/tutup', [JobController::class, 'tutup'])
+            ->name('lowongan.close')
+            ->whereNumber('lowongan');
+        Route::post('/lowongan/{lowongan}/batalkan', [JobController::class, 'batalkan'])
+            ->name('lowongan.cancel')
+            ->whereNumber('lowongan');
+        Route::delete('/lowongan/{lowongan}', [JobController::class, 'destroy'])
+            ->name('lowongan.destroy')
+            ->whereNumber('lowongan');
+        Route::post('/lowongan/{lowongan}/gandakan', [JobController::class, 'duplicate'])
+            ->name('lowongan.duplicate')
+            ->whereNumber('lowongan');
     });
 
     // PBI-M3-03 / UC-14: Rute Freelancer: Bookmark Lowongan Tersimpan & Catatan Strategi

@@ -10,11 +10,7 @@ interface JobMateDashboardLayoutProps {
     activeNav?: 'dashboard' | 'lowongan' | 'lamaran' | 'proyek' | 'tagihan' | 'tersimpan' | 'profil';
 }
 
-export default function JobMateDashboardLayout({
-    children,
-    title,
-    activeNav = 'lowongan',
-}: JobMateDashboardLayoutProps) {
+export default function JobMateDashboardLayout({ children, title, activeNav = 'lowongan' }: JobMateDashboardLayoutProps) {
     useFlashToast();
     const { auth } = usePage<SharedData>().props;
     const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -50,42 +46,42 @@ export default function JobMateDashboardLayout({
     };
 
     return (
-        <div className="bg-[#f7fafa] font-sans text-[#181c1d] antialiased min-h-screen flex flex-col">
+        <div className="flex min-h-screen flex-col bg-[#f7fafa] font-sans text-[#181c1d] antialiased">
             {title && <Head title={title} />}
 
             {/* Header: Portal Klien UMKM / Dashboard Top Navbar */}
-            <header className="sticky top-0 z-50 w-full bg-white border-b border-[#bfc8c8]/40 shadow-[0_1px_8px_rgba(11,79,82,0.04)]">
-                <div className="h-18 max-w-[1280px] mx-auto px-4 lg:px-8 flex items-center justify-between gap-4">
+            <header className="sticky top-0 z-50 w-full border-b border-[#bfc8c8]/40 bg-white shadow-[0_1px_8px_rgba(11,79,82,0.04)]">
+                <div className="mx-auto flex h-18 max-w-[1280px] items-center justify-between gap-4 px-4 lg:px-8">
                     {/* Brand & Portal Badge */}
                     <div className="flex items-center gap-4">
                         <Link href="/dashboard" className="flex items-center gap-1.5">
                             <span className="text-2xl font-bold tracking-tight text-[#003739]">JobMate</span>
-                            <div className="w-2 h-2 rounded-full bg-[#7bf7e8]" />
+                            <div className="h-2 w-2 rounded-full bg-[#7bf7e8]" />
                         </Link>
-                        <div className="flex items-center px-3 py-0.5 rounded-full bg-[#ebeeee] border border-[#bfc8c8]/30 text-[#404849] text-[11px] font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#006a62] mr-1.5" />
+                        <div className="flex items-center rounded-full border border-[#bfc8c8]/30 bg-[#ebeeee] px-3 py-0.5 text-[11px] font-medium text-[#404849]">
+                            <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-[#006a62]" />
                             {isKlien ? 'Portal Klien UMKM' : 'Portal Talenta Kampus'}
                         </div>
                     </div>
 
                     {/* Navigation Menu */}
-                    <nav className="hidden md:flex items-center gap-6 h-full">
+                    <nav className="hidden h-full items-center gap-6 md:flex">
                         <Link
                             href="/dashboard"
-                            className={`h-full flex items-center transition-colors text-sm font-semibold border-b-2 ${
+                            className={`flex h-full items-center border-b-2 text-sm font-semibold transition-colors ${
                                 activeNav === 'dashboard'
-                                    ? 'text-[#003739] border-[#7bf7e8]'
-                                    : 'text-[#404849] hover:text-[#181c1d] border-transparent'
+                                    ? 'border-[#7bf7e8] text-[#003739]'
+                                    : 'border-transparent text-[#404849] hover:text-[#181c1d]'
                             }`}
                         >
                             Dashboard
                         </Link>
                         <Link
-                            href="/lowongan"
-                            className={`h-full flex items-center text-sm font-medium transition-colors border-b-2 ${
+                            href={isKlien ? '/lowongan/kelola' : '/lowongan'}
+                            className={`flex h-full items-center border-b-2 text-sm font-medium transition-colors ${
                                 activeNav === 'lowongan'
-                                    ? 'text-[#003739] font-semibold border-[#7bf7e8]'
-                                    : 'text-[#404849] hover:text-[#181c1d] border-transparent'
+                                    ? 'border-[#7bf7e8] font-semibold text-[#003739]'
+                                    : 'border-transparent text-[#404849] hover:text-[#181c1d]'
                             }`}
                         >
                             {isKlien ? 'Lowongan Saya' : 'Cari Lowongan'}
@@ -93,10 +89,10 @@ export default function JobMateDashboardLayout({
                         {!isKlien && (
                             <Link
                                 href="/lowongan/tersimpan"
-                                className={`h-full flex items-center text-sm font-medium transition-colors border-b-2 ${
+                                className={`flex h-full items-center border-b-2 text-sm font-medium transition-colors ${
                                     activeNav === 'tersimpan'
-                                        ? 'text-[#003739] font-semibold border-[#7bf7e8]'
-                                        : 'text-[#404849] hover:text-[#181c1d] border-transparent'
+                                        ? 'border-[#7bf7e8] font-semibold text-[#003739]'
+                                        : 'border-transparent text-[#404849] hover:text-[#181c1d]'
                                 }`}
                             >
                                 Tersimpan
@@ -104,30 +100,30 @@ export default function JobMateDashboardLayout({
                         )}
                         <Link
                             href="/lamaran"
-                            className={`h-full flex items-center text-sm font-medium transition-colors border-b-2 ${
+                            className={`flex h-full items-center border-b-2 text-sm font-medium transition-colors ${
                                 activeNav === 'lamaran'
-                                    ? 'text-[#003739] font-semibold border-[#7bf7e8]'
-                                    : 'text-[#404849] hover:text-[#181c1d] border-transparent'
+                                    ? 'border-[#7bf7e8] font-semibold text-[#003739]'
+                                    : 'border-transparent text-[#404849] hover:text-[#181c1d]'
                             }`}
                         >
                             {isKlien ? 'Pelamar' : 'Lamaran'}
                         </Link>
                         <Link
                             href="/proyek"
-                            className={`h-full flex items-center text-sm font-medium transition-colors border-b-2 ${
+                            className={`flex h-full items-center border-b-2 text-sm font-medium transition-colors ${
                                 activeNav === 'proyek'
-                                    ? 'text-[#003739] font-semibold border-[#7bf7e8]'
-                                    : 'text-[#404849] hover:text-[#181c1d] border-transparent'
+                                    ? 'border-[#7bf7e8] font-semibold text-[#003739]'
+                                    : 'border-transparent text-[#404849] hover:text-[#181c1d]'
                             }`}
                         >
                             Proyek
                         </Link>
                         <Link
                             href="/dompet"
-                            className={`h-full flex items-center text-sm font-medium transition-colors border-b-2 ${
+                            className={`flex h-full items-center border-b-2 text-sm font-medium transition-colors ${
                                 activeNav === 'tagihan'
-                                    ? 'text-[#003739] font-semibold border-[#7bf7e8]'
-                                    : 'text-[#404849] hover:text-[#181c1d] border-transparent'
+                                    ? 'border-[#7bf7e8] font-semibold text-[#003739]'
+                                    : 'border-transparent text-[#404849] hover:text-[#181c1d]'
                             }`}
                         >
                             Tagihan
@@ -139,9 +135,7 @@ export default function JobMateDashboardLayout({
                         <Link
                             href="/profil"
                             className={`text-sm font-medium transition-colors ${
-                                activeNav === 'profil'
-                                    ? 'text-[#003739] font-semibold'
-                                    : 'text-[#404849] hover:text-[#003739]'
+                                activeNav === 'profil' ? 'font-semibold text-[#003739]' : 'text-[#404849] hover:text-[#003739]'
                             }`}
                         >
                             Ruang Saya
@@ -151,31 +145,29 @@ export default function JobMateDashboardLayout({
                             <button
                                 type="button"
                                 onClick={() => setUserMenuOpen((prev) => !prev)}
-                                className="flex items-center gap-3 pl-4 border-l border-[#bfc8c8]/30 cursor-pointer focus:outline-none"
+                                className="flex cursor-pointer items-center gap-3 border-l border-[#bfc8c8]/30 pl-4 focus:outline-none"
                             >
-                                <div className="flex flex-col text-right hidden sm:block">
-                                    <span className="text-xs text-[#181c1d] font-semibold leading-tight max-w-[140px] truncate">
-                                        {userName}
-                                    </span>
-                                    <span className="text-[11px] text-[#404849] leading-none">
+                                <div className="flex hidden flex-col text-right sm:block">
+                                    <span className="max-w-[140px] truncate text-xs leading-tight font-semibold text-[#181c1d]">{userName}</span>
+                                    <span className="text-[11px] leading-none text-[#404849]">
                                         {isKlien ? 'Klien Terverifikasi' : 'Talenta Terverifikasi'}
                                     </span>
                                 </div>
-                                <div className="w-8 h-8 rounded-full bg-[#003739] flex items-center justify-center text-white text-xs font-bold shadow-xs">
+                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#003739] text-xs font-bold text-white shadow-xs">
                                     <span className="material-symbols-outlined text-[18px]">person</span>
                                 </div>
                             </button>
 
                             {/* Dropdown User Menu */}
                             {userMenuOpen && (
-                                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white p-2.5 shadow-xl border border-gray-100 z-50 animate-in fade-in zoom-in-95 duration-150">
-                                    <div className="border-b border-gray-100 pb-2 mb-1 px-2">
-                                        <p className="text-xs font-bold text-[#181c1d] truncate">{userName}</p>
-                                        <p className="text-[11px] text-[#404849] truncate">{userEmail}</p>
+                                <div className="animate-in fade-in zoom-in-95 absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-gray-100 bg-white p-2.5 shadow-xl duration-150">
+                                    <div className="mb-1 border-b border-gray-100 px-2 pb-2">
+                                        <p className="truncate text-xs font-bold text-[#181c1d]">{userName}</p>
+                                        <p className="truncate text-[11px] text-[#404849]">{userEmail}</p>
                                     </div>
                                     <Link
                                         href="/settings/profile"
-                                        className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs text-[#404849] hover:bg-[#f1f4f4] hover:text-[#181c1d] transition"
+                                        className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs text-[#404849] transition hover:bg-[#f1f4f4] hover:text-[#181c1d]"
                                     >
                                         <span className="material-symbols-outlined text-[16px] text-[#006a62]">manage_accounts</span>
                                         Pengaturan Akun
@@ -183,7 +175,7 @@ export default function JobMateDashboardLayout({
                                     <form onSubmit={handleLogout} className="mt-1 border-t border-gray-100 pt-1">
                                         <button
                                             type="submit"
-                                            className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#ba1a1a] hover:bg-red-50 transition"
+                                            className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#ba1a1a] transition hover:bg-red-50"
                                         >
                                             <span className="material-symbols-outlined text-[16px]">logout</span>
                                             Keluar (Logout)
@@ -197,21 +189,25 @@ export default function JobMateDashboardLayout({
             </header>
 
             {/* Main Content */}
-            <main className="w-full bg-[#f7fafa] min-h-[calc(100vh-72px)] py-8 flex-1">
-                {children}
-            </main>
+            <main className="min-h-[calc(100vh-72px)] w-full flex-1 bg-[#f7fafa] py-8">{children}</main>
 
             {/* Footer */}
-            <footer className="w-full bg-[#f1f4f4] border-t border-gray-200/60 mt-auto py-8">
-                <div className="max-w-[1440px] mx-auto px-4 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <footer className="mt-auto w-full border-t border-gray-200/60 bg-[#f1f4f4] py-8">
+                <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-4 px-4 md:flex-row lg:px-8">
                     <div className="flex items-center gap-2">
                         <span className="text-base font-bold text-[#003739]">JobMate</span>
                         <span className="text-xs text-[#404849]">© 2025 JobMate Indonesia. Platform Karier &amp; Proyek Terpercaya.</span>
                     </div>
                     <div className="flex items-center gap-6">
-                        <a href="#" className="text-xs text-[#404849] hover:text-[#003739] transition-colors">Ketentuan Layanan</a>
-                        <a href="#" className="text-xs text-[#404849] hover:text-[#003739] transition-colors">Kebijakan Privasi</a>
-                        <a href="#" className="text-xs text-[#404849] hover:text-[#003739] transition-colors">Pusat Bantuan</a>
+                        <a href="#" className="text-xs text-[#404849] transition-colors hover:text-[#003739]">
+                            Ketentuan Layanan
+                        </a>
+                        <a href="#" className="text-xs text-[#404849] transition-colors hover:text-[#003739]">
+                            Kebijakan Privasi
+                        </a>
+                        <a href="#" className="text-xs text-[#404849] transition-colors hover:text-[#003739]">
+                            Pusat Bantuan
+                        </a>
                     </div>
                 </div>
             </footer>

@@ -1,18 +1,11 @@
 import { formatTanggal, formatUkuran } from '@/components/modul2/format';
 import { StatusPill, toneUntukStatus } from '@/components/modul2/status-pill';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Download, FileX2, FolderLock, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 
 type DokumenRow = {
     id: number;
@@ -102,7 +95,7 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                         <Link
                             key={item.nilai}
                             href={item.nilai ? `/admin/dokumen?kategori=${item.nilai}` : '/admin/dokumen'}
-                            className={`border-jm-line bg-jm-panel hover:bg-jm-panel-muted rounded-2xl border p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jm-accent ${
+                            className={`border-jm-line bg-jm-panel hover:bg-jm-panel-muted focus-visible:ring-jm-accent rounded-2xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none ${
                                 kategoriAktif === item.nilai ? 'ring-jm-accent ring-2' : ''
                             }`}
                         >
@@ -112,7 +105,11 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                     ))}
                 </section>
 
-                <nav aria-label="Filter kategori dokumen" role="tablist" className="border-jm-line bg-jm-panel flex flex-wrap gap-1 rounded-xl border p-1">
+                <nav
+                    aria-label="Filter kategori dokumen"
+                    role="tablist"
+                    className="border-jm-line bg-jm-panel flex flex-wrap gap-1 rounded-xl border p-1"
+                >
                     {KATEGORI.map((item) => {
                         const aktif = kategoriAktif === item.nilai;
                         const href = item.nilai ? `/admin/dokumen?kategori=${item.nilai}` : '/admin/dokumen';
@@ -123,21 +120,22 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                                 href={href}
                                 role="tab"
                                 aria-selected={aktif}
-                                className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jm-accent ${
+                                className={`focus-visible:ring-jm-accent rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${
                                     aktif ? 'bg-jm-solid text-white' : 'text-jm-ink-soft hover:bg-jm-panel-muted hover:text-jm-ink'
                                 }`}
                             >
                                 {item.label}
-                                <span className={`ml-1.5 text-xs ${aktif ? 'text-white/80' : 'text-jm-ink-soft/70'}`}>
-                                    {ringkasan[item.kunci]}
-                                </span>
+                                <span className={`ml-1.5 text-xs ${aktif ? 'text-white/80' : 'text-jm-ink-soft/70'}`}>{ringkasan[item.kunci]}</span>
                             </Link>
                         );
                     })}
                 </nav>
 
                 {errors.dokumen && (
-                    <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+                    <div
+                        role="alert"
+                        className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+                    >
                         {errors.dokumen}
                     </div>
                 )}
@@ -215,7 +213,7 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                                                     <button
                                                         type="button"
                                                         onClick={() => setTarget(baris)}
-                                                        className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-red-300 px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+                                                        className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-red-300 px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
                                                     >
                                                         <Trash2 className="size-3.5" aria-hidden="true" />
                                                         Hapus
@@ -256,12 +254,7 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                         <button type="button" onClick={() => setTarget(null)} className={kelasTombolNetral} disabled={memproses}>
                             Batal
                         </button>
-                        <button
-                            type="button"
-                            onClick={konfirmasiHapus}
-                            className={kelasTombolUtama}
-                            disabled={memproses}
-                        >
+                        <button type="button" onClick={konfirmasiHapus} className={kelasTombolUtama} disabled={memproses}>
                             {memproses ? 'Menghapus...' : 'Hapus dokumen'}
                         </button>
                     </DialogFooter>

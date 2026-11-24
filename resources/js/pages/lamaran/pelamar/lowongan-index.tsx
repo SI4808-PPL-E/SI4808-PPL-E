@@ -38,9 +38,7 @@ export default function LowonganPelamarIndex({ lowongans }: Props) {
                     {/* Header + Primary CTA */}
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">
-                                Pelamar &amp; Lowongan Saya
-                            </h1>
+                            <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">Pelamar &amp; Lowongan Saya</h1>
                             <p className="mt-1 text-sm text-[#5A6270]">
                                 Pilih lowongan milik Anda untuk meninjau profil, portofolio, dan menyeleksi pelamar yang masuk.
                             </p>
@@ -116,10 +114,7 @@ export default function LowonganPelamarIndex({ lowongans }: Props) {
                         </section>
                     ) : (
                         <section className="flex flex-col items-center rounded-2xl border border-dashed border-[#D1D5DB] bg-[#F9F9FB]/70 px-6 py-16 text-center">
-                            <span
-                                className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F3FF] text-[#7C3AED]"
-                                aria-hidden="true"
-                            >
+                            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F3FF] text-[#7C3AED]" aria-hidden="true">
                                 <span className="material-symbols-outlined text-[28px]">work_outline</span>
                             </span>
                             <h2 className="mt-4 text-base font-bold text-[#0F1115]">Belum ada lowongan dibuat</h2>

@@ -48,9 +48,19 @@ export default function JobMateProyekShell({ children, activeNav = 'proyek' }: J
 
     const navItems: NavDestination[] = [
         { label: 'Beranda', href: '/dashboard', active: activeNav === 'dashboard' },
-        { label: 'Lowongan', href: '/lowongan', active: activeNav === 'lowongan' },
+        {
+            label: userRole === 'Klien' ? 'Kelola Lowongan' : 'Lowongan',
+            href: userRole === 'Klien' ? '/lowongan/kelola' : '/lowongan',
+            active: activeNav === 'lowongan',
+        },
         ...(!isAdmin
-            ? [{ label: userRole === 'Klien' ? 'Pelamar' : 'Lamaran', href: userRole === 'Klien' ? '/pelamar' : '/lamaran', active: activeNav === 'lamaran' }]
+            ? [
+                  {
+                      label: userRole === 'Klien' ? 'Pelamar' : 'Lamaran',
+                      href: userRole === 'Klien' ? '/pelamar' : '/lamaran',
+                      active: activeNav === 'lamaran',
+                  },
+              ]
             : []),
         { label: 'Proyek', href: '/proyek', active: activeNav === 'proyek' },
         { label: 'Ulasan', href: isAdmin ? '/admin/ulasan' : '/ulasan', active: activeNav === 'ulasan' },
@@ -162,9 +172,7 @@ export default function JobMateProyekShell({ children, activeNav = 'proyek' }: J
                                     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#7C3AED] text-[11px] font-bold text-white">
                                         {initials || 'JM'}
                                     </span>
-                                    <span className="hidden max-w-[130px] truncate text-xs font-semibold lg:inline">
-                                        {userName}
-                                    </span>
+                                    <span className="hidden max-w-[130px] truncate text-xs font-semibold lg:inline">{userName}</span>
                                     <span className="material-symbols-outlined text-[18px] text-[#5A6270]" aria-hidden="true">
                                         {profileMenuOpen ? 'expand_less' : 'expand_more'}
                                     </span>
@@ -214,9 +222,7 @@ export default function JobMateProyekShell({ children, activeNav = 'proyek' }: J
                                 aria-label="Buka navigasi"
                                 className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#E5E7EB] text-[#0F1115] md:hidden"
                             >
-                                <span className="material-symbols-outlined text-[20px]">
-                                    {mobileMenuOpen ? 'close' : 'menu'}
-                                </span>
+                                <span className="material-symbols-outlined text-[20px]">{mobileMenuOpen ? 'close' : 'menu'}</span>
                             </button>
                         </div>
                     </div>

@@ -96,8 +96,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
 
     const todayIso = new Date().toISOString().slice(0, 10);
 
-    const isOverdue = (milestone: MilestoneData) =>
-        milestone.status !== 'Done' && Boolean(milestone.deadline) && milestone.deadline < todayIso;
+    const isOverdue = (milestone: MilestoneData) => milestone.status !== 'Done' && Boolean(milestone.deadline) && milestone.deadline < todayIso;
 
     const sumNominal = (items: MilestoneData[]) => items.reduce((acc, item) => acc + Number(item.bobot_nominal), 0);
 
@@ -345,9 +344,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                             </nav>
 
                             <div className="flex flex-wrap items-center gap-2.5">
-                                <h1 className="text-xl font-bold tracking-tight text-[#0F1115] sm:text-2xl">
-                                    Proyek Kontrak Kerja #{proyek.id}
-                                </h1>
+                                <h1 className="text-xl font-bold tracking-tight text-[#0F1115] sm:text-2xl">Proyek Kontrak Kerja #{proyek.id}</h1>
                                 <span
                                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                                         proyek.is_berjalan
@@ -363,8 +360,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                             </div>
 
                             <p className="text-xs text-[#5A6270] sm:text-sm">
-                                Klien: <strong className="text-[#0F1115]">{proyek.klien.nama_organisasi}</strong> ({proyek.klien.user_name})
-                                {' · '}
+                                Klien: <strong className="text-[#0F1115]">{proyek.klien.nama_organisasi}</strong> ({proyek.klien.user_name}){' · '}
                                 Talenta: <strong className="text-[#0F1115]">{proyek.freelancer.user_name}</strong>
                                 {(proyek.tgl_mulai || proyek.tgl_selesai) && (
                                     <>
@@ -395,9 +391,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                     <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-3 sm:grid-cols-4 sm:gap-4">
                         <div className="flex flex-col">
                             <span className="text-[11px] font-semibold text-[#5A6270]">Nilai Kontrak (Escrow)</span>
-                            <span className="mt-0.5 text-sm font-extrabold text-[#0F1115] sm:text-base">
-                                {formatRupiah(proyek.harga_disepakati)}
-                            </span>
+                            <span className="mt-0.5 text-sm font-extrabold text-[#0F1115] sm:text-base">{formatRupiah(proyek.harga_disepakati)}</span>
                         </div>
 
                         <div className="flex flex-col">
@@ -469,18 +463,14 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                             onClick={() => setActiveTab('diskusi')}
                             onKeyDown={handleTabKeyDown}
                             className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 border-b-2 px-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7C3AED] ${
-                                activeTab === 'diskusi'
-                                    ? 'border-[#7C3AED] text-[#0F1115]'
-                                    : 'border-transparent text-[#5A6270] hover:text-[#0F1115]'
+                                activeTab === 'diskusi' ? 'border-[#7C3AED] text-[#0F1115]' : 'border-transparent text-[#5A6270] hover:text-[#0F1115]'
                             }`}
                         >
                             <span className="material-symbols-outlined text-lg" aria-hidden="true">
                                 forum
                             </span>
                             <span>Diskusi Proyek</span>
-                            <span className="rounded-full bg-[#F6F6F9] px-2 py-0.5 text-xs font-bold text-[#0F1115]">
-                                {diskusi.meta.total}
-                            </span>
+                            <span className="rounded-full bg-[#F6F6F9] px-2 py-0.5 text-xs font-bold text-[#0F1115]">{diskusi.meta.total}</span>
                         </button>
                     </div>
                 </div>
@@ -528,10 +518,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                 {kanbanColumns.map((col) => {
                                     const isCollapsed = Boolean(collapsedColumns[col.key]);
                                     const isOver = overColumn === col.key;
-                                    const isDropTarget =
-                                        col.canDrop &&
-                                        Boolean(draggedMilestone) &&
-                                        draggedMilestone?.status !== col.key;
+                                    const isDropTarget = col.canDrop && Boolean(draggedMilestone) && draggedMilestone?.status !== col.key;
 
                                     if (isCollapsed) {
                                         return (
@@ -541,11 +528,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                                 onDragLeave={(e) => handleColumnDragLeave(e, col.key)}
                                                 onDrop={(e) => handleColumnDrop(e, col.key, col.canDrop)}
                                                 className={`flex items-center justify-between rounded-2xl border p-3 transition-all lg:min-h-[420px] lg:w-14 lg:shrink-0 lg:flex-col lg:justify-start lg:gap-4 ${
-                                                    isOver
-                                                        ? col.activeDropClass
-                                                        : isDropTarget
-                                                          ? `border-dashed ${col.shellClass}`
-                                                          : col.shellClass
+                                                    isOver ? col.activeDropClass : isDropTarget ? `border-dashed ${col.shellClass}` : col.shellClass
                                                 }`}
                                             >
                                                 <button
@@ -555,9 +538,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                                     title={`Perluas kolom ${col.label}`}
                                                     className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white/80 hover:bg-white ${col.titleClass}`}
                                                 >
-                                                    <span className="material-symbols-outlined text-[18px]">
-                                                        expand_content
-                                                    </span>
+                                                    <span className="material-symbols-outlined text-[18px]">expand_content</span>
                                                 </button>
 
                                                 <span
@@ -569,7 +550,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                                 <button
                                                     type="button"
                                                     onClick={() => toggleColumnCollapse(col.key)}
-                                                    className={`cursor-pointer text-xs font-bold tracking-wide lg:[writing-mode:vertical-rl] lg:rotate-180 ${col.titleClass}`}
+                                                    className={`cursor-pointer text-xs font-bold tracking-wide lg:rotate-180 lg:[writing-mode:vertical-rl] ${col.titleClass}`}
                                                 >
                                                     {col.label}
                                                 </button>
@@ -584,11 +565,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                             onDragLeave={(e) => handleColumnDragLeave(e, col.key)}
                                             onDrop={(e) => handleColumnDrop(e, col.key, col.canDrop)}
                                             className={`flex min-h-[380px] flex-1 flex-col gap-3 rounded-2xl border p-3.5 transition-all lg:min-w-[230px] ${
-                                                isOver
-                                                    ? col.activeDropClass
-                                                    : isDropTarget
-                                                      ? `border-dashed ${col.shellClass}`
-                                                      : col.shellClass
+                                                isOver ? col.activeDropClass : isDropTarget ? `border-dashed ${col.shellClass}` : col.shellClass
                                             }`}
                                         >
                                             <div className="flex items-start justify-between gap-2 px-1">
@@ -600,16 +577,14 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                                         >
                                                             {col.icon}
                                                         </span>
-                                                        <h2 className={`truncate text-sm font-bold ${col.titleClass}`}>
-                                                            {col.label}
-                                                        </h2>
+                                                        <h2 className={`truncate text-sm font-bold ${col.titleClass}`}>{col.label}</h2>
                                                     </div>
                                                     <p className={`mt-0.5 text-[11px] font-semibold tabular-nums ${col.mutedClass}`}>
                                                         {formatRupiah(sumNominal(col.items))}
                                                     </p>
                                                 </div>
 
-                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                <div className="flex shrink-0 items-center gap-1.5">
                                                     <span
                                                         className={`rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums ${col.badgeClass}`}
                                                     >
@@ -622,9 +597,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                                         title={`Ciutkan kolom ${col.label}`}
                                                         className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-white/70 hover:bg-white ${col.mutedClass}`}
                                                     >
-                                                        <span className="material-symbols-outlined text-[16px]">
-                                                            collapse_content
-                                                        </span>
+                                                        <span className="material-symbols-outlined text-[16px]">collapse_content</span>
                                                     </button>
                                                 </div>
                                             </div>

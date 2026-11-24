@@ -178,11 +178,7 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
     };
 
     const ubahStatusJenis = (jenis: JenisDokumen) => {
-        router.put(
-            route('admin.konfigurasi.jenis-dokumen.update', jenis.id),
-            { ...jenis, aktif: !jenis.aktif },
-            { preserveScroll: true },
-        );
+        router.put(route('admin.konfigurasi.jenis-dokumen.update', jenis.id), { ...jenis, aktif: !jenis.aktif }, { preserveScroll: true });
     };
 
     const ubahStatusKategori = (kategori: KategoriKeahlian) => {
@@ -214,14 +210,12 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
                     <SlidersHorizontal className="text-primary mt-1 size-6" />
                     <div>
                         <h1 className="text-xl font-semibold">Konfigurasi Platform</h1>
-                        <p className="text-muted-foreground text-sm">
-                            Kelola parameter bisnis dan master data yang digunakan JobMate.
-                        </p>
+                        <p className="text-muted-foreground text-sm">Kelola parameter bisnis dan master data yang digunakan JobMate.</p>
                     </div>
                 </header>
 
                 {Object.keys(errors).length > 0 && (
-                    <div role="alert" className="rounded-lg border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">
+                    <div role="alert" className="border-destructive/50 bg-destructive/5 text-destructive rounded-lg border p-3 text-sm">
                         {Object.entries(errors).map(([field, message]) => (
                             <p key={field}>{message}</p>
                         ))}
@@ -231,9 +225,7 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
                 <section className="grid gap-4">
                     <div>
                         <h2 className="text-lg font-semibold">Parameter non-tingkat</h2>
-                        <p className="text-muted-foreground text-sm">
-                            Persentase dan batas waktu disimpan sebagai konfigurasi terpusat.
-                        </p>
+                        <p className="text-muted-foreground text-sm">Persentase dan batas waktu disimpan sebagai konfigurasi terpusat.</p>
                     </div>
                     {pengaturan.map((item) => (
                         <EditorPengaturan key={item.kunci} item={item} />
@@ -313,9 +305,7 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-semibold">Kategori keahlian</h2>
-                            <p className="text-muted-foreground text-sm">
-                                Kategori yang sudah dipakai lowongan hanya dapat dinonaktifkan.
-                            </p>
+                            <p className="text-muted-foreground text-sm">Kategori yang sudah dipakai lowongan hanya dapat dinonaktifkan.</p>
                         </div>
                         <Button onClick={() => bukaKategori()}>
                             <Plus className="mr-1 size-4" /> Tambah kategori
@@ -337,9 +327,7 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
                                     <tr key={kategori.id} className="border-t">
                                         <td className="p-3 font-medium">{kategori.nama}</td>
                                         <td className="p-3">
-                                            <Badge variant={kategori.aktif ? 'default' : 'secondary'}>
-                                                {kategori.aktif ? 'Aktif' : 'Nonaktif'}
-                                            </Badge>
+                                            <Badge variant={kategori.aktif ? 'default' : 'secondary'}>{kategori.aktif ? 'Aktif' : 'Nonaktif'}</Badge>
                                         </td>
                                         <td className="p-3">{kategori.terpakai ? 'Sudah dipakai' : 'Belum dipakai'}</td>
                                         <td className="p-3">

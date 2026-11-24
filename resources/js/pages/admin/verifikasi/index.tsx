@@ -78,8 +78,8 @@ export default function VerifikasiIndex({ pengajuan, ringkasan, filter }: Props)
                         <span className="bg-jm-solid rounded-lg px-2 py-0.5 text-xs font-semibold text-white">UC-09</span>
                     </div>
                     <p className="text-jm-ink-soft max-w-3xl text-sm">
-                        Antrean pengajuan dokumen yang menunggu keputusan Admin. Setujui dengan menetapkan tingkat pengalaman, atau tolak
-                        dengan alasan yang bisa dibaca freelancer.
+                        Antrean pengajuan dokumen yang menunggu keputusan Admin. Setujui dengan menetapkan tingkat pengalaman, atau tolak dengan
+                        alasan yang bisa dibaca freelancer.
                     </p>
                 </header>
 
@@ -109,9 +109,7 @@ export default function VerifikasiIndex({ pengajuan, ringkasan, filter }: Props)
                                     role="tab"
                                     aria-selected={aktif}
                                     className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                                        aktif
-                                            ? 'bg-jm-solid text-white'
-                                            : 'text-jm-ink-soft hover:bg-jm-panel-muted hover:text-jm-ink'
+                                        aktif ? 'bg-jm-solid text-white' : 'text-jm-ink-soft hover:bg-jm-panel-muted hover:text-jm-ink'
                                     }`}
                                 >
                                     {tab.label}
@@ -163,9 +161,7 @@ export default function VerifikasiIndex({ pengajuan, ringkasan, filter }: Props)
                                                     ? `Diajukan ${formatTanggal(item.diajukan_pada)}${
                                                           item.hari_menunggu !== null ? ` (${item.hari_menunggu} hari)` : ''
                                                       }`
-                                                    : `Ditinjau ${formatTanggal(item.waktu_tinjau)}${
-                                                          item.reviewer ? ` oleh ${item.reviewer}` : ''
-                                                      }`}
+                                                    : `Ditinjau ${formatTanggal(item.waktu_tinjau)}${item.reviewer ? ` oleh ${item.reviewer}` : ''}`}
                                             </span>
                                         </div>
 
