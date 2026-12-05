@@ -134,9 +134,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                 </span>
                                 <span>Kembali ke Pelamar &amp; Lowongan Saya</span>
                             </Link>
-                            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">
-                                Buat Lowongan Pekerjaan Baru
-                            </h1>
+                            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">Buat Lowongan Pekerjaan Baru</h1>
                             <p className="mt-1 max-w-2xl text-sm text-[#5A6270]">
                                 Publikasikan kebutuhan proyek freelance atau posisi karier untuk menjangkau talenta mahasiswa dan lulusan baru
                                 terverifikasi.

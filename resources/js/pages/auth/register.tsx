@@ -193,7 +193,7 @@ export default function Register() {
                                     required
                                     placeholder="Contoh: Fajar Pratama"
                                     onChange={(e) => setData('name', e.target.value)}
-                                    className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFC] px-3.5 text-sm text-[#0F1115] placeholder:text-[#71717A] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
+                                    className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFC] px-3.5 text-sm text-[#0F1115] transition-colors placeholder:text-[#71717A] focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
                                 />
                                 {errors.name && (
                                     <p role="alert" className="text-xs font-medium text-[#B91C1C]">
@@ -215,7 +215,7 @@ export default function Register() {
                                     required
                                     placeholder="nama@email.com"
                                     onChange={(e) => setData('email', e.target.value)}
-                                    className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFC] px-3.5 text-sm text-[#0F1115] placeholder:text-[#71717A] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
+                                    className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFC] px-3.5 text-sm text-[#0F1115] transition-colors placeholder:text-[#71717A] focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
                                 />
                                 {errors.email && (
                                     <p role="alert" className="text-xs font-medium text-[#B91C1C]">
@@ -237,7 +237,7 @@ export default function Register() {
                                         required
                                         placeholder="Contoh: Toko Roti Lestari"
                                         onChange={(e) => setData('nama_organisasi', e.target.value)}
-                                        className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFC] px-3.5 text-sm text-[#0F1115] placeholder:text-[#71717A] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
+                                        className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFC] px-3.5 text-sm text-[#0F1115] transition-colors placeholder:text-[#71717A] focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
                                     />
                                     {errors.nama_organisasi && (
                                         <p role="alert" className="text-xs font-medium text-[#B91C1C]">
@@ -261,7 +261,7 @@ export default function Register() {
                                         required
                                         placeholder="Minimal 8 karakter"
                                         onChange={(e) => setData('password', e.target.value)}
-                                        className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFC] pr-11 pl-3.5 text-sm text-[#0F1115] placeholder:text-[#71717A] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
+                                        className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFC] pr-11 pl-3.5 text-sm text-[#0F1115] transition-colors placeholder:text-[#71717A] focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
                                     />
                                     <button
                                         type="button"
@@ -295,7 +295,7 @@ export default function Register() {
                                         required
                                         placeholder="Ulangi kata sandi"
                                         onChange={(e) => setData('password_confirmation', e.target.value)}
-                                        className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFC] pr-11 pl-3.5 text-sm text-[#0F1115] placeholder:text-[#71717A] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
+                                        className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-[#FAFAFC] pr-11 pl-3.5 text-sm text-[#0F1115] transition-colors placeholder:text-[#71717A] focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
                                     />
                                     <button
                                         type="button"
@@ -320,13 +320,7 @@ export default function Register() {
                                 disabled={processing}
                                 className="mt-2 inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#7C3AED] px-6 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                <span>
-                                    {processing
-                                        ? 'Mendaftarkan...'
-                                        : data.role === 'Klien'
-                                          ? 'Buat Akun Klien'
-                                          : 'Buat Akun Freelancer'}
-                                </span>
+                                <span>{processing ? 'Mendaftarkan...' : data.role === 'Klien' ? 'Buat Akun Klien' : 'Buat Akun Freelancer'}</span>
                                 {!processing && (
                                     <span className="material-symbols-outlined text-base" aria-hidden="true">
                                         arrow_forward

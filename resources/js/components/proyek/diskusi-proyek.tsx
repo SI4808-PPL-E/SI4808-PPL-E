@@ -66,10 +66,7 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
     };
 
     return (
-        <section
-            aria-labelledby="judul-diskusi-proyek"
-            className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xs"
-        >
+        <section aria-labelledby="judul-diskusi-proyek" className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] px-6 py-4">
                 <div className="flex items-center gap-2.5">
                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F5F3FF] text-[#7C3AED]">
@@ -84,9 +81,7 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
                         <p className="text-xs text-[#5A6270]">Koordinasi tertulis antara Klien dan Talenta dalam proyek ini.</p>
                     </div>
                 </div>
-                <span className="rounded-full bg-[#F6F6F9] px-3 py-1 text-xs font-semibold text-[#0F1115]">
-                    {diskusi.meta.total} Pesan
-                </span>
+                <span className="rounded-full bg-[#F6F6F9] px-3 py-1 text-xs font-semibold text-[#0F1115]">{diskusi.meta.total} Pesan</span>
             </div>
 
             <div className="flex flex-col gap-5 p-6">
@@ -119,13 +114,11 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
                             value={messageForm.data.pesan}
                             onChange={(event) => messageForm.setData('pesan', event.target.value)}
                             maxLength={2000}
-                            className="min-h-28 w-full resize-y rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] p-3.5 text-sm text-[#0F1115] placeholder:text-[#5A6270] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-60"
+                            className="min-h-28 w-full resize-y rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] p-3.5 text-sm text-[#0F1115] transition-colors placeholder:text-[#5A6270] focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-60"
                             placeholder="Tulis pesan koordinasi atau pembaruan progres proyek..."
                             disabled={messageForm.processing}
                         />
-                        {messageForm.errors.pesan && (
-                            <p className="text-xs font-medium text-[#93000a]">{messageForm.errors.pesan}</p>
-                        )}
+                        {messageForm.errors.pesan && <p className="text-xs font-medium text-[#93000a]">{messageForm.errors.pesan}</p>}
                         <div className="flex justify-end">
                             <button
                                 type="submit"
@@ -235,11 +228,7 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
     const messageUrl = `/proyek/${proyekId}/diskusi/${message.id}`;
 
     return (
-        <div
-            className={`rounded-xl border p-4 ${
-                message.is_deleted ? 'border-[#E5E7EB] bg-[#F6F6F9]' : 'border-[#E5E7EB] bg-[#F9F9FB]'
-            }`}
-        >
+        <div className={`rounded-xl border p-4 ${message.is_deleted ? 'border-[#E5E7EB] bg-[#F6F6F9]' : 'border-[#E5E7EB] bg-[#F9F9FB]'}`}>
             <div className="flex items-start gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F1115] text-xs font-bold text-white">
                     {message.user.name.charAt(0).toUpperCase()}
@@ -280,9 +269,7 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
                                 className="min-h-24 w-full rounded-xl border border-[#D1D5DB] bg-white p-3 text-sm text-[#0F1115] focus:border-[#7C3AED] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-60"
                                 disabled={editForm.processing}
                             />
-                            {editForm.errors.pesan && (
-                                <p className="text-xs font-medium text-[#93000a]">{editForm.errors.pesan}</p>
-                            )}
+                            {editForm.errors.pesan && <p className="text-xs font-medium text-[#93000a]">{editForm.errors.pesan}</p>}
                             <div className="flex flex-wrap gap-2">
                                 <button
                                     type="submit"

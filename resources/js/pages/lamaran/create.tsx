@@ -91,9 +91,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                                 </span>
                                 <span>Kembali ke Cari Lowongan</span>
                             </Link>
-                            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">
-                                Ajukan Lamaran &amp; Proposal
-                            </h1>
+                            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">Ajukan Lamaran &amp; Proposal</h1>
                             <p className="mt-1 max-w-2xl text-sm text-[#5A6270]">
                                 Lengkapi proposal, penawaran harga, dan estimasi waktu pengerjaan untuk lowongan #
                                 {numericLowonganId > 0 ? numericLowonganId : 'Belum dipilih'}.
@@ -102,9 +100,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
 
                         <span
                             className={`inline-flex items-center gap-1.5 self-start rounded-full border px-3.5 py-1.5 text-xs font-semibold sm:self-auto ${
-                                verified
-                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                    : 'border-rose-200 bg-rose-50 text-rose-700'
+                                verified ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700'
                             }`}
                         >
                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -128,9 +124,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                                     </span>
                                     <div className="min-w-0">
                                         <p className="truncate text-sm font-bold text-[#0F1115]">{fullName}</p>
-                                        <p className="text-xs text-[#5A6270]">
-                                            Freelancer · {quota.tingkat ?? 'Tingkat belum tersedia'}
-                                        </p>
+                                        <p className="text-xs text-[#5A6270]">Freelancer · {quota.tingkat ?? 'Tingkat belum tersedia'}</p>
                                     </div>
                                 </div>
 
@@ -152,9 +146,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                                         aria-valuemax={quota.batas ?? undefined}
                                         className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[5px] border-[#F3F4F6]"
                                         style={{
-                                            background: quota.batas
-                                                ? `conic-gradient(#7C3AED ${usedPercent * 3.6}deg, transparent 0deg)`
-                                                : undefined,
+                                            background: quota.batas ? `conic-gradient(#7C3AED ${usedPercent * 3.6}deg, transparent 0deg)` : undefined,
                                         }}
                                     >
                                         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-center text-[10px] leading-tight font-bold text-[#0F1115] tabular-nums">
@@ -281,10 +273,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                                     )}
 
                                     {!hasQuota && quota.batas !== null && (
-                                        <div
-                                            role="status"
-                                            className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800"
-                                        >
+                                        <div role="status" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
                                             <p className="font-bold">Kuota lamaran harian habis</p>
                                             <p className="mt-1">
                                                 Anda telah menggunakan {quota.terpakai} dari {quota.batas} kuota hari ini (WIB). Kuota diperbarui

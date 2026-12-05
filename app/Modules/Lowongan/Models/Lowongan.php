@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Lowongan\Models;
 
+use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Lowongan\Enums\ModeLowongan;
 use App\Modules\Lowongan\Enums\StatusLowongan;
 use App\Modules\Profil\Models\KlienProfile;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Lowongan extends Model
 {
@@ -76,6 +78,33 @@ class Lowongan extends Model
     }
 
     /**
+     * Relasi ke lamaran yang diajukan oleh freelancer (Modul 4).
+     */
+    public function lamaran(): HasMany
+    {
+        return $this->hasMany(Lamaran::class, 'lowongan_id');
+    }
+
+    /**
+     * Memeriksa apakah lowongan sudah memiliki pelamar (Aturan 3a).
+     */
+    public function hasPelamar(): bool
+    {
+        return $this->lamaran()->exists();
+    }
+
+    /**
+     * Memeriksa apakah lowongan sudah berlanjut menjadi proyek berjalan (Aturan 5b).
+     */
+    public function isMenjadiProyek(): bool
+    {
+        return DB::table('proyek')
+            ->join('lamaran', 'proyek.lamaran_id', '=', 'lamaran.id')
+            ->where('lamaran.lowongan_id', $this->id)
+            ->exists();
+    }
+
+    /**
      * Scope untuk lowongan berstatus AKTIF (tampil ke publik).
      *
      * @param  Builder<static>  $query
@@ -113,5 +142,15 @@ class Lowongan extends Model
     public function isDraf(): bool
     {
         return $this->status === StatusLowongan::DRAF;
+    }
+
+    public function isDitutup(): bool
+    {
+        return $this->status === StatusLowongan::DITUTUP;
+    }
+
+    public function isDibatalkan(): bool
+    {
+        return $this->status === StatusLowongan::DIBATALKAN;
     }
 }

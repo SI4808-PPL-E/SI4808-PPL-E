@@ -70,13 +70,7 @@ function describeDonutWedge(cx: number, cy: number, innerR: number, outerR: numb
     ].join(' ');
 }
 
-export default function DynamicIslandNav({
-    userName,
-    hasFoto,
-    bookmarkCount,
-    lamaranCount,
-    proyekAktifCount,
-}: DynamicIslandNavProps) {
+export default function DynamicIslandNav({ userName, hasFoto, bookmarkCount, lamaranCount, proyekAktifCount }: DynamicIslandNavProps) {
     const page = usePage();
     const currentPath = page.url.split('?')[0];
     const pageProps = page.props as {
@@ -202,7 +196,7 @@ export default function DynamicIslandNav({
               {
                   id: 'pelamar-group',
                   label: 'Pelamar',
-                  sublabel: resolvedPelamarCount > 0 ? `${resolvedPelamarCount} masuk` : '2 menu',
+                  sublabel: resolvedPelamarCount > 0 ? `${resolvedPelamarCount} masuk` : '3 menu',
                   icon: 'groups',
                   match: (p) => p.startsWith('/pelamar') || p.startsWith('/lamaran') || p.startsWith('/lowongan'),
                   children: [
@@ -213,6 +207,14 @@ export default function DynamicIslandNav({
                           href: '/pelamar',
                           icon: 'fact_check',
                           match: (p) => p.startsWith('/pelamar') || p.startsWith('/lamaran'),
+                      },
+                      {
+                          id: 'lowongan-kelola',
+                          label: 'Kelola Lowongan',
+                          sublabel: resolvedLowonganAktifCount > 0 ? `${resolvedLowonganAktifCount} aktif` : undefined,
+                          href: '/lowongan/kelola',
+                          icon: 'work_history',
+                          match: (p) => p.startsWith('/lowongan/kelola') || /^\/lowongan\/\d+\/edit/.test(p),
                       },
                       {
                           id: 'lowongan-buat',
@@ -288,102 +290,102 @@ export default function DynamicIslandNav({
                   icon: 'home',
                   match: (p) => p === '/dashboard',
               },
-        {
-            id: 'peluang',
-            label: 'Peluang',
-            sublabel: peluangTotal > 0 ? `${peluangTotal} item` : '3 menu',
-            icon: 'search',
-            match: (p) => p.startsWith('/lowongan') || p.startsWith('/lamaran'),
-            children: [
-                {
-                    id: 'lowongan',
-                    label: 'Lowongan',
-                    href: '/lowongan',
-                    icon: 'search',
-                    match: (p) => p === '/lowongan' || (p.startsWith('/lowongan/') && !p.startsWith('/lowongan/tersimpan')),
-                },
-                {
-                    id: 'tersimpan',
-                    label: 'Tersimpan',
-                    sublabel: resolvedBookmarkCount > 0 ? `${resolvedBookmarkCount} item` : undefined,
-                    href: '/lowongan/tersimpan',
-                    icon: 'bookmark',
-                    match: (p) => p.startsWith('/lowongan/tersimpan'),
-                },
-                {
-                    id: 'lamaran',
-                    label: 'Lamaran',
-                    sublabel: resolvedLamaranCount > 0 ? `${resolvedLamaranCount} aktif` : undefined,
-                    href: '/lamaran',
-                    icon: 'description',
-                    match: (p) => p.startsWith('/lamaran'),
-                },
-            ],
-        },
-        {
-            id: 'proyek',
-            label: 'Proyek',
-            sublabel: resolvedProyekAktifCount > 0 ? `${resolvedProyekAktifCount} aktif` : '2 menu',
-            icon: 'work',
-            match: (p) => p.startsWith('/proyek') || p.startsWith('/ulasan'),
-            children: [
-                {
-                    id: 'proyek-list',
-                    label: 'Proyek',
-                    sublabel: resolvedProyekAktifCount > 0 ? `${resolvedProyekAktifCount} aktif` : undefined,
-                    href: '/proyek',
-                    icon: 'work',
-                    match: (p) => p.startsWith('/proyek'),
-                },
-                {
-                    id: 'ulasan',
-                    label: 'Ulasan',
-                    href: '/ulasan',
-                    icon: 'star',
-                    match: (p) => p.startsWith('/ulasan'),
-                },
-            ],
-        },
-        {
-            id: 'akun',
-            label: 'Akun',
-            sublabel: '4 menu',
-            icon: 'person',
-            match: (p) => p.startsWith('/profil') || p.startsWith('/verifikasi') || p.startsWith('/settings'),
-            children: [
-                {
-                    id: 'profil',
-                    label: 'Profil',
-                    href: '/profil/freelancer/edit',
-                    icon: 'badge',
-                    match: (p) => p.startsWith('/profil'),
-                },
-                {
-                    id: 'verifikasi',
-                    label: 'Verifikasi',
-                    href: '/verifikasi',
-                    icon: 'verified_user',
-                    match: (p) => p.startsWith('/verifikasi'),
-                },
-                {
-                    id: 'pengaturan',
-                    label: 'Pengaturan',
-                    href: '/settings/profile',
-                    icon: 'settings',
-                    match: (p) => p.startsWith('/settings'),
-                },
-                {
-                    id: 'keluar',
-                    label: 'Keluar',
-                    href: '/logout',
-                    icon: 'logout',
-                    method: 'post',
-                    danger: true,
-                    match: () => false,
-                },
-            ],
-        },
-    ];
+              {
+                  id: 'peluang',
+                  label: 'Peluang',
+                  sublabel: peluangTotal > 0 ? `${peluangTotal} item` : '3 menu',
+                  icon: 'search',
+                  match: (p) => p.startsWith('/lowongan') || p.startsWith('/lamaran'),
+                  children: [
+                      {
+                          id: 'lowongan',
+                          label: 'Lowongan',
+                          href: '/lowongan',
+                          icon: 'search',
+                          match: (p) => p === '/lowongan' || (p.startsWith('/lowongan/') && !p.startsWith('/lowongan/tersimpan')),
+                      },
+                      {
+                          id: 'tersimpan',
+                          label: 'Tersimpan',
+                          sublabel: resolvedBookmarkCount > 0 ? `${resolvedBookmarkCount} item` : undefined,
+                          href: '/lowongan/tersimpan',
+                          icon: 'bookmark',
+                          match: (p) => p.startsWith('/lowongan/tersimpan'),
+                      },
+                      {
+                          id: 'lamaran',
+                          label: 'Lamaran',
+                          sublabel: resolvedLamaranCount > 0 ? `${resolvedLamaranCount} aktif` : undefined,
+                          href: '/lamaran',
+                          icon: 'description',
+                          match: (p) => p.startsWith('/lamaran'),
+                      },
+                  ],
+              },
+              {
+                  id: 'proyek',
+                  label: 'Proyek',
+                  sublabel: resolvedProyekAktifCount > 0 ? `${resolvedProyekAktifCount} aktif` : '2 menu',
+                  icon: 'work',
+                  match: (p) => p.startsWith('/proyek') || p.startsWith('/ulasan'),
+                  children: [
+                      {
+                          id: 'proyek-list',
+                          label: 'Proyek',
+                          sublabel: resolvedProyekAktifCount > 0 ? `${resolvedProyekAktifCount} aktif` : undefined,
+                          href: '/proyek',
+                          icon: 'work',
+                          match: (p) => p.startsWith('/proyek'),
+                      },
+                      {
+                          id: 'ulasan',
+                          label: 'Ulasan',
+                          href: '/ulasan',
+                          icon: 'star',
+                          match: (p) => p.startsWith('/ulasan'),
+                      },
+                  ],
+              },
+              {
+                  id: 'akun',
+                  label: 'Akun',
+                  sublabel: '4 menu',
+                  icon: 'person',
+                  match: (p) => p.startsWith('/profil') || p.startsWith('/verifikasi') || p.startsWith('/settings'),
+                  children: [
+                      {
+                          id: 'profil',
+                          label: 'Profil',
+                          href: '/profil/freelancer/edit',
+                          icon: 'badge',
+                          match: (p) => p.startsWith('/profil'),
+                      },
+                      {
+                          id: 'verifikasi',
+                          label: 'Verifikasi',
+                          href: '/verifikasi',
+                          icon: 'verified_user',
+                          match: (p) => p.startsWith('/verifikasi'),
+                      },
+                      {
+                          id: 'pengaturan',
+                          label: 'Pengaturan',
+                          href: '/settings/profile',
+                          icon: 'settings',
+                          match: (p) => p.startsWith('/settings'),
+                      },
+                      {
+                          id: 'keluar',
+                          label: 'Keluar',
+                          href: '/logout',
+                          icon: 'logout',
+                          method: 'post',
+                          danger: true,
+                          match: () => false,
+                      },
+                  ],
+              },
+          ];
 
     // Corner Quarter-Pie Geometry optically aligned with the 48px JM orb at (top: 32px, left: 24px)
     const cx = 56;
@@ -453,317 +455,290 @@ export default function DynamicIslandNav({
                 }}
             />
 
-            <div
-                ref={containerRef}
-                onMouseEnter={handleOpen}
-                onMouseLeave={handleLeave}
-                className="pointer-events-none fixed top-0 left-0 z-50"
-            >
-            {/* Resting State: Balanced 48px JM Orb aligned with Page Title */}
-            {!open ? (
-                <div className="pointer-events-auto pt-8 pl-6">
-                    <div className="relative flex items-center">
-                        {!discovered && (
-                            <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-[#7C3AED]/30"
-                                style={{ animationDuration: '2.4s' }}
-                            />
-                        )}
-
-                        <button
-                            type="button"
-                            onClick={handleOpen}
-                            aria-expanded={false}
-                            aria-label="Buka menu cepat JobMate"
-                            className="relative flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#7C3AED] text-sm font-extrabold tracking-tight text-white shadow-[0_8px_24px_rgba(124,58,237,0.34)] ring-2 ring-white transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
-                        >
-                            JM
+            <div ref={containerRef} onMouseEnter={handleOpen} onMouseLeave={handleLeave} className="pointer-events-none fixed top-0 left-0 z-50">
+                {/* Resting State: Balanced 48px JM Orb aligned with Page Title */}
+                {!open ? (
+                    <div className="pointer-events-auto pt-8 pl-6">
+                        <div className="relative flex items-center">
                             {!discovered && (
                                 <span
                                     aria-hidden="true"
-                                    className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-[#0F1115] ring-2 ring-white"
+                                    className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-[#7C3AED]/30"
+                                    style={{ animationDuration: '2.4s' }}
                                 />
                             )}
-                        </button>
 
-                        {showHint && (
-                            <div
-                                role="status"
-                                className="pointer-events-none ml-3 rounded-full bg-[#0F1115] px-3.5 py-1.5 text-xs font-medium whitespace-nowrap text-white shadow-lg"
+                            <button
+                                type="button"
+                                onClick={handleOpen}
+                                aria-expanded={false}
+                                aria-label="Buka menu cepat JobMate"
+                                className="relative flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#7C3AED] text-sm font-extrabold tracking-tight text-white shadow-[0_8px_24px_rgba(124,58,237,0.34)] ring-2 ring-white transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
                             >
-                                Arahkan ke logo untuk menu cepat
-                            </div>
-                        )}
-                    </div>
-                </div>
-            ) : (
-                /* Expanded State: Corner Quarter-Pie with Progressive Child Ring on Hover */
-                <div
-                    role="menu"
-                    aria-label="Menu navigasi cepat JobMate"
-                    className="relative animate-in fade-in zoom-in-95 duration-150 origin-top-left"
-                >
-                    <div className="pointer-events-none relative h-[368px] w-[368px]">
-                        <svg
-                            viewBox="0 0 368 368"
-                            className="pointer-events-none h-[368px] w-[368px] overflow-visible drop-shadow-[0_14px_34px_rgba(15,17,21,0.16)]"
-                        >
-                            {/* Invisible hover bridge between parent ring & child ring so cursor crosses smoothly */}
-                            {childWedges.length > 0 && (
-                                <path
-                                    d={describeDonutWedge(cx, cy, parentOuterR - 4, childInnerR + 4, fanStart, fanEnd)}
-                                    fill="transparent"
-                                    className="pointer-events-auto"
-                                />
+                                JM
+                                {!discovered && (
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-[#0F1115] ring-2 ring-white"
+                                    />
+                                )}
+                            </button>
+
+                            {showHint && (
+                                <div
+                                    role="status"
+                                    className="pointer-events-none ml-3 rounded-full bg-[#0F1115] px-3.5 py-1.5 text-xs font-medium whitespace-nowrap text-white shadow-lg"
+                                >
+                                    Arahkan ke logo untuk menu cepat
+                                </div>
                             )}
+                        </div>
+                    </div>
+                ) : (
+                    /* Expanded State: Corner Quarter-Pie with Progressive Child Ring on Hover */
+                    <div
+                        role="menu"
+                        aria-label="Menu navigasi cepat JobMate"
+                        className="animate-in fade-in zoom-in-95 relative origin-top-left duration-150"
+                    >
+                        <div className="pointer-events-none relative h-[368px] w-[368px]">
+                            <svg
+                                viewBox="0 0 368 368"
+                                className="pointer-events-none h-[368px] w-[368px] overflow-visible drop-shadow-[0_14px_34px_rgba(15,17,21,0.16)]"
+                            >
+                                {/* Invisible hover bridge between parent ring & child ring so cursor crosses smoothly */}
+                                {childWedges.length > 0 && (
+                                    <path
+                                        d={describeDonutWedge(cx, cy, parentOuterR - 4, childInnerR + 4, fanStart, fanEnd)}
+                                        fill="transparent"
+                                        className="pointer-events-auto"
+                                    />
+                                )}
 
-                            {/* Parent Ring (4 core groups) */}
-                            {parentItems.map((item, index) => {
-                                const startDeg = fanStart + index * parentSliceDeg + parentGapDeg / 2;
-                                const endDeg = fanStart + (index + 1) * parentSliceDeg - parentGapDeg / 2;
-                                const midDeg = (startDeg + endDeg) / 2;
-                                const pathD = describeDonutWedge(cx, cy, parentInnerR, parentOuterR, startDeg, endDeg);
+                                {/* Parent Ring (4 core groups) */}
+                                {parentItems.map((item, index) => {
+                                    const startDeg = fanStart + index * parentSliceDeg + parentGapDeg / 2;
+                                    const endDeg = fanStart + (index + 1) * parentSliceDeg - parentGapDeg / 2;
+                                    const midDeg = (startDeg + endDeg) / 2;
+                                    const pathD = describeDonutWedge(cx, cy, parentInnerR, parentOuterR, startDeg, endDeg);
 
-                                const isHovered = activeParentId === item.id;
-                                const isActivePage = item.match(currentPath);
-                                const isLeaf = !item.children;
+                                    const isHovered = activeParentId === item.id;
+                                    const isActivePage = item.match(currentPath);
+                                    const isLeaf = !item.children;
 
-                                const popDist = isHovered && isLeaf ? 9 : isHovered ? 4 : 0;
-                                const midRad = (midDeg * Math.PI) / 180;
-                                const tx = Math.cos(midRad) * popDist;
-                                const ty = Math.sin(midRad) * popDist;
+                                    const popDist = isHovered && isLeaf ? 9 : isHovered ? 4 : 0;
+                                    const midRad = (midDeg * Math.PI) / 180;
+                                    const tx = Math.cos(midRad) * popDist;
+                                    const ty = Math.sin(midRad) * popDist;
 
-                                const labelPos = polarToCartesian(cx, cy, parentLabelR, midDeg);
+                                    const labelPos = polarToCartesian(cx, cy, parentLabelR, midDeg);
 
-                                return (
-                                    <g
-                                        key={item.id}
-                                        role="menuitem"
-                                        tabIndex={0}
-                                        aria-label={item.label}
-                                        aria-haspopup={item.children ? 'menu' : undefined}
-                                        aria-expanded={item.children ? isHovered : undefined}
-                                        aria-current={isActivePage ? 'page' : undefined}
-                                        onMouseEnter={() => {
-                                            setActiveParentId(item.id);
-                                            setHoveredChildId(null);
-                                        }}
-                                        onFocus={() => {
-                                            setActiveParentId(item.id);
-                                            setHoveredChildId(null);
-                                        }}
-                                        onClick={() => {
-                                            if (item.href) {
-                                                handleNavigate(item.href);
-                                            } else {
-                                                setActiveParentId((prev) => (prev === item.id ? null : item.id));
-                                            }
-                                        }}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter' || e.key === ' ') {
-                                                e.preventDefault();
+                                    return (
+                                        <g
+                                            key={item.id}
+                                            role="menuitem"
+                                            tabIndex={0}
+                                            aria-label={item.label}
+                                            aria-haspopup={item.children ? 'menu' : undefined}
+                                            aria-expanded={item.children ? isHovered : undefined}
+                                            aria-current={isActivePage ? 'page' : undefined}
+                                            onMouseEnter={() => {
+                                                setActiveParentId(item.id);
+                                                setHoveredChildId(null);
+                                            }}
+                                            onFocus={() => {
+                                                setActiveParentId(item.id);
+                                                setHoveredChildId(null);
+                                            }}
+                                            onClick={() => {
                                                 if (item.href) {
                                                     handleNavigate(item.href);
                                                 } else {
-                                                    setActiveParentId(item.id);
+                                                    setActiveParentId((prev) => (prev === item.id ? null : item.id));
                                                 }
-                                            }
-                                        }}
-                                        style={{
-                                            transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px)`,
-                                            transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
-                                        }}
-                                        className="pointer-events-auto cursor-pointer outline-none"
-                                    >
-                                        <path
-                                            d={pathD}
-                                            fill={isHovered ? '#7C3AED' : isActivePage ? '#F5F3FF' : '#FFFFFF'}
-                                            stroke={isHovered ? '#6D28D9' : isActivePage ? '#C4B5FD' : '#E5E7EB'}
-                                            strokeWidth={isHovered ? 1.5 : 1}
-                                            style={{
-                                                transition: 'fill 150ms ease, stroke 150ms ease',
-                                                filter: isHovered
-                                                    ? 'drop-shadow(0 8px 18px rgba(124, 58, 237, 0.32))'
-                                                    : undefined,
                                             }}
-                                        />
-
-                                        <text
-                                            x={labelPos.x}
-                                            y={item.sublabel ? labelPos.y - 3 : labelPos.y + 4}
-                                            textAnchor="middle"
-                                            fill={isHovered ? '#FFFFFF' : isActivePage ? '#5B21B6' : '#0F1115'}
-                                            fontSize="12.5"
-                                            fontWeight="700"
-                                            letterSpacing="-0.01em"
-                                            style={{ pointerEvents: 'none', userSelect: 'none' }}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    if (item.href) {
+                                                        handleNavigate(item.href);
+                                                    } else {
+                                                        setActiveParentId(item.id);
+                                                    }
+                                                }
+                                            }}
+                                            style={{
+                                                transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px)`,
+                                                transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+                                            }}
+                                            className="pointer-events-auto cursor-pointer outline-none"
                                         >
-                                            {item.label}
-                                        </text>
+                                            <path
+                                                d={pathD}
+                                                fill={isHovered ? '#7C3AED' : isActivePage ? '#F5F3FF' : '#FFFFFF'}
+                                                stroke={isHovered ? '#6D28D9' : isActivePage ? '#C4B5FD' : '#E5E7EB'}
+                                                strokeWidth={isHovered ? 1.5 : 1}
+                                                style={{
+                                                    transition: 'fill 150ms ease, stroke 150ms ease',
+                                                    filter: isHovered ? 'drop-shadow(0 8px 18px rgba(124, 58, 237, 0.32))' : undefined,
+                                                }}
+                                            />
 
-                                        {item.sublabel && (
                                             <text
                                                 x={labelPos.x}
-                                                y={labelPos.y + 11.5}
+                                                y={item.sublabel ? labelPos.y - 3 : labelPos.y + 4}
                                                 textAnchor="middle"
-                                                fill={isHovered ? '#EDE9FE' : '#5A6270'}
-                                                fontSize="10"
-                                                fontWeight="600"
+                                                fill={isHovered ? '#FFFFFF' : isActivePage ? '#5B21B6' : '#0F1115'}
+                                                fontSize="12.5"
+                                                fontWeight="700"
+                                                letterSpacing="-0.01em"
                                                 style={{ pointerEvents: 'none', userSelect: 'none' }}
                                             >
-                                                {item.sublabel}
+                                                {item.label}
                                             </text>
-                                        )}
-                                    </g>
-                                );
-                            })}
 
-                            {/* Child Ring (ONLY rendered when hovering a parent group with children!) */}
-                            {childWedges.map(({ child, cStart, cEnd, cMid }) => {
-                                const pathD = describeDonutWedge(cx, cy, childInnerR, childOuterR, cStart, cEnd);
-                                const isHovered = hoveredChildId === child.id;
-                                const isActivePage = child.match(currentPath);
+                                            {item.sublabel && (
+                                                <text
+                                                    x={labelPos.x}
+                                                    y={labelPos.y + 11.5}
+                                                    textAnchor="middle"
+                                                    fill={isHovered ? '#EDE9FE' : '#5A6270'}
+                                                    fontSize="10"
+                                                    fontWeight="600"
+                                                    style={{ pointerEvents: 'none', userSelect: 'none' }}
+                                                >
+                                                    {item.sublabel}
+                                                </text>
+                                            )}
+                                        </g>
+                                    );
+                                })}
 
-                                const popDist = isHovered ? 10 : 0;
-                                const midRad = (cMid * Math.PI) / 180;
-                                const tx = Math.cos(midRad) * popDist;
-                                const ty = Math.sin(midRad) * popDist;
+                                {/* Child Ring (ONLY rendered when hovering a parent group with children!) */}
+                                {childWedges.map(({ child, cStart, cEnd, cMid }) => {
+                                    const pathD = describeDonutWedge(cx, cy, childInnerR, childOuterR, cStart, cEnd);
+                                    const isHovered = hoveredChildId === child.id;
+                                    const isActivePage = child.match(currentPath);
 
-                                const labelPos = polarToCartesian(cx, cy, childLabelR, cMid);
+                                    const popDist = isHovered ? 10 : 0;
+                                    const midRad = (cMid * Math.PI) / 180;
+                                    const tx = Math.cos(midRad) * popDist;
+                                    const ty = Math.sin(midRad) * popDist;
 
-                                const fill = isHovered
-                                    ? child.danger
-                                        ? '#E11D48'
-                                        : '#7C3AED'
-                                    : isActivePage
-                                      ? '#F5F3FF'
-                                      : '#FFFFFF';
+                                    const labelPos = polarToCartesian(cx, cy, childLabelR, cMid);
 
-                                const stroke = isHovered
-                                    ? child.danger
-                                        ? '#BE123C'
-                                        : '#6D28D9'
-                                    : isActivePage
-                                      ? '#C4B5FD'
-                                      : '#E5E7EB';
+                                    const fill = isHovered ? (child.danger ? '#E11D48' : '#7C3AED') : isActivePage ? '#F5F3FF' : '#FFFFFF';
 
-                                const textFill = isHovered
-                                    ? '#FFFFFF'
-                                    : child.danger
-                                      ? '#E11D48'
-                                      : isActivePage
-                                        ? '#5B21B6'
-                                        : '#0F1115';
+                                    const stroke = isHovered ? (child.danger ? '#BE123C' : '#6D28D9') : isActivePage ? '#C4B5FD' : '#E5E7EB';
 
-                                return (
-                                    <g
-                                        key={child.id}
-                                        role="menuitem"
-                                        tabIndex={0}
-                                        aria-label={child.label}
-                                        aria-current={isActivePage ? 'page' : undefined}
-                                        onMouseEnter={() => setHoveredChildId(child.id)}
-                                        onMouseLeave={() => setHoveredChildId(null)}
-                                        onFocus={() => setHoveredChildId(child.id)}
-                                        onBlur={() => setHoveredChildId(null)}
-                                        onClick={() => handleNavigate(child.href, child.method ?? 'get')}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter' || e.key === ' ') {
-                                                e.preventDefault();
-                                                handleNavigate(child.href, child.method ?? 'get');
-                                            }
-                                        }}
-                                        style={{
-                                            transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px)`,
-                                            transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
-                                        }}
-                                        className="pointer-events-auto cursor-pointer outline-none"
-                                    >
-                                        <path
-                                            d={pathD}
-                                            fill={fill}
-                                            stroke={stroke}
-                                            strokeWidth={isHovered ? 1.5 : 1}
-                                            style={{
-                                                transition: 'fill 140ms ease, stroke 140ms ease',
-                                                filter: isHovered
-                                                    ? child.danger
-                                                        ? 'drop-shadow(0 8px 18px rgba(225, 29, 72, 0.32))'
-                                                        : 'drop-shadow(0 8px 18px rgba(124, 58, 237, 0.34))'
-                                                    : undefined,
+                                    const textFill = isHovered ? '#FFFFFF' : child.danger ? '#E11D48' : isActivePage ? '#5B21B6' : '#0F1115';
+
+                                    return (
+                                        <g
+                                            key={child.id}
+                                            role="menuitem"
+                                            tabIndex={0}
+                                            aria-label={child.label}
+                                            aria-current={isActivePage ? 'page' : undefined}
+                                            onMouseEnter={() => setHoveredChildId(child.id)}
+                                            onMouseLeave={() => setHoveredChildId(null)}
+                                            onFocus={() => setHoveredChildId(child.id)}
+                                            onBlur={() => setHoveredChildId(null)}
+                                            onClick={() => handleNavigate(child.href, child.method ?? 'get')}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    handleNavigate(child.href, child.method ?? 'get');
+                                                }
                                             }}
-                                        />
-
-                                        <text
-                                            x={labelPos.x}
-                                            y={child.sublabel ? labelPos.y - 3 : labelPos.y + 4}
-                                            textAnchor="middle"
-                                            fill={textFill}
-                                            fontSize="12"
-                                            fontWeight="700"
-                                            letterSpacing="-0.01em"
-                                            style={{ pointerEvents: 'none', userSelect: 'none' }}
+                                            style={{
+                                                transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px)`,
+                                                transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+                                            }}
+                                            className="pointer-events-auto cursor-pointer outline-none"
                                         >
-                                            {child.label}
-                                        </text>
+                                            <path
+                                                d={pathD}
+                                                fill={fill}
+                                                stroke={stroke}
+                                                strokeWidth={isHovered ? 1.5 : 1}
+                                                style={{
+                                                    transition: 'fill 140ms ease, stroke 140ms ease',
+                                                    filter: isHovered
+                                                        ? child.danger
+                                                            ? 'drop-shadow(0 8px 18px rgba(225, 29, 72, 0.32))'
+                                                            : 'drop-shadow(0 8px 18px rgba(124, 58, 237, 0.34))'
+                                                        : undefined,
+                                                }}
+                                            />
 
-                                        {child.sublabel && (
                                             <text
                                                 x={labelPos.x}
-                                                y={labelPos.y + 11.5}
+                                                y={child.sublabel ? labelPos.y - 3 : labelPos.y + 4}
                                                 textAnchor="middle"
-                                                fill={isHovered ? '#EDE9FE' : '#5A6270'}
-                                                fontSize="10"
-                                                fontWeight="600"
+                                                fill={textFill}
+                                                fontSize="12"
+                                                fontWeight="700"
+                                                letterSpacing="-0.01em"
                                                 style={{ pointerEvents: 'none', userSelect: 'none' }}
                                             >
-                                                {child.sublabel}
+                                                {child.label}
                                             </text>
-                                        )}
-                                    </g>
-                                );
-                            })}
-                        </svg>
 
-                        {/* Corner Center Hub right over the JM orb position */}
-                        <button
-                            type="button"
-                            onClick={handleClose}
-                            aria-label="Tutup menu"
-                            className="pointer-events-auto absolute top-[16px] left-[16px] flex h-[80px] w-[80px] cursor-pointer flex-col items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-1.5 text-center shadow-[0_8px_22px_rgba(15,17,21,0.12)] transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
-                        >
-                            {hubDisplay ? (
-                                <>
-                                    <span className="material-symbols-outlined text-[20px] text-[#7C3AED]" aria-hidden="true">
-                                        {hubDisplay.icon}
-                                    </span>
-                                    <span className="mt-0.5 max-w-[64px] truncate text-[10px] font-bold text-[#0F1115]">
-                                        {hubDisplay.label}
-                                    </span>
-                                </>
-                            ) : (
-                                <>
-                                    {hasFoto ? (
-                                        <img
-                                            src="/profil/freelancer/foto/saya"
-                                            alt={`Foto ${userName}`}
-                                            className="h-7 w-7 rounded-full object-cover ring-2 ring-[#EDE9FE]"
-                                        />
-                                    ) : (
-                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#7C3AED] text-[11px] font-extrabold text-white">
-                                            {userInitial}
+                                            {child.sublabel && (
+                                                <text
+                                                    x={labelPos.x}
+                                                    y={labelPos.y + 11.5}
+                                                    textAnchor="middle"
+                                                    fill={isHovered ? '#EDE9FE' : '#5A6270'}
+                                                    fontSize="10"
+                                                    fontWeight="600"
+                                                    style={{ pointerEvents: 'none', userSelect: 'none' }}
+                                                >
+                                                    {child.sublabel}
+                                                </text>
+                                            )}
+                                        </g>
+                                    );
+                                })}
+                            </svg>
+
+                            {/* Corner Center Hub right over the JM orb position */}
+                            <button
+                                type="button"
+                                onClick={handleClose}
+                                aria-label="Tutup menu"
+                                className="pointer-events-auto absolute top-[16px] left-[16px] flex h-[80px] w-[80px] cursor-pointer flex-col items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-1.5 text-center shadow-[0_8px_22px_rgba(15,17,21,0.12)] transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                            >
+                                {hubDisplay ? (
+                                    <>
+                                        <span className="material-symbols-outlined text-[20px] text-[#7C3AED]" aria-hidden="true">
+                                            {hubDisplay.icon}
                                         </span>
-                                    )}
-                                    <span className="mt-0.5 max-w-[64px] truncate text-[10px] font-bold text-[#0F1115]">
-                                        {userName.split(' ')[0]}
-                                    </span>
-                                </>
-                            )}
-                        </button>
+                                        <span className="mt-0.5 max-w-[64px] truncate text-[10px] font-bold text-[#0F1115]">{hubDisplay.label}</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        {hasFoto ? (
+                                            <img
+                                                src="/profil/freelancer/foto/saya"
+                                                alt={`Foto ${userName}`}
+                                                className="h-7 w-7 rounded-full object-cover ring-2 ring-[#EDE9FE]"
+                                            />
+                                        ) : (
+                                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#7C3AED] text-[11px] font-extrabold text-white">
+                                                {userInitial}
+                                            </span>
+                                        )}
+                                        <span className="mt-0.5 max-w-[64px] truncate text-[10px] font-bold text-[#0F1115]">
+                                            {userName.split(' ')[0]}
+                                        </span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
             </div>
         </>
     );

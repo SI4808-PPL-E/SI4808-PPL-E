@@ -250,9 +250,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                 </span>
                                 <span>Kembali ke Daftar Lowongan Saya</span>
                             </Link>
-                            <h1 className="mt-2 truncate text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">
-                                {lowongan.judul}
-                            </h1>
+                            <h1 className="mt-2 truncate text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">{lowongan.judul}</h1>
                             <p className="mt-1 text-sm text-[#5A6270]">
                                 Tinjau proposal, perbarui status seleksi, dan simpan catatan internal untuk setiap kandidat.
                             </p>
@@ -722,9 +720,7 @@ function DecisionButton({
     onClick: () => void;
 }) {
     const styles = {
-        amber: selected
-            ? 'border-amber-400 bg-amber-100 text-amber-900'
-            : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100',
+        amber: selected ? 'border-amber-400 bg-amber-100 text-amber-900' : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100',
         green: 'border-[#7C3AED] bg-[#7C3AED] text-white hover:bg-[#6D28D9]',
         red: 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100',
     };

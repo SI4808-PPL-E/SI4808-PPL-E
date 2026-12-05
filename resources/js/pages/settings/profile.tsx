@@ -244,10 +244,7 @@ export default function Profile({
                             )}
                         </div>
 
-                        {isEditingCompany ||
-                        companyForm.errors.nama_organisasi ||
-                        companyForm.errors.jenis ||
-                        companyForm.errors.alamat ? (
+                        {isEditingCompany || companyForm.errors.nama_organisasi || companyForm.errors.jenis || companyForm.errors.alamat ? (
                             <form onSubmit={submitCompany} className="mt-6 space-y-5">
                                 <div className="space-y-1.5">
                                     <label htmlFor="nama_organisasi" className="block text-sm font-semibold text-[#0F1115]">
@@ -323,17 +320,13 @@ export default function Profile({
 
                                 <div className="min-w-0 flex-1 space-y-4">
                                     <div>
-                                        <p className="text-base font-bold text-[#0F1115]">
-                                            {klienProfile?.nama_organisasi || 'Belum diisi'}
-                                        </p>
+                                        <p className="text-base font-bold text-[#0F1115]">{klienProfile?.nama_organisasi || 'Belum diisi'}</p>
                                         <p className="mt-0.5 text-xs text-[#5A6270]">{klienProfile?.jenis || 'Jenis usaha belum diatur'}</p>
                                     </div>
 
                                     <div>
                                         <p className="text-xs font-medium text-[#5A6270]">Lokasi / Alamat</p>
-                                        <p className="mt-0.5 text-sm font-medium text-[#0F1115]">
-                                            {klienProfile?.alamat || 'Belum diisi'}
-                                        </p>
+                                        <p className="mt-0.5 text-sm font-medium text-[#0F1115]">{klienProfile?.alamat || 'Belum diisi'}</p>
                                     </div>
 
                                     <Transition
