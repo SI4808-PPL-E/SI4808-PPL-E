@@ -120,9 +120,7 @@ export default function IndexLowongan({
     // Filter states
     const [searchQuery, setSearchQuery] = useState<string>(safeFilters?.q || '');
     const [selectedMode, setSelectedMode] = useState<string>(safeFilters?.mode || '');
-    const [selectedKategori, setSelectedKategori] = useState<string>(
-        safeFilters?.kategori_id ? String(safeFilters.kategori_id) : '',
-    );
+    const [selectedKategori, setSelectedKategori] = useState<string>(safeFilters?.kategori_id ? String(safeFilters.kategori_id) : '');
     const [minAnggaran, setMinAnggaran] = useState<string | number>(safeFilters?.min_anggaran || '');
     const [maxAnggaran, setMaxAnggaran] = useState<string | number>(safeFilters?.max_anggaran || '');
     const [sortBy, setSortBy] = useState<string>(safeFilters?.sort || 'terbaru');
@@ -232,9 +230,7 @@ export default function IndexLowongan({
             ...newParams,
         };
 
-        const cleanParams = Object.fromEntries(
-            Object.entries(params).filter(([, v]) => v !== undefined && v !== ''),
-        );
+        const cleanParams = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''));
 
         router.get('/lowongan', cleanParams, {
             preserveState: true,
@@ -298,18 +294,13 @@ export default function IndexLowongan({
     };
 
     const hasActiveFilters = Boolean(
-        searchQuery ||
-            selectedMode ||
-            selectedKategori ||
-            minAnggaran ||
-            maxAnggaran ||
-            (sortBy && sortBy !== 'terbaru'),
+        searchQuery || selectedMode || selectedKategori || minAnggaran || maxAnggaran || (sortBy && sortBy !== 'terbaru'),
     );
 
     const bookmarkedInPage = safeData.filter((j) => j.is_bookmarked).length;
 
     return (
-        <div className="min-h-screen bg-white text-[#0F1115] font-sans antialiased">
+        <div className="min-h-screen bg-white font-sans text-[#0F1115] antialiased">
             <Head title="Cari Lowongan - JobMate" />
 
             {/* Unified Top-Left Radial Navigation */}
@@ -328,25 +319,25 @@ export default function IndexLowongan({
                     portofolioCount={0}
                 />
             ) : (
-                <header className="sticky top-0 z-40 h-14 bg-white/95 backdrop-blur-md border-b border-[#E5E7EB]">
-                    <div className="max-w-[1280px] mx-auto h-full px-5 sm:px-8 lg:px-12 flex items-center justify-between">
+                <header className="sticky top-0 z-40 h-14 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md">
+                    <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between px-5 sm:px-8 lg:px-12">
                         <Link href="/dashboard" className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-lg bg-[#7C3AED] text-white font-extrabold text-[11px] flex items-center justify-center">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#7C3AED] text-[11px] font-extrabold text-white">
                                 JM
                             </span>
-                            <span className="font-bold text-sm tracking-tight text-[#0F1115]">JobMate</span>
+                            <span className="text-sm font-bold tracking-tight text-[#0F1115]">JobMate</span>
                         </Link>
                         <div className="flex items-center gap-4 text-xs font-medium">
                             <Link href="/dashboard" className="text-[#5A6270] hover:text-[#0F1115]">
                                 Beranda
                             </Link>
-                            <Link href="/lowongan" className="text-[#0F1115] font-semibold">
+                            <Link href="/lowongan" className="font-semibold text-[#0F1115]">
                                 Lowongan
                             </Link>
                             {userRole === 'Klien' && (
                                 <Link
                                     href="/lowongan/buat"
-                                    className="px-3.5 py-1.5 rounded-full bg-[#0F1115] text-white font-semibold hover:bg-[#1F242D]"
+                                    className="rounded-full bg-[#0F1115] px-3.5 py-1.5 font-semibold text-white hover:bg-[#1F242D]"
                                 >
                                     Buat Lowongan
                                 </Link>
@@ -357,16 +348,16 @@ export default function IndexLowongan({
             )}
 
             {/* Main Wide Container (Matches Dashboard Width & Left Orb Safe Lane) */}
-            <main className={`max-w-[1280px] mx-auto px-5 sm:px-8 lg:pr-12 pb-16 ${isFreelancer || userRole === 'Klien' ? 'lg:pl-16 pt-10 sm:pt-12' : 'lg:pl-12 pt-8'}`}>
+            <main
+                className={`mx-auto max-w-[1280px] px-5 pb-16 sm:px-8 lg:pr-12 ${isFreelancer || userRole === 'Klien' ? 'pt-10 sm:pt-12 lg:pl-16' : 'pt-8 lg:pl-12'}`}
+            >
                 <div className="flex flex-col gap-6">
                     {/* Clean Minimal Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div>
                             <div className="flex items-center gap-2.5">
-                                <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#0F1115]">
-                                    Cari Lowongan
-                                </h1>
-                                <span className="px-2.5 py-0.5 rounded-full bg-[#F6F6F9] text-[#5A6270] text-xs font-semibold tabular-nums">
+                                <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[26px]">Cari Lowongan</h1>
+                                <span className="rounded-full bg-[#F6F6F9] px-2.5 py-0.5 text-xs font-semibold text-[#5A6270] tabular-nums">
                                     {safeLowonganList.total} aktif
                                 </span>
                             </div>
@@ -378,7 +369,7 @@ export default function IndexLowongan({
                         {isFreelancer && (
                             <Link
                                 href="/lowongan/tersimpan"
-                                className="inline-flex items-center gap-1.5 self-start sm:self-auto px-4 py-2 rounded-full border border-[#E5E7EB] text-xs font-semibold text-[#0F1115] hover:border-[#7C3AED] hover:text-[#6D28D9] transition-colors"
+                                className="inline-flex items-center gap-1.5 self-start rounded-full border border-[#E5E7EB] px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED] hover:text-[#6D28D9] sm:self-auto"
                             >
                                 <span className="material-symbols-outlined text-[16px]">bookmark</span>
                                 <span>Lowongan Tersimpan</span>
@@ -388,31 +379,29 @@ export default function IndexLowongan({
 
                     {/* Search Bar Trigger (Opens Upwork-style Quick Search Modal) + Filter Controls */}
                     <div className="flex flex-col gap-3.5">
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                        <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
                             <button
                                 type="button"
                                 onClick={() => setSearchModalOpen(true)}
-                                className="flex-1 h-11 px-4 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#9CA3AF] text-left flex items-center justify-between gap-3 transition-colors cursor-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                                className="flex h-11 flex-1 cursor-text items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-white px-4 text-left transition-colors hover:border-[#9CA3AF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
                             >
-                                <span className="flex items-center gap-2.5 min-w-0">
-                                    <span className="material-symbols-outlined text-[19px] text-[#5A6270] shrink-0">
-                                        search
-                                    </span>
-                                    <span className={`text-sm truncate ${searchQuery ? 'text-[#0F1115] font-medium' : 'text-[#5A6270]'}`}>
+                                <span className="flex min-w-0 items-center gap-2.5">
+                                    <span className="material-symbols-outlined shrink-0 text-[19px] text-[#5A6270]">search</span>
+                                    <span className={`truncate text-sm ${searchQuery ? 'font-medium text-[#0F1115]' : 'text-[#5A6270]'}`}>
                                         {searchQuery || 'Cari lowongan berdasarkan judul, kategori, atau nama klien...'}
                                     </span>
                                 </span>
-                                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-[#F6F6F9] border border-[#E5E7EB] text-[11px] font-medium text-[#5A6270] shrink-0">
+                                <kbd className="hidden shrink-0 items-center rounded-md border border-[#E5E7EB] bg-[#F6F6F9] px-2 py-0.5 text-[11px] font-medium text-[#5A6270] sm:inline-flex">
                                     Ctrl+K
                                 </kbd>
                             </button>
 
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex shrink-0 items-center gap-2">
                                 <select
                                     value={selectedKategori}
                                     onChange={(e) => handleKategoriChange(e.target.value)}
                                     aria-label="Filter kategori keahlian"
-                                    className="h-11 px-3.5 rounded-xl bg-white border border-[#E5E7EB] text-xs sm:text-sm text-[#0F1115] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                                    className="h-11 cursor-pointer rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-xs text-[#0F1115] focus:border-[#7C3AED] focus:outline-none sm:text-sm"
                                 >
                                     <option value="">Semua Kategori</option>
                                     {safeKategori.map((kat) => (
@@ -426,7 +415,7 @@ export default function IndexLowongan({
                                     type="button"
                                     onClick={() => setShowBudgetFilter((v) => !v)}
                                     aria-expanded={showBudgetFilter}
-                                    className={`h-11 px-3.5 rounded-xl border text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                    className={`inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-colors sm:text-sm ${
                                         showBudgetFilter || minAnggaran || maxAnggaran
                                             ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
                                             : 'border-[#E5E7EB] bg-white text-[#0F1115] hover:bg-[#F9F9FB]'
@@ -442,7 +431,7 @@ export default function IndexLowongan({
                         {showBudgetFilter && (
                             <form
                                 onSubmit={handleSearchSubmit}
-                                className="rounded-xl bg-[#F9F9FB] border border-[#E5E7EB] p-4 flex flex-wrap items-end gap-3"
+                                className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-4"
                             >
                                 <div className="flex flex-col gap-1">
                                     <label htmlFor="min_anggaran" className="text-[11px] font-semibold text-[#5A6270]">
@@ -456,7 +445,7 @@ export default function IndexLowongan({
                                         value={minAnggaran}
                                         onChange={(e) => setMinAnggaran(e.target.value)}
                                         placeholder="Contoh: 500000"
-                                        className="h-9 w-44 px-3 rounded-lg bg-white border border-[#E5E7EB] text-xs text-[#0F1115] focus:outline-none focus:border-[#7C3AED]"
+                                        className="h-9 w-44 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs text-[#0F1115] focus:border-[#7C3AED] focus:outline-none"
                                     />
                                 </div>
                                 <div className="flex flex-col gap-1">
@@ -471,12 +460,12 @@ export default function IndexLowongan({
                                         value={maxAnggaran}
                                         onChange={(e) => setMaxAnggaran(e.target.value)}
                                         placeholder="Contoh: 5000000"
-                                        className="h-9 w-44 px-3 rounded-lg bg-white border border-[#E5E7EB] text-xs text-[#0F1115] focus:outline-none focus:border-[#7C3AED]"
+                                        className="h-9 w-44 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs text-[#0F1115] focus:border-[#7C3AED] focus:outline-none"
                                     />
                                 </div>
                                 <button
                                     type="submit"
-                                    className="h-9 px-4 rounded-lg bg-[#0F1115] text-white text-xs font-semibold hover:bg-[#1F242D] cursor-pointer"
+                                    className="h-9 cursor-pointer rounded-lg bg-[#0F1115] px-4 text-xs font-semibold text-white hover:bg-[#1F242D]"
                                 >
                                     Terapkan
                                 </button>
@@ -499,10 +488,10 @@ export default function IndexLowongan({
                                             role="tab"
                                             aria-selected={active}
                                             onClick={() => handleModeChange(tab.value)}
-                                            className={`pb-3 text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                                            className={`cursor-pointer border-b-2 pb-3 text-sm whitespace-nowrap transition-colors ${
                                                 active
-                                                    ? 'border-[#7C3AED] text-[#0F1115] font-semibold'
-                                                    : 'border-transparent text-[#5A6270] font-medium hover:text-[#0F1115]'
+                                                    ? 'border-[#7C3AED] font-semibold text-[#0F1115]'
+                                                    : 'border-transparent font-medium text-[#5A6270] hover:text-[#0F1115]'
                                             }`}
                                         >
                                             {tab.label}
@@ -516,7 +505,7 @@ export default function IndexLowongan({
                                     <button
                                         type="button"
                                         onClick={handleResetFilters}
-                                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6] cursor-pointer"
+                                        className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6]"
                                     >
                                         <span className="material-symbols-outlined text-[15px]">restart_alt</span>
                                         <span>Reset</span>
@@ -527,7 +516,7 @@ export default function IndexLowongan({
                                     value={sortBy}
                                     onChange={handleSortChange}
                                     aria-label="Urutkan lowongan"
-                                    className="h-8 px-2.5 rounded-lg bg-[#F9F9FB] border border-[#E5E7EB] text-xs font-medium text-[#0F1115] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                                    className="h-8 cursor-pointer rounded-lg border border-[#E5E7EB] bg-[#F9F9FB] px-2.5 text-xs font-medium text-[#0F1115] focus:border-[#7C3AED] focus:outline-none"
                                 >
                                     <option value="terbaru">Terbaru</option>
                                     <option value="anggaran_tertinggi">Anggaran Tertinggi</option>
@@ -551,28 +540,28 @@ export default function IndexLowongan({
 
                     {/* Master-Detail Split View */}
                     {safeData.length === 0 ? (
-                        <div className="py-16 px-6 rounded-2xl bg-[#F9F9FB] text-center flex flex-col items-center gap-3">
-                            <div className="w-12 h-12 rounded-2xl bg-white border border-[#E5E7EB] text-[#5A6270] flex items-center justify-center">
+                        <div className="flex flex-col items-center gap-3 rounded-2xl bg-[#F9F9FB] px-6 py-16 text-center">
+                            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E5E7EB] bg-white text-[#5A6270]">
                                 <span className="material-symbols-outlined text-[24px]">search_off</span>
                             </div>
                             <h2 className="text-base font-semibold text-[#0F1115]">Tidak ada lowongan yang sesuai</h2>
-                            <p className="text-sm text-[#5A6270] max-w-md">
+                            <p className="max-w-md text-sm text-[#5A6270]">
                                 Coba ubah kata kunci pencarian, kategori, atau rentang anggaran untuk menemukan peluang lainnya.
                             </p>
                             {hasActiveFilters && (
                                 <button
                                     type="button"
                                     onClick={handleResetFilters}
-                                    className="mt-1 px-5 py-2 rounded-full bg-[#0F1115] text-white text-xs font-semibold hover:bg-[#1F242D] cursor-pointer"
+                                    className="mt-1 cursor-pointer rounded-full bg-[#0F1115] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1F242D]"
                                 >
                                     Reset Semua Filter
                                 </button>
                             )}
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
                             {/* Left List Column */}
-                            <div className="lg:col-span-5 flex flex-col divide-y divide-[#E5E7EB]">
+                            <div className="flex flex-col divide-y divide-[#E5E7EB] lg:col-span-5">
                                 {safeData.map((job) => {
                                     const isSelected = selectedJob?.id === job.id;
                                     const isViewed = viewedJobIds.includes(job.id);
@@ -581,11 +570,11 @@ export default function IndexLowongan({
                                         <article
                                             key={job.id}
                                             onClick={() => handleSelectJob(job.id)}
-                                            className={`py-5 px-4 rounded-xl transition-colors cursor-pointer flex flex-col gap-2 ${
+                                            className={`flex cursor-pointer flex-col gap-2 rounded-xl px-4 py-5 transition-colors ${
                                                 isSelected
                                                     ? 'bg-[#F5F3FF]/80 ring-1 ring-[#7C3AED]/40'
                                                     : isViewed
-                                                      ? 'bg-[#FAFAFC] hover:bg-[#F4F4F8] border-l-2 border-[#C4B5FD] pl-3.5'
+                                                      ? 'border-l-2 border-[#C4B5FD] bg-[#FAFAFC] pl-3.5 hover:bg-[#F4F4F8]'
                                                       : 'hover:bg-[#FAFAFC]'
                                             }`}
                                         >
@@ -596,16 +585,14 @@ export default function IndexLowongan({
                                                         <span>·</span>
                                                         <span>{job.pelamar_count} pelamar</span>
                                                         {isViewed && (
-                                                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#F5F3FF] text-[#6D28D9] text-[10px] font-semibold">
-                                                                <span className="material-symbols-outlined text-[11px]">
-                                                                    visibility
-                                                                </span>
+                                                            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#F5F3FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#6D28D9]">
+                                                                <span className="material-symbols-outlined text-[11px]">visibility</span>
                                                                 Dilihat
                                                             </span>
                                                         )}
                                                     </div>
                                                     <h2
-                                                        className={`mt-1 text-base font-semibold leading-snug ${
+                                                        className={`mt-1 text-base leading-snug font-semibold ${
                                                             isViewed && !isSelected ? 'text-[#4B5563]' : 'text-[#0F1115]'
                                                         }`}
                                                     >
@@ -620,7 +607,7 @@ export default function IndexLowongan({
                                                         onClick={(e) => handleToggleBookmark(job.id, e)}
                                                         aria-label={job.is_bookmarked ? 'Hapus dari tersimpan' : 'Simpan lowongan'}
                                                         aria-pressed={job.is_bookmarked}
-                                                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-50 ${
+                                                        className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
                                                             job.is_bookmarked
                                                                 ? 'bg-[#F5F3FF] text-[#6D28D9]'
                                                                 : 'text-[#5A6270] hover:bg-[#F3F4F6] hover:text-[#6D28D9]'
@@ -643,11 +630,11 @@ export default function IndexLowongan({
                                                 {job.tenggat_formatted ? ` · Tenggat ${job.tenggat_formatted}` : ''}
                                             </p>
 
-                                            <p className="text-xs text-[#374151] line-clamp-2 leading-relaxed">{job.deskripsi}</p>
+                                            <p className="line-clamp-2 text-xs leading-relaxed text-[#374151]">{job.deskripsi}</p>
 
                                             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-[#5A6270]">
                                                 {job.kategori && (
-                                                    <span className="px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#374151] font-medium">
+                                                    <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 font-medium text-[#374151]">
                                                         {job.kategori.nama}
                                                     </span>
                                                 )}
@@ -655,18 +642,14 @@ export default function IndexLowongan({
                                                     <Link
                                                         href={`/profil/klien/${job.klien.id}`}
                                                         onClick={(e) => e.stopPropagation()}
-                                                        className="inline-flex items-center gap-1 truncate font-medium text-[#374151] hover:text-[#6D28D9] hover:underline underline-offset-2 transition-colors"
+                                                        className="inline-flex items-center gap-1 truncate font-medium text-[#374151] underline-offset-2 transition-colors hover:text-[#6D28D9] hover:underline"
                                                     >
-                                                        <span className="material-symbols-outlined text-[13px] text-[#7C3AED]">
-                                                            business
-                                                        </span>
+                                                        <span className="material-symbols-outlined text-[13px] text-[#7C3AED]">business</span>
                                                         {job.klien.nama_organisasi || 'Klien JobMate'}
                                                     </Link>
                                                 ) : (
                                                     <span className="inline-flex items-center gap-1 truncate">
-                                                        <span className="material-symbols-outlined text-[13px] text-[#7C3AED]">
-                                                            business
-                                                        </span>
+                                                        <span className="material-symbols-outlined text-[13px] text-[#7C3AED]">business</span>
                                                         {job.klien?.nama_organisasi || 'Klien JobMate'}
                                                     </span>
                                                 )}
@@ -682,41 +665,33 @@ export default function IndexLowongan({
 
                             {/* Right Sticky Preview Panel */}
                             {selectedJob && (
-                                <aside className="lg:col-span-7 lg:sticky lg:top-16 rounded-2xl bg-[#F9F9FB] p-6 sm:p-7 flex flex-col gap-6">
+                                <aside className="flex flex-col gap-6 rounded-2xl bg-[#F9F9FB] p-6 sm:p-7 lg:sticky lg:top-16 lg:col-span-7">
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                                                <span className="px-2.5 py-0.5 rounded-full bg-white text-[#0F1115] font-semibold">
+                                                <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-[#0F1115]">
                                                     Mode {selectedJob.mode}
                                                 </span>
                                                 {selectedJob.kategori && (
-                                                    <span className="px-2.5 py-0.5 rounded-full bg-[#EDE9FE] text-[#6D28D9] font-medium">
+                                                    <span className="rounded-full bg-[#EDE9FE] px-2.5 py-0.5 font-medium text-[#6D28D9]">
                                                         {selectedJob.kategori.nama}
                                                     </span>
                                                 )}
                                             </div>
-                                            <h2 className="mt-2.5 text-xl sm:text-2xl font-bold text-[#0F1115] leading-snug">
-                                                {selectedJob.judul}
-                                            </h2>
+                                            <h2 className="mt-2.5 text-xl leading-snug font-bold text-[#0F1115] sm:text-2xl">{selectedJob.judul}</h2>
                                             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A6270]">
                                                 {selectedJob.klien?.id ? (
                                                     <Link
                                                         href={`/profil/klien/${selectedJob.klien.id}`}
-                                                        className="inline-flex items-center gap-1 font-medium text-[#0F1115] hover:text-[#6D28D9] hover:underline underline-offset-2 transition-colors"
+                                                        className="inline-flex items-center gap-1 font-medium text-[#0F1115] underline-offset-2 transition-colors hover:text-[#6D28D9] hover:underline"
                                                     >
-                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">
-                                                            business
-                                                        </span>
+                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">business</span>
                                                         <span>{selectedJob.klien.nama_organisasi || 'Klien JobMate'}</span>
-                                                        <span className="material-symbols-outlined text-[14px]">
-                                                            open_in_new
-                                                        </span>
+                                                        <span className="material-symbols-outlined text-[14px]">open_in_new</span>
                                                     </Link>
                                                 ) : (
                                                     <span className="inline-flex items-center gap-1 font-medium text-[#0F1115]">
-                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">
-                                                            business
-                                                        </span>
+                                                        <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">business</span>
                                                         {selectedJob.klien?.nama_organisasi || 'Klien JobMate'}
                                                     </span>
                                                 )}
@@ -738,14 +713,14 @@ export default function IndexLowongan({
                                             href={`/lowongan/${selectedJob.id}`}
                                             aria-label="Buka halaman penuh lowongan"
                                             title="Buka halaman penuh"
-                                            className="w-9 h-9 rounded-full bg-white text-[#5A6270] hover:text-[#6D28D9] flex items-center justify-center shrink-0 transition-colors"
+                                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#5A6270] transition-colors hover:text-[#6D28D9]"
                                         >
                                             <span className="material-symbols-outlined text-[18px]">open_in_new</span>
                                         </Link>
                                     </div>
 
                                     {/* Key Specs Strip */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                         <div className="rounded-xl bg-white p-3.5">
                                             <p className="text-[11px] text-[#5A6270]">Rentang Anggaran</p>
                                             <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">
@@ -754,35 +729,27 @@ export default function IndexLowongan({
                                         </div>
                                         <div className="rounded-xl bg-white p-3.5">
                                             <p className="text-[11px] text-[#5A6270]">Batas Tenggat</p>
-                                            <p className="mt-1 text-sm font-bold text-[#0F1115]">
-                                                {selectedJob.tenggat_formatted || 'Fleksibel'}
-                                            </p>
+                                            <p className="mt-1 text-sm font-bold text-[#0F1115]">{selectedJob.tenggat_formatted || 'Fleksibel'}</p>
                                         </div>
                                         <div className="rounded-xl bg-white p-3.5">
                                             <p className="text-[11px] text-[#5A6270]">Total Pelamar</p>
-                                            <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">
-                                                {selectedJob.pelamar_count} pelamar
-                                            </p>
+                                            <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">{selectedJob.pelamar_count} pelamar</p>
                                         </div>
                                     </div>
 
                                     {/* Description */}
                                     <div className="flex flex-col gap-2">
-                                        <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6270]">
-                                            Deskripsi Pekerjaan
-                                        </h3>
-                                        <p className="text-sm text-[#1F2937] leading-relaxed whitespace-pre-line">
-                                            {selectedJob.deskripsi}
-                                        </p>
+                                        <h3 className="text-xs font-bold tracking-wider text-[#5A6270] uppercase">Deskripsi Pekerjaan</h3>
+                                        <p className="text-sm leading-relaxed whitespace-pre-line text-[#1F2937]">{selectedJob.deskripsi}</p>
                                     </div>
 
                                     {/* Actions */}
-                                    <div className="pt-2 border-t border-[#E5E7EB] flex flex-wrap items-center gap-3">
+                                    <div className="flex flex-wrap items-center gap-3 border-t border-[#E5E7EB] pt-2">
                                         {isFreelancer && (
                                             <>
                                                 <Link
                                                     href={`/lamaran/create?lowongan_id=${selectedJob.id}`}
-                                                    className="inline-flex items-center justify-center gap-1.5 px-6 h-10 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-sm font-semibold transition-colors"
+                                                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#7C3AED] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9]"
                                                 >
                                                     <span>Lamar Lowongan</span>
                                                     <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
@@ -792,7 +759,7 @@ export default function IndexLowongan({
                                                     type="button"
                                                     disabled={bookmarkingId === selectedJob.id}
                                                     onClick={() => handleToggleBookmark(selectedJob.id)}
-                                                    className={`inline-flex items-center justify-center gap-1.5 px-5 h-10 rounded-full border text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                                                    className={`inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-5 text-sm font-semibold transition-colors disabled:opacity-50 ${
                                                         selectedJob.is_bookmarked
                                                             ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
                                                             : 'border-[#0F1115] bg-white text-[#0F1115] hover:bg-[#F3F4F6]'
@@ -813,7 +780,7 @@ export default function IndexLowongan({
 
                                         <Link
                                             href={`/lowongan/${selectedJob.id}`}
-                                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#5A6270] hover:text-[#0F1115] ml-auto"
+                                            className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-[#5A6270] hover:text-[#0F1115]"
                                         >
                                             <span>Lihat Halaman Penuh</span>
                                             <span className="material-symbols-outlined text-[15px]">open_in_new</span>
@@ -826,18 +793,13 @@ export default function IndexLowongan({
 
                     {/* Pagination */}
                     {safeLowonganList.last_page > 1 && (
-                        <nav className="pt-4 flex flex-wrap items-center justify-center gap-1.5" aria-label="Navigasi halaman">
+                        <nav className="flex flex-wrap items-center justify-center gap-1.5 pt-4" aria-label="Navigasi halaman">
                             {safeLowonganList.links.map((link, idx) => {
-                                const cleanLabel = link.label
-                                    .replace(/&laquo;/g, '«')
-                                    .replace(/&raquo;/g, '»');
+                                const cleanLabel = link.label.replace(/&laquo;/g, '«').replace(/&raquo;/g, '»');
 
                                 if (!link.url) {
                                     return (
-                                        <span
-                                            key={idx}
-                                            className="px-3 py-1.5 rounded-lg text-xs text-[#9CA3AF] select-none"
-                                        >
+                                        <span key={idx} className="rounded-lg px-3 py-1.5 text-xs text-[#9CA3AF] select-none">
                                             {cleanLabel}
                                         </span>
                                     );
@@ -848,7 +810,7 @@ export default function IndexLowongan({
                                         key={idx}
                                         href={link.url}
                                         preserveScroll
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                                             link.active
                                                 ? 'bg-[#0F1115] text-white'
                                                 : 'bg-[#F9F9FB] text-[#0F1115] hover:bg-[#EDE9FE] hover:text-[#6D28D9]'
@@ -866,33 +828,29 @@ export default function IndexLowongan({
             {/* Upwork-Style Quick Search Command Overlay (Ctrl+K) */}
             {searchModalOpen && (
                 <div
-                    className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4"
+                    className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-16 sm:pt-24"
                     role="dialog"
                     aria-modal="true"
                     aria-label="Pencarian cepat lowongan"
                 >
-                    <div
-                        className="fixed inset-0 bg-[#0F1115]/35 backdrop-blur-[2px]"
-                        onClick={() => setSearchModalOpen(false)}
-                        aria-hidden="true"
-                    />
+                    <div className="fixed inset-0 bg-[#0F1115]/35 backdrop-blur-[2px]" onClick={() => setSearchModalOpen(false)} aria-hidden="true" />
 
-                    <div className="relative z-10 w-full max-w-2xl rounded-2xl bg-white border border-[#E5E7EB] shadow-[0_24px_64px_rgba(15,17,21,0.2)] overflow-hidden">
+                    <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_24px_64px_rgba(15,17,21,0.2)]">
                         <form onSubmit={handleSearchSubmit} className="flex items-center border-b border-[#E5E7EB] px-4">
-                            <span className="material-symbols-outlined text-[20px] text-[#5A6270] shrink-0">search</span>
+                            <span className="material-symbols-outlined shrink-0 text-[20px] text-[#5A6270]">search</span>
                             <input
                                 ref={modalInputRef}
                                 type="search"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Cari lowongan, proyek UMKM, atau nama klien..."
-                                className="flex-1 h-14 px-3 bg-transparent text-sm text-[#0F1115] placeholder:text-[#5A6270] focus:outline-none"
+                                className="h-14 flex-1 bg-transparent px-3 text-sm text-[#0F1115] placeholder:text-[#5A6270] focus:outline-none"
                             />
                             <select
                                 value={selectedMode}
                                 onChange={(e) => setSelectedMode(e.target.value)}
                                 aria-label="Pilih mode pencarian"
-                                className="h-8 px-2.5 rounded-lg bg-[#F6F6F9] text-xs font-semibold text-[#0F1115] focus:outline-none cursor-pointer"
+                                className="h-8 cursor-pointer rounded-lg bg-[#F6F6F9] px-2.5 text-xs font-semibold text-[#0F1115] focus:outline-none"
                             >
                                 <option value="">Semua</option>
                                 <option value="Freelance">Freelance</option>
@@ -900,14 +858,14 @@ export default function IndexLowongan({
                             </select>
                             <button
                                 type="submit"
-                                className="ml-2 px-3.5 h-8 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold cursor-pointer"
+                                className="ml-2 h-8 cursor-pointer rounded-lg bg-[#7C3AED] px-3.5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
                             >
                                 Cari
                             </button>
                         </form>
 
-                        <div className="p-4 flex flex-col gap-2">
-                            <p className="px-2 text-[11px] font-medium text-[#5A6270] flex items-center gap-1.5">
+                        <div className="flex flex-col gap-2 p-4">
+                            <p className="flex items-center gap-1.5 px-2 text-[11px] font-medium text-[#5A6270]">
                                 <span className="material-symbols-outlined text-[15px]">lightbulb</span>
                                 <span>Coba cari berdasarkan kategori</span>
                             </p>
@@ -918,12 +876,10 @@ export default function IndexLowongan({
                                         key={kat.id}
                                         type="button"
                                         onClick={() => handleKategoriChange(String(kat.id))}
-                                        className="w-full text-left px-3 py-2.5 rounded-xl text-sm text-[#0F1115] hover:bg-[#F6F6F9] hover:text-[#6D28D9] transition-colors flex items-center justify-between cursor-pointer"
+                                        className="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-[#0F1115] transition-colors hover:bg-[#F6F6F9] hover:text-[#6D28D9]"
                                     >
                                         <span>{kat.nama}</span>
-                                        <span className="material-symbols-outlined text-[16px] text-[#9CA3AF]">
-                                            north_west
-                                        </span>
+                                        <span className="material-symbols-outlined text-[16px] text-[#9CA3AF]">north_west</span>
                                     </button>
                                 ))}
                             </div>
@@ -934,10 +890,10 @@ export default function IndexLowongan({
 
             {/* Flash Toast Feedback */}
             {toastMessage && (
-                <div className="fixed bottom-6 right-6 z-50">
-                    <div className="bg-[#0F1115] text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 border border-white/10">
-                        <span className="material-symbols-outlined text-[#A78BFA] text-[18px]">check_circle</span>
-                        <span className="text-xs sm:text-sm font-semibold">{toastMessage}</span>
+                <div className="fixed right-6 bottom-6 z-50">
+                    <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#0F1115] px-5 py-3 text-white shadow-2xl">
+                        <span className="material-symbols-outlined text-[18px] text-[#A78BFA]">check_circle</span>
+                        <span className="text-xs font-semibold sm:text-sm">{toastMessage}</span>
                     </div>
                 </div>
             )}

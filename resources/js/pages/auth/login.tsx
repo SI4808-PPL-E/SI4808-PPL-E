@@ -88,7 +88,7 @@ export default function Login({ status, canResetPassword = true }: LoginProps) {
                                     required
                                     placeholder="Alamat email Anda"
                                     onChange={(e) => setData('email', e.target.value)}
-                                    className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-white pr-3.5 pl-10 text-sm text-[#0F1115] placeholder:text-[#71717A] transition-colors focus:border-[#7C3AED] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
+                                    className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-white pr-3.5 pl-10 text-sm text-[#0F1115] transition-colors placeholder:text-[#71717A] focus:border-[#7C3AED] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
                                 />
                             </div>
                             {errors.email && (
@@ -128,7 +128,7 @@ export default function Login({ status, canResetPassword = true }: LoginProps) {
                                     required
                                     placeholder="Kata sandi"
                                     onChange={(e) => setData('password', e.target.value)}
-                                    className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-white pr-11 pl-10 text-sm text-[#0F1115] placeholder:text-[#71717A] transition-colors focus:border-[#7C3AED] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
+                                    className="h-11 w-full rounded-xl border border-[#D4D4D8] bg-white pr-11 pl-10 text-sm text-[#0F1115] transition-colors placeholder:text-[#71717A] focus:border-[#7C3AED] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9]"
                                 />
                                 <button
                                     type="button"

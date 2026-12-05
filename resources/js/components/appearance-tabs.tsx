@@ -29,9 +29,7 @@ export default function AppearanceToggleTab({ className = '', ...props }: HTMLAt
                         onClick={() => updateAppearance(value)}
                         className={cn(
                             'flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]',
-                            isActive
-                                ? 'bg-white text-[#6D28D9] shadow-xs ring-1 ring-[#DDD6FE]'
-                                : 'text-[#5A6270] hover:text-[#0F1115]',
+                            isActive ? 'bg-white text-[#6D28D9] shadow-xs ring-1 ring-[#DDD6FE]' : 'text-[#5A6270] hover:text-[#0F1115]',
                         )}
                     >
                         <Icon className="h-4 w-4" aria-hidden="true" />

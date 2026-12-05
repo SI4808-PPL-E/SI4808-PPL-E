@@ -35,14 +35,7 @@ interface CategoryData {
     talents: TalentSample[];
 }
 
-const PARTNER_NAMES = [
-    'Kampus Merdeka',
-    'Kopi Kenangan Senja',
-    'Toko Roti Lestari',
-    'Koperasi Lereng Kawi',
-    'Batik Srikandi',
-    'UMKM Digital ID',
-];
+const PARTNER_NAMES = ['Kampus Merdeka', 'Kopi Kenangan Senja', 'Toko Roti Lestari', 'Koperasi Lereng Kawi', 'Batik Srikandi', 'UMKM Digital ID'];
 
 const CATEGORIES: CategoryData[] = [
     {
@@ -262,10 +255,7 @@ const CATEGORIES: CategoryData[] = [
     },
 ];
 
-const HOW_IT_WORKS: Record<
-    AudienceMode,
-    Array<{ step: string; title: string; desc: string; tag: string }>
-> = {
+const HOW_IT_WORKS: Record<AudienceMode, Array<{ step: string; title: string; desc: string; tag: string }>> = {
     talenta: [
         {
             step: '01',
@@ -507,9 +497,7 @@ export default function Welcome() {
                                         aria-selected={audience === 'talenta'}
                                         onClick={() => setAudience('talenta')}
                                         className={`min-h-[38px] cursor-pointer rounded-full px-4 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9] sm:px-5 ${
-                                            audience === 'talenta'
-                                                ? 'bg-[#0F1115] text-white shadow-xs'
-                                                : 'text-[#52525B] hover:text-[#0F1115]'
+                                            audience === 'talenta' ? 'bg-[#0F1115] text-white shadow-xs' : 'text-[#52525B] hover:text-[#0F1115]'
                                         }`}
                                     >
                                         Untuk Talenta (Cari Kerja)
@@ -520,9 +508,7 @@ export default function Welcome() {
                                         aria-selected={audience === 'klien'}
                                         onClick={() => setAudience('klien')}
                                         className={`min-h-[38px] cursor-pointer rounded-full px-4 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9] sm:px-5 ${
-                                            audience === 'klien'
-                                                ? 'bg-[#0F1115] text-white shadow-xs'
-                                                : 'text-[#52525B] hover:text-[#0F1115]'
+                                            audience === 'klien' ? 'bg-[#0F1115] text-white shadow-xs' : 'text-[#52525B] hover:text-[#0F1115]'
                                         }`}
                                     >
                                         Untuk Klien UMKM (Rekrut)
@@ -532,13 +518,11 @@ export default function Welcome() {
                                 <h1 className="mt-6 text-4xl leading-[1.08] font-extrabold tracking-tight text-[#0F1115] sm:text-5xl">
                                     {audience === 'talenta' ? (
                                         <>
-                                            Bangun karier dan proyek freelance{' '}
-                                            <span className="text-[#7C3AED]">lebih aman.</span>
+                                            Bangun karier dan proyek freelance <span className="text-[#7C3AED]">lebih aman.</span>
                                         </>
                                     ) : (
                                         <>
-                                            Rekrut talenta mahasiswa terverifikasi{' '}
-                                            <span className="text-[#7C3AED]">lebih cepat.</span>
+                                            Rekrut talenta mahasiswa terverifikasi <span className="text-[#7C3AED]">lebih cepat.</span>
                                         </>
                                     )}
                                 </h1>
@@ -554,11 +538,7 @@ export default function Welcome() {
                                         href={isLoggedIn ? '/dashboard' : '/register'}
                                         className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#7C3AED] px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
                                     >
-                                        {isLoggedIn
-                                            ? 'Buka Dashboard'
-                                            : audience === 'talenta'
-                                              ? 'Daftar Sebagai Talenta'
-                                              : 'Pasang Lowongan Gratis'}
+                                        {isLoggedIn ? 'Buka Dashboard' : audience === 'talenta' ? 'Daftar Sebagai Talenta' : 'Pasang Lowongan Gratis'}
                                     </Link>
                                     <Link
                                         href={isLoggedIn ? '/proyek' : '/login'}
@@ -735,9 +715,7 @@ export default function Welcome() {
                                         aria-selected={active}
                                         onClick={() => setActiveCategory(category.key)}
                                         className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] ${
-                                            active
-                                                ? 'bg-[#0F1115] text-white'
-                                                : 'bg-[#F6F6F9] text-[#52525B] hover:bg-[#EDE9FE] hover:text-[#5B21B6]'
+                                            active ? 'bg-[#0F1115] text-white' : 'bg-[#F6F6F9] text-[#52525B] hover:bg-[#EDE9FE] hover:text-[#5B21B6]'
                                         }`}
                                     >
                                         <span className="material-symbols-outlined text-base" aria-hidden="true">
@@ -950,9 +928,7 @@ export default function Welcome() {
                                         <span className="inline-flex rounded-full bg-[#F3EEFF] px-3 py-1 font-mono text-[11px] font-semibold text-[#6D28D9] uppercase">
                                             MODE FREELANCE · ESCROW
                                         </span>
-                                        <span className="rounded-full bg-[#7C3AED] px-3 py-0.5 text-[11px] font-bold text-white">
-                                            Terproteksi
-                                        </span>
+                                        <span className="rounded-full bg-[#7C3AED] px-3 py-0.5 text-[11px] font-bold text-white">Terproteksi</span>
                                     </div>
                                     <h3 className="mt-4 text-2xl font-extrabold text-[#0F1115]">Proyek Kontrak &amp; Milestone</h3>
                                     <p className="mt-2 text-sm leading-relaxed text-[#52525B]">
@@ -1014,7 +990,10 @@ export default function Welcome() {
 
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8">
                                 {TESTIMONIALS.map((item) => (
-                                    <article key={item.name} className="flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-white p-5">
+                                    <article
+                                        key={item.name}
+                                        className="flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-white p-5"
+                                    >
                                         <p className="text-sm leading-relaxed text-[#0F1115]">&ldquo;{item.quote}&rdquo;</p>
                                         <div className="mt-5 flex items-center gap-3 border-t border-[#E4E4E7] pt-4">
                                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F1115] text-xs font-bold text-white">

@@ -62,29 +62,18 @@ function formatPeriode(mulai: string, selesai: string | null): string {
     return `${fmt(mulai)} - ${selesai ? fmt(selesai) : 'Sekarang'}`;
 }
 
-export default function ShowFreelancerProfile({
-    freelancer,
-    pendidikan = [],
-    pengalaman = [],
-    portofolio = [],
-}: Props) {
+export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pengalaman = [], portofolio = [] }: Props) {
     const { auth } = usePage().props as { auth?: { user?: { id: number; role: string } } };
     const isOwner = auth?.user?.id === freelancer.id;
 
     const isTerverifikasi =
-        freelancer.status_verifikasi.toLowerCase().includes('terverifikasi') &&
-        !freelancer.status_verifikasi.toLowerCase().includes('belum');
+        freelancer.status_verifikasi.toLowerCase().includes('terverifikasi') && !freelancer.status_verifikasi.toLowerCase().includes('belum');
     const isMenunggu =
-        freelancer.status_verifikasi.toLowerCase().includes('menunggu') ||
-        freelancer.status_verifikasi.toLowerCase().includes('proses');
+        freelancer.status_verifikasi.toLowerCase().includes('menunggu') || freelancer.status_verifikasi.toLowerCase().includes('proses');
 
     const tingkatLabel =
         freelancer.tingkat_pengalaman ??
-        (freelancer.total_bulan_pengalaman < 12
-            ? 'Pemula'
-            : freelancer.total_bulan_pengalaman < 36
-              ? 'Menengah'
-              : 'Lanjutan');
+        (freelancer.total_bulan_pengalaman < 12 ? 'Pemula' : freelancer.total_bulan_pengalaman < 36 ? 'Menengah' : 'Lanjutan');
 
     const userInitial = freelancer.name.trim().charAt(0).toUpperCase() || 'F';
 
@@ -105,9 +94,7 @@ export default function ShowFreelancerProfile({
 
                     {isOwner && (
                         <div className="inline-flex items-center gap-2 text-xs">
-                            <span className="rounded-full bg-[#F5F3FF] px-3 py-1 font-semibold text-[#6D28D9]">
-                                Pratinjau Profil Publik
-                            </span>
+                            <span className="rounded-full bg-[#F5F3FF] px-3 py-1 font-semibold text-[#6D28D9]">Pratinjau Profil Publik</span>
                             <Link
                                 href="/profil/freelancer/edit"
                                 className="rounded-full bg-[#7C3AED] px-4 py-1.5 font-semibold text-white transition-colors hover:bg-[#6D28D9]"
@@ -136,9 +123,7 @@ export default function ShowFreelancerProfile({
 
                             <div className="flex min-w-0 flex-col gap-1">
                                 <div className="flex flex-wrap items-center gap-2.5">
-                                    <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[26px]">
-                                        {freelancer.name}
-                                    </h1>
+                                    <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[26px]">{freelancer.name}</h1>
                                     <span
                                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                             isTerverifikasi
@@ -148,9 +133,7 @@ export default function ShowFreelancerProfile({
                                                   : 'bg-[#F3F4F6] text-[#5A6270]'
                                         }`}
                                     >
-                                        <span className="material-symbols-outlined text-[14px]">
-                                            {isTerverifikasi ? 'verified' : 'pending'}
-                                        </span>
+                                        <span className="material-symbols-outlined text-[14px]">{isTerverifikasi ? 'verified' : 'pending'}</span>
                                         {freelancer.status_verifikasi}
                                     </span>
                                 </div>
@@ -168,9 +151,7 @@ export default function ShowFreelancerProfile({
                             </div>
                             <div className="rounded-xl bg-[#F9F9FB] px-4 py-2.5 text-center">
                                 <p className="text-[11px] text-[#5A6270]">Pengalaman</p>
-                                <p className="text-sm font-bold text-[#0F1115]">
-                                    {formatBulanPengalaman(freelancer.total_bulan_pengalaman)}
-                                </p>
+                                <p className="text-sm font-bold text-[#0F1115]">{formatBulanPengalaman(freelancer.total_bulan_pengalaman)}</p>
                             </div>
                         </div>
                     </header>
@@ -191,8 +172,7 @@ export default function ShowFreelancerProfile({
 
                             <section className="flex flex-col gap-3">
                                 <h2 className="text-sm font-bold text-[#0F1115]">
-                                    Pendidikan{' '}
-                                    <span className="font-normal text-[#5A6270]">({pendidikan.length})</span>
+                                    Pendidikan <span className="font-normal text-[#5A6270]">({pendidikan.length})</span>
                                 </h2>
 
                                 {pendidikan.length === 0 ? (
@@ -224,8 +204,7 @@ export default function ShowFreelancerProfile({
 
                             <section className="flex flex-col gap-4 p-6 sm:p-8">
                                 <h2 className="text-lg font-bold text-[#0F1115]">
-                                    Portofolio{' '}
-                                    <span className="text-sm font-normal text-[#5A6270]">({portofolio.length})</span>
+                                    Portofolio <span className="text-sm font-normal text-[#5A6270]">({portofolio.length})</span>
                                 </h2>
 
                                 {portofolio.length === 0 ? (
@@ -240,9 +219,7 @@ export default function ShowFreelancerProfile({
                                                 <div>
                                                     <h3 className="text-sm font-bold text-[#0F1115]">{item.judul}</h3>
                                                     {item.deskripsi && (
-                                                        <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#5A6270]">
-                                                            {item.deskripsi}
-                                                        </p>
+                                                        <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#5A6270]">{item.deskripsi}</p>
                                                     )}
                                                 </div>
                                                 <div className="flex items-center gap-3 text-xs font-semibold">
@@ -254,9 +231,7 @@ export default function ShowFreelancerProfile({
                                                             className="inline-flex items-center gap-1 text-[#6D28D9] underline-offset-4 hover:underline"
                                                         >
                                                             <span>Lihat Tautan</span>
-                                                            <span className="material-symbols-outlined text-[14px]">
-                                                                open_in_new
-                                                            </span>
+                                                            <span className="material-symbols-outlined text-[14px]">open_in_new</span>
                                                         </a>
                                                     )}
                                                     {item.file_path && (
@@ -276,23 +251,18 @@ export default function ShowFreelancerProfile({
 
                             <section className="flex flex-col gap-4 p-6 sm:p-8">
                                 <h2 className="text-lg font-bold text-[#0F1115]">
-                                    Pengalaman Kerja{' '}
-                                    <span className="text-sm font-normal text-[#5A6270]">({pengalaman.length})</span>
+                                    Pengalaman Kerja <span className="text-sm font-normal text-[#5A6270]">({pengalaman.length})</span>
                                 </h2>
 
                                 {pengalaman.length === 0 ? (
-                                    <p className="text-sm text-[#5A6270]">
-                                        Belum ada riwayat pengalaman kerja yang dicantumkan.
-                                    </p>
+                                    <p className="text-sm text-[#5A6270]">Belum ada riwayat pengalaman kerja yang dicantumkan.</p>
                                 ) : (
                                     <div className="divide-y divide-[#E5E7EB]">
                                         {pengalaman.map((exp) => (
                                             <div key={exp.id} className="flex flex-col gap-0.5 py-3.5 first:pt-0 last:pb-0">
                                                 <h3 className="text-sm font-bold text-[#0F1115]">{exp.posisi}</h3>
                                                 <p className="text-xs font-medium text-[#374151]">{exp.instansi}</p>
-                                                <p className="text-xs text-[#5A6270]">
-                                                    {formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}
-                                                </p>
+                                                <p className="text-xs text-[#5A6270]">{formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}</p>
                                             </div>
                                         ))}
                                     </div>

@@ -1,18 +1,11 @@
-import { StatusPill, toneUntukStatus } from '@/components/modul2/status-pill';
 import InputError from '@/components/input-error';
+import { StatusPill, toneUntukStatus } from '@/components/modul2/status-pill';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Search, UserCog, Users } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 
 type PenggunaRow = {
     id: number;
@@ -132,7 +125,10 @@ export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarSta
                     </p>
                 </header>
 
-                <form onSubmit={terapkanFilter} className="border-jm-line bg-jm-panel grid gap-3 rounded-2xl border p-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
+                <form
+                    onSubmit={terapkanFilter}
+                    className="border-jm-line bg-jm-panel grid gap-3 rounded-2xl border p-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
+                >
                     <div className="grid gap-1">
                         <label htmlFor="filter-cari" className="text-sm font-medium">
                             Cari nama atau email

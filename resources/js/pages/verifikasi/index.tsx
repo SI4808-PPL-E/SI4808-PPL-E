@@ -335,9 +335,7 @@ export default function VerifikasiIndex({ status_verifikasi, bisa_mengajukan, pe
                         !pengajuan && (
                             <section className="flex items-center gap-4 rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] p-5">
                                 <span
-                                    className={`material-symbols-outlined text-[24px] ${
-                                        sudahTerverifikasi ? 'text-emerald-600' : 'text-[#5A6270]'
-                                    }`}
+                                    className={`material-symbols-outlined text-[24px] ${sudahTerverifikasi ? 'text-emerald-600' : 'text-[#5A6270]'}`}
                                     aria-hidden="true"
                                 >
                                     {sudahTerverifikasi ? 'verified' : 'info'}

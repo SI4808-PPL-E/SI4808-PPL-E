@@ -1,5 +1,5 @@
 import { type NavItem } from '@/types';
-import { Bookmark, PlusCircle, Search } from 'lucide-react';
+import { Bookmark, Briefcase, PlusCircle, Search } from 'lucide-react';
 
 /**
  * Navigasi Modul 3 — Cari Talenta & Lowongan Kerja.
@@ -9,6 +9,12 @@ import { Bookmark, PlusCircle, Search } from 'lucide-react';
  * JANGAN mengubah app-sidebar.tsx.
  */
 const navItems: NavItem[] = [
+    {
+        title: 'Kelola Lowongan',
+        url: '/lowongan/kelola',
+        icon: Briefcase,
+        roles: ['Klien'],
+    },
     {
         title: 'Cari Lowongan',
         url: '/lowongan',

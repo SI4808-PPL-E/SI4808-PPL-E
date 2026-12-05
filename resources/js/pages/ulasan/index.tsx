@@ -53,9 +53,7 @@ function Bintang({ nilai, onPilih }: { nilai: number; onPilih?: (n: number) => v
                 const filled = n <= activeVal;
                 const icon = (
                     <span
-                        className={`material-symbols-outlined text-[20px] transition-colors ${
-                            filled ? 'text-amber-500' : 'text-[#D1D5DB]'
-                        }`}
+                        className={`material-symbols-outlined text-[20px] transition-colors ${filled ? 'text-amber-500' : 'text-[#D1D5DB]'}`}
                         style={{ fontVariationSettings: filled ? "'FILL' 1" : "'FILL' 0" }}
                     >
                         star
@@ -125,20 +123,14 @@ export default function Ulasan({ proyek, diterima, ringkasan, batasHariSunting }
                     {/* Clean Header + Rating Summary Pill */}
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">
-                                Ulasan &amp; Rating
-                            </h1>
+                            <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">Ulasan &amp; Rating</h1>
                             <p className="mt-1 text-sm text-[#5A6270]">
-                                Beri ulasan untuk proyek yang telah selesai. Ulasan dapat disunting maksimal{' '}
-                                {batasHariSunting} hari sejak dikirim.
+                                Beri ulasan untuk proyek yang telah selesai. Ulasan dapat disunting maksimal {batasHariSunting} hari sejak dikirim.
                             </p>
                         </div>
 
                         <div className="inline-flex items-center gap-2.5 self-start rounded-full border border-[#E5E7EB] bg-[#F9F9FB] px-4 py-2 text-xs sm:self-auto">
-                            <span
-                                className="material-symbols-outlined text-[18px] text-amber-500"
-                                style={{ fontVariationSettings: "'FILL' 1" }}
-                            >
+                            <span className="material-symbols-outlined text-[18px] text-amber-500" style={{ fontVariationSettings: "'FILL' 1" }}>
                                 star
                             </span>
                             <span className="text-[#5A6270]">Rating Anda:</span>
@@ -234,17 +226,13 @@ export default function Ulasan({ proyek, diterima, ringkasan, batasHariSunting }
                                                 <div className="mt-1 flex flex-col gap-1.5">
                                                     <div className="flex items-center gap-2">
                                                         <Bintang nilai={p.ulasan.rating} />
-                                                        <span className="text-xs font-bold text-[#0F1115] tabular-nums">
-                                                            {p.ulasan.rating}.0
-                                                        </span>
+                                                        <span className="text-xs font-bold text-[#0F1115] tabular-nums">{p.ulasan.rating}.0</span>
                                                     </div>
                                                     <p className="text-sm leading-relaxed text-[#374151]">{p.ulasan.komentar}</p>
                                                     <p className="text-xs text-[#5A6270]">Dikirim {p.ulasan.dikirim}</p>
                                                 </div>
                                             ) : (
-                                                <p className="text-sm text-[#5A6270]">
-                                                    Anda belum memberikan ulasan untuk proyek ini.
-                                                </p>
+                                                <p className="text-sm text-[#5A6270]">Anda belum memberikan ulasan untuk proyek ini.</p>
                                             )}
                                         </div>
 
@@ -291,17 +279,12 @@ export default function Ulasan({ proyek, diterima, ringkasan, batasHariSunting }
                                 </div>
                             ) : (
                                 diterima.map((u) => (
-                                    <article
-                                        key={u.id}
-                                        className="flex flex-col gap-2.5 rounded-2xl border border-[#E5E7EB] bg-white p-6"
-                                    >
+                                    <article key={u.id} className="flex flex-col gap-2.5 rounded-2xl border border-[#E5E7EB] bg-white p-6">
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <div className="flex items-center gap-2.5">
                                                 <span className="text-sm font-bold text-[#0F1115]">{u.pemberi}</span>
                                                 <Bintang nilai={u.rating} />
-                                                <span className="text-xs font-bold text-[#0F1115] tabular-nums">
-                                                    {u.rating}.0
-                                                </span>
+                                                <span className="text-xs font-bold text-[#0F1115] tabular-nums">{u.rating}.0</span>
                                             </div>
                                             <span className="text-xs text-[#5A6270]">{u.dikirim}</span>
                                         </div>
@@ -341,7 +324,7 @@ export default function Ulasan({ proyek, diterima, ringkasan, batasHariSunting }
                                 id="komentar"
                                 rows={4}
                                 placeholder="Bagikan pengalaman kerja sama Anda selama proyek berlangsung..."
-                                className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#0F1115] placeholder:text-[#9CA3AF] focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/15"
+                                className="w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#0F1115] placeholder:text-[#9CA3AF] focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
                                 value={form.data.komentar}
                                 onChange={(e) => form.setData('komentar', e.target.value)}
                             />
@@ -351,12 +334,7 @@ export default function Ulasan({ proyek, diterima, ringkasan, batasHariSunting }
                         <InputError message={form.errors.ulasan} />
 
                         <DialogFooter className="gap-2 sm:gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={tutupDialog}
-                                className="rounded-full text-xs"
-                            >
+                            <Button type="button" variant="outline" onClick={tutupDialog} className="rounded-full text-xs">
                                 Batal
                             </Button>
                             <Button

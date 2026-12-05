@@ -96,13 +96,7 @@ function formatAnggaranRange(min: number | null, max: number | null): string {
     return 'Kesepakatan bersama';
 }
 
-export default function KlienPublicProfileShow({
-    klien,
-    stats,
-    lowongan_aktif,
-    proyek_selesai,
-    ulasan,
-}: Props) {
+export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, proyek_selesai, ulasan }: Props) {
     const { auth } = usePage().props as {
         auth?: {
             user?: {
@@ -119,10 +113,7 @@ export default function KlienPublicProfileShow({
     const isOwnProfile = auth?.user?.id === klien.user_id;
 
     return (
-        <JobMateProyekShell
-            title={`Profil Klien: ${klien.nama_organisasi}`}
-            activeNav="lowongan"
-        >
+        <JobMateProyekShell title={`Profil Klien: ${klien.nama_organisasi}`} activeNav="lowongan">
             <Head title={`${klien.nama_organisasi} | Profil Klien JobMate`} />
 
             <div className="space-y-8">
@@ -130,7 +121,7 @@ export default function KlienPublicProfileShow({
                 <div className="flex items-center justify-between gap-4">
                     <Link
                         href={isFreelancer ? '/lowongan' : '/dashboard'}
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5A6270] hover:text-[#0F1115] transition-colors"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5A6270] transition-colors hover:text-[#0F1115]"
                     >
                         <span className="material-symbols-outlined text-[18px]">arrow_back</span>
                         <span>{isFreelancer ? 'Kembali ke Lowongan' : 'Kembali ke Dashboard'}</span>
@@ -139,7 +130,7 @@ export default function KlienPublicProfileShow({
                     {isOwnProfile && (
                         <Link
                             href="/settings/profile"
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] hover:border-[#7C3AED]/40 hover:text-[#6D28D9] transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED]/40 hover:text-[#6D28D9]"
                         >
                             <span className="material-symbols-outlined text-[16px]">edit</span>
                             <span>Ubah Detail Organisasi</span>
@@ -157,9 +148,7 @@ export default function KlienPublicProfileShow({
 
                             <div className="space-y-2">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <h1 className="text-2xl font-bold tracking-tight text-[#0F1115]">
-                                        {klien.nama_organisasi}
-                                    </h1>
+                                    <h1 className="text-2xl font-bold tracking-tight text-[#0F1115]">{klien.nama_organisasi}</h1>
                                     <span className="inline-flex items-center rounded-full bg-[#F3E8FF] px-3 py-0.5 text-xs font-semibold text-[#6D28D9]">
                                         {klien.jenis}
                                     </span>
@@ -167,24 +156,18 @@ export default function KlienPublicProfileShow({
 
                                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-[#5A6270]">
                                     <span className="inline-flex items-center gap-1.5">
-                                        <span className="material-symbols-outlined text-[16px] text-[#7C3AED]">
-                                            location_on
-                                        </span>
+                                        <span className="material-symbols-outlined text-[16px] text-[#7C3AED]">location_on</span>
                                         {klien.alamat}
                                     </span>
 
                                     <span className="inline-flex items-center gap-1.5">
-                                        <span className="material-symbols-outlined text-[16px] text-[#7C3AED]">
-                                            person
-                                        </span>
+                                        <span className="material-symbols-outlined text-[16px] text-[#7C3AED]">person</span>
                                         Kontak: {klien.nama_kontak}
                                     </span>
 
                                     {klien.bergabung_sejak && (
                                         <span className="inline-flex items-center gap-1.5">
-                                            <span className="material-symbols-outlined text-[16px] text-[#7C3AED]">
-                                                calendar_today
-                                            </span>
+                                            <span className="material-symbols-outlined text-[16px] text-[#7C3AED]">calendar_today</span>
                                             Bergabung {klien.bergabung_sejak}
                                         </span>
                                     )}
@@ -193,20 +176,16 @@ export default function KlienPublicProfileShow({
                         </div>
 
                         {/* Rating Badge */}
-                        <div className="flex items-center gap-3 self-start rounded-2xl bg-[#F9F9FB] border border-[#E5E7EB] px-4 py-3">
-                            <span className="material-symbols-outlined text-[24px] text-amber-500">
-                                star
-                            </span>
+                        <div className="flex items-center gap-3 self-start rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] px-4 py-3">
+                            <span className="material-symbols-outlined text-[24px] text-amber-500">star</span>
                             <div>
                                 {stats.rating_avg !== null ? (
                                     <>
-                                        <p className="text-lg font-bold leading-none text-[#0F1115] tabular-nums">
+                                        <p className="text-lg leading-none font-bold text-[#0F1115] tabular-nums">
                                             {stats.rating_avg.toFixed(1)}
                                             <span className="text-xs font-normal text-[#5A6270]"> / 5.0</span>
                                         </p>
-                                        <p className="mt-1 text-xs text-[#5A6270] tabular-nums">
-                                            {stats.rating_count} ulasan freelancer
-                                        </p>
+                                        <p className="mt-1 text-xs text-[#5A6270] tabular-nums">{stats.rating_count} ulasan freelancer</p>
                                     </>
                                 ) : (
                                     <>
@@ -222,22 +201,14 @@ export default function KlienPublicProfileShow({
                     <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#E5E7EB] pt-6 sm:grid-cols-4">
                         <div className="rounded-2xl bg-[#F9F9FB] p-4">
                             <p className="text-xs font-medium text-[#5A6270]">Lowongan Aktif</p>
-                            <p className="mt-1 text-2xl font-bold text-[#0F1115] tabular-nums">
-                                {stats.lowongan_aktif_count}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-[#5A6270] tabular-nums">
-                                dari {stats.total_lowongan} total diposting
-                            </p>
+                            <p className="mt-1 text-2xl font-bold text-[#0F1115] tabular-nums">{stats.lowongan_aktif_count}</p>
+                            <p className="mt-0.5 text-[11px] text-[#5A6270] tabular-nums">dari {stats.total_lowongan} total diposting</p>
                         </div>
 
                         <div className="rounded-2xl bg-[#F9F9FB] p-4">
                             <p className="text-xs font-medium text-[#5A6270]">Proyek Selesai</p>
-                            <p className="mt-1 text-2xl font-bold text-[#0F1115] tabular-nums">
-                                {stats.proyek_selesai_count}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-[#5A6270] tabular-nums">
-                                {stats.proyek_berjalan_count} sedang berjalan
-                            </p>
+                            <p className="mt-1 text-2xl font-bold text-[#0F1115] tabular-nums">{stats.proyek_selesai_count}</p>
+                            <p className="mt-0.5 text-[11px] text-[#5A6270] tabular-nums">{stats.proyek_berjalan_count} sedang berjalan</p>
                         </div>
 
                         <div className="rounded-2xl bg-[#F9F9FB] p-4">
@@ -250,9 +221,7 @@ export default function KlienPublicProfileShow({
 
                         <div className="rounded-2xl bg-[#F9F9FB] p-4">
                             <p className="text-xs font-medium text-[#5A6270]">Ulasan Diterima</p>
-                            <p className="mt-1 text-2xl font-bold text-[#0F1115] tabular-nums">
-                                {stats.rating_count}
-                            </p>
+                            <p className="mt-1 text-2xl font-bold text-[#0F1115] tabular-nums">{stats.rating_count}</p>
                             <p className="mt-0.5 text-[11px] text-[#5A6270]">Dari kolaborasi selesai</p>
                         </div>
                     </div>
@@ -265,19 +234,13 @@ export default function KlienPublicProfileShow({
                         {/* Lowongan Aktif */}
                         <section className="space-y-4">
                             <div className="flex items-center justify-between">
-                                <h2 className="text-lg font-bold text-[#0F1115]">
-                                    Lowongan Sedang Dibuka ({lowongan_aktif.length})
-                                </h2>
+                                <h2 className="text-lg font-bold text-[#0F1115]">Lowongan Sedang Dibuka ({lowongan_aktif.length})</h2>
                             </div>
 
                             {lowongan_aktif.length === 0 ? (
                                 <div className="rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] p-6 text-center">
-                                    <p className="text-sm font-medium text-[#0F1115]">
-                                        Belum ada lowongan aktif saat ini.
-                                    </p>
-                                    <p className="mt-1 text-xs text-[#5A6270]">
-                                        Klien ini belum membuka lowongan baru untuk dilamar.
-                                    </p>
+                                    <p className="text-sm font-medium text-[#0F1115]">Belum ada lowongan aktif saat ini.</p>
+                                    <p className="mt-1 text-xs text-[#5A6270]">Klien ini belum membuka lowongan baru untuk dilamar.</p>
                                 </div>
                             ) : (
                                 <div className="space-y-3">
@@ -295,43 +258,31 @@ export default function KlienPublicProfileShow({
                                                         <span className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-medium text-[#374151]">
                                                             {job.kategori_nama}
                                                         </span>
-                                                        <span className="text-xs text-[#5A6270]">
-                                                            {job.waktu_terbit_label}
-                                                        </span>
+                                                        <span className="text-xs text-[#5A6270]">{job.waktu_terbit_label}</span>
                                                     </div>
 
-                                                    <h3 className="text-base font-bold text-[#0F1115]">
-                                                        {job.judul}
-                                                    </h3>
+                                                    <h3 className="text-base font-bold text-[#0F1115]">{job.judul}</h3>
                                                 </div>
 
                                                 {isFreelancer && (
                                                     <Link
                                                         href={`/lamaran/create?lowongan_id=${job.id}`}
-                                                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#7C3AED] px-4 py-2 text-xs font-semibold text-white hover:bg-[#6D28D9] transition-colors"
+                                                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#7C3AED] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9]"
                                                     >
                                                         <span>Lamar</span>
-                                                        <span className="material-symbols-outlined text-[14px]">
-                                                            arrow_forward
-                                                        </span>
+                                                        <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                                                     </Link>
                                                 )}
                                             </div>
 
-                                            <p className="mt-2 line-clamp-2 text-sm text-[#5A6270] leading-relaxed">
-                                                {job.deskripsi}
-                                            </p>
+                                            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#5A6270]">{job.deskripsi}</p>
 
                                             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-[#E5E7EB]/70 pt-3 text-xs text-[#5A6270]">
                                                 <span className="font-semibold text-[#0F1115] tabular-nums">
                                                     {formatAnggaranRange(job.anggaran_min, job.anggaran_maks)}
                                                 </span>
-                                                {job.tenggat && (
-                                                    <span>Tenggat: {job.tenggat}</span>
-                                                )}
-                                                <span className="tabular-nums">
-                                                    {job.pelamar_count} pelamar
-                                                </span>
+                                                {job.tenggat && <span>Tenggat: {job.tenggat}</span>}
+                                                <span className="tabular-nums">{job.pelamar_count} pelamar</span>
                                             </div>
                                         </article>
                                     ))}
@@ -341,30 +292,19 @@ export default function KlienPublicProfileShow({
 
                         {/* Riwayat Proyek Selesai */}
                         <section className="space-y-4">
-                            <h2 className="text-lg font-bold text-[#0F1115]">
-                                Riwayat Proyek Selesai ({proyek_selesai.length})
-                            </h2>
+                            <h2 className="text-lg font-bold text-[#0F1115]">Riwayat Proyek Selesai ({proyek_selesai.length})</h2>
 
                             {proyek_selesai.length === 0 ? (
                                 <div className="rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] p-6 text-center">
-                                    <p className="text-sm font-medium text-[#0F1115]">
-                                        Belum ada riwayat proyek selesai.
-                                    </p>
-                                    <p className="mt-1 text-xs text-[#5A6270]">
-                                        Proyek yang telah dikonfirmasi selesai akan tampil di sini.
-                                    </p>
+                                    <p className="text-sm font-medium text-[#0F1115]">Belum ada riwayat proyek selesai.</p>
+                                    <p className="mt-1 text-xs text-[#5A6270]">Proyek yang telah dikonfirmasi selesai akan tampil di sini.</p>
                                 </div>
                             ) : (
                                 <div className="divide-y divide-[#E5E7EB] rounded-2xl border border-[#E5E7EB] bg-white">
                                     {proyek_selesai.map((item) => (
-                                        <div
-                                            key={item.id}
-                                            className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
-                                        >
+                                        <div key={item.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                                             <div className="space-y-0.5">
-                                                <p className="text-sm font-semibold text-[#0F1115]">
-                                                    {item.judul}
-                                                </p>
+                                                <p className="text-sm font-semibold text-[#0F1115]">{item.judul}</p>
                                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A6270]">
                                                     <span>
                                                         Freelancer:{' '}
@@ -379,13 +319,11 @@ export default function KlienPublicProfileShow({
                                                             item.freelancer_nama
                                                         )}
                                                     </span>
-                                                    {item.tgl_selesai && (
-                                                        <span>Selesai {item.tgl_selesai}</span>
-                                                    )}
+                                                    {item.tgl_selesai && <span>Selesai {item.tgl_selesai}</span>}
                                                 </div>
                                             </div>
 
-                                            <span className="self-start sm:self-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 tabular-nums">
+                                            <span className="self-start rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 tabular-nums sm:self-center">
                                                 {formatRupiah(item.harga_disepakati)}
                                             </span>
                                         </div>
@@ -397,15 +335,11 @@ export default function KlienPublicProfileShow({
 
                     {/* Right Column: Reviews from Freelancers */}
                     <div className="space-y-4 lg:col-span-5">
-                        <h2 className="text-lg font-bold text-[#0F1115]">
-                            Ulasan dari Freelancer ({ulasan.length})
-                        </h2>
+                        <h2 className="text-lg font-bold text-[#0F1115]">Ulasan dari Freelancer ({ulasan.length})</h2>
 
                         {ulasan.length === 0 ? (
                             <div className="rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] p-6 text-center">
-                                <p className="text-sm font-medium text-[#0F1115]">
-                                    Belum ada ulasan dari Freelancer.
-                                </p>
+                                <p className="text-sm font-medium text-[#0F1115]">Belum ada ulasan dari Freelancer.</p>
                                 <p className="mt-1 text-xs text-[#5A6270]">
                                     Ulasan muncul setelah kolaborasi proyek selesai dan saling memberi penilaian.
                                 </p>
@@ -413,38 +347,25 @@ export default function KlienPublicProfileShow({
                         ) : (
                             <div className="space-y-3">
                                 {ulasan.map((review) => (
-                                    <article
-                                        key={review.id}
-                                        className="rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] p-5 space-y-2.5"
-                                    >
+                                    <article key={review.id} className="space-y-2.5 rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] p-5">
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-1">
                                                 {Array.from({ length: 5 }).map((_, idx) => (
                                                     <span
                                                         key={idx}
                                                         className={`material-symbols-outlined text-[16px] ${
-                                                            idx < review.rating
-                                                                ? 'text-amber-500'
-                                                                : 'text-[#D1D5DB]'
+                                                            idx < review.rating ? 'text-amber-500' : 'text-[#D1D5DB]'
                                                         }`}
                                                     >
                                                         star
                                                     </span>
                                                 ))}
-                                                <span className="ml-1 text-xs font-bold text-[#0F1115] tabular-nums">
-                                                    {review.rating.toFixed(1)}
-                                                </span>
+                                                <span className="ml-1 text-xs font-bold text-[#0F1115] tabular-nums">{review.rating.toFixed(1)}</span>
                                             </div>
-                                            <span className="text-[11px] text-[#5A6270]">
-                                                {review.tanggal}
-                                            </span>
+                                            <span className="text-[11px] text-[#5A6270]">{review.tanggal}</span>
                                         </div>
 
-                                        {review.komentar && (
-                                            <p className="text-sm text-[#0F1115] leading-relaxed">
-                                                "{review.komentar}"
-                                            </p>
-                                        )}
+                                        {review.komentar && <p className="text-sm leading-relaxed text-[#0F1115]">"{review.komentar}"</p>}
 
                                         <div className="pt-1 text-xs text-[#5A6270]">
                                             Oleh{' '}
@@ -456,9 +377,7 @@ export default function KlienPublicProfileShow({
                                                     {review.pemberi_nama}
                                                 </Link>
                                             ) : (
-                                                <span className="font-semibold text-[#0F1115]">
-                                                    {review.pemberi_nama}
-                                                </span>
+                                                <span className="font-semibold text-[#0F1115]">{review.pemberi_nama}</span>
                                             )}
                                         </div>
                                     </article>

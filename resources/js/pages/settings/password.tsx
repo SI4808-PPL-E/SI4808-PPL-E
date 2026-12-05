@@ -43,9 +43,7 @@ export default function Password() {
                 <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-8">
                     <div>
                         <h3 className="text-lg font-semibold text-[#0F1115]">Ubah Kata Sandi</h3>
-                        <p className="mt-1 text-sm text-[#5A6270]">
-                            Gunakan kombinasi kata sandi yang panjang dan unik agar akun Anda tetap aman.
-                        </p>
+                        <p className="mt-1 text-sm text-[#5A6270]">Gunakan kombinasi kata sandi yang panjang dan unik agar akun Anda tetap aman.</p>
                     </div>
 
                     <form onSubmit={updatePassword} className="mt-6 space-y-5">

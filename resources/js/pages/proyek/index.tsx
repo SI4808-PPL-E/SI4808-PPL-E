@@ -58,10 +58,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
             maximumFractionDigits: 0,
         }).format(Number(val) || 0);
 
-    const runningProjects = useMemo(
-        () => proyekList.data.filter((item) => item.status === 'Berjalan'),
-        [proyekList.data],
-    );
+    const runningProjects = useMemo(() => proyekList.data.filter((item) => item.status === 'Berjalan'), [proyekList.data]);
 
     const activeContractValue = useMemo(
         () => runningProjects.reduce((sum, item) => sum + (Number(item.harga_disepakati) || 0), 0),
@@ -93,12 +90,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
             const code = `#prj-${item.id.toString().padStart(4, '0')}`;
             const org = (item.klien_profile?.nama_organisasi ?? '').toLowerCase();
             const freelancer = (item.freelancer_profile?.user?.name ?? '').toLowerCase();
-            return (
-                code.includes(q) ||
-                `proyek #${item.id}`.includes(q) ||
-                org.includes(q) ||
-                freelancer.includes(q)
-            );
+            return code.includes(q) || `proyek #${item.id}`.includes(q) || org.includes(q) || freelancer.includes(q);
         });
     }, [proyekList.data, statusFilter, searchQuery]);
 
@@ -116,10 +108,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                     <div className="flex flex-col gap-2">
                         <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">Proyek Saya</h1>
                         <p className="text-sm text-[#5A6270]">
-                            Nilai kontrak berjalan:{' '}
-                            <span className="font-bold text-[#6D28D9] tabular-nums">
-                                {formatRupiah(activeContractValue)}
-                            </span>{' '}
+                            Nilai kontrak berjalan: <span className="font-bold text-[#6D28D9] tabular-nums">{formatRupiah(activeContractValue)}</span>{' '}
                             · {runningProjects.length} proyek aktif dari {proyekList.total} total kontrak
                         </p>
                     </div>
@@ -188,9 +177,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                     ) : filteredProyek.length === 0 ? (
                         <section className="flex flex-col items-center justify-center rounded-2xl bg-[#F9F9FB] px-6 py-14 text-center">
                             <h2 className="text-base font-semibold text-[#0F1115]">Tidak ada proyek yang cocok</h2>
-                            <p className="mt-1 text-sm text-[#5A6270]">
-                                Coba ubah kata kunci pencarian atau pilih tab Semua.
-                            </p>
+                            <p className="mt-1 text-sm text-[#5A6270]">Coba ubah kata kunci pencarian atau pilih tab Semua.</p>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -217,9 +204,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                                     >
                                         <div className="flex min-w-0 flex-1 flex-col gap-2">
                                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                                                <span className="font-mono text-[11px] font-semibold text-[#5A6270]">
-                                                    #{code}
-                                                </span>
+                                                <span className="font-mono text-[11px] font-semibold text-[#5A6270]">#{code}</span>
                                                 <span
                                                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadge(proyek.status)}`}
                                                 >
@@ -238,9 +223,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
 
                                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5A6270]">
                                                 <span className="inline-flex items-center gap-1">
-                                                    <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">
-                                                        business
-                                                    </span>
+                                                    <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">business</span>
                                                     {proyek.klien_profile?.nama_organisasi ?? 'Klien JobMate'}
                                                 </span>
                                                 <span>·</span>
@@ -262,9 +245,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                                                     <span className="text-[#5A6270]">
                                                         Milestone {doneMilestones}/{totalMilestones}
                                                     </span>
-                                                    <span className="font-semibold text-[#0F1115] tabular-nums">
-                                                        {progress}%
-                                                    </span>
+                                                    <span className="font-semibold text-[#0F1115] tabular-nums">{progress}%</span>
                                                 </div>
                                                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
                                                     <div
