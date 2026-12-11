@@ -20,6 +20,8 @@ class DokumenVerifikasi extends Model
         'jenis_dokumen_id',
         'file_path',
         'kedaluwarsa',
+        'kedaluwarsa_ditandai_pada',
+        'lewat_retensi_ditandai_pada',
     ];
 
     /**
@@ -29,6 +31,8 @@ class DokumenVerifikasi extends Model
     {
         return [
             'kedaluwarsa' => 'date',
+            'kedaluwarsa_ditandai_pada' => 'datetime',
+            'lewat_retensi_ditandai_pada' => 'datetime',
         ];
     }
 

@@ -7,6 +7,7 @@ namespace App\Modules\Proyek\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Proyek\Models\Submission;
 use App\Modules\Proyek\Services\DiskusiProyekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -58,10 +59,13 @@ class ProyekController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        $bolehLihatBukti = $user->can('viewAny', [Submission::class, $proyek]);
+
         $proyek->load([
             'klienProfile.user:id,name,email',
             'freelancerProfile.user:id,name,email',
             'milestones' => fn ($q) => $q->orderBy('deadline', 'asc')->orderBy('id', 'asc'),
+            ...($bolehLihatBukti ? ['milestones.submissions' => fn ($q) => $q->latest('id')] : []),
         ]);
 
         return Inertia::render('proyek/show', [
@@ -90,6 +94,14 @@ class ProyekController extends Controller
                     'deadline' => $m->deadline?->format('Y-m-d'),
                     'status' => $m->status->value,
                     'can_be_marked_done' => $m->canBeMarkedDone(),
+                    'bukti' => $bolehLihatBukti ? $m->submissions->map(fn (Submission $submission) => [
+                        'id' => $submission->id,
+                        'unduh_url' => $submission->file_path === null ? null : route('proyek.bukti.download', [$proyek, $m, $submission]),
+                        'tautan' => $submission->tautan,
+                        'catatan_freelancer' => $submission->catatan_freelancer,
+                        'umpan_balik_klien' => $submission->umpan_balik_klien,
+                        'dikirim_pada' => $submission->created_at?->toIso8601String(),
+                    ]) : [],
                 ]),
             ],
             // PBI-M5-03: daftar diskusi berulir; serialisasi eksplisit di
@@ -99,6 +111,9 @@ class ProyekController extends Controller
                 : $this->diskusiService->daftarKosong(),
             'can' => [
                 'manage_task' => $user->can('manageTask', $proyek),
+                'lihat_bukti' => $bolehLihatBukti,
+                'kirim_bukti' => $proyek->isBerjalan() && $user->can('create', [Submission::class, $proyek]),
+                'minta_perbaikan' => $proyek->isBerjalan() && $user->can('requestRevision', [Submission::class, $proyek]),
                 'is_freelancer' => $user->isFreelancer() && $user->freelancerProfile?->id === $proyek->freelancer_profile_id,
                 'is_klien' => $user->isKlien() && $user->klienProfile?->id === $proyek->klien_profile_id,
             ],

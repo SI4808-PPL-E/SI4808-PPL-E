@@ -6,10 +6,12 @@ namespace App\Modules\Konfigurasi\Services;
 
 use App\Models\User;
 use App\Modules\Konfigurasi\Models\JenisDokumen;
+use App\Modules\Konfigurasi\Models\Keahlian;
 use App\Modules\Konfigurasi\Models\PengaturanSistem;
 use App\Modules\Lowongan\Models\KategoriKeahlian;
 use App\Modules\Profil\Models\TingkatPengalaman;
 use App\Modules\Shared\Services\LogAktivitasService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -88,6 +90,29 @@ class ConfigurationService
                 'nama' => $kategori->nama,
                 'aktif' => $kategori->aktif,
                 'terpakai' => (int) ($jumlahLowongan[$kategori->id] ?? 0) > 0,
+            ])
+            ->all();
+    }
+
+    /**
+     * @return list<array{id:int,nama:string,aktif:bool,terpakai:bool}>
+     */
+    public function daftarKeahlian(): array
+    {
+        $jumlahProfil = DB::table('freelancer_keahlian')
+            ->select('keahlian_id')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('keahlian_id')
+            ->pluck('total', 'keahlian_id');
+
+        return Keahlian::query()
+            ->orderBy('nama')
+            ->get()
+            ->map(fn (Keahlian $keahlian): array => [
+                'id' => $keahlian->id,
+                'nama' => $keahlian->nama,
+                'aktif' => $keahlian->aktif,
+                'terpakai' => (int) ($jumlahProfil[$keahlian->id] ?? 0) > 0,
             ])
             ->all();
     }
@@ -239,6 +264,74 @@ class ConfigurationService
         });
     }
 
+    /** @param array{nama:string,aktif?:bool|string|int} $data */
+    public function buatKeahlian(User $admin, array $data): Keahlian
+    {
+        return DB::transaction(function () use ($admin, $data): Keahlian {
+            $keahlian = Keahlian::query()->create([
+                'nama' => $data['nama'],
+                'aktif' => (bool) ($data['aktif'] ?? true),
+            ]);
+
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: 'TAMBAH_KEAHLIAN',
+                entitas: $keahlian,
+                dataBaru: $this->dataKeahlian($keahlian)
+            );
+
+            return $keahlian;
+        });
+    }
+
+    /** @param array{nama:string,aktif?:bool|string|int} $data */
+    public function perbaruiKeahlian(User $admin, Keahlian $keahlian, array $data): Keahlian
+    {
+        return DB::transaction(function () use ($admin, $keahlian, $data): Keahlian {
+            $keahlian = Keahlian::query()->whereKey($keahlian->getKey())->lockForUpdate()->firstOrFail();
+            $dataLama = $this->dataKeahlian($keahlian);
+
+            $keahlian->update([
+                'nama' => $data['nama'],
+                'aktif' => (bool) ($data['aktif'] ?? $keahlian->aktif),
+            ]);
+
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: 'UBAH_KEAHLIAN',
+                entitas: $keahlian,
+                dataLama: $dataLama,
+                dataBaru: $this->dataKeahlian($keahlian)
+            );
+
+            return $keahlian;
+        });
+    }
+
+    public function hapusKeahlian(User $admin, Keahlian $keahlian): void
+    {
+        DB::transaction(function () use ($admin, $keahlian): void {
+            $keahlian = Keahlian::query()->whereKey($keahlian->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($keahlian->freelancerProfiles()->exists()) {
+                throw ValidationException::withMessages([
+                    'keahlian' => 'Keahlian sudah dipakai dan hanya dapat dinonaktifkan.',
+                ]);
+            }
+
+            $dataLama = $this->dataKeahlian($keahlian);
+            $keahlian->delete();
+
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: 'HAPUS_KEAHLIAN',
+                entitas: $keahlian,
+                dataLama: $dataLama,
+                dataBaru: null
+            );
+        });
+    }
+
     /** @return Collection<int, TingkatPengalaman> */
     public function daftarTingkat(): Collection
     {
@@ -246,6 +339,140 @@ class ConfigurationService
             ->orderBy('rentang_bulan_min')
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * @return list<array{id:int,nama:string,rentang_bulan_min:int,rentang_bulan_max:?int,kuota_lamaran_harian:int,kuota_berikutnya:?int,berlaku_mulai:?string}>
+     */
+    public function daftarTingkatUntukKonfigurasi(): array
+    {
+        return $this->daftarTingkat()
+            ->map(fn (TingkatPengalaman $tingkat): array => [
+                'id' => $tingkat->id,
+                'nama' => $tingkat->nama,
+                'rentang_bulan_min' => $tingkat->rentang_bulan_min,
+                'rentang_bulan_max' => $tingkat->rentang_bulan_max,
+                'kuota_lamaran_harian' => $this->kuotaLamaranHarianEfektif($tingkat),
+                'kuota_berikutnya' => $tingkat->berlaku_mulai?->isFuture()
+                    ? $tingkat->kuota_berikutnya
+                    : null,
+                'berlaku_mulai' => $tingkat->berlaku_mulai?->isFuture()
+                    ? $tingkat->berlaku_mulai->toIso8601String()
+                    : null,
+            ])
+            ->all();
+    }
+
+    public function bacaKuotaLamaranHarian(int $tingkatId): int
+    {
+        $tingkat = TingkatPengalaman::query()->find($tingkatId);
+
+        if (! $tingkat) {
+            throw ValidationException::withMessages([
+                'tingkat_id' => 'Tingkat pengalaman tidak ditemukan.',
+            ]);
+        }
+
+        return $this->kuotaLamaranHarianEfektif($tingkat);
+    }
+
+    /**
+     * @param  array{rentang_bulan_min:int|string,rentang_bulan_max:int|string|null,kuota_lamaran_harian:int|string}  $data
+     *
+     * @throws ValidationException
+     */
+    public function perbaruiTingkat(User $admin, int $tingkatId, array $data): TingkatPengalaman
+    {
+        return DB::transaction(function () use ($admin, $tingkatId, $data): TingkatPengalaman {
+            $tingkatList = TingkatPengalaman::query()
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $tingkat = $tingkatList->firstWhere('id', $tingkatId);
+
+            if (! $tingkat) {
+                throw ValidationException::withMessages([
+                    'tingkat_id' => 'Tingkat pengalaman tidak ditemukan.',
+                ]);
+            }
+
+            $rentangMin = (int) $data['rentang_bulan_min'];
+            $rentangMax = $data['rentang_bulan_max'] === null
+                ? null
+                : (int) $data['rentang_bulan_max'];
+
+            $this->pastikanRentangTingkatValid($tingkatList, $tingkatId, $rentangMin, $rentangMax);
+
+            $waktuSekarang = CarbonImmutable::now('UTC');
+            $tanggalBerlakuBerikutnya = CarbonImmutable::now('Asia/Jakarta')
+                ->addDay()
+                ->startOfDay();
+            $waktuBerlakuBerikutnya = null;
+            $kuotaAktif = $this->kuotaLamaranHarianEfektif($tingkat);
+            $kuotaDiminta = (int) $data['kuota_lamaran_harian'];
+            $jadwalMasihAkanDatang = $tingkat->kuota_berikutnya !== null
+                && $tingkat->berlaku_mulai !== null
+                && $tingkat->berlaku_mulai->greaterThan($waktuSekarang);
+
+            $dataLama = $this->dataTingkat($tingkat, $kuotaAktif);
+
+            $tingkat->rentang_bulan_min = $rentangMin;
+            $tingkat->rentang_bulan_max = $rentangMax;
+
+            if ($jadwalMasihAkanDatang && $kuotaDiminta === $kuotaAktif) {
+                $tingkat->kuota_lamaran_harian = $kuotaAktif;
+                $tingkat->kuota_berikutnya = null;
+                $tingkat->berlaku_mulai = null;
+            } elseif (! $jadwalMasihAkanDatang && $kuotaDiminta !== $kuotaAktif) {
+                $tingkat->kuota_lamaran_harian = $kuotaAktif;
+                $tingkat->kuota_berikutnya = $kuotaDiminta;
+                $tingkat->berlaku_mulai = null;
+                $waktuBerlakuBerikutnya = $tanggalBerlakuBerikutnya->format('Y-m-d H:i:sP');
+            } elseif ($jadwalMasihAkanDatang && $kuotaDiminta !== $tingkat->kuota_berikutnya) {
+                $tingkat->kuota_berikutnya = $kuotaDiminta;
+                $tingkat->berlaku_mulai = null;
+                $waktuBerlakuBerikutnya = $tanggalBerlakuBerikutnya->format('Y-m-d H:i:sP');
+            } elseif (! $jadwalMasihAkanDatang) {
+                $tingkat->kuota_lamaran_harian = $kuotaAktif;
+                $tingkat->kuota_berikutnya = null;
+                $tingkat->berlaku_mulai = null;
+            }
+
+            $tingkat->save();
+            if ($waktuBerlakuBerikutnya !== null) {
+                DB::table('tingkat_pengalaman')
+                    ->where('id', $tingkat->id)
+                    ->update(['berlaku_mulai' => $waktuBerlakuBerikutnya]);
+                $tingkat->refresh();
+            }
+
+            $dataBaru = $this->dataTingkat($tingkat, $this->kuotaLamaranHarianEfektif($tingkat));
+
+            if ($dataLama !== $dataBaru) {
+                $this->logAktivitasService->catat(
+                    userId: $admin->id,
+                    aksi: 'UBAH_TINGKAT_PENGALAMAN',
+                    entitas: $tingkat,
+                    dataLama: $dataLama,
+                    dataBaru: $dataBaru
+                );
+            }
+
+            return $tingkat;
+        });
+    }
+
+    public function kuotaLamaranHarianEfektif(TingkatPengalaman $tingkat): int
+    {
+        if (
+            $tingkat->kuota_berikutnya !== null
+            && $tingkat->berlaku_mulai !== null
+            && ! $tingkat->berlaku_mulai->isFuture()
+        ) {
+            return $tingkat->kuota_berikutnya;
+        }
+
+        return $tingkat->kuota_lamaran_harian;
     }
 
     /**
@@ -286,6 +513,56 @@ class ConfigurationService
         }
 
         return "{$tingkat->rentang_bulan_min}-{$tingkat->rentang_bulan_max}";
+    }
+
+    /**
+     * @param  Collection<int, TingkatPengalaman>  $tingkatList
+     *
+     * @throws ValidationException
+     */
+    private function pastikanRentangTingkatValid(
+        Collection $tingkatList,
+        int $tingkatId,
+        int $rentangMin,
+        ?int $rentangMax
+    ): void {
+        if ($rentangMax !== null && $rentangMax < $rentangMin) {
+            throw ValidationException::withMessages([
+                'rentang_bulan_max' => 'Batas maksimum harus sama dengan atau lebih besar dari batas minimum.',
+            ]);
+        }
+
+        foreach ($tingkatList as $tingkatLain) {
+            if ($tingkatLain->id === $tingkatId) {
+                continue;
+            }
+
+            $batasAtasLain = $tingkatLain->rentang_bulan_max ?? PHP_INT_MAX;
+            $batasAtasBaru = $rentangMax ?? PHP_INT_MAX;
+            $rentangBertumpangTindih = $rentangMin <= $batasAtasLain
+                && $tingkatLain->rentang_bulan_min <= $batasAtasBaru;
+
+            if ($rentangBertumpangTindih) {
+                throw ValidationException::withMessages([
+                    'rentang_bulan_min' => "Rentang pengalaman bertumpang tindih dengan tingkat {$tingkatLain->nama}.",
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @return array{nama:string,rentang_bulan_min:int,rentang_bulan_max:?int,kuota_lamaran_harian:int,kuota_berikutnya:?int,berlaku_mulai:?string}
+     */
+    private function dataTingkat(TingkatPengalaman $tingkat, int $kuotaEfektif): array
+    {
+        return [
+            'nama' => $tingkat->nama,
+            'rentang_bulan_min' => $tingkat->rentang_bulan_min,
+            'rentang_bulan_max' => $tingkat->rentang_bulan_max,
+            'kuota_lamaran_harian' => $kuotaEfektif,
+            'kuota_berikutnya' => $tingkat->kuota_berikutnya,
+            'berlaku_mulai' => $tingkat->berlaku_mulai?->toIso8601String(),
+        ];
     }
 
     public function baca(string $kunci): string|int
@@ -516,6 +793,18 @@ class ConfigurationService
             'id' => $kategori->id,
             'nama' => $kategori->nama,
             'aktif' => $kategori->aktif,
+        ];
+    }
+
+    /**
+     * @return array{id:int,nama:string,aktif:bool}
+     */
+    private function dataKeahlian(Keahlian $keahlian): array
+    {
+        return [
+            'id' => $keahlian->id,
+            'nama' => $keahlian->nama,
+            'aktif' => $keahlian->aktif,
         ];
     }
 
