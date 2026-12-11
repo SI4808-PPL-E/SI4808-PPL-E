@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Pembayaran\Enums\StatusInvoice;
 use App\Modules\Pembayaran\Models\Invoice;
+use App\Modules\Pembayaran\Models\MutasiDompet;
 use App\Modules\Proyek\Enums\StatusProyek;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Proyek\Services\ProyekService;
@@ -21,10 +22,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * PBI-M6-03 (KE-23) — Tagihan dan setoran dana escrow (simulasi).
+ * PBI-M6-04 (KE-27) — Pelepasan dana escrow ke dompet Freelancer (UC-24).
  *
  * Aturan transaksi (docs/modul-6.md, 00-integrasi.md §4):
  * - Setiap operasi uang berada dalam DB::transaction dengan lockForUpdate.
- * - Urutan lock: proyek -> invoice. Jangan dibalik.
+ * - Urutan lock: proyek -> invoice -> dompet. Jangan dibalik.
  * - Nominal dihitung di server dengan bcmath dari harga proyek dan konfigurasi.
  * - Status proyek hanya diubah lewat ProyekService (aktifkan/batalkan).
  */
@@ -35,7 +37,8 @@ class TagihanEscrowService
     public function __construct(
         private readonly ConfigurationService $configurationService,
         private readonly ProyekService $proyekService,
-        private readonly LogAktivitasService $logAktivitasService
+        private readonly LogAktivitasService $logAktivitasService,
+        private readonly DompetService $dompetService
     ) {}
 
     /**
@@ -196,6 +199,94 @@ class TagihanEscrowService
             $this->batalkan($terkunci, $proyek, 'Tagihan escrow dibatalkan Klien', $klien->id, 'BATALKAN_TAGIHAN');
 
             return $terkunci;
+        });
+    }
+
+    /**
+     * Pelepasan dana escrow (UC-24), dipanggil konfirmasi penyelesaian M5-02 (UC-23).
+     *
+     * Prasyarat: proyek sudah Selesai (ditransisikan pemanggil lewat ProyekService pada
+     * transaksi yang sama) dan tagihan berstatus Dana Ditahan. Method ini tidak mengubah
+     * status proyek. Dalam satu transaksi: kunci proyek -> invoice -> dompet, ubah tagihan
+     * menjadi Dilepas, kredit dompet sebesar nominal_proyek - biaya_freelancer (snapshot),
+     * catat mutasi dan audit. Kegagalan apa pun me-rollback seluruhnya (dana tetap Dana Ditahan).
+     *
+     * Idempoten: tagihan yang sudah Dilepas tidak diproses ulang (sudahDiproses = true).
+     * Bila biaya Freelancer 100% (nominal bersih 0), tagihan tetap Dilepas tanpa mutasi.
+     *
+     * @return array{invoice: Invoice, mutasi: ?MutasiDompet, sudahDiproses: bool}
+     *
+     * @throws ValidationException
+     */
+    public function lepasDana(int $proyekId, ?int $aktorId = null): array
+    {
+        return DB::transaction(function () use ($proyekId, $aktorId): array {
+            $proyek = Proyek::query()->whereKey($proyekId)->lockForUpdate()->first();
+
+            if (! $proyek) {
+                throw ValidationException::withMessages([
+                    'proyek' => 'Proyek untuk pelepasan dana tidak ditemukan.',
+                ]);
+            }
+
+            $invoice = Invoice::query()->where('proyek_id', $proyek->id)->lockForUpdate()->first();
+
+            if (! $invoice) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Proyek ini belum memiliki tagihan escrow.',
+                ]);
+            }
+
+            if ($invoice->status === StatusInvoice::DILEPAS) {
+                return [
+                    'invoice' => $invoice,
+                    'mutasi' => MutasiDompet::query()->where('invoice_id', $invoice->id)->first(),
+                    'sudahDiproses' => true,
+                ];
+            }
+
+            if ($invoice->status !== StatusInvoice::DANA_DITAHAN) {
+                throw ValidationException::withMessages([
+                    'tagihan' => "Dana tagihan berstatus {$invoice->status->value} tidak dapat dilepas.",
+                ]);
+            }
+
+            if ($proyek->status !== StatusProyek::SELESAI) {
+                throw ValidationException::withMessages([
+                    'proyek' => 'Dana hanya dapat dilepas setelah proyek dikonfirmasi Selesai oleh Klien.',
+                ]);
+            }
+
+            $nominalBersih = bcsub((string) $invoice->nominal_proyek, (string) $invoice->biaya_freelancer, 2);
+            $dataLama = $this->dataAudit($invoice);
+
+            $invoice->update([
+                'status' => StatusInvoice::DILEPAS,
+                'waktu_lepas' => now(),
+            ]);
+
+            $mutasi = bccomp($nominalBersih, '0', 2) > 0
+                ? $this->dompetService->kredit(
+                    $proyek->freelancer_profile_id,
+                    $nominalBersih,
+                    "Pelepasan dana escrow proyek #{$proyek->id} (tagihan #{$invoice->id})",
+                    $invoice->id,
+                    $aktorId
+                )
+                : null;
+
+            $this->logAktivitasService->catat(
+                userId: $aktorId,
+                aksi: 'LEPAS_DANA_ESCROW',
+                entitas: $invoice,
+                dataLama: $dataLama,
+                dataBaru: $this->dataAudit($invoice) + [
+                    'nominal_bersih' => $nominalBersih,
+                    'mutasi_id' => $mutasi?->id,
+                ]
+            );
+
+            return ['invoice' => $invoice, 'mutasi' => $mutasi, 'sudahDiproses' => false];
         });
     }
 
@@ -409,6 +500,7 @@ class TagihanEscrowService
             'total' => $invoice->total,
             'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
             'waktu_bayar' => $invoice->waktu_bayar?->toISOString(),
+            'waktu_lepas' => $invoice->waktu_lepas?->toISOString(),
             'waktu_batal' => $invoice->waktu_batal?->toISOString(),
         ];
     }
