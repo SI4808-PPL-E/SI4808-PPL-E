@@ -12,6 +12,8 @@ declare(strict_types=1);
 // =============================================================================
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
+use App\Modules\Pembayaran\Controllers\AdminEscrowController;
+use App\Modules\Pembayaran\Controllers\TagihanController;
 use App\Modules\Pengumuman\Controllers\PengumumanController;
 use App\Modules\Ulasan\Controllers\AdminUlasanController;
 use App\Modules\Ulasan\Controllers\UlasanController;
@@ -49,4 +51,21 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/', [AdminUlasanController::class, 'index'])->name('index');
             Route::delete('/{ulasan}', [AdminUlasanController::class, 'destroy'])->name('destroy');
         });
+
+    // PBI-M6-03 — Tagihan escrow: Klien & Freelancer melihat miliknya (UC-28)
+    Route::middleware(['role:Klien,Freelancer'])->group(function () {
+        Route::get('/tagihan', [TagihanController::class, 'index'])->name('tagihan.index');
+        Route::get('/tagihan/{invoice}', [TagihanController::class, 'show'])->name('tagihan.show');
+    });
+
+    // PBI-M6-03 — Setor dana escrow (UC-29) dan batalkan tagihan (UC-28), khusus Klien
+    Route::middleware(['role:Klien'])->group(function () {
+        Route::post('/tagihan/{invoice}/setor', [TagihanController::class, 'setor'])->name('tagihan.setor');
+        Route::patch('/tagihan/{invoice}/batal', [TagihanController::class, 'batal'])->name('tagihan.batal');
+    });
+
+    // PBI-M6-03 — Pemantauan escrow (khusus Admin, read-only)
+    Route::middleware(['role:Admin'])->group(function () {
+        Route::get('/admin/escrow', [AdminEscrowController::class, 'index'])->name('admin.escrow.index');
+    });
 });
