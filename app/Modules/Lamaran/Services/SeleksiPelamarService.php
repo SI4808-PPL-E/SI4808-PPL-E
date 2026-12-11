@@ -180,14 +180,21 @@ class SeleksiPelamarService
             if ($statusLama === StatusLamaran::DIKIRIM) {
                 $perubahan['waktu_tinjau'] = now();
             }
+            if ($statusBaru === StatusLamaran::ACCEPTED) {
+                $perubahan['waktu_diterima'] = now();
+            }
 
             $lamaranTerkunci->update($perubahan);
+            $dataBaru = ['status' => $statusBaru->value];
+            if ($statusBaru === StatusLamaran::ACCEPTED) {
+                $dataBaru['waktu_diterima'] = $lamaranTerkunci->waktu_diterima?->toISOString();
+            }
             $this->logAktivitasService->catat(
                 userId: $userId,
                 aksi: 'UBAH_STATUS_LAMARAN',
                 entitas: $lamaranTerkunci,
                 dataLama: ['status' => $statusLama->value],
-                dataBaru: ['status' => $statusBaru->value]
+                dataBaru: $dataBaru
             );
 
             return $lamaranTerkunci;

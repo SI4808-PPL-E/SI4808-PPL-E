@@ -11,10 +11,16 @@ type ApplicationStatus = 'Dikirim' | 'Under Review' | 'Accepted' | 'Rejected' | 
 interface Application {
     id: number;
     lowongan_id: number;
+    lowongan: {
+        id: number;
+        mode: 'Freelance' | 'Karier';
+    } | null;
     proposal: string;
     penawaran_harga: string;
     estimasi_hari: number;
     status: ApplicationStatus;
+    waktu_diterima: string | null;
+    waktu_konfirmasi: string | null;
     waktu_penarikan: string | null;
     created_at: string;
 }
@@ -113,7 +119,9 @@ export default function IndexLamaran({ lamarans, status, statistik, quota }: Ind
 
     const [viewTab, setViewTab] = useState<'aktif' | 'arsip' | 'semua'>(initialViewTab);
     const [selected, setSelected] = useState<Application | null>(null);
+    const [rejectionTarget, setRejectionTarget] = useState<Application | null>(null);
     const [processing, setProcessing] = useState(false);
+    const [responseProcessing, setResponseProcessing] = useState<number | null>(null);
 
     const changeServerFilter = (value: string) => {
         router.get(route('lamaran.index'), value ? { status: value } : {}, {
@@ -138,6 +146,21 @@ export default function IndexLamaran({ lamarans, status, statistik, quota }: Ind
                 onFinish: () => {
                     setProcessing(false);
                     setSelected(null);
+                },
+            },
+        );
+    };
+
+    const respondToAcceptance = (application: Application, action: 'confirm' | 'reject') => {
+        setResponseProcessing(application.id);
+        router.post(
+            route(action === 'confirm' ? 'lamaran.konfirmasi' : 'lamaran.tolak-konfirmasi', application.id),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    setResponseProcessing(null);
+                    setRejectionTarget(null);
                 },
             },
         );
@@ -310,7 +333,9 @@ export default function IndexLamaran({ lamarans, status, statistik, quota }: Ind
                                             {items.map((item) => (
                                                 <article
                                                     key={item.id}
-                                                    className="flex flex-col justify-between gap-4 px-6 py-5 transition-colors hover:bg-[#FAFAFC] md:flex-row md:items-center"
+                                                    className={`flex flex-col justify-between gap-4 px-6 py-5 transition-colors hover:bg-[#FAFAFC] ${
+                                                        item.status === 'Accepted' ? '' : 'md:flex-row md:items-center'
+                                                    }`}
                                                 >
                                                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                                                         <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A6270]">
@@ -362,15 +387,61 @@ export default function IndexLamaran({ lamarans, status, statistik, quota }: Ind
                                                             </button>
                                                         )}
 
-                                                        {item.status === 'Accepted' && (
-                                                            <Link
-                                                                href="/proyek"
-                                                                className="rounded-full bg-[#7C3AED] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9]"
-                                                            >
-                                                                Buka Proyek
-                                                            </Link>
-                                                        )}
+                                                        {item.status === 'Accepted' &&
+                                                            item.lowongan?.mode === 'Freelance' &&
+                                                            item.waktu_konfirmasi && (
+                                                                <Link
+                                                                    href="/proyek"
+                                                                    className="rounded-full bg-[#7C3AED] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9]"
+                                                                >
+                                                                    Buka Proyek
+                                                                </Link>
+                                                            )}
                                                     </div>
+
+                                                    {item.status === 'Accepted' && (
+                                                        <div className="flex flex-col gap-2 md:w-full md:flex-row md:items-center md:justify-end">
+                                                            {item.waktu_konfirmasi ? (
+                                                                <p role="status" className="text-xs font-medium text-emerald-800">
+                                                                    Penerimaan dikonfirmasi {formatDate(item.waktu_konfirmasi)}.
+                                                                </p>
+                                                            ) : item.lowongan?.mode === 'Karier' ? (
+                                                                <>
+                                                                    {item.waktu_diterima && (
+                                                                        <p className="text-xs text-[#5A6270]">
+                                                                            Diterima {formatDate(item.waktu_diterima)} · Tinjau penerimaan Klien.
+                                                                        </p>
+                                                                    )}
+                                                                    <Button
+                                                                        type="button"
+                                                                        disabled={responseProcessing === item.id}
+                                                                        onClick={() => respondToAcceptance(item, 'confirm')}
+                                                                        className="rounded-full bg-[#7C3AED] text-xs text-white hover:bg-[#6D28D9]"
+                                                                    >
+                                                                        {responseProcessing === item.id ? 'Memproses...' : 'Konfirmasi penerimaan'}
+                                                                    </Button>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="outline"
+                                                                        disabled={responseProcessing === item.id}
+                                                                        onClick={() => setRejectionTarget(item)}
+                                                                        className="rounded-full border-rose-200 text-xs text-rose-700 hover:bg-rose-50"
+                                                                    >
+                                                                        Tolak penerimaan
+                                                                    </Button>
+                                                                </>
+                                                            ) : item.lowongan?.mode === 'Freelance' ? (
+                                                                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                                                                    Konfirmasi proyek Freelance belum tersedia karena layanan tagihan escrow belum
+                                                                    terintegrasi.
+                                                                </p>
+                                                            ) : (
+                                                                <p className="text-xs text-amber-900">
+                                                                    Detail lowongan tidak tersedia; respons belum dapat dilakukan.
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    )}
                                                 </article>
                                             ))}
                                         </div>
@@ -447,6 +518,36 @@ export default function IndexLamaran({ lamarans, status, statistik, quota }: Ind
                             className="rounded-full bg-rose-600 text-xs text-white hover:bg-rose-700"
                         >
                             {processing ? 'Memproses...' : 'Ya, Tarik Lamaran'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={rejectionTarget !== null} onOpenChange={(open) => !open && setRejectionTarget(null)}>
+                <DialogContent className="rounded-2xl sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="text-base font-bold text-[#0F1115]">Tolak Penerimaan Ini?</DialogTitle>
+                        <DialogDescription className="text-xs leading-relaxed text-[#5A6270]">
+                            Lamaran yang diterima akan ditutup dan tidak dapat dikonfirmasi kembali.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setRejectionTarget(null)}
+                            disabled={responseProcessing !== null}
+                            className="rounded-full text-xs"
+                        >
+                            Kembali
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={() => rejectionTarget && respondToAcceptance(rejectionTarget, 'reject')}
+                            disabled={responseProcessing !== null}
+                            className="rounded-full bg-rose-600 text-xs text-white hover:bg-rose-700"
+                        >
+                            {responseProcessing !== null ? 'Memproses...' : 'Ya, tutup lamaran'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
