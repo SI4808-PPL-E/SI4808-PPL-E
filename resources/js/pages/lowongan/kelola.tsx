@@ -11,6 +11,9 @@ import {
     Edit3,
     FileText,
     Filter,
+    LayoutGrid,
+    List,
+    Lock,
     Plus,
     Search,
     Trash2,
@@ -80,6 +83,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
     const [selectedStatus, setSelectedStatus] = useState(filters.status || '');
     const [selectedMode, setSelectedMode] = useState(filters.mode || '');
     const [selectedSort, setSelectedSort] = useState(filters.sort || 'terbaru');
+    const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
 
     // Dialog State
     const [modalAction, setModalAction] = useState<'tutup' | 'batalkan' | 'hapus' | 'gandakan' | null>(null);
@@ -103,7 +107,6 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
             ...newParams,
         };
 
-        // Hapus param kosong
         const cleanParams = Object.fromEntries(Object.entries(queryParams).filter(([, v]) => v !== '' && v !== undefined));
 
         router.get('/lowongan/kelola', cleanParams, {
@@ -211,28 +214,28 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
         switch (status) {
             case 'aktif':
                 return (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#6D28D9]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#7C3AED]" />
                         Aktif
                     </span>
                 );
             case 'draf':
                 return (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700">
-                        <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#5A6270]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#9CA3AF]" />
                         Draf
                     </span>
                 );
             case 'ditutup':
                 return (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
                         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                         Ditutup
                     </span>
                 );
             case 'dibatalkan':
                 return (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
                         <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                         Dibatalkan
                     </span>
@@ -245,405 +248,461 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
             <Head title="Kelola Lowongan - JobMate" />
 
             <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8 lg:pr-12 lg:pl-16">
-                {/* Header Section */}
-                <div className="flex flex-col justify-between gap-4 border-b border-[#E4E4E7] pb-8 sm:flex-row sm:items-center">
-                    <div>
-                        <div className="mb-1 flex items-center gap-2">
-                            <span className="text-xs font-bold tracking-wider text-[#006a62] uppercase">Portal Klien UMKM</span>
-                            <span className="text-[#A1A1AA]">•</span>
-                            <span className="text-xs font-medium text-[#71717A]">Manajemen &amp; Penggandaan</span>
+                <div className="flex flex-col gap-8">
+                    {/* Header Section */}
+                    <section className="flex flex-col justify-between gap-4 border-b border-[#E5E7EB] pb-6 sm:flex-row sm:items-center">
+                        <div>
+                            <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[30px]">Kelola Lowongan Kerja</h1>
+                            <p className="mt-1 max-w-2xl text-sm text-[#5A6270]">
+                                Pantau status lowongan, kelola pelamar, perbarui detail sebelum ada pelamar, atau gandakan lowongan yang pernah
+                                terbit.
+                            </p>
                         </div>
-                        <h1 className="text-2xl font-extrabold tracking-tight text-[#0F1115] sm:text-3xl">Kelola Lowongan Kerja</h1>
-                        <p className="mt-1 max-w-2xl text-sm text-[#52525B]">
-                            Pantau status lowongan, kelola pelamar, perbarui detail lowongan draf/aktif sebelum ada pelamar, atau gandakan lowongan
-                            yang pernah terbit.
-                        </p>
-                    </div>
 
-                    <div className="flex items-center gap-3">
-                        <Link
-                            href="/lowongan"
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F1115] shadow-xs transition-colors hover:bg-neutral-50"
-                        >
-                            <Search className="h-4 w-4 text-[#71717A]" />
-                            Lihat Direktori Publik
-                        </Link>
-                        <Link
-                            href="/lowongan/buat"
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#006a62] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#005049]"
-                        >
-                            <Plus className="h-4 w-4" />
-                            Buat Lowongan Baru
-                        </Link>
-                    </div>
-                </div>
-
-                {/* KPI Metric Summary Cards */}
-                <div className="my-6 grid grid-cols-2 gap-4 md:grid-cols-4">
-                    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-xs">
-                        <div className="mb-2 flex items-center justify-between text-[#71717A]">
-                            <span className="text-xs font-semibold">Total Lowongan</span>
-                            <Briefcase className="h-4 w-4 text-[#006a62]" />
-                        </div>
-                        <div className="text-2xl font-extrabold text-[#0F1115]">{stats.total}</div>
-                        <span className="mt-0.5 block text-[11px] text-[#71717A]">Semua riwayat draf &amp; terbit</span>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-xs">
-                        <div className="mb-2 flex items-center justify-between text-[#71717A]">
-                            <span className="text-xs font-semibold">Sedang Aktif</span>
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                        </div>
-                        <div className="text-2xl font-extrabold text-emerald-700">{stats.total_aktif}</div>
-                        <span className="mt-0.5 block text-[11px] text-[#71717A]">Dapat dilamar talenta</span>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-xs">
-                        <div className="mb-2 flex items-center justify-between text-[#71717A]">
-                            <span className="text-xs font-semibold">Draf Disimpan</span>
-                            <FileText className="h-4 w-4 text-zinc-600" />
-                        </div>
-                        <div className="text-2xl font-extrabold text-zinc-700">{stats.total_draf}</div>
-                        <span className="mt-0.5 block text-[11px] text-[#71717A]">Belum dipublikasikan</span>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 shadow-xs">
-                        <div className="mb-2 flex items-center justify-between text-[#71717A]">
-                            <span className="text-xs font-semibold">Ditutup / Batal</span>
-                            <Archive className="h-4 w-4 text-amber-600" />
-                        </div>
-                        <div className="text-2xl font-extrabold text-[#0F1115]">{stats.total_ditutup + stats.total_dibatalkan}</div>
-                        <span className="mt-0.5 block text-[11px] text-[#71717A]">
-                            {stats.total_ditutup} ditutup, {stats.total_dibatalkan} batal
-                        </span>
-                    </div>
-                </div>
-
-                {/* Status Tabs Filter */}
-                <div className="mb-6 flex items-center gap-2 overflow-x-auto border-b border-[#E4E4E7] pb-3">
-                    {statusTabs.map((tab) => {
-                        const isActive = selectedStatus === tab.key;
-                        return (
-                            <button
-                                key={tab.key}
-                                type="button"
-                                onClick={() => handleStatusTabChange(tab.key)}
-                                className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
-                                    isActive
-                                        ? 'bg-[#003739] text-white shadow-xs'
-                                        : 'border border-[#E4E4E7] bg-white text-[#52525B] hover:bg-neutral-100 hover:text-[#0F1115]'
-                                }`}
+                        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+                            <Link
+                                href="/lowongan"
+                                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F1115] transition-colors hover:border-[#C4B5FD] hover:bg-[#F5F3FF] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
                             >
-                                {tab.label}
-                                <span
-                                    className={`py-0.2 rounded-full px-1.5 text-[10px] font-bold ${
-                                        isActive ? 'bg-white/20 text-white' : 'bg-neutral-100 text-[#71717A]'
-                                    }`}
-                                >
-                                    {tab.count}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-
-                {/* Search & Mode Toolbar */}
-                <div className="mb-6 flex flex-col items-center justify-between gap-3 rounded-2xl border border-[#E4E4E7] bg-white p-3 shadow-xs sm:p-4 md:flex-row">
-                    <form onSubmit={handleSearchSubmit} className="relative w-full md:w-96">
-                        <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#A1A1AA]" />
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Cari judul atau kata kunci..."
-                            className="w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] py-2 pr-4 pl-9 text-sm text-[#0F1115] placeholder:text-[#A1A1AA] focus:bg-white focus:ring-2 focus:ring-[#006a62]/30 focus:outline-hidden"
-                        />
-                    </form>
-
-                    <div className="flex w-full items-center justify-end gap-3 md:w-auto">
-                        <div className="flex shrink-0 items-center gap-1.5 text-xs text-[#71717A]">
-                            <Filter className="h-3.5 w-3.5" />
-                            <span>Mode:</span>
-                        </div>
-                        <select
-                            value={selectedMode}
-                            onChange={(e) => handleModeChange(e.target.value)}
-                            aria-label="Filter berdasarkan mode lowongan"
-                            className="rounded-xl border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F1115] focus:ring-2 focus:ring-[#006a62]/30"
-                        >
-                            <option value="">Semua Mode</option>
-                            <option value="Freelance">Freelance (Escrow)</option>
-                            <option value="Karier">Karier (Perekrutan)</option>
-                        </select>
-
-                        <select
-                            value={selectedSort}
-                            onChange={(e) => handleSortChange(e.target.value)}
-                            aria-label="Urutkan daftar lowongan"
-                            className="rounded-xl border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F1115] focus:ring-2 focus:ring-[#006a62]/30"
-                        >
-                            <option value="terbaru">Terbaru Dibuat</option>
-                            <option value="terlama">Terlama</option>
-                            <option value="tenggat">Tenggat Terdekat</option>
-                            <option value="budget_tinggi">Anggaran Tertinggi</option>
-                        </select>
-                    </div>
-                </div>
-
-                {/* Job List Container */}
-                {lowonganList.data.length === 0 ? (
-                    <div className="rounded-2xl border border-[#E4E4E7] bg-white p-12 text-center shadow-xs">
-                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-[#71717A]">
-                            <Briefcase className="h-6 w-6" />
-                        </div>
-                        <h3 className="text-base font-bold text-[#0F1115]">Belum ada lowongan yang sesuai</h3>
-                        <p className="mx-auto mt-1 mb-5 max-w-md text-xs text-[#52525B]">
-                            {searchQuery || selectedStatus || selectedMode
-                                ? 'Tidak ada lowongan yang cocok dengan filter aktif Anda. Coba reset filter atau ubah kata kunci pencarian.'
-                                : 'Anda belum membuat lowongan pekerjaan. Mulai buat lowongan baru untuk menemukan talenta mahasiswa dan fresh graduate terbaik.'}
-                        </p>
-                        {searchQuery || selectedStatus || selectedMode ? (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSearchQuery('');
-                                    setSelectedStatus('');
-                                    setSelectedMode('');
-                                    applyFilters({ q: '', status: '', mode: '' });
-                                }}
-                                className="rounded-xl bg-neutral-100 px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:bg-neutral-200"
-                            >
-                                Reset Semua Filter
-                            </button>
-                        ) : (
+                                <Search className="h-4 w-4 text-[#5A6270]" aria-hidden="true" />
+                                <span>Lihat Direktori Publik</span>
+                            </Link>
                             <Link
                                 href="/lowongan/buat"
-                                className="inline-flex items-center gap-2 rounded-xl bg-[#006a62] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#005049]"
+                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#7C3AED] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
                             >
-                                <Plus className="h-4 w-4" /> Buat Lowongan Pertama
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                                <span>Buat Lowongan Baru</span>
                             </Link>
-                        )}
-                    </div>
-                ) : (
-                    <div className="space-y-4">
-                        {lowonganList.data.map((job) => (
-                            <div
-                                key={job.id}
-                                className="flex flex-col justify-between gap-5 rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xs transition-all hover:border-[#006a62]/40 md:flex-row md:items-center"
-                            >
-                                <div className="min-w-0 flex-1 space-y-2">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        {getStatusBadge(job.status)}
-                                        <span className="rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-800">
-                                            {job.mode === 'Freelance' ? 'Mode Freelance' : 'Mode Karier'}
-                                        </span>
-                                        {job.kategori && (
-                                            <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-[#52525B]">
-                                                {job.kategori.nama}
-                                            </span>
-                                        )}
-                                        {job.is_menjadi_proyek && (
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-[11px] font-bold text-purple-700">
-                                                <CheckCircle2 className="h-3 w-3" /> Sudah Menjadi Proyek
-                                            </span>
-                                        )}
-                                    </div>
+                        </div>
+                    </section>
 
-                                    <div>
-                                        <h2 className="line-clamp-1 text-base font-bold text-[#0F1115] transition-colors hover:text-[#006a62]">
-                                            {job.judul}
-                                        </h2>
-                                        <p className="mt-0.5 line-clamp-2 text-xs text-[#52525B]">{job.deskripsi}</p>
-                                    </div>
-
-                                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-1 text-xs text-[#71717A]">
-                                        <div className="font-semibold text-[#0F1115]">
-                                            {formatRupiah(job.anggaran_min)} &ndash; {formatRupiah(job.anggaran_maks)}
-                                        </div>
-                                        <div className="flex items-center gap-1.5">
-                                            <Calendar className="h-3.5 w-3.5 text-[#A1A1AA]" />
-                                            <span>
-                                                Tenggat: <strong className="text-[#0F1115]">{job.tenggat_formatted}</strong>
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-1.5">
-                                            <Users className="h-3.5 w-3.5 text-[#006a62]" />
-                                            <span className="font-semibold text-[#006a62]">{job.pelamar_count} Pelamar Terdaftar</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Action Toolbar Buttons */}
-                                <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-neutral-100 pt-3 md:border-t-0 md:pt-0">
-                                    {/* Tombol Edit: hanya sebelum ada pelamar */}
-                                    {job.can_edit ? (
-                                        <Link
-                                            href={`/lowongan/${job.id}/edit`}
-                                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F1115] transition-colors hover:bg-neutral-50"
-                                            title="Ubah detail lowongan (belum ada pelamar)"
-                                        >
-                                            <Edit3 className="h-3.5 w-3.5 text-[#006a62]" />
-                                            Ubah
-                                        </Link>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            disabled
-                                            className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-neutral-400"
-                                            title="Detail lowongan terkunci karena sudah ada pelamar yang mendaftar"
-                                        >
-                                            <Edit3 className="h-3.5 w-3.5" />
-                                            Terkunci
-                                        </button>
-                                    )}
-
-                                    {/* Tombol Gandakan: berlaku jika pernah terbit (bukan draf) */}
-                                    {job.can_duplicate && (
-                                        <button
-                                            type="button"
-                                            onClick={() => openConfirmModal('gandakan', job)}
-                                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F1115] transition-colors hover:bg-neutral-50"
-                                            title="Salin lowongan menjadi draf baru tanpa pelamar/proyek"
-                                        >
-                                            <Copy className="h-3.5 w-3.5 text-[#006a62]" />
-                                            Gandakan
-                                        </button>
-                                    )}
-
-                                    {/* Tombol Tutup Lowongan: jika sedang aktif */}
-                                    {job.can_close && (
-                                        <button
-                                            type="button"
-                                            onClick={() => openConfirmModal('tutup', job)}
-                                            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100"
-                                            title="Tutup pendaftaran lowongan ini"
-                                        >
-                                            <Archive className="h-3.5 w-3.5" />
-                                            Tutup
-                                        </button>
-                                    )}
-
-                                    {/* Tombol Batalkan Lowongan: jika belum dibatalkan */}
-                                    {job.can_cancel && (
-                                        <button
-                                            type="button"
-                                            onClick={() => openConfirmModal('batalkan', job)}
-                                            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-50"
-                                            title="Batalkan lowongan kerja"
-                                        >
-                                            <Ban className="h-3.5 w-3.5 text-neutral-500" />
-                                            Batal
-                                        </button>
-                                    )}
-
-                                    {/* Tombol Hapus (Soft Delete): ditolak jika sudah jadi proyek */}
-                                    {job.can_delete ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => openConfirmModal('hapus', job)}
-                                            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
-                                            title="Hapus lowongan dengan soft delete"
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                            Hapus
-                                        </button>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            disabled
-                                            className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-neutral-400"
-                                            title="Tidak dapat dihapus karena sudah berlanjut menjadi proyek"
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                            Hapus
-                                        </button>
-                                    )}
-                                </div>
+                    {/* KPI Metric Summary Cards */}
+                    <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                        <div className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#C4B5FD]">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-[#5A6270]">Total Lowongan</span>
+                                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F5F3FF] text-[#7C3AED]">
+                                    <Briefcase className="h-4 w-4" aria-hidden="true" />
+                                </span>
                             </div>
-                        ))}
-                    </div>
-                )}
+                            <div className="mt-2 text-2xl font-bold tracking-tight text-[#0F1115]">{stats.total}</div>
+                            <span className="mt-1 text-xs text-[#5A6270]">Semua riwayat draf &amp; terbit</span>
+                        </div>
 
-                {/* Pagination */}
-                {lowonganList.last_page > 1 && (
-                    <div className="mt-6 flex items-center justify-between border-t border-[#E4E4E7] pt-6">
-                        <span className="text-xs text-[#71717A]">
-                            Menampilkan halaman <strong className="text-[#0F1115]">{lowonganList.current_page}</strong> dari{' '}
-                            <strong className="text-[#0F1115]">{lowonganList.last_page}</strong> ({lowonganList.total} total)
-                        </span>
-                        <div className="flex items-center gap-1">
-                            {lowonganList.links.map((link, idx) => {
-                                if (!link.url) {
+                        <div className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#C4B5FD]">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-[#5A6270]">Sedang Aktif</span>
+                                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F5F3FF] text-[#7C3AED]">
+                                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                                </span>
+                            </div>
+                            <div className="mt-2 text-2xl font-bold tracking-tight text-[#6D28D9]">{stats.total_aktif}</div>
+                            <span className="mt-1 text-xs text-[#5A6270]">Dapat dilamar talenta</span>
+                        </div>
+
+                        <div className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#C4B5FD]">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-[#5A6270]">Draf Disimpan</span>
+                                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F6F6F9] text-[#5A6270]">
+                                    <FileText className="h-4 w-4" aria-hidden="true" />
+                                </span>
+                            </div>
+                            <div className="mt-2 text-2xl font-bold tracking-tight text-[#0F1115]">{stats.total_draf}</div>
+                            <span className="mt-1 text-xs text-[#5A6270]">Belum dipublikasikan</span>
+                        </div>
+
+                        <div className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#C4B5FD]">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-[#5A6270]">Ditutup / Batal</span>
+                                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F6F6F9] text-[#5A6270]">
+                                    <Archive className="h-4 w-4" aria-hidden="true" />
+                                </span>
+                            </div>
+                            <div className="mt-2 text-2xl font-bold tracking-tight text-[#0F1115]">
+                                {stats.total_ditutup + stats.total_dibatalkan}
+                            </div>
+                            <span className="mt-1 text-xs text-[#5A6270]">
+                                {stats.total_ditutup} ditutup · {stats.total_dibatalkan} batal
+                            </span>
+                        </div>
+                    </section>
+
+                    {/* Status Tabs & Search Toolbar */}
+                    <section className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] pb-4">
+                            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0" role="tablist" aria-label="Filter status lowongan">
+                                {statusTabs.map((tab) => {
+                                    const isActive = selectedStatus === tab.key;
                                     return (
-                                        <span
+                                        <button
+                                            key={tab.key}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={isActive}
+                                            onClick={() => handleStatusTabChange(tab.key)}
+                                            className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                                                isActive
+                                                    ? 'bg-[#7C3AED] text-white'
+                                                    : 'border border-[#E5E7EB] bg-white text-[#5A6270] hover:border-[#C4B5FD] hover:bg-[#F5F3FF] hover:text-[#6D28D9]'
+                                            }`}
+                                        >
+                                            <span>{tab.label}</span>
+                                            <span
+                                                className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold ${
+                                                    isActive ? 'bg-white/20 text-white' : 'bg-[#F6F6F9] text-[#5A6270]'
+                                                }`}
+                                            >
+                                                {tab.count}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div
+                                role="group"
+                                aria-label="Mode tampilan daftar lowongan"
+                                className="inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-[#F6F6F9] p-1"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode('list')}
+                                    aria-pressed={viewMode === 'list'}
+                                    aria-label="Tampilan daftar"
+                                    className={`inline-flex h-8 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                                        viewMode === 'list' ? 'bg-white text-[#0F1115] shadow-xs' : 'text-[#5A6270] hover:text-[#0F1115]'
+                                    }`}
+                                >
+                                    <List className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode('grid')}
+                                    aria-pressed={viewMode === 'grid'}
+                                    aria-label="Tampilan kartu"
+                                    className={`inline-flex h-8 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                                        viewMode === 'grid' ? 'bg-white text-[#0F1115] shadow-xs' : 'text-[#5A6270] hover:text-[#0F1115]'
+                                    }`}
+                                >
+                                    <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Search & Filter Row */}
+                        <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-4 md:flex-row">
+                            <form onSubmit={handleSearchSubmit} className="relative w-full md:w-96">
+                                <Search
+                                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]"
+                                    aria-hidden="true"
+                                />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Cari judul atau kata kunci..."
+                                    aria-label="Cari judul atau kata kunci lowongan"
+                                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] py-2.5 pr-4 pl-10 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                />
+                            </form>
+
+                            <div className="flex w-full flex-wrap items-center justify-end gap-3 md:w-auto">
+                                <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-[#5A6270]">
+                                    <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>Filter:</span>
+                                </div>
+                                <select
+                                    value={selectedMode}
+                                    onChange={(e) => handleModeChange(e.target.value)}
+                                    aria-label="Filter berdasarkan mode lowongan"
+                                    className="rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-xs font-semibold text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                >
+                                    <option value="">Semua Mode</option>
+                                    <option value="Freelance">Freelance (Escrow)</option>
+                                    <option value="Karier">Karier (Perekrutan)</option>
+                                </select>
+
+                                <select
+                                    value={selectedSort}
+                                    onChange={(e) => handleSortChange(e.target.value)}
+                                    aria-label="Urutkan daftar lowongan"
+                                    className="rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-xs font-semibold text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                >
+                                    <option value="terbaru">Terbaru Dibuat</option>
+                                    <option value="terlama">Terlama</option>
+                                    <option value="tenggat">Tenggat Terdekat</option>
+                                    <option value="budget_tinggi">Anggaran Tertinggi</option>
+                                </select>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Job List / Grid Container */}
+                    {lowonganList.data.length === 0 ? (
+                        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-12 text-center">
+                            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5F3FF] text-[#7C3AED]">
+                                <Briefcase className="h-6 w-6" aria-hidden="true" />
+                            </div>
+                            <h3 className="text-base font-bold text-[#0F1115]">Belum ada lowongan yang sesuai</h3>
+                            <p className="mx-auto mt-1 mb-6 max-w-md text-xs leading-relaxed text-[#5A6270]">
+                                {searchQuery || selectedStatus || selectedMode
+                                    ? 'Tidak ada lowongan yang cocok dengan filter aktif Anda. Coba reset filter atau ubah kata kunci pencarian.'
+                                    : 'Anda belum membuat lowongan pekerjaan. Mulai buat lowongan baru untuk menemukan talenta mahasiswa dan lulusan baru terbaik.'}
+                            </p>
+                            {searchQuery || selectedStatus || selectedMode ? (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearchQuery('');
+                                        setSelectedStatus('');
+                                        setSelectedMode('');
+                                        applyFilters({ q: '', status: '', mode: '' });
+                                    }}
+                                    className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-5 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#C4B5FD] hover:bg-[#F5F3FF] hover:text-[#6D28D9]"
+                                >
+                                    Reset Semua Filter
+                                </button>
+                            ) : (
+                                <Link
+                                    href="/lowongan/buat"
+                                    className="inline-flex items-center gap-2 rounded-full bg-[#7C3AED] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9]"
+                                >
+                                    <Plus className="h-4 w-4" aria-hidden="true" />
+                                    <span>Buat Lowongan Pertama</span>
+                                </Link>
+                            )}
+                        </div>
+                    ) : (
+                        <div className={viewMode === 'grid' ? 'grid grid-cols-1 gap-5 md:grid-cols-2' : 'flex flex-col gap-4'}>
+                            {lowonganList.data.map((job) => (
+                                <article
+                                    key={job.id}
+                                    className={`flex justify-between gap-5 rounded-2xl border border-[#E5E7EB] bg-white p-6 transition-colors hover:border-[#C4B5FD] ${
+                                        viewMode === 'grid' ? 'flex-col' : 'flex-col lg:flex-row lg:items-center'
+                                    }`}
+                                >
+                                    <div className="min-w-0 flex-1 space-y-2.5">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {getStatusBadge(job.status)}
+                                            <span className="rounded-full bg-[#F6F6F9] px-2.5 py-0.5 text-[11px] font-semibold text-[#5A6270]">
+                                                {job.mode === 'Freelance' ? 'Mode Freelance' : 'Mode Karier'}
+                                            </span>
+                                            {job.kategori && (
+                                                <span className="rounded-full bg-[#F6F6F9] px-2.5 py-0.5 text-[11px] font-medium text-[#5A6270]">
+                                                    {job.kategori.nama}
+                                                </span>
+                                            )}
+                                            {job.is_menjadi_proyek && (
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                                                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                                    <span>Sudah Menjadi Proyek</span>
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <h2 className="line-clamp-1 text-base font-bold text-[#0F1115]">{job.judul}</h2>
+                                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#5A6270]">{job.deskripsi}</p>
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs text-[#5A6270]">
+                                            <div className="font-semibold text-[#0F1115]">
+                                                {formatRupiah(job.anggaran_min)} &ndash; {formatRupiah(job.anggaran_maks)}
+                                            </div>
+                                            <div className="flex items-center gap-1.5">
+                                                <Calendar className="h-3.5 w-3.5 text-[#5A6270]" aria-hidden="true" />
+                                                <span>
+                                                    Tenggat: <strong className="font-semibold text-[#0F1115]">{job.tenggat_formatted}</strong>
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-1.5">
+                                                <Users className="h-3.5 w-3.5 text-[#7C3AED]" aria-hidden="true" />
+                                                <span className="font-semibold text-[#6D28D9]">{job.pelamar_count} Pelamar Terdaftar</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Action Toolbar Buttons */}
+                                    <div
+                                        className={`flex shrink-0 flex-wrap items-center gap-2 border-t border-[#E5E7EB] pt-4 ${
+                                            viewMode === 'grid' ? '' : 'lg:border-t-0 lg:pt-0'
+                                        }`}
+                                    >
+                                        {/* Tombol Edit: hanya sebelum ada pelamar */}
+                                        {job.can_edit ? (
+                                            <Link
+                                                href={`/lowongan/${job.id}/edit`}
+                                                className="inline-flex items-center gap-1.5 rounded-full border border-[#7C3AED] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#6D28D9] transition-colors hover:bg-[#F5F3FF]"
+                                                title="Ubah detail lowongan (belum ada pelamar)"
+                                            >
+                                                <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Ubah</span>
+                                            </Link>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                disabled
+                                                className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F6F6F9] px-3.5 py-1.5 text-xs font-semibold text-[#9CA3AF]"
+                                                title="Detail lowongan terkunci karena sudah ada pelamar yang mendaftar"
+                                            >
+                                                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Terkunci</span>
+                                            </button>
+                                        )}
+
+                                        {/* Tombol Gandakan: berlaku jika pernah terbit (bukan draf) */}
+                                        {job.can_duplicate && (
+                                            <button
+                                                type="button"
+                                                onClick={() => openConfirmModal('gandakan', job)}
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3.5 py-1.5 text-xs font-semibold text-[#6D28D9] transition-colors hover:bg-[#EDE9FE]"
+                                                title="Salin lowongan menjadi draf baru tanpa pelamar/proyek"
+                                            >
+                                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Gandakan</span>
+                                            </button>
+                                        )}
+
+                                        {/* Tombol Tutup Lowongan: jika sedang aktif */}
+                                        {job.can_close && (
+                                            <button
+                                                type="button"
+                                                onClick={() => openConfirmModal('tutup', job)}
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#5A6270] transition-colors hover:bg-[#F6F6F9] hover:text-[#0F1115]"
+                                                title="Tutup pendaftaran lowongan ini"
+                                            >
+                                                <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Tutup</span>
+                                            </button>
+                                        )}
+
+                                        {/* Tombol Batalkan Lowongan: jika belum dibatalkan */}
+                                        {job.can_cancel && (
+                                            <button
+                                                type="button"
+                                                onClick={() => openConfirmModal('batalkan', job)}
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#5A6270] transition-colors hover:bg-[#F6F6F9] hover:text-[#0F1115]"
+                                                title="Batalkan lowongan kerja"
+                                            >
+                                                <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Batal</span>
+                                            </button>
+                                        )}
+
+                                        {/* Tombol Hapus (Soft Delete): ditolak jika sudah jadi proyek */}
+                                        {job.can_delete ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => openConfirmModal('hapus', job)}
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/70 px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+                                                title="Hapus lowongan dengan soft delete"
+                                            >
+                                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Hapus</span>
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                disabled
+                                                className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F6F6F9] px-3.5 py-1.5 text-xs font-semibold text-[#9CA3AF]"
+                                                title="Tidak dapat dihapus karena sudah berlanjut menjadi proyek"
+                                            >
+                                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Hapus</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Pagination */}
+                    {lowonganList.last_page > 1 && (
+                        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E5E7EB] pt-6">
+                            <span className="text-xs text-[#5A6270]">
+                                Menampilkan halaman <strong className="font-semibold text-[#0F1115]">{lowonganList.current_page}</strong> dari{' '}
+                                <strong className="font-semibold text-[#0F1115]">{lowonganList.last_page}</strong> ({lowonganList.total} total)
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                                {lowonganList.links.map((link, idx) => {
+                                    if (!link.url) {
+                                        return (
+                                            <span
+                                                key={idx}
+                                                className="rounded-full bg-[#F6F6F9] px-3.5 py-1.5 text-xs font-medium text-[#9CA3AF]"
+                                                dangerouslySetInnerHTML={{ __html: link.label }}
+                                            />
+                                        );
+                                    }
+                                    return (
+                                        <Link
                                             key={idx}
-                                            className="rounded-lg bg-neutral-100 px-3 py-1.5 text-xs text-neutral-400"
+                                            href={link.url}
+                                            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                                                link.active
+                                                    ? 'bg-[#7C3AED] text-white'
+                                                    : 'border border-[#E5E7EB] bg-white text-[#0F1115] hover:border-[#C4B5FD] hover:bg-[#F5F3FF] hover:text-[#6D28D9]'
+                                            }`}
                                             dangerouslySetInnerHTML={{ __html: link.label }}
                                         />
                                     );
-                                }
-                                return (
-                                    <Link
-                                        key={idx}
-                                        href={link.url}
-                                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                            link.active
-                                                ? 'bg-[#003739] text-white'
-                                                : 'border border-[#E4E4E7] bg-white text-[#0F1115] hover:bg-neutral-50'
-                                        }`}
-                                        dangerouslySetInnerHTML={{ __html: link.label }}
-                                    />
-                                );
-                            })}
+                                })}
+                            </div>
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
 
             {/* Modal Dialog Konfirmasi Aksi */}
             {modalAction && targetJob && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-                    <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#E4E4E7] bg-white p-6 shadow-xl">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F1115]/45 p-4 backdrop-blur-xs"
+                >
+                    <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-xl">
                         <div className="flex items-center gap-3">
                             <div
                                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
                                     modalAction === 'hapus'
-                                        ? 'bg-rose-100 text-rose-600'
+                                        ? 'bg-rose-50 text-rose-700'
                                         : modalAction === 'gandakan'
-                                          ? 'bg-teal-100 text-teal-700'
+                                          ? 'bg-[#F5F3FF] text-[#7C3AED]'
                                           : modalAction === 'tutup'
-                                            ? 'bg-amber-100 text-amber-700'
-                                            : 'bg-neutral-100 text-neutral-700'
+                                            ? 'bg-amber-50 text-amber-700'
+                                            : 'bg-[#F6F6F9] text-[#5A6270]'
                                 }`}
                             >
-                                {modalAction === 'hapus' && <Trash2 className="h-5 w-5" />}
-                                {modalAction === 'gandakan' && <Copy className="h-5 w-5" />}
-                                {modalAction === 'tutup' && <Archive className="h-5 w-5" />}
-                                {modalAction === 'batalkan' && <Ban className="h-5 w-5" />}
+                                {modalAction === 'hapus' && <Trash2 className="h-5 w-5" aria-hidden="true" />}
+                                {modalAction === 'gandakan' && <Copy className="h-5 w-5" aria-hidden="true" />}
+                                {modalAction === 'tutup' && <Archive className="h-5 w-5" aria-hidden="true" />}
+                                {modalAction === 'batalkan' && <Ban className="h-5 w-5" aria-hidden="true" />}
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <h3 className="text-base font-bold text-[#0F1115]">
                                     {modalAction === 'hapus' && 'Konfirmasi Hapus Lowongan'}
                                     {modalAction === 'gandakan' && 'Gandakan ke Draf Baru'}
                                     {modalAction === 'tutup' && 'Konfirmasi Tutup Lowongan'}
                                     {modalAction === 'batalkan' && 'Batalkan Lowongan'}
                                 </h3>
-                                <p className="mt-0.5 text-xs text-[#71717A]">Lowongan: &ldquo;{targetJob.judul}&rdquo;</p>
+                                <p className="mt-0.5 truncate text-xs text-[#5A6270]">Lowongan: &ldquo;{targetJob.judul}&rdquo;</p>
                             </div>
                         </div>
 
-                        <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] p-3.5 text-xs leading-relaxed text-[#52525B]">
+                        <div className="rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-3.5 text-xs leading-relaxed text-[#5A6270]">
                             {modalAction === 'hapus' && (
                                 <span>
-                                    Lowongan ini akan dihapus secara <strong>Soft Delete</strong>. Lowongan yang sudah menjadi proyek tidak dapat
-                                    dihapus. Tindakan ini dicatat dalam log audit sistem.
+                                    Lowongan ini akan dihapus secara <strong className="text-[#0F1115]">Soft Delete</strong>. Lowongan yang sudah
+                                    menjadi proyek tidak dapat dihapus. Tindakan ini dicatat dalam log audit sistem.
                                 </span>
                             )}
                             {modalAction === 'gandakan' && (
                                 <span>
                                     Sistem akan menyalin informasi judul, deskripsi, kategori, mode, dan rentang anggaran ke{' '}
-                                    <strong>draf baru</strong>. Tenggat waktu akan dikosongkan dan data pelamar/proyek sebelumnya tidak ikut disalin.
-                                    Anda akan langsung diarahkan ke form edit draf baru.
+                                    <strong className="text-[#0F1115]">draf baru</strong>. Tenggat waktu akan dikosongkan dan data pelamar/proyek
+                                    sebelumnya tidak ikut disalin. Anda akan langsung diarahkan ke form edit draf baru.
                                 </span>
                             )}
                             {modalAction === 'tutup' && (
@@ -662,7 +721,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
 
                         {modalAction === 'hapus' && targetJob.pelamar_count > 0 && !targetJob.is_menjadi_proyek && (
                             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-800">
-                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
                                 <span>
                                     Perhatian: Sudah terdapat <strong>{targetJob.pelamar_count} pelamar</strong> pada lowongan ini. Menghapus lowongan
                                     akan membatalkan interaksi pendaftaran aktif.
@@ -670,12 +729,12 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                             </div>
                         )}
 
-                        <div className="flex items-center justify-end gap-3 pt-2">
+                        <div className="flex items-center justify-end gap-2.5 pt-2">
                             <button
                                 type="button"
                                 onClick={closeConfirmModal}
                                 disabled={isSubmitting}
-                                className="rounded-xl border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:bg-neutral-50"
+                                className="cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#5A6270] transition-colors hover:bg-[#F6F6F9] hover:text-[#0F1115]"
                             >
                                 Batal
                             </button>
@@ -683,14 +742,8 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                 type="button"
                                 onClick={executeModalAction}
                                 disabled={isSubmitting}
-                                className={`rounded-xl px-4 py-2 text-xs font-semibold text-white transition-colors ${
-                                    modalAction === 'hapus'
-                                        ? 'bg-rose-600 hover:bg-rose-700'
-                                        : modalAction === 'gandakan'
-                                          ? 'bg-[#006a62] hover:bg-[#005049]'
-                                          : modalAction === 'tutup'
-                                            ? 'bg-amber-600 hover:bg-amber-700'
-                                            : 'bg-neutral-800 hover:bg-neutral-900'
+                                className={`cursor-pointer rounded-full px-5 py-2 text-xs font-semibold text-white transition-colors disabled:opacity-50 ${
+                                    modalAction === 'hapus' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#7C3AED] hover:bg-[#6D28D9]'
                                 }`}
                             >
                                 {isSubmitting ? 'Memproses...' : 'Ya, Lanjutkan'}
