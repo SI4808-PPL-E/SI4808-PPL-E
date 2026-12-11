@@ -1,6 +1,8 @@
 # Kontrak Integrasi Teknis JobMate
 
-Draf review PIC, 4 November 2026. Acuan: Proposal V01, docs/00-keputusan-pm.md, migrasi dan service pada develop serta perubahan dokumentasi lokal. Bukan persetujuan PIC atau bukti integrasi selesai. Status **aktual** berarti ditemukan di kode, bukan sudah diuji bersama; **usulan** memerlukan review penyedia/pemakai. Tidak menambah PBI.
+Draf review PIC, 4 November 2026. Acuan awal: Proposal V01; acuan terkini: Proposal V02, docs/00-keputusan-pm.md, migrasi dan service pada develop serta perubahan dokumentasi lokal. Bukan persetujuan PIC atau bukti integrasi selesai. Status **aktual** berarti ditemukan di kode, bukan sudah diuji bersama; **usulan** memerlukan review penyedia/pemakai. Tidak menambah PBI di luar pemetaan resmi.
+
+Pembaruan terbatas 11 Desember 2026: fakta dan tiket Modul 2 diselaraskan dengan implementasi serta dokumentasi saat ini. Status modul lain tetap mengikuti snapshot sebelumnya dan belum divalidasi ulang.
 
 ## 1. Peta Seluruh PBI
 
@@ -13,6 +15,7 @@ Draf review PIC, 4 November 2026. Acuan: Proposal V01, docs/00-keputusan-pm.md, 
 | PBI-M2-02 | KE-15 | Noval Ariadi | 1 | Master dan konfigurasi bagi seluruh modul; verifikasi untuk M4 |
 | PBI-M2-03 | KE-6 | Noval Ariadi | 1 | Master dan konfigurasi bagi seluruh modul; verifikasi untuk M4 |
 | PBI-M2-04 | KE-25 | Noval Ariadi | 2 | Master dan konfigurasi bagi seluruh modul; verifikasi untuk M4 |
+| PBI-M2-05 | KE-29 | Noval Ariadi | 2 | Master skill dan CV privat untuk profil Freelancer; data skill dipakai pencarian talenta M3 |
 | PBI-M3-01 | KE-8 | Ardhyarino Dawai Farabi | 1 | Master kategori dari M2; lowongan untuk M4; proyek membatasi penghapusan |
 | PBI-M3-03 | KE-17 | Ardhyarino Dawai Farabi | 1 | Master kategori dari M2; lowongan untuk M4; proyek membatasi penghapusan |
 | PBI-M3-02 | KE-16 | Ardhyarino Dawai Farabi | 2 | Master kategori dari M2; lowongan untuk M4; proyek membatasi penghapusan |
@@ -22,11 +25,13 @@ Draf review PIC, 4 November 2026. Acuan: Proposal V01, docs/00-keputusan-pm.md, 
 | PBI-M5-01 | KE-11 | Galih Hirpana | 1 | Proyek dari M4; pendanaan M6; penyelesaian memanggil pelepasan M6 |
 | PBI-M5-03 | KE-21 | Galih Hirpana | 1 | Proyek dari M4; pendanaan M6; penyelesaian memanggil pelepasan M6 |
 | PBI-M5-02 | KE-20 | Galih Hirpana | 2 | Proyek dari M4; pendanaan M6; penyelesaian memanggil pelepasan M6 |
-| PBI-M6-01 | KE-9 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Galih |
-| PBI-M6-02 | KE-22 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Galih |
-| PBI-M6-03 | KE-23 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Galih |
-| PBI-M6-04 | KE-27 | I Gede Satriya Pradnya Wiguna | 2 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Galih |
-| PBI-M6-05 | KE-26 | Galih Hirpana | 2 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Galih |
+| PBI-M6-01 | KE-9 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
+| PBI-M6-02 | KE-22 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
+| PBI-M6-03 | KE-23 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
+| PBI-M6-04 | KE-27 | I Gede Satriya Pradnya Wiguna | 2 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
+| PBI-M6-05 | KE-28 | I Gede Satriya Pradnya Wiguna | 2 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
+
+Baris M2-05 ditambahkan dalam pembaruan terbatas Modul 2. Perluasan M3-04/KE-30 dan M4-02/KE-31 belum divalidasi atau diperbarui pada perubahan ini; PIC masing-masing perlu menyelaraskannya.
 
 Autentikasi/dashboard milik Rafsan adalah fondasi, bukan PBI. Dependensi penggunaan tidak selalu menghambat pengembangan: ulasan dapat diuji dengan fixture proyek Selesai yang valid.
 
@@ -49,13 +54,13 @@ Panah menunjukkan pemakaian kontrak saat aplikasi berjalan; bukan urutan migrasi
 
 | Kontrak | Data dan ketentuan | Penyedia / pemakai | Status |
 |---|---|---|---|
-| K01 Konfigurasi | tingkat_pengalaman: id, rentang_bulan_min/max, kuota_lamaran_harian; kuota_berikutnya dan berlaku_mulai nullable adalah rencana migrasi. Pengaturan lain di pengaturan_sistem, bukan memindah kuota. | Noval / semua PIC; accessor Profil Rafsan, pemakai Dimas | ConfigurationService belum ditemukan pada checkout ini; usulan |
-| K02 Verifikasi | jenis_dokumen: jalur, wajib boolean, aktif boolean, kelompok_alternatif nullable (baru). Akademik dan profesional masing-masing minimal satu kelompok awal; lihat keputusan PM. freelancer_profiles.status_verifikasi dan kolom fisik tingkat_id dipakai M4; tingkat_pengalaman_id hanya accessor baca kompatibilitas. | Noval + Rafsan / Dimas | Kolom kelompok dan validator perlu implementasi; nilai enum verifikasi harus disepakati sebelum adapter M4 |
+| K01 Konfigurasi | tingkat_pengalaman: id, rentang_bulan_min/max, kuota_lamaran_harian; `kuota_berikutnya` dan `berlaku_mulai` nullable untuk perubahan efektif H+1 WIB. Pengaturan lain di pengaturan_sistem, bukan memindah kuota. | Noval / semua PIC; accessor Profil Rafsan, pemakai Dimas | Migrasi dan pembaca kuota efektif tersedia; Modul 4 memakai pembaca yang sama untuk ringkasan dan pengiriman lamaran |
+| K02 Verifikasi | jenis_dokumen: jalur, wajib boolean, aktif boolean, kelompok_alternatif nullable. Akademik dan profesional masing-masing minimal satu kelompok awal; lihat keputusan PM. freelancer_profiles.status_verifikasi dan kolom fisik tingkat_id dipakai M4; tingkat_pengalaman_id hanya accessor baca kompatibilitas. | Noval + Rafsan / Dimas | Field kelompok dan validasi dokumen alternatif sudah ada di M2; kesesuaian nilai status dengan M4 tetap memerlukan uji integrasi PIC |
 | K03 Lowongan | lowongan.id bigint; klien_profile_id FK; kategori_id FK; mode Freelance/Karier; status draf/aktif/ditutup/dibatalkan; deleted_at nullable. lamaran.lowongan_id FK restrict. | Dawai / Dimas | Tabel dan FK tersedia |
-| K04 Proyek | proyek.lamaran_id bigint unik; target NOT NULL + FK lamaran.id. Saat ini nullable tanpa FK. klien_profile_id/freelancer_profile_id adalah ID profil, bukan users.id. harga_disepakati NUMERIC(15,2). | Galih / Dimas + Satriya | Integrasi FK belum selesai |
+| K04 Proyek | proyek.lamaran_id bigint unik; target NOT NULL + FK lamaran.id. Saat ini nullable tanpa FK. klien_profile_id/freelancer_profile_id adalah ID profil, bukan users.id. harga_disepakati NUMERIC(15,2). | Galih / Dimas + Satriya | `ProyekService::bentukDariLamaran()` aktual; migration FK dan penanganan data lama belum selesai |
 | K05 Diskusi | diskusi_proyek.pesan text; proyek_id FK, user_id FK users.id restrict, parent_id nullable FK diskusi_proyek; deleted_at nullable. Isi terhapus tidak boleh masuk payload. | Galih / workspace dan tinjauan kendala | Kode tersedia; pengujian bersama perlu bukti |
 | K06 Audit | log_aktivitas: user_id nullable FK, aksi, entitas_tipe, entitas_id, data_lama/data_baru JSONB nullable, timestamps. Tanpa ip_address. | Shared / seluruh PIC | Aktual |
-| K07 Keuangan | invoice/dompet/mutasi_dompet mengikuti kamus data M6; semua nominal NUMERIC(15,2). Nama tabel/kolom final harus dicocokkan migrasi penyedia sebelum kontrak diaktifkan. | Satriya / Galih + Dimas + Rafsan | Usulan, implementasi belum tersedia di checkout |
+| K07 Keuangan | invoice/dompet/mutasi_dompet mengikuti kamus data M6; semua nominal NUMERIC(15,2). Nama tabel/kolom final harus dicocokkan migrasi penyedia sebelum kontrak diaktifkan. | Satriya / Galih + Dimas + Rafsan | Provider belum tersedia; signature konsumen M4 di bawah adalah usulan Dimas, belum disepakati |
 
 Migrasi lama tidak ditulis ulang. Migrasi baru K04 harus memeriksa NULL/referensi yatim dan berhenti dengan diagnosis, bukan menghapus atau menebak pasangan. Dua proyek lokal belum memiliki lamaran; data lama, seeder dan fixture harus dibereskan bersama Galih/Dimas sebelum NOT NULL diterapkan. Aturan hapus FK baru belum disepakati; usulan RESTRICT untuk menjaga jejak transaksi, menunggu review kedua PIC.
 
@@ -72,15 +77,24 @@ Namespace aktual:
 | K04 | bentukDariLamaran(int $lamaranId, int $klienProfileId, int $freelancerProfileId, string $hargaDisepakati): Proyek | Aktual; status Menunggu Pendanaan. Pemanggil konfirmasi Dimas belum tersedia. ID lamaran harus valid; belum ada kontrak kegagalan bisnis lamaran pada service ini. |
 | K04 | aktifkan(Proyek): Proyek; batalkan(Proyek, string $alasan): Proyek; hentikan(Proyek): Proyek | Aktual; Menunggu Pendanaan -> Berjalan/Dibatalkan; Berjalan -> Dihentikan. Transisi tidak valid menghasilkan ValidationException. Dipanggil service escrow/kendala, bukan ubah status langsung. |
 | K03 | kirim(?FreelancerProfile $profile, int $userId, array $data): Lamaran; tarik(Lamaran, int $userId): Lamaran | Aktual LamaranService; data kirim mengikuti Form Request aktual. Validasi akses tetap pada Policy/middleware; jangan menganggap service menerima setiap ID yang dikirim browser. |
-| K01 | ringkasanKuota(?FreelancerProfile $profile): array | Aktual LamaranService. Adapter ConfigurationService masih perlu integrasi; jangan mengganti bentuk hasil yang dipakai frontend tanpa review Dimas. |
+| K01 | ringkasanKuota(?FreelancerProfile $profile): array | Aktual LamaranService; hasil UI tetap `{terpakai:int,batas:?int,tersisa:?int,tingkat:?string}`. Saat ini service membaca `tingkat_pengalaman.kuota_lamaran_harian` langsung. ConfigurationService belum menyediakan pembacaan kuota efektif H+1; jangan mengklaim integrasi selesai atau mengganti payload UI tanpa review Dimas. |
 | K06 | catat(?int $userId, string $aksi, Model $entitas, ?array $dataLama = null, ?array $dataBaru = null): void | Aktual; tipe dan ID entitas berasal Model. Jangan menulis format audit berbeda di modul lain. |
 | K08 | rataRata(int $userId): array | Aktual UlasanService; hasil rata_rata nullable dan jumlah. Dipakai profil; tidak membuat algoritma rata-rata kedua di M1. |
 
 ### Kontrak yang harus disepakati sebelum implementasi pemakai
 
-ConfigurationService: penyedia Noval mengajukan namespace/metode bertipe untuk kuota efektif, persyaratan dokumen per jalur, parameter biaya/batas waktu, dan master aktif. Keluaran kuota harus berupa integer efektif pada waktu baca; keluaran biaya memakai desimal string; daftar dokumen harus membawa id, jalur, wajib, kelompok_alternatif dan status aktif. Nilai konfigurasi wajib yang hilang harus menghasilkan kegagalan konfigurasi eksplisit, bukan default bisnis tersembunyi. Nama metode final belum tersedia, sehingga belum boleh diklaim sebagai kontrak disepakati.
+`App\Modules\Konfigurasi\Services\ConfigurationService` menyediakan `baca()`/`bacaBanyak()`, `daftarTingkat()`, `validasiTingkat()`, dan pembacaan master dokumen serta keahlian. Keluaran biaya tetap desimal string; daftar dokumen membawa id, jalur, wajib, kelompok_alternatif, dan status aktif.
 
 Escrow: Satriya mengajukan interface penerbitan, setoran, pelepasan, pengembalian, dan pembentukan dompet. Usulan input berupa ID proyek/aktor serta nominal desimal yang dihitung server, hasil berupa identitas/status transaksi; nilai dari browser bukan otoritas nominal. Nama class/metode, field snapshot biaya, dan exception final perlu review PIC pemakai sebelum dicantumkan sebagai interface siap pakai.
+
+### Usulan signature konsumen Modul 4 (11 Desember 2026; belum disetujui penyedia)
+
+Tujuan usulan ini adalah memberi PIC lain kontrak konkret agar pekerjaan provider dapat berjalan paralel. Ini bukan interface yang sudah tersedia, persetujuan PM/PIC, atau izin bagi Dimas mengubah modul milik penyedia.
+
+- **K01 kuota efektif (implementasi aktual)** — `LamaranService` memakai `ConfigurationService::kuotaLamaranHarianEfektif(TingkatPengalaman $tingkat): int` untuk ringkasan dan validasi pengiriman. Provider membaca waktu aplikasi saat ini dan memilih `kuota_lamaran_harian` sebelum `berlaku_mulai`, lalu `kuota_berikutnya` pada/sesudahnya. Perubahan berlaku pada 00.00 WIB hari berikutnya tanpa scheduler. M4 tetap menolak pengiriman tanpa tingkat yang ditetapkan. Signature usulan dengan parameter waktu eksplisit bukan API yang dipakai.
+- **K03 entry point undangan** — route M4 yang tersedia adalah `route('lamaran.undangan.buat', ['freelancer' => $userId])`; parameter `{freelancer}` di-bind sebagai `App\Models\User`, bukan ID profil. Props profil publik M4 saat ini memakai `freelancer.id = users.id`. Form M4 kemudian mengirim `freelancer_profile_id` (ID `freelancer_profiles`) bersama `lowongan_id` dan `pesan`. M3 dapat menautkan hasil shortlist ke route tersebut tanpa membuat ulang route; Dawai perlu memastikan payload shortlist menyediakan `user_id` atau ID user yang sama.
+- **K04/K07 konfirmasi Freelance** — pemanggilan proyek aktual: `ProyekService::bentukDariLamaran(int $lamaranId, int $klienProfileId, int $freelancerProfileId, string $hargaDisepakati): Proyek`. Usulan provider M6 untuk ditinjau: `TagihanEscrowService::terbitkanUntukProyek(int $proyekId, int $aktorUserId): int`, mengembalikan ID invoice yang dibuat. Provider menghitung fee dari ConfigurationService dan harga proyek server-side; target tagihan mengikuti keputusan PM (harga proyek + fee Klien), sementara fee Freelancer dipotong saat pelepasan. Asumsi M4 untuk peninjauan: bila tidak ada negosiasi terpisah di sistem, `hargaDisepakati` adalah `lamaran.penawaran_harga` yang dipilih Accepted. Validasi status proyek/invoice, aturan duplikasi, error, dan nama DTO final wajib dicocokkan dengan Galih/Satriya sebelum adapter M4 dibuat. Gateway M4 sekarang default-nya tetap melempar 503; hanya tes yang menggantinya dengan mock untuk memverifikasi pembuatan proyek dan rollback. Mock tidak membuat record invoice dan bukan provider/konfigurasi produksi.
+- **Batas transaksi dan data lama** — M4 mengunci lamaran lalu menjalankan pembentukan proyek dan penerbitan invoice pada transaksi DB yang sama; error provider harus membatalkan keduanya, request kedua tidak boleh menggandakan record, dan service lintas modul tidak boleh melakukan commit pada koneksi terpisah. Pemanggil M4 selalu mengirim lamaran valid; `proyek.lamaran_id` tetap nullable tanpa FK pada schema sekarang, sehingga Galih perlu menyepakati penanganan dua proyek lama sebelum migration NOT NULL/FK. Jangan mengubah migration historis atau menganggap provider invoice tersedia; endpoint M4 saat ini tetap menolak konfirmasi Freelance secara eksplisit.
 
 ## 4. Transaksi dan Payload
 
@@ -94,6 +108,8 @@ Escrow: Satriya mengajukan interface penerbitan, setoran, pelepasan, pengembalia
 
 ## 5. Urutan Kerja, Review, dan Bukti
 
+Item berikut dapat dikerjakan paralel oleh PIC masing-masing; daftar ini bukan syarat agar satu modul menunggu seluruh modul lain selesai. Integrasi konsumen menunggu hanya kontrak/provider yang dipakai oleh alur tersebut. Pertimbangan: jika semua PIC menahan pekerjaan sampai modul dependensi selesai sepenuhnya, terbentuk antrean/deadlock koordinasi dan tidak ada pihak yang dapat memberi bukti interface untuk dipakai bersama.
+
 1. Noval/Rafsan/Dimas mengunci K01/K02: konfigurasi -> accessor -> validator/kuota; lakukan tes WIB, dokumen alternatif dan master nonaktif.
 2. Galih/Dimas menyelesaikan K04 data/FK/fixture; Satriya menyiapkan provider tagihan/dompet agar konfirmasi bisa diintegrasikan.
 3. Galih/Satriya menyepakati K07 dan transaksi selesai/refund; implementasi konsumen setelah kontrak penyedia siap. Workspace, diskusi dan ulasan tetap bisa dikembangkan dengan fixture valid tanpa mengklaim alur penuh selesai.
@@ -101,7 +117,7 @@ Escrow: Satriya mengajukan interface penerbitan, setoran, pelepasan, pengembalia
 
 Setiap kontrak harus memiliki bukti commit/PR penyedia dan pemakai, skenario normal, validasi gagal, akses salah/403 yang relevan, payload privat, N+1 pada daftar, serta rollback/proses ganda. Migrasi dan konkurensi memakai PostgreSQL pengujian yang boleh dihapus; hasil SQLite tidak menggantikannya. Uji aplikasi yang belum dijalankan tidak diberi status lulus.
 
-Dua PIC menyepakati teknis; jika PIC sama, libatkan reviewer lain. PM memutuskan bisnis/scope/hotspot/perubahan kontrak yang sudah dipakai. Nama metode belum tersedia dan keputusan lock/FK di atas adalah daftar review konkret, bukan persetujuan tim. Tidak menambah tiket, mengirim pesan eksternal, atau mengubah implementasi melalui dokumen ini.
+Dua PIC menyepakati teknis; jika PIC sama, libatkan reviewer lain. PM memutuskan bisnis/scope/hotspot/perubahan kontrak yang sudah dipakai. API provider M2 tersedia, sedangkan adapter konsumen dan keputusan lock/FK di atas tetap memerlukan review. Daftar ini bukan persetujuan tim. Tidak menambah tiket, mengirim pesan eksternal, atau mengubah implementasi melalui dokumen ini.
 
 ## 6. Detail Aktual yang Wajib Dipertahankan
 
@@ -109,7 +125,7 @@ Dua PIC menyepakati teknis; jika PIC sama, libatkan reviewer lain. PM memutuskan
 
 Keputusan PM pada kelanjutan review: gunakan kolom fisik `freelancer_profiles.tingkat_id`, nullable FK ke `tingkat_pengalaman.id`, dengan ON DELETE SET NULL sesuai migrasi aktual. Model Profil menyediakan accessor baca `tingkat_pengalaman_id`; accessor bukan kolom SQL. Query, join, validasi exists dan penulisan menggunakan tingkat_id. Tidak membuat dua kolom tingkat atau mengganti nama database demi penyamaan istilah. Perubahan kontrak berikutnya memerlukan review Rafsan/Noval/Dimas.
 
-Kolom aktual tingkat_pengalaman: id bigint PK; nama varchar(50) NOT NULL; rentang_bulan_min integer NOT NULL default 0; rentang_bulan_max integer nullable (NULL berarti batas atas terbuka); kuota_lamaran_harian integer NOT NULL default 10; timestamps. Migrasi mendeklarasikan unsignedInteger; jangan menganggap PostgreSQL otomatis menegakkan nonnegatif tanpa CHECK/validasi. Kolom kuota_berikutnya/berlaku_mulai masih rancangan KE-6, bukan tersedia.
+Kolom aktual tingkat_pengalaman: id bigint PK; nama varchar(50) NOT NULL; rentang_bulan_min integer NOT NULL default 0; rentang_bulan_max integer nullable (NULL berarti batas atas terbuka); kuota_lamaran_harian integer NOT NULL default 10; kuota_berikutnya integer nullable; berlaku_mulai timestamp dengan zona waktu nullable; timestamps. Migrasi mendeklarasikan unsignedInteger; jangan menganggap PostgreSQL otomatis menegakkan nonnegatif tanpa CHECK/validasi.
 
 `LamaranService::ringkasanKuota()` menghasilkan `array{terpakai:int,batas:?int,tersisa:?int,tingkat:?string}`. Profil tidak tersedia menghasilkan 0/null/null/null. Adapter konfigurasi harus mempertahankan bentuk hasil ini, termasuk nilai null; jangan menggantinya dengan nol yang berarti kuota habis.
 
@@ -125,7 +141,7 @@ Nilai enum StatusProyek aktual persis: Menunggu Pendanaan, Berjalan, Selesai, Di
 
 | Pokok | PIC | Bukti yang diperlukan sebelum disebut disepakati |
 |---|---|---|
-| Metode ConfigurationService dan tipe hasil dokumen/parameter | Noval, Rafsan, Dimas | Signature provider, contoh payload, uji validator dan H+1 |
+| Adapter K01/K02 ke konsumen dan kuota efektif H+1 | Noval, Rafsan, Dimas | Uji adapter, validasi dokumen dan WIB; migrasi serta uji efektif H+1 |
 | Interface invoice/dompet serta snapshot biaya | Satriya, Galih, Dimas | Signature provider, migration, uji rollback dan request ganda |
 | FK proyek-lamaran dan penanganan proyek lama | Galih, Dimas | Pemetaan data valid, persetujuan penanganan data, migrasi PostgreSQL |
 | Urutan lock penyelesaian/refund | Galih, Satriya | Review transaksi dan tes konkurensi PostgreSQL |

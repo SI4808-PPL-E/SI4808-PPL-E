@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Profil\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateRiwayatPendidikanRequest extends FormRequest
 {
@@ -25,7 +26,12 @@ class UpdateRiwayatPendidikanRequest extends FormRequest
             'institusi' => ['required', 'string', 'max:255'],
             'jurusan' => ['required', 'string', 'max:255'],
             'tahun_lulus' => ['required', 'integer', 'min:1950', 'max:'.($currentYear + 10)],
-            'jenis' => ['required', 'string', 'max:50'],
+            'jenis' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::in(['S1', 'D4', 'D3', 'S2', 'SMA/SMK', 'Pelatihan', 'Formal', 'Non-Formal', 'Bootcamp', 'Kursus']),
+            ],
         ];
     }
 

@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Pembayaran\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Pembayaran\Enums\StatusInvoice;
+use App\Modules\Pembayaran\Models\Invoice;
+use App\Modules\Pembayaran\Requests\BatalkanTagihanRequest;
+use App\Modules\Pembayaran\Requests\SetorTagihanRequest;
+use App\Modules\Pembayaran\Services\TagihanEscrowService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * PBI-M6-03 — Tagihan escrow untuk Klien (lihat, setor, batal) dan Freelancer (lihat).
+ */
+class TagihanController extends Controller
+{
+    public function __construct(
+        protected TagihanEscrowService $tagihanEscrowService
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        Gate::authorize('viewAny', Invoice::class);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $tagihan = $this->tagihanEscrowService
+            ->daftarUntuk($user)
+            ->through(fn (Invoice $invoice) => [
+                'id' => $invoice->id,
+                'proyek_id' => $invoice->proyek_id,
+                'mitra' => $this->namaMitra($user, $invoice),
+                'total' => $invoice->total,
+                'status' => $invoice->status->value,
+                'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
+                'lewat_jatuh_tempo' => $this->menungguSetoranLewat($invoice),
+            ]);
+
+        return Inertia::render('tagihan/index', [
+            'tagihan' => $tagihan,
+            'peran' => $user->role->value,
+        ]);
+    }
+
+    public function show(Request $request, Invoice $invoice): Response
+    {
+        Gate::authorize('view', $invoice);
+
+        /** @var User $user */
+        $user = $request->user();
+        $invoice->load([
+            'proyek:id,klien_profile_id,freelancer_profile_id,status',
+            'proyek.klienProfile:id,user_id,nama_organisasi',
+            'proyek.klienProfile.user:id,name',
+            'proyek.freelancerProfile:id,user_id',
+            'proyek.freelancerProfile.user:id,name',
+        ]);
+
+        $dapatDiproses = $invoice->status === StatusInvoice::BELUM_DIBAYAR && ! $invoice->lewatJatuhTempo();
+
+        return Inertia::render('tagihan/show', [
+            'tagihan' => [
+                'id' => $invoice->id,
+                'proyek_id' => $invoice->proyek_id,
+                'status_proyek' => $invoice->proyek?->status?->value,
+                'klien' => $invoice->proyek?->klienProfile?->nama_organisasi
+                    ?? $invoice->proyek?->klienProfile?->user?->name ?? 'Klien',
+                'freelancer' => $invoice->proyek?->freelancerProfile?->user?->name ?? 'Freelancer',
+                'nominal_proyek' => $invoice->nominal_proyek,
+                'persen_biaya_klien' => $invoice->persen_biaya_klien,
+                'biaya_klien' => $invoice->biaya_klien,
+                'persen_biaya_freelancer' => $invoice->persen_biaya_freelancer,
+                'biaya_freelancer' => $invoice->biaya_freelancer,
+                'total' => $invoice->total,
+                'status' => $invoice->status->value,
+                'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
+                'waktu_bayar' => $invoice->waktu_bayar?->toISOString(),
+                'waktu_batal' => $invoice->waktu_batal?->toISOString(),
+                'lewat_jatuh_tempo' => $this->menungguSetoranLewat($invoice),
+            ],
+            'izin' => [
+                'setor' => $dapatDiproses && $user->can('setor', $invoice),
+                'batal' => $invoice->status === StatusInvoice::BELUM_DIBAYAR && $user->can('batalkan', $invoice),
+            ],
+        ]);
+    }
+
+    public function setor(SetorTagihanRequest $request, Invoice $invoice): RedirectResponse
+    {
+        $hasil = $this->tagihanEscrowService->setor($request->user(), $invoice);
+
+        return to_route('tagihan.show', $invoice)->with(
+            'success',
+            $hasil['sudahDiproses']
+                ? 'Tagihan ini sudah disetor sebelumnya. Tidak ada dana yang diproses ulang.'
+                : 'Setoran dana (simulasi) berhasil. Dana ditahan di escrow dan proyek kini Berjalan.'
+        );
+    }
+
+    public function batal(BatalkanTagihanRequest $request, Invoice $invoice): RedirectResponse
+    {
+        $this->tagihanEscrowService->batalkanOlehKlien($request->user(), $invoice);
+
+        return to_route('tagihan.show', $invoice)->with('success', 'Tagihan dibatalkan. Proyek ikut dibatalkan.');
+    }
+
+    private function namaMitra(User $user, Invoice $invoice): string
+    {
+        return $user->isKlien()
+            ? ($invoice->proyek?->freelancerProfile?->user?->name ?? 'Freelancer')
+            : ($invoice->proyek?->klienProfile?->nama_organisasi ?? $invoice->proyek?->klienProfile?->user?->name ?? 'Klien');
+    }
+
+    /**
+     * Tagihan masih Belum Dibayar tetapi sudah lewat batas (scheduler belum memprosesnya).
+     */
+    private function menungguSetoranLewat(Invoice $invoice): bool
+    {
+        return $invoice->status === StatusInvoice::BELUM_DIBAYAR && $invoice->lewatJatuhTempo();
+    }
+}

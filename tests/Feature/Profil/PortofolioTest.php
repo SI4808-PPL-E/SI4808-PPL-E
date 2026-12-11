@@ -169,4 +169,24 @@ class PortofolioTest extends TestCase
             ->delete(route('portofolio.destroy', $portofolio))
             ->assertForbidden();
     }
+
+    public function test_portfolio_requires_at_least_link_or_file_and_rejects_non_http_url(): void
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+        FreelancerProfile::create(['user_id' => $user->id]);
+
+        $emptyResponse = $this->actingAs($user)->post(route('portofolio.store'), [
+            'judul' => 'Portofolio Kosong',
+            'deskripsi' => 'Tanpa tautan maupun berkas.',
+        ]);
+
+        $emptyResponse->assertSessionHasErrors(['tautan']);
+
+        $ftpResponse = $this->actingAs($user)->post(route('portofolio.store'), [
+            'judul' => 'Portofolio Skema FTP',
+            'tautan' => 'ftp://example.com/archive',
+        ]);
+
+        $ftpResponse->assertSessionHasErrors(['tautan']);
+    }
 }

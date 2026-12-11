@@ -1,10 +1,10 @@
 # Modul 6 - Pengumuman, Reputasi, Escrow, dan Dompet
 
-> **PIC**: I Gede Satriya (PBI-M6-01 s.d. M6-04), Galih Hirpana (PBI-M6-05)
+> **PIC**: I Gede Satriya Pradnya Wiguna (PBI-M6-01 s.d. M6-05)
 
 ## PBI
 
-> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+> **Acuan PBI**: [Proposal JobMate V02](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V02.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
 
 | Kode | Jira | Judul | PIC | Sprint | Referensi |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@
 | PBI-M6-02 | KE-22 | Ulasan dan Rating Pasca-Proyek | I Gede Satriya Pradnya Wiguna | 1 | FR-M6-02; UC-27 |
 | PBI-M6-03 | KE-23 | Tagihan dan Setoran Dana Escrow (Simulasi) | I Gede Satriya Pradnya Wiguna | 1 | FR-M6-03; UC-28, UC-29; NFR-15 |
 | PBI-M6-04 | KE-27 | Pelepasan Dana dan Dompet Virtual | I Gede Satriya Pradnya Wiguna | 2 | FR-M6-03; UC-24, UC-30; NFR-15 |
-| PBI-M6-05 | KE-26 | Laporan Kendala dan Keputusan Pengembalian Dana | Galih Hirpana | 2 | FR-M6-04; UC-31, UC-32 |
+| PBI-M6-05 | KE-28 | Laporan Kendala dan Keputusan Pengembalian Dana | I Gede Satriya Pradnya Wiguna | 2 | FR-M6-04; UC-31, UC-32 |
 
 ---
 
@@ -152,7 +152,7 @@ Status: Partial CRUD (C, R, U)
 
 ---
 
-## PBI-M6-05 Laporan Kendala dan Pengembalian Dana (UC-31, UC-32) - PIC: Galih Hirpana
+## PBI-M6-05 Laporan Kendala dan Pengembalian Dana (UC-31, UC-32) - PIC: I Gede Satriya Pradnya Wiguna
 
 ### UC-31 Lapor Kendala / Sengketa (Aktor: Klien):
 - Saat proyek berstatus `Berjalan`, Klien dapat menekan tombol **Laporkan Kendala**.
@@ -175,10 +175,12 @@ Status: Partial CRUD (C, R, U)
 |---|---|
 | `ulasan` | id, proyek_id (FK), pemberi_id (FK users), penerima_id (FK users), rating (integer 1-5), komentar, timestamps, deleted_at |
 | `laporan_kendala` | id, proyek_id (FK), pelapor_id (FK users), kategori, deskripsi, tanggapan_admin, keputusan (`Kembalikan Dana`/`Lanjutkan Proyek`), status (`Dilaporkan`/`Diproses`/`Selesai`), timestamps |
-| `invoice` | id, proyek_id (FK unik, 1:1), nominal_proyek (`NUMERIC`), biaya_klien (`NUMERIC`), biaya_freelancer (`NUMERIC`), total (`NUMERIC`), jatuh_tempo, waktu_bayar, waktu_lepas, waktu_kembali, status (`Belum Dibayar`/`Dana Ditahan`/`Dilepas`/`Dikembalikan`/`Dibatalkan`), timestamps |
+| `invoice` | id, proyek_id (FK unik, 1:1, RESTRICT), nominal_proyek (`NUMERIC`), persen_biaya_klien (`NUMERIC(5,2)`, snapshot), biaya_klien (`NUMERIC`), persen_biaya_freelancer (`NUMERIC(5,2)`, snapshot), biaya_freelancer (`NUMERIC`), total (`NUMERIC`), jatuh_tempo, waktu_bayar, waktu_lepas, waktu_kembali, waktu_batal, status (`Belum Dibayar`/`Dana Ditahan`/`Dilepas`/`Dikembalikan`/`Dibatalkan`), timestamps |
 | `dompet` | id, freelancer_profile_id (FK unik, 1:1), saldo (`NUMERIC`), timestamps |
 | `mutasi_dompet` | id, dompet_id (FK), invoice_id (FK nullable), tipe (`kredit`/`debit`), nominal (`NUMERIC`), saldo_sesudah (`NUMERIC`), keterangan, timestamps |
 | `pengumuman` | id, admin_id (FK users), judul, isi, banner_path, target (`Semua`/`Klien`/`Freelancer`), tanggal_mulai, tanggal_selesai, status (aktif/nonaktif), timestamps |
+
+> **Catatan PBI-M6-03 (11 Desember 2026)**: kolom `persen_biaya_klien`, `persen_biaya_freelancer`, dan `waktu_batal` ditambahkan agar rincian tagihan (UC-28) menampilkan persentase yang berlaku saat tagihan terbit, walaupun Admin kemudian mengubah konfigurasi. Aturan hapus RESTRICT pada `proyek_id` mengikuti usulan `00-integrasi.md` §2 dan masih menunggu review PIC.
 
 ---
 
@@ -204,7 +206,7 @@ Status: Partial CRUD (C, R, U)
 
 Standar seluruh anggota: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+**. Gunakan `composer install` dan `npm ci`; jangan mengubah lockfile atau dependensi untuk mengatasi beda versi lokal. Detail, alasan, dan status penerapan ada pada [keputusan PM bersama](00-keputusan-pm.md).
 
-**Satriya + Galih**: biaya awal Klien/Freelancer masing-masing 5%, tagihan = nominal proyek + biaya Klien; biaya Freelancer dipotong saat pelepasan. Batas setoran 48 jam sejak tagihan, dibaca dari konfigurasi. Nilai ini keputusan PM, bukan hardcode. Audit mengikuti service bersama. M6-05 tetap milik Galih; seeder pengaturan dikoordinasikan dengan Noval.
+**Satriya**: biaya awal Klien/Freelancer masing-masing 5%, tagihan = nominal proyek + biaya Klien; biaya Freelancer dipotong saat pelepasan. Batas setoran 48 jam sejak tagihan, dibaca dari konfigurasi. Nilai ini keputusan PM, bukan hardcode. Audit mengikuti service bersama. M6-05 (KE-28) milik Satriya; seeder pengaturan dikoordinasikan dengan Noval.
 
 Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementasi/tes telah selesai. Laporan SQLite dari PIC tidak menggantikan bukti PostgreSQL. Nomor tiket teknis session belum tersedia; jangan mengarang KE.
 

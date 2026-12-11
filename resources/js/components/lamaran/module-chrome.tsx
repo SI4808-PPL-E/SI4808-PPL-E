@@ -3,7 +3,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { BriefcaseBusiness, Menu } from 'lucide-react';
 
 type Audience = 'freelancer' | 'client';
-type ActivePage = 'dashboard' | 'lowongan' | 'lamaran' | 'pelamar' | 'proyek' | 'profile';
+type ActivePage = 'dashboard' | 'lowongan' | 'lamaran' | 'pelamar' | 'undangan' | 'proyek' | 'profile';
 
 interface NavigationItem {
     key: ActivePage;
@@ -17,7 +17,7 @@ interface ModuleHeaderProps {
 }
 
 interface ModuleFooterProps {
-    section: 'Lamaran Freelancer' | 'Seleksi Pelamar';
+    section: 'Lamaran Freelancer' | 'Seleksi Pelamar' | 'Undangan Lowongan';
 }
 
 function initials(name: string): string {
@@ -40,6 +40,7 @@ export function ModuleHeader({ audience, activePage }: ModuleHeaderProps) {
               { key: 'dashboard', label: 'Dashboard', href: '/dashboard' },
               { key: 'lowongan', label: 'Cari Lowongan', href: route('lowongan.index') },
               { key: 'lamaran', label: 'Lamaran Saya', href: route('lamaran.index') },
+              { key: 'undangan', label: 'Undangan', href: route('lamaran.undangan.masuk') },
               { key: 'proyek', label: 'Proyek', href: route('proyek.index') },
               { key: 'profile', label: 'Ruang Saya', href: '/profil/freelancer/edit' },
           ]
@@ -47,6 +48,7 @@ export function ModuleHeader({ audience, activePage }: ModuleHeaderProps) {
               { key: 'dashboard', label: 'Dashboard', href: '/dashboard' },
               { key: 'lowongan', label: 'Cari Lowongan', href: route('lowongan.index') },
               { key: 'pelamar', label: 'Pelamar', href: route('lamaran.pelamar.lowongan') },
+              { key: 'undangan', label: 'Undangan', href: route('lamaran.undangan.terkirim') },
               { key: 'proyek', label: 'Proyek', href: route('proyek.index') },
           ];
 

@@ -4,14 +4,14 @@
 
 ## PBI
 
-> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+> **Acuan PBI**: [Proposal JobMate V02](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V02.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
 
 | Kode | Jira | Judul | PIC | Sprint | Referensi |
 |---|---|---|---|---|---|
 | PBI-M4-01 | KE-7 | Pengiriman, Pemantauan, dan Penarikan Lamaran Freelancer | Dimas Chairul Anam | 1 | FR-M4-01, FR-M4-02; UC-15, UC-16, UC-17 |
 | PBI-M4-03 | KE-18 | Seleksi Pelamar dan Catatan Seleksi oleh Klien | Dimas Chairul Anam | 1 | FR-M4-03; UC-18; UC-35 (baru) |
 | PBI-M4-04 | KE-19 | Konfirmasi Lamaran dan Pembentukan Proyek | Dimas Chairul Anam | 2 | FR-M4-03; UC-19; NFR-15 |
-| PBI-M4-02 | TBD | Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer | Dimas Chairul Anam | 2 | Perluasan Sprint 2 (disetujui Dosen PPL 21 Nov 2026; wajib update proposal) |
+| PBI-M4-02 | KE-31 | Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer | Dimas Chairul Anam | 2 | FR-M4-04 (baru); UC-39 (baru); NFR-04, NFR-12, NFR-14 |
 
 ---
 
@@ -19,7 +19,7 @@
 
 ### PBI-M4-01 - Pengiriman, Pemantauan, dan Penarikan Lamaran Freelancer
 
-Sebagai Freelancer terverifikasi, saya ingin mengirim, memantau, dan menarik lamaran agar mengelola peluang kerja dalam batas kuota harian. Satu lamaran per lowongan; kuota berlaku pada Mode Freelance dan Mode Karier dengan nilai awal 10/5/2 per hari kalender WIB, lamaran yang ditarik tetap terhitung. Tarik hanya sebelum ditinjau Klien.
+Sebagai Freelancer terverifikasi, saya ingin mengirim, memantau, dan menarik lamaran agar mengelola peluang kerja dalam batas kuota harian. Maksimal satu lamaran aktif per pasangan Freelancer-lowongan. Lamaran yang ditarik dapat diajukan ulang sebagai record attempt baru; riwayat sebelumnya tidak dihapus. Setiap pengiriman, termasuk attempt yang kemudian ditarik, tetap dihitung dalam kuota harian. Kuota berlaku pada Mode Freelance dan Mode Karier dengan nilai awal 10/5/2 per hari kalender WIB. Tarik hanya sebelum ditinjau Klien.
 
 Status: Partial CRUD (C, R, D)
 
@@ -52,7 +52,7 @@ Status: Partial CRUD (C, R, U)
 
 ### PBI-M4-02 - Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer *(Perluasan Sprint 2)*
 
-> **Konteks Perluasan**: Fitur ini ditambahkan pada Sprint 2 berdasarkan persetujuan Dosen Pengampu PPL (Pak Rizqi, 21 November 2026: *"boleh dengan catatan proposal di update jg"*). Sebelum perluasan, Klien tidak dapat mengundang talenta secara langsung ke lowongan miliknya, padahal `PBI-M3-04` (Cari Talenta & Shortlist milik Dawai) sudah menyediakan pencarian kandidat. Penugasan ini juga mengisi slot kosong `PBI-M4-02` dan menyeimbangkan beban PBI seluruh anggota non-PM menjadi minimal 4 PBI (Dimas naik dari 3 menjadi 4 PBI). Nomor tiket Jira akan diisi PM setelah tiket dibuat (`TBD`; dilarang mengarang nomor `KE-XX`).
+> **Konteks Perluasan**: Fitur ini ditambahkan pada Sprint 2 berdasarkan persetujuan Dosen Pengampu PPL (Pak Rizqi, 21 November 2026: *"boleh dengan catatan proposal di update jg"*). Sebelum perluasan, Klien tidak dapat mengundang talenta secara langsung ke lowongan miliknya, padahal `PBI-M3-04` (Cari Talenta & Shortlist milik Dawai) sudah menyediakan pencarian kandidat. Penugasan ini juga mengisi slot kosong `PBI-M4-02` dan menyeimbangkan beban PBI seluruh anggota non-PM menjadi minimal 4 PBI (Dimas naik dari 3 menjadi 4 PBI). Nomor tiket Jira resmi: `KE-31`; gunakan nomor ini untuk commit dan judul PR.
 
 Sebagai Klien, saya ingin mengundang Freelancer terverifikasi secara langsung ke salah satu lowongan aktif milik saya agar dapat merekrut kandidat pilihan secara proaktif; dan sebagai Freelancer, saya ingin melihat serta merespons undangan lowongan yang masuk agar dapat memutuskan untuk melamar atau menolaknya.
 
@@ -73,16 +73,17 @@ Status: Full CRUD
 - **Prakondisi**: Freelancer berstatus **TERVERIFIKASI** (`status_verifikasi = Approved/Verified`) dan status lowongan masih dibuka (`aktif`).
 - Freelancer mengisi form: teks proposal, penawaran harga (*bidding amount*), dan estimasi pengerjaan (dalam hari).
 - Sistem memanggil pengecekan kuota harian (UC-16).
-- Sistem memverifikasi batasan integritas: belum pernah melamar pada lowongan yang sama (`UNIQUE(lowongan_id, freelancer_profile_id)`).
+- Sistem memverifikasi batasan integritas: tidak ada lamaran aktif untuk pasangan `(lowongan_id, freelancer_profile_id)`. Lamaran berstatus `Ditarik` boleh diajukan ulang sebagai record baru; attempt lama tetap tersimpan dan dihitung dalam kuota.
 - Simpan record lamaran dengan status awal `Dikirim`.
 - **1a Belum terverifikasi**: sistem menolak dan mengarahkan Freelancer ke menu verifikasi akun (Modul 2).
 - **4a Kuota harian habis**: tolak pendaftaran lamaran dan tampilkan informasi kuota yang berlaku.
-- **5a Sudah pernah melamar**: tolak duplikasi lamaran.
+- **5a Sudah ada lamaran aktif**: tolak duplikasi lamaran. Lamaran berstatus selain `Ditarik` tetap menghalangi pengiriman baru.
 
 ### UC-16 Periksa Kuota Harian (Proses Sistem / Extend UC-15):
 - Sistem membaca tingkat pengalaman Freelancer (`Pemula` / `Menengah` / `Lanjutan`) dari profilnya.
 - Sistem menghitung total lamaran yang telah diajukan pada **hari kalender berjalan berdasarkan zona waktu Indonesia Barat (WIB, 00:00 - 23:59 WIB)**.
 - **Aturan Ketat**: Lamaran yang berstatus `Ditarik` (*withdrawn*) **TETAP DIHITUNG** mengurangi jatah kuota harian.
+- Setiap pengiriman ulang adalah attempt baru dan dihitung sebagai satu pengiriman pada hari tersebut; menarik attempt tidak mengembalikan kuota.
 - Sistem membandingkan jumlah lamaran dengan kuota per tingkat dari service konfigurasi (`pengaturan_sistem`):
   - Nilai usulan awal: *Pemula* = 10, *Menengah* = 5, *Lanjutan* = 2.
   - **DILARANG KERAS melakukan hardcode angka kuota di dalam kode program**.
@@ -117,10 +118,12 @@ Status: Full CRUD
 
 ## PBI-M4-04 Konfirmasi Lamaran Diterima (UC-19) - Aktor: Freelancer
 - **Prakondisi**: Lamaran telah diubah statusnya menjadi `Accepted` oleh Klien.
+- Saat Klien menetapkan `Accepted`, sistem mencatat `waktu_diterima`. Batas respons dibaca dari `ConfigurationService` melalui `batas_konfirmasi_lamaran_hari` (keputusan PM: 2 hari kalender / 48 jam); tenggat dihitung dari `waktu_diterima`, bukan dari waktu lamaran dikirim atau pertama ditinjau.
 - **Mode Karier**:
-  - Freelancer mengonfirmasi penerimaan -> sistem mencatat konfirmasi -> alur di dalam platform JobMate selesai (proses wawancara dan kontrak kerja formal berlanjut di luar platform).
+  - Freelancer mengonfirmasi penerimaan -> sistem mencatat `waktu_konfirmasi` -> alur di dalam platform JobMate selesai (proses wawancara dan kontrak kerja formal berlanjut di luar platform). Status lamaran tetap `Accepted` sebagai riwayat keputusan.
 - **Mode Freelance**:
   - Freelancer mengonfirmasi penerimaan -> sistem **otomatis membentuk record Proyek baru berstatus `Menunggu Pendanaan`** (Modul 5) dan **menerbitkan tagihan setoran / invoice escrow** (Modul 6) dengan nilai total = nominal proyek yang disepakati + biaya layanan Klien.
+- Proses konfirmasi wajib mengunci lamaran dan menjalankan pencatatan konfirmasi serta seluruh efek lintas modul dalam satu transaksi atomik. Permintaan kedua ditolak; invoice/proyek tidak boleh terbentuk sebagian.
 - **2a Penolakan atau Kadaluwarsa Batas Waktu**:
   - Jika Freelancer memilih menolak, ATAU tidak memberikan respons hingga batas waktu konfirmasi terlampaui (parameter konfigurasi, usulan: 2 hari):
   - Sistem otomatis mengubah status lamaran menjadi `Ditutup`.
@@ -129,7 +132,7 @@ Status: Full CRUD
 
 ---
 
-## PBI-M4-02 Pengelolaan Undangan Lowongan (*Invite to Job*) - Aktor: Klien & Freelancer *(Perluasan Sprint 2)*
+## PBI-M4-02 Pengelolaan Undangan Lowongan (*Invite to Job*) (UC-39) - Aktor: Klien & Freelancer *(Perluasan Sprint 2)*
 
 ### Alur Klien — Kirim, Pantau, Ubah, dan Batalkan Undangan (`/undangan-lowongan` atau tab di `/pelamar`):
 - **Prakondisi**: Pengguna berperan **Klien** dan memiliki minimal satu lowongan berstatus `aktif`. Target adalah Freelancer dengan `users.status = Aktif` dan `freelancer_profiles.status_verifikasi` terverifikasi.
@@ -168,7 +171,7 @@ Status: Full CRUD
 ## Skema Data Modul 4
 | Tabel | Keterangan Kolom |
 |---|---|
-| `lamaran` | id, lowongan_id (FK), freelancer_profile_id (FK), proposal, penawaran_harga (`NUMERIC`), estimasi_hari, status (`Dikirim`/`Under Review`/`Accepted`/`Rejected`/`Ditarik`/`Ditutup`), waktu_tinjau, waktu_konfirmasi, waktu_penarikan, timestamps |
+| `lamaran` | id, lowongan_id (FK), freelancer_profile_id (FK), proposal, penawaran_harga (`NUMERIC`), estimasi_hari, status (`Dikirim`/`Under Review`/`Accepted`/`Rejected`/`Ditarik`/`Ditutup`), waktu_tinjau, waktu_diterima, waktu_konfirmasi, waktu_penarikan, timestamps; unique index parsial pada `(lowongan_id, freelancer_profile_id)` untuk status selain `Ditarik` |
 | `catatan_pelamar` | id, lamaran_id (FK), klien_profile_id (FK), isi, waktu_ubah, timestamps |
 | `undangan_lowongan` | id, lowongan_id (FK, indexed), klien_profile_id (FK, indexed), freelancer_profile_id (FK, indexed), pesan (text), status (`Menunggu`/`Diterima`/`Ditolak`/`Dibatalkan`), alasan_tolak (text nullable), waktu_respons (timestamp nullable), timestamps *(baru — PBI-M4-02)* |
 
@@ -179,6 +182,8 @@ Status: Full CRUD
 - `lowongan` **1 : N** `undangan_lowongan`
 - `klien_profiles` **1 : N** `undangan_lowongan`
 - `freelancer_profiles` **1 : N** `undangan_lowongan`
+
+**Aturan attempt lamaran**: pasangan Freelancer-lowongan hanya boleh memiliki satu lamaran yang statusnya bukan `Ditarik`. Pengajuan ulang setelah penarikan membuat record baru dan mempertahankan record lama; tidak ada pengajuan ulang setelah status lain. Aturan ini mengikuti alur proposal standar Upwork yang memperbolehkan pengajuan proposal baru setelah proposal sebelumnya ditarik ([panduan Upwork](https://support.upwork.com/hc/en-us/articles/211060288-How-to-withdraw-and-resubmit-a-proposal-on-Upwork)); pengecualian produk Upwork untuk proposal boosted/video-interview tidak dimodelkan JobMate.
 
 ---
 
@@ -192,7 +197,7 @@ Status: Full CRUD
 ---
 
 ## Kriteria Selesai (Definition of Done)
-- [ ] Hanya akun Freelancer yang berstatus terverifikasi yang diperbolehkan melamar; aturan 1 lamaran per lowongan berjalan mutlak.
+- [ ] Hanya akun Freelancer yang berstatus terverifikasi yang diperbolehkan melamar; maksimal satu lamaran aktif per pasangan Freelancer-lowongan, dan pengajuan ulang setelah penarikan membuat attempt baru tanpa menghapus riwayat.
 - [ ] Pengecekan kuota harian akurat berdasarkan tingkat pengalaman dan batas hari kalender WIB, lamaran yang ditarik tetap terhitung (wajib disertai uji otomatis).
 - [ ] Penarikan lamaran ditolak sistem jika lamaran telah berstatus ditinjau/diputuskan Klien; data lamaran yang ditarik tidak dihapus secara fisik.
 - [ ] Catatan seleksi pelamar terbukti privat dan tidak dapat diakses oleh pihak selain Klien pemilik.
@@ -218,7 +223,7 @@ Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementa
   - Tambahkan rute di `routes/modul4.php` (dilarang menyentuh `routes/web.php` tanpa koordinasi PM).
   - Seluruh logika bisnis berada di `app/Modules/Lamaran/` (Controller tipis, validasi via Form Request, bisnis via `UndanganLowonganService`, hak akses via `UndanganLowonganPolicy`).
   - Wajib menambahkan index pada semua kolom FK (`lowongan_id`, `klien_profile_id`, `freelancer_profile_id`) dan composite index `(freelancer_profile_id, status)` di migrasi PostgreSQL.
-  - Tunggu nomor tiket Jira dari PM sebelum membuat commit `PBI-M4-02` (jangan mengarang nomor `KE-XX`).
+  - Gunakan prefix `KE-31` untuk commit dan judul PR `PBI-M4-02`.
 
 ## Kontrak Integrasi Modul 4
 

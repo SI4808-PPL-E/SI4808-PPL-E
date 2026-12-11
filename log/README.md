@@ -36,4 +36,4 @@ atau tautannya pada log PBI.
 
 ## Acuan PBI Saat Ini
 
-Pembagian PIC, modul, scope, dan sprint mengikuti [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md); nomor Jira terbaru ada di [aturan pengembangan](../docs/00-aturan-pengembangan.md). Hanya ada 2 sprint pengembangan; Sprint 0 adalah persiapan. Log lama adalah bukti historis implementasi, bukan sumber pemetaan PBI terbaru. Nomor lama KE-24 pada log M6-02 merujuk PBI yang kini memakai KE-22.
+Pembagian PIC, modul, scope, dan sprint mengikuti [Proposal JobMate V02](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V02.md); nomor Jira terbaru ada di [aturan pengembangan](../docs/00-aturan-pengembangan.md). Hanya ada 2 sprint pengembangan; Sprint 0 adalah persiapan. Log lama adalah bukti historis implementasi, bukan sumber pemetaan PBI terbaru. Nomor lama KE-24 pada log M6-02 merujuk PBI yang kini memakai KE-22.

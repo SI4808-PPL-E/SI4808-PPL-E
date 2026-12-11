@@ -4,7 +4,7 @@
 
 ## PBI
 
-> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+> **Acuan PBI**: [Proposal JobMate V02](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V02.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
 
 | Kode | Jira | Judul | PIC | Sprint | Referensi |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@
 | PBI-M2-02 | KE-15 | Peninjauan Verifikasi, Klasifikasi Tingkat, dan Pengelolaan Akun Pengguna | Noval Ariadi | 1 | FR-M2-02, FR-M2-03; UC-09, UC-10; NFR-04, NFR-06, NFR-12 |
 | PBI-M2-03 | KE-6 | Pengelolaan Parameter Bisnis dan Master Data | Noval Ariadi | 1 | FR-M2-04 (baru); UC-33 (baru); NFR-12, NFR-14, NFR-16 |
 | PBI-M2-04 | KE-25 | Dashboard Analitik dan Laporan Tersimpan Admin | Noval Ariadi | 2 | FR-M2-05 (baru); UC-34 (baru); NFR-01, NFR-04, NFR-06 |
-| PBI-M2-05 | TBD | Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer | Noval Ariadi | 2 | Perluasan Sprint 2 (disetujui Dosen PPL 21 Nov 2026; wajib update proposal) |
+| PBI-M2-05 | KE-29 | Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer | Noval Ariadi | 2 | FR-M2-06 (baru); UC-37 (baru); NFR-04, NFR-06, NFR-07, NFR-12, NFR-14, NFR-16 |
 
 ---
 
@@ -33,12 +33,15 @@ Status: Full CRUD
 
 Sebagai Admin, saya ingin meninjau pengajuan verifikasi, menetapkan tingkat pengalaman, mengelola status akun, dan membersihkan dokumen tidak valid atau kedaluwarsa agar ekosistem tetap tepercaya dan kuota lamaran sesuai pengalaman. Cakupan: antrean pengajuan dan detail dokumen beserta total durasi pengalaman, keputusan setujui atau tolak (alasan wajib), penetapan dan peninjauan ulang tingkat, daftar pengguna dengan cari dan filter, aktif atau nonaktif akun (sesi dihentikan), serta penghapusan dokumen.
 
+> Batas arti status: `Approved` menunjukkan dokumen yang diajukan telah ditinjau Admin dan tingkat pengalaman ditetapkan. Status ini bukan bukti identity proofing formal, verifikasi pihak ketiga, atau pemeriksaan fraud.
+
 Status: Full CRUD (Create berupa riwayat keputusan)
 
 - Create: mencatat keputusan tinjauan (peninjau, waktu, alasan) sebagai riwayat.
 - Read: melihat antrean, dokumen, total durasi, daftar pengguna, dan dokumen kedaluwarsa.
 - Update: menyetujui atau menolak pengajuan, menetapkan dan mengubah tingkat, mengubah status akun (alasan wajib).
-- Delete: menghapus dokumen tidak valid atau kedaluwarsa beserta berkas fisiknya, dengan konfirmasi.
+- Delete: menghapus dokumen tidak valid atau kedaluwarsa beserta berkas fisiknya, dengan konfirmasi. Jika penghapusan fisik gagal setelah record dihapus, sistem menyimpan pekerjaan cleanup untuk dicoba ulang dan menampilkan kegagalan secara eksplisit.
+- Daftar dokumen dan ringkasan kategori dihitung lewat query terpaginasikan. Scheduler setiap lima menit menandai dokumen kedaluwarsa atau lewat retensi menggunakan nilai `retensi_dokumen_hari` dari `ConfigurationService`, mencatat perubahan pada `log_aktivitas`, dan menyelaraskan ulang penandaan jika tanggal kedaluwarsa atau keputusan berubah. Retensi tetap untuk tinjauan Admin, bukan penghapusan otomatis.
 
 ### PBI-M2-03 - Pengelolaan Parameter Bisnis dan Master Data
 
@@ -57,24 +60,29 @@ Sebagai Admin, saya ingin memantau kondisi platform melalui halaman analitik aga
 
 Status: Full CRUD
 
+- Funnel hasil kerja menggunakan cohort lamaran berdasarkan `lamaran.created_at` pada periode laporan; tahapnya lamaran, ditinjau, diterima, proyek terbentuk, proyek mulai berjalan (`proyek.tgl_mulai` terisi), proyek selesai, dan proyek memiliki ulasan aktif. Status tahap merupakan snapshot saat laporan dibaca, bukan riwayat status historis.
+- Persentase konversi membandingkan tiap tahap dengan tahap sebelumnya; bila jumlah tahap sebelumnya nol, persentase bernilai `null` dan UI menyatakan belum ada data.
+- Filter mode lowongan berlaku pada cohort. Tahap pendanaan/escrow tidak dihitung sampai kontrak K07 tersedia.
 - Create: menyimpan konfigurasi laporan baru (nama, filter, periode).
 - Read: melihat grafik dan tabel analitik, membuka laporan tersimpan, mengekspor CSV.
 - Update: mengubah filter, periode, atau nama laporan tersimpan.
 - Delete: menghapus laporan tersimpan milik sendiri.
 
-### PBI-M2-05 - Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer *(Perluasan Sprint 2)*
+### PBI-M2-05 - Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer (UC-37) *(Perluasan Sprint 2)*
 
 > **Konteks Perluasan (Keputusan PM, 21 November 2026)**:
-> Berdasarkan evaluasi kesiapan menjelang Sprint 2, JobMate memerlukan data keahlian terstruktur (*multi-skill tags*) serta berkas **CV (PDF)** agar konsep *hybrid* (Mode Freelance + Mode Karier) dan pencarian talenta (`PBI-M3-04`) berjalan nyata seperti platform kerja profesional. PM telah mengonfirmasi langsung kepada Dosen Pengampu PPL (Pak Rizqi, 21 Nov 2026) dan mendapat izin perluasan dengan syarat **dokumen proposal ikut diperbarui**. PBI ini didelegasikan ke **Noval Ariadi** untuk pemerataan beban tim (dari total 3 PBI menjadi 4 PBI) serta selaras dengan kepemilikan Master Data & manajemen berkas privat di Modul 2. Nomor tiket Jira berstatus `TBD` hingga dibuat resmi oleh PM (jangan mengarang nomor KE).
+> Berdasarkan evaluasi kesiapan menjelang Sprint 2, JobMate memerlukan data keahlian terstruktur (*multi-skill tags*) serta berkas **CV (PDF)** agar konsep *hybrid* (Mode Freelance + Mode Karier) dan pencarian talenta (`PBI-M3-04`) berjalan nyata seperti platform kerja profesional. PM telah mengonfirmasi langsung kepada Dosen Pengampu PPL (Pak Rizqi, 21 Nov 2026) dan mendapat izin perluasan dengan syarat **dokumen proposal ikut diperbarui**. PBI ini didelegasikan ke **Noval Ariadi** untuk pemerataan beban tim (dari total 3 PBI menjadi 4 PBI) serta selaras dengan kepemilikan Master Data & manajemen berkas privat di Modul 2. Nomor tiket Jira resmi: `KE-29`; gunakan nomor ini untuk commit dan judul PR.
 
 Sebagai Admin dan Freelancer, sistem menyediakan pengelolaan master *skill tags* (serta pemilihan multi-skill pada profil Freelancer) dan pengelolaan berkas **CV PDF** privat milik Freelancer agar kualifikasi talenta dapat dicari secara akurat oleh Klien dan siap dilampirkan pada lamaran Mode Karier.
 
 Status: Full CRUD (pada daftar skill profil & berkas CV PDF privat)
 
 - Create: Admin menambah master `keahlian` (skill tag); Freelancer menambahkan skill tag ke profilnya dan mengunggah berkas CV berformat PDF (maks. 5 MB) ke disk privat.
-- Read: melihat daftar skill tag pada profil edit, profil publik (`/profil/freelancer/{user}`), dan halaman Cari Talenta (`PBI-M3-04`); mengunduh/melihat CV PDF lewat controller ber-Policy.
-- Update: mengganti berkas CV PDF (wajib menghapus berkas fisik lama di disk); memperbarui daftar skill tag di profil; Admin mengubah/menonaktifkan master skill.
+- Read: melihat daftar skill tag pada profil edit, profil publik (`/profil/freelancer/{user}`), dan halaman Cari Talenta (`PBI-M3-04`); mengunduh/melihat CV PDF lewat controller ber-Policy. Klien hanya dapat mengakses CV untuk lamaran berstatus `Dikirim`, `Under Review`, atau `Accepted`; akses ditolak untuk lamaran `Rejected`, `Ditarik`, atau `Ditutup`. Profil publik hanya menerima daftar keahlian; metadata dan berkas CV tidak masuk payload publik. Pencarian talenta dapat memfilter melalui relasi `FreelancerProfile::keahlian()`.
+- Update: mengganti berkas CV PDF (berkas lama dihapus langsung atau melalui antrean cleanup retry); memperbarui daftar skill tag di profil; Admin mengubah/menonaktifkan master skill.
 - Delete: menghapus skill tag dari profil Freelancer; menghapus berkas CV PDF beserta **berkas fisiknya di disk** (Aturan Keras #7); Admin menghapus master skill yang belum dipakai.
+
+**Retensi CV** belum ditetapkan dalam PBI ini. `retensi_dokumen_hari` berlaku untuk dokumen verifikasi sesuai keputusan PM, bukan CV. Pembersihan CV otomatis tidak ditambahkan tanpa keputusan PM dan aturan konfigurasi yang disetujui.
 
 ---
 
@@ -139,6 +147,16 @@ Status: Full CRUD (pada daftar skill profil & berkas CV PDF privat)
 
 Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1 (**asumsi tim**). Nilai persentase tidak dihitung di M2-03.
 
+#### Implementasi dan Alasan Arsitektur Modul 2
+
+- `ConfigurationService` menjadi pintu baca parameter, tingkat pengalaman, dan master data. Parameter lintas bisnis memakai `pengaturan_sistem`; rentang pengalaman dan kuota tetap pada `tingkat_pengalaman` karena keduanya melekat pada entitas tingkat. Pemisahan ini menghindari key-value untuk data relasional tanpa membiarkan modul konsumen membaca tabel konfigurasi secara acak.
+- Kuota tingkat menyimpan nilai aktif (`kuota_lamaran_harian`) dan perubahan tertunda (`kuota_berikutnya`, `berlaku_mulai`). Perubahan dijadwalkan pada 00.00 WIB hari berikutnya; service membandingkan timestamp efektif saat dibaca, jadi kebenaran nilai tidak bergantung pada scheduler berjalan tepat waktu. Baris tingkat dikunci saat perubahan, lalu nilai lama dan baru dicatat ke `log_aktivitas`.
+- Rentang pengalaman diperbarui langsung dan ditolak bila batasnya terbalik atau bertumpang tindih. Pemeriksaan dilakukan dalam transaksi sambil mengunci baris tingkat agar dua perubahan Admin bersamaan tidak membuat rentang yang saling bertabrakan.
+- Kontrak baca kuota untuk konsumen adalah `ConfigurationService::bacaKuotaLamaranHarian($tingkatId)`. Adapter Profil/Lamaran dan konsumen lintas modul tetap perlu diselaraskan oleh PM/PIC terkait; implementasi M2 ini tidak mengubah modul konsumen.
+- KE-15 memisahkan keputusan Admin dari proses pengajuan: `Approved` mencatat peninjauan dokumen manual dan penetapan tingkat, bukan identity proofing formal. Log audit menyimpan perubahan penting agar keputusan dapat ditelusuri.
+- KE-25 menghitung agregat baca-saja dari data sumber dan menyimpan konfigurasi laporan milik Admin. Funnel adalah snapshot status pada saat dibaca, bukan histori status. Metrik escrow tidak direkayasa sebelum tersedia kontrak sumber K07 dari Modul 6.
+- KE-29 menggunakan master skill dan tabel pivot agar keahlian dapat dicari tanpa menyimpan tag bebas pada profil. CV disimpan privat dan hanya path/metadata yang disimpan; Policy memeriksa pemilik, peran, dan status lamaran. Retensi CV tidak otomatis disamakan dengan retensi dokumen verifikasi karena kebijakan CV belum ditetapkan.
+
 ---
 
 ## PBI-M2-04 Analitik (UC-34) - Aktor: Admin
@@ -152,7 +170,7 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 
 ---
 
-## PBI-M2-05 Pengelolaan Skill Tags dan Berkas CV Freelancer - Aktor: Admin & Freelancer *(Perluasan Sprint 2)*
+## PBI-M2-05 Pengelolaan Skill Tags dan Berkas CV Freelancer (UC-37) - Aktor: Admin & Freelancer *(Perluasan Sprint 2)*
 
 ### 1. Master & Pemilihan Skill Tags (`keahlian` & `freelancer_keahlian`):
 - Admin dapat mengelola master daftar `keahlian` (nama unik, status `aktif`) di halaman konfigurasi master data (sejajar dengan `kategori_keahlian` di `PBI-M2-03`; yang sudah dipakai hanya boleh dinonaktifkan).
@@ -166,8 +184,8 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 - Berkas wajib disimpan di **disk `local` privat Laravel** (mis. `cv/{user_id}/...`), hanya menyimpan jalur berkas pada kolom `cv_path` (Aturan Keras #7).
 - **Ganti CV (Update)**: saat Freelancer mengunggah CV baru, **berkas fisik lama wajib dihapus** dari disk privat.
 - **Hapus CV (Delete)**: wajib meminta dialog konfirmasi, mengosongkan `cv_path`, dan **menghapus berkas fisik dari disk privat**.
-- **Hak Akses Unduh CV (Controller + Policy)**: CV hanya boleh diakses oleh (1) Freelancer pemilik sendiri, (2) Admin, atau (3) Klien pemilik lowongan yang pernah dilamar oleh Freelancer tersebut. Pengguna lain mendapat `403 Forbidden`.
-- **Audit Log**: Perubahan master skill serta unggah/ganti/hapus CV dicatat di `log_aktivitas` (data lama & baru berupa metadata/jalur, tanpa isi berkas).
+- **Hak Akses Unduh CV (Controller + Policy)**: CV hanya boleh diakses oleh (1) Freelancer pemilik sendiri, (2) Admin, atau (3) Klien pemilik lowongan yang lamarannya berstatus `Dikirim`, `Under Review`, atau `Accepted`. Akses Klien berakhir untuk lamaran `Rejected`, `Ditarik`, atau `Ditutup`. Pengguna lain mendapat `403 Forbidden`.
+- **Audit Log**: Perubahan master skill, unggah/ganti/hapus CV, dan unduh CV dicatat di `log_aktivitas` (data lama & baru berupa metadata/jalur, tanpa isi berkas).
 - **Standar UI & Performa**: Komponen antarmuka Freelancer mengikuti palet Closewise (`DESIGN.md`) dan `JobMateProyekShell`; seluruh FK pada tabel pivot wajib diberi index di migrasi PostgreSQL.
 
 ---
@@ -176,12 +194,12 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 | Tabel | Keterangan Kolom |
 |---|---|
 | `pengajuan_verifikasi` | id, freelancer_profile_id (FK), jalur (akademik/profesional), status (Pending/Approved/Rejected/Dibatalkan), alasan_penolakan, reviewed_by (FK users), waktu_tinjau, timestamps |
-| `dokumen_verifikasi` | id, pengajuan_verifikasi_id (FK), jenis_dokumen_id (FK), file_path, kedaluwarsa, timestamps |
+| `dokumen_verifikasi` | id, pengajuan_verifikasi_id (FK), jenis_dokumen_id (FK), file_path, kedaluwarsa, kedaluwarsa_ditandai_pada, lewat_retensi_ditandai_pada, timestamps |
 | `jenis_dokumen` | id, nama, jalur, wajib (boolean), kelompok_alternatif (nullable; migrasi baru KE-6), aktif (boolean), timestamps |
 | `laporan_tersimpan` | id, admin_id (FK users), nama, filter (JSON), periode, timestamps |
 | `pengaturan_sistem` | id, kunci (unik), nilai, tipe, deskripsi, timestamps |
 | `log_aktivitas` | id, user_id (FK nullable), aksi, entitas_tipe, entitas_id, data_lama (JSONB nullable), data_baru (JSONB nullable), timestamps |
-| `tingkat_pengalaman` | id, nama, rentang_bulan_min, rentang_bulan_max, kuota_lamaran_harian, kuota_berikutnya (nullable), berlaku_mulai (nullable; dua kolom rencana migrasi KE-6), timestamps |
+| `tingkat_pengalaman` | id, nama, rentang_bulan_min, rentang_bulan_max, kuota_lamaran_harian (aktif), kuota_berikutnya (nullable), berlaku_mulai (nullable, timestamp zona waktu), timestamps |
 | `keahlian` | id, nama (unik), aktif (boolean), timestamps *(baru — PBI-M2-05)* |
 | `freelancer_keahlian` | id, freelancer_profile_id (FK, indexed), keahlian_id (FK, indexed), timestamps; `UNIQUE(freelancer_profile_id, keahlian_id)` *(baru — PBI-M2-05)* |
 | `freelancer_profiles` *(tambahan kolom)* | `cv_path` (string nullable), `cv_nama_asli` (string nullable) *(baru — PBI-M2-05)* |
@@ -203,18 +221,36 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 ---
 
 ## Kriteria Selesai (Definition of Done)
-- [ ] Aturan 1 pengajuan aktif per Freelancer berjalan; pembatalan hanya dapat dilakukan saat status `Pending`.
-- [ ] Penolakan verifikasi (`Rejected`) wajib mengisi alasan; riwayat keputusan tersimpan lengkap.
-- [ ] Admin tidak dapat menonaktifkan akun miliknya sendiri atau akun Admin terakhir; sesi akun nonaktif langsung dihentikan.
-- [ ] Hapus dokumen tidak valid turut menghapus berkas fisik di disk penyimpanan.
-- [ ] Seluruh parameter konfigurasi tervalidasi, dibaca lewat satu service terpusat, dan perubahannya tercatat di `log_aktivitas`.
-- [ ] Fitur analitik murni query agregat baca-saja tanpa menulis ke tabel lain; unduh berkas CSV via *streamed response* berjalan lancar.
+- [x] Aturan 1 pengajuan aktif per Freelancer berjalan; pembatalan hanya dapat dilakukan saat status `Pending`.
+- [x] Penolakan verifikasi (`Rejected`) wajib mengisi alasan; riwayat keputusan tersimpan lengkap.
+- [x] Admin tidak dapat menonaktifkan akun miliknya sendiri atau akun Admin terakhir; sesi akun nonaktif langsung dihentikan.
+- [x] Hapus dokumen tidak valid turut menghapus berkas fisik di disk penyimpanan.
+- [x] Parameter, tingkat pengalaman, dan master data M2 tervalidasi, disediakan lewat satu `ConfigurationService`, dan perubahan pentingnya tercatat di `log_aktivitas`.
+- [x] Admin dapat mengatur rentang pengalaman tanpa tumpang tindih; perubahan kuota dijadwalkan H+1 WIB dan tetap dibaca efektif meski scheduler terlambat.
+- [x] Fitur analitik murni query agregat baca-saja tanpa menulis ke tabel lain; unduh berkas CSV via *streamed response* berjalan lancar.
+- [x] Funnel KE-25 menampilkan cohort lamaran, tahapan, persentase dengan denominator yang jelas, dan tidak mengarang tahap escrow.
+- [x] Daftar dokumen Admin memakai paginasi yang mempertahankan filter dan mengarahkan ke halaman valid setelah penghapusan baris terakhir; scheduler menandai status kedaluwarsa/lewat retensi secara idempoten dan mengaudit perubahan; berkas privat yang gagal dihapus memiliki cleanup retry yang persisten.
+
+### Kriteria Selesai PBI-M2-05 (KE-29, UC-37, perluasan Sprint 2)
+- [x] Master skill aktif/nonaktif dan pilihan skill Freelancer tetap berbasis skill kanonis yang tersedia.
+- [x] CV hanya dapat diunduh oleh pemilik, Admin, dan Klien dengan lamaran aktif sesuai status yang ditentukan di PBI ini.
+- [x] Akses Klien hanya berlaku untuk lamaran `Dikirim`, `Under Review`, atau `Accepted`, dan ditolak setelah status `Rejected`, `Ditarik`, atau `Ditutup`.
+- [x] Unggah, ganti, hapus, dan unduh CV mencatat audit metadata tanpa menyimpan isi berkas di log.
+- [x] Kegagalan transaksi upload tidak meninggalkan berkas tanpa record; kegagalan hapus fisik masuk antrean cleanup dan dapat dicoba ulang.
+- [x] Profil publik hanya menampilkan keahlian yang dipilih untuk publik, tanpa metadata atau berkas CV.
+- [x] Proposal V02, nomor Jira KE-29, PIC, dan kriteria perluasan telah diselaraskan PM.
+
+Kriteria fungsional M2 yang ditandai telah diimplementasikan dan diuji. Integrasi adapter kuota di Modul Profil/Lamaran dan sumber escrow K07 ditangani PM/PIC lintas modul; catatan interface dan alasan batas arsitektur tersedia di atas dan pada log PBI. DoD formal masih menunggu UAT anggota kedua, peer review/merge PR, serta demo Sprint Review. Diagnostic TypeScript di luar file Modul 2 merupakan temuan terdahulu dan belum divalidasi ulang pada perubahan ini.
 
 ## Catatan PM untuk PIC (4 November 2026)
 
 Standar seluruh anggota: **Laravel 12, PHP 8.4.x minimal 8.4.1, Node.js 22.x, PostgreSQL 16+**. Gunakan `composer install` dan `npm ci`; jangan mengubah lockfile atau dependensi untuk mengatasi beda versi lokal. Detail, alasan, dan status penerapan ada pada [keputusan PM bersama](00-keputusan-pm.md).
 
-**Noval + Rafsan**: KE-6 menyediakan konfigurasi, migrasi kelompok_alternatif dan kuota efektif, serta kontrak baca; KE-12 memakai kontrak itu untuk validasi pengajuan. Usulan profesional disetujui minimal satu, bukan wajib keduanya. Master wajib individual/kelompok/opsional tidak boleh ambigu. Backend dan halaman konfigurasi harus siap pada PR yang sama. Jangan mengubah domain Profil/Lamaran tanpa kesepakatan PIC. Penambahan seeder ke DatabaseSeeder ditangani PM setelah siap.
+**Noval + Rafsan**: KE-6 menyediakan konfigurasi, migrasi `kelompok_alternatif` dan kuota efektif, serta kontrak baca `ConfigurationService::bacaKuotaLamaranHarian($tingkatId)`; KE-12 memakai kontrak dokumen alternatif untuk validasi pengajuan. Usulan profesional disetujui minimal satu, bukan wajib keduanya. Master wajib individual/kelompok/opsional tidak boleh ambigu. Backend dan halaman konfigurasi disertakan dalam KE-6. Adapter lintas modul dan uji bersama dikoordinasikan PM/PIC, tanpa menambah dependensi langsung antar domain. Penambahan seeder ke DatabaseSeeder ditangani PM setelah siap.
+
+**PBI-M2-05 (11 Desember 2026)**: Pengguna mengonfirmasi PIC terkait telah menyetujui implementasi skill tags dan CV yang terhubung ke profil Freelancer. Perubahan dibatasi pada kriteria PBI-M2-05; ini bukan persetujuan untuk mengubah alur Lamaran atau kontrak Modul 3 lainnya.
+
+**Batasan verifikasi dan privasi (11 Desember 2026)**: status verifikasi Modul 2 hanya menggambarkan tinjauan dokumen dan penetapan tingkat. Kebijakan retensi CV belum ditetapkan; jangan memakai parameter retensi dokumen verifikasi sebagai penggantinya.
 
 Uji KE-6: kombinasi wajib individual dengan kelompok harus ditolak; perubahan yang membuat jalur tanpa persyaratan aktif ditolak; master terpakai tidak boleh dihapus fisik; seeder ulang tidak menimpa konfigurasi Admin; kuota efektif diuji di batas 00.00 WIB. Uji pengajuan kelompok alternatif berada pada KE-12 bersama Rafsan, bukan menambah endpoint pengajuan ke KE-6.
 

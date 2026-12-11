@@ -1,3 +1,4 @@
+import BuktiKerja, { type BuktiKerjaData } from '@/components/proyek/bukti-kerja';
 import DiskusiProyek, { type DiskusiProyekProps } from '@/components/proyek/diskusi-proyek';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -10,8 +11,9 @@ interface MilestoneData {
     judul: string;
     bobot_nominal: string;
     deadline: string;
-    status: 'To-Do' | 'Perlu Perbaikan' | 'Done';
+    status: 'To-Do' | 'In Progress' | 'In Review' | 'Perlu Perbaikan' | 'Done';
     can_be_marked_done: boolean;
+    bukti: BuktiKerjaData[];
 }
 
 interface ProyekDetail {
@@ -36,9 +38,12 @@ interface ProyekDetail {
 
 interface ShowProps {
     proyek: ProyekDetail;
-    diskusi: DiskusiProyekProps;
+    diskusi: DiskusiProyekProps['diskusi'];
     can: {
         manage_task: boolean;
+        lihat_bukti: boolean;
+        kirim_bukti: boolean;
+        minta_perbaikan: boolean;
         is_freelancer: boolean;
         is_klien: boolean;
     };
@@ -428,6 +433,13 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                             </span>
                         </div>
                     </div>
+                    {can.lihat_bukti && (proyek.is_berjalan || proyek.status === 'Selesai') && (
+                        <p className="text-sm text-[#5A6270]">
+                            {proyek.is_berjalan
+                                ? 'Task selesai tidak berarti proyek sudah disetujui. Konfirmasi akhir belum tersedia.'
+                                : 'Status proyek: Selesai. Workspace belum dapat menampilkan status pelepasan dana.'}
+                        </p>
+                    )}
 
                     {/* Baris 3: Local Workspace Tabs */}
                     <div role="tablist" aria-label="Area kerja proyek" className="-mb-px flex items-center gap-6">
@@ -629,6 +641,21 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                 })}
                             </div>
                         </>
+                    )}
+                    {!proyek.is_berjalan && can.lihat_bukti && proyek.milestones.some((m) => m.bukti.length > 0) && (
+                        <section aria-labelledby="judul-riwayat-bukti" className="grid gap-3">
+                            <h2 id="judul-riwayat-bukti" className="text-base font-bold text-[#0F1115]">
+                                Riwayat bukti kerja
+                            </h2>
+                            {proyek.milestones
+                                .filter((m) => m.bukti.length > 0)
+                                .map((m) => (
+                                    <div key={m.id} className="grid gap-2 rounded-xl border border-[#E4E4E7] bg-white p-4">
+                                        <h3 className="wrap-anywhere text-sm font-semibold text-[#0F1115]">{m.judul}</h3>
+                                        {renderBuktiKerja(m)}
+                                    </div>
+                                ))}
+                        </section>
                     )}
                 </div>
 
@@ -905,16 +932,18 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                     edit
                                 </span>
                             </button>
-                            <button
-                                type="button"
-                                onClick={() => handleOpenDelete(m)}
-                                aria-label={`Hapus milestone ${m.judul}`}
-                                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#93000a] transition-colors hover:bg-[#ffdad6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#93000a]"
-                            >
-                                <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                                    delete
-                                </span>
-                            </button>
+                            {m.bukti.length === 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleOpenDelete(m)}
+                                    aria-label={`Hapus milestone ${m.judul}`}
+                                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#93000a] transition-colors hover:bg-[#ffdad6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#93000a]"
+                                >
+                                    <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                                        delete
+                                    </span>
+                                </button>
+                            )}
                         </div>
                     )}
                 </div>
@@ -939,6 +968,8 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                     </span>
                 </div>
 
+                {can.lihat_bukti && renderBuktiKerja(m)}
+
                 {can.is_freelancer && m.can_be_marked_done && (
                     <button
                         type="button"
@@ -953,6 +984,19 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                     </button>
                 )}
             </article>
+        );
+    }
+
+    function renderBuktiKerja(m: MilestoneData) {
+        return (
+            <BuktiKerja
+                proyekId={proyek.id}
+                milestoneId={m.id}
+                judul={m.judul}
+                bukti={m.bukti}
+                bolehKirim={can.kirim_bukti}
+                bolehMintaPerbaikan={can.minta_perbaikan}
+            />
         );
     }
 }

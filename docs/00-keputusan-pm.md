@@ -1,6 +1,6 @@
 # Keputusan PM dan Standar Bersama JobMate
 
-Keputusan Galih Hirpana (PM) berdasarkan percakapan tanggal 4 November 2026. Dokumen ini mencatat klarifikasi terhadap Proposal JobMate V01, bukan klaim bahwa semua perubahan telah diimplementasikan. Pemetaan tiket tetap mengikuti `00-aturan-pengembangan.md`; sumber scope utama tetap proposal.
+Keputusan Galih Hirpana (PM) berdasarkan percakapan tanggal 4 November 2026. Dokumen ini mencatat klarifikasi awal terhadap Proposal JobMate V01; acuan terkini adalah Proposal JobMate V02. Dokumen ini bukan klaim bahwa semua perubahan telah diimplementasikan. Pemetaan tiket tetap mengikuti `00-aturan-pengembangan.md`; sumber scope utama tetap proposal.
 
 ## 1. Standar Lingkungan Seluruh Anggota
 
@@ -59,12 +59,12 @@ Semantik master `jenis_dokumen`:
 - Seeder harus idempoten, mengisi nilai awal yang belum ada tanpa menimpa pengaturan Admin. JenisDokumenSeeder menunggu kesiapan pekerjaan S3 menurut laporan Noval; jangan menyatakan sudah selesai tanpa bukti.
 - PM mendaftarkan seeder siap pakai di DatabaseSeeder setelah PIC mengirim konfirmasi kesiapan. Jangan mengubah hotspot itu sepihak.
 - Skema audit dipertahankan sesuai migrasi/service: id, user_id nullable, aksi, entitas_tipe, entitas_id, data_lama JSONB nullable, data_baru JSONB nullable, timestamps. Service memperoleh tipe dan ID dari Model. Tidak menambah ip_address untuk scope saat ini. Samakan kamus data proposal dan dokumen modul, bukan mengubah skema bersama.
-- Session 30 menit tetap kewajiban NFR-03, tetapi koreksinya menjadi tiket teknis terpisah milik autentikasi Rafsan. Nomor tiket belum dibuat/diberikan; jangan memakai KE-6 atau mengarang nomor tiket.
+- Session 30 menit tetap kewajiban NFR-03. Pembaruan arahan PM pada 11 Desember 2026, sebagaimana diteruskan PIC, menetapkan koreksi sesi digabung ke pekerjaan Auth/Dashboard wajib milik Rafsan, tanpa membuat atau mengarang nomor KE baru. Catat penggabungan ini pada log perubahan Auth/Dashboard. Pembaruan ini menggantikan arahan 4 November yang menyebut tiket teknis terpisah.
 - Recharts dikoordinasikan saat M2-04 / KE-25; perubahan package.json/lockfile memerlukan instruksi PM dan tidak disisipkan ke KE-6.
 
 ## 5. Status dan Batas Penerapan
 
-Catatan ini menetapkan kontrak dan standar, bukan laporan implementasi Noval/Rafsan/Dimas. Kolom baru, seeder, session, pengetatan manifest PHP, serta penyelarasan workflow belum dibuktikan tersedia oleh perubahan dokumentasi ini. Dua sprint pengembangan, pembagian 21 PBI, branch tetap, aturan commit/PR, dan larangan push agen tetap berlaku.
+Catatan ini menetapkan kontrak dan standar, bukan laporan implementasi Noval/Rafsan/Dimas. Kolom baru, seeder, session, pengetatan manifest PHP, serta penyelarasan workflow belum dibuktikan tersedia oleh perubahan dokumentasi ini. Dua sprint pengembangan, pembagian 24 PBI, branch tetap, dan aturan commit/PR tetap berlaku. Agen hanya boleh push ke branch tetap anggota dengan izin eksplisit anggota tim.
 
 ## Klarifikasi Nama Kolom Profil
 

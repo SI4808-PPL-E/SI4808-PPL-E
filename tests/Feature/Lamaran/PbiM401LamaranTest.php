@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Lamaran;
 
 use App\Models\User;
+use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Lamaran\Policies\LamaranPolicy;
@@ -13,6 +14,7 @@ use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\TingkatPengalaman;
 use App\Modules\Shared\Enums\Role;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -192,6 +194,41 @@ class PbiM401LamaranTest extends TestCase
         }
     }
 
+    public function test_scheduled_quota_changes_summary_and_submission_at_midnight_wib(): void
+    {
+        $this->tingkat->update(['kuota_lamaran_harian' => 1]);
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+
+        try {
+            $service = app(LamaranService::class);
+            Carbon::setTestNow('2026-10-31 23:59:59 Asia/Jakarta');
+            CarbonImmutable::setTestNow('2026-10-31 23:59:59 Asia/Jakarta');
+            app(ConfigurationService::class)->perbaruiTingkat($admin, $this->tingkat->id, [
+                'rentang_bulan_min' => 0,
+                'rentang_bulan_max' => 11,
+                'kuota_lamaran_harian' => 2,
+            ]);
+            $this->assertSame(1, $service->ringkasanKuota($this->freelancerProfile)['batas']);
+            $this->createLamaran($this->freelancerProfile, $this->createLowongan());
+            $this->actingAs($this->freelancerUser)
+                ->post(route('lamaran.store'), $this->validPayload())
+                ->assertSessionHasErrors(['kuota']);
+
+            Carbon::setTestNow('2026-11-01 00:00:00 Asia/Jakarta');
+            CarbonImmutable::setTestNow('2026-11-01 00:00:00 Asia/Jakarta');
+            $this->assertSame(2, $service->ringkasanKuota($this->freelancerProfile)['batas']);
+            $this->createLamaran($this->freelancerProfile, $this->createLowongan());
+            $this->actingAs($this->freelancerUser)
+                ->post(route('lamaran.store'), $this->validPayload())
+                ->assertRedirect(route('lamaran.index'))
+                ->assertSessionHasNoErrors();
+            $this->assertSame(0, $service->ringkasanKuota($this->freelancerProfile)['tersisa']);
+        } finally {
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     public function test_quota_day_boundaries_use_the_application_timezone(): void
     {
         $this->tingkat->update(['kuota_lamaran_harian' => 1]);
@@ -229,6 +266,58 @@ class PbiM401LamaranTest extends TestCase
             ->from(route('lamaran.create'))
             ->post(route('lamaran.store'), $this->validPayload(['lowongan_id' => $lowonganId]))
             ->assertSessionHasErrors(['lowongan_id']);
+    }
+
+    public function test_withdrawn_application_can_be_resubmitted_without_losing_history(): void
+    {
+        $lowonganId = $this->createLowongan();
+        $withdrawn = $this->createLamaran(
+            $this->freelancerProfile,
+            $lowonganId,
+            StatusLamaran::DITARIK
+        );
+
+        $this->actingAs($this->freelancerUser)
+            ->post(route('lamaran.store'), $this->validPayload(['lowongan_id' => $lowonganId]))
+            ->assertRedirect(route('lamaran.index'));
+
+        $this->assertDatabaseCount('lamaran', 2);
+        $this->assertDatabaseHas('lamaran', [
+            'id' => $withdrawn->id,
+            'status' => StatusLamaran::DITARIK->value,
+        ]);
+        $this->assertDatabaseHas('lamaran', [
+            'lowongan_id' => $lowonganId,
+            'freelancer_profile_id' => $this->freelancerProfile->id,
+            'status' => StatusLamaran::DIKIRIM->value,
+        ]);
+    }
+
+    public function test_resubmission_after_withdrawal_consumes_another_daily_quota_attempt(): void
+    {
+        $this->tingkat->update(['kuota_lamaran_harian' => 2]);
+
+        try {
+            Carbon::setTestNow('2026-10-31 16:00:00 UTC');
+            $lowonganId = $this->createLowongan();
+            $this->createLamaran($this->freelancerProfile, $lowonganId, StatusLamaran::DITARIK);
+
+            $this->actingAs($this->freelancerUser)
+                ->post(route('lamaran.store'), $this->validPayload(['lowongan_id' => $lowonganId]))
+                ->assertRedirect(route('lamaran.index'));
+
+            $this->assertSame(
+                2,
+                app(LamaranService::class)->ringkasanKuota($this->freelancerProfile)['terpakai']
+            );
+
+            $this->actingAs($this->freelancerUser)
+                ->from(route('lamaran.create'))
+                ->post(route('lamaran.store'), $this->validPayload())
+                ->assertSessionHasErrors(['kuota']);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_non_active_lowongan_cannot_receive_a_lamaran(): void

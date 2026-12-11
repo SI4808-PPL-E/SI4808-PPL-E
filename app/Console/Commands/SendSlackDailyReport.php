@@ -15,7 +15,12 @@ class SendSlackDailyReport extends Command
      *
      * @var string
      */
-    protected $signature = 'report:slack {--dry-run : Cetak preview laporan tanpa mengirim ke Slack} {--notes= : Catatan tambahan atau blocker}';
+    protected $signature = 'report:slack
+        {--dry-run : Cetak preview laporan tanpa mengirim ke Slack}
+        {--features= : Ringkasan fitur atau PBI yang dikerjakan}
+        {--next-steps= : Rencana pekerjaan berikutnya}
+        {--tests= : Hasil pengujian dan lint yang benar-benar dijalankan}
+        {--notes= : Catatan tambahan atau blocker}';
 
     /**
      * The console command description.
@@ -37,7 +42,7 @@ class SendSlackDailyReport extends Command
 
         // 2. Ambil user author Git
         $userProcess = Process::run('git config user.name');
-        $author = trim($userProcess->output()) ?: 'Galih Hirpana';
+        $author = trim($userProcess->output()) ?: 'Nama Git belum dikonfigurasi';
 
         // 3. Ambil commit terbaru (24 jam terakhir, fallback ke 5 commit terakhir)
         $logProcess = Process::run('git log --since="24 hours ago" --pretty=format:"• %s (%h)"');
@@ -48,18 +53,11 @@ class SendSlackDailyReport extends Command
             $commits = trim($fallbackProcess->output()) ?: '• Belum ada commit baru hari ini.';
         }
 
-        // 4. Catatan progres fitur
-        $completedFeatures = implode("\n", [
-            '• [PBI-M1-01] Sunting Informasi Profil Talenta (Kelengkapan profil, bio counter, keahlian tags, preferensi kerja)',
-            '• [PBI-M1-02] Riwayat Pendidikan & Pengalaman Kerja UC-06 (Gauge durasi otomatis, sub-tab, modal CRUD)',
-            '• [PBI-M1-03] Portofolio & Karya Unggulan UC-07 (Filter kategori, 12 slot terpakai, grid 3-kolom, modal upload)',
-            '• [Frontend] Redesain Login kustom & Dashboard multi-peran (Freelancer, Klien, Admin) sesuai antislop',
-            '• [Testing] 28 Feature Tests Profil & Portofolio Lolos 100% (Total 151 feature tests repo PASS)',
-        ]);
-
-        $blockers = $this->option('notes') ?: 'Tidak ada kendala (No blockers). Semua pengujian lulus.';
-
-        $webhookUrl = env('SLACK_WEBHOOK_URL');
+        $completedFeatures = trim((string) $this->option('features')) ?: 'Tidak dicantumkan; lihat log commit.';
+        $nextSteps = trim((string) $this->option('next-steps')) ?: 'Belum dicantumkan.';
+        $testStatus = trim((string) $this->option('tests')) ?: 'Belum dicantumkan; command ini tidak menjalankan pengujian.';
+        $blockers = trim((string) $this->option('notes')) ?: 'Belum dicantumkan.';
+        $webhookUrl = config('services.slack.webhook_url');
 
         // 5. Buat format pesan Slack
         $payload = [
@@ -78,7 +76,7 @@ class SendSlackDailyReport extends Command
                     'fields' => [
                         [
                             'type' => 'mrkdwn',
-                            'text' => "*Pengembang:*\n{$author} (PM / PIC Modul 1)",
+                            'text' => "*Pengembang:*\n{$author}",
                         ],
                         [
                             'type' => 'mrkdwn',
@@ -93,7 +91,7 @@ class SendSlackDailyReport extends Command
                     'type' => 'section',
                     'text' => [
                         'type' => 'mrkdwn',
-                        'text' => "*1. Fitur & PBI yang Diselesaikan:*\n{$completedFeatures}",
+                        'text' => "*1. Fitur & PBI yang Dilaporkan:*\n{$completedFeatures}",
                     ],
                 ],
                 [
@@ -107,41 +105,40 @@ class SendSlackDailyReport extends Command
                     'type' => 'section',
                     'text' => [
                         'type' => 'mrkdwn',
-                        'text' => "*3. Rencana Selanjutnya:*\n• Finalisasi self-assessment kriteria penerimaan PBI Modul 1\n• Dokumentasi log perubahan PBI di `log/` & peninjauan PR ke develop",
+                        'text' => "*3. Rencana Selanjutnya:*\n{$nextSteps}",
                     ],
                 ],
                 [
                     'type' => 'section',
                     'text' => [
                         'type' => 'mrkdwn',
-                        'text' => "*4. Status Pengujian & Kendala:*\n🧪 *151 Tests Passed* (0 failed) | Lint: *Clean*\n🛑 *Kendala:* {$blockers}",
+                        'text' => "*4. Status Pengujian & Kendala:*\n🧪 {$testStatus}\n🛑 *Kendala:* {$blockers}",
                     ],
                 ],
             ],
         ];
 
-        // 6. Jika dry-run atau Webhook URL belum diisi di .env
-        if ($this->option('dry-run') || empty($webhookUrl)) {
+        if ($this->option('dry-run')) {
             $this->newLine();
             $this->warn('--- PREVIEW LAPORAN DAILY REPORT (DRY RUN) ---');
             $this->line("Pengembang : {$author}");
             $this->line("Branch     : {$branch}");
-            $this->line("Fitur Selesai:\n{$completedFeatures}");
+            $this->line("Fitur/PBI:\n{$completedFeatures}");
             $this->line("Commit Log:\n{$commits}");
+            $this->line("Rencana    : {$nextSteps}");
+            $this->line("Pengujian  : {$testStatus}");
             $this->line("Kendala    : {$blockers}");
             $this->newLine();
-
-            if (empty($webhookUrl)) {
-                $this->error('SLACK_WEBHOOK_URL belum disetel di file .env Anda.');
-                $this->comment('Tambahkan baris berikut di file .env:');
-                $this->comment('SLACK_WEBHOOK_URL=https://hooks.slack.com/services/T0CHLGR2DHB/B.../...');
-
-                return Command::INVALID;
-            }
 
             $this->info('Preview selesai. Jalankan tanpa --dry-run untuk mengirim ke Slack.');
 
             return Command::SUCCESS;
+        }
+
+        if (empty($webhookUrl)) {
+            $this->error('SLACK_WEBHOOK_URL belum disetel pada konfigurasi environment.');
+
+            return Command::INVALID;
         }
 
         // 7. Kirim pesan ke Slack Webhook
