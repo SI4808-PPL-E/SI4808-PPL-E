@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Shared\Services\LogAktivitasService;
+use App\Modules\Shared\Services\PrivateFileCleanupService;
 use App\Modules\Verifikasi\Enums\JalurVerifikasi;
 use App\Modules\Verifikasi\Enums\StatusPengajuan;
 use App\Modules\Verifikasi\Models\DokumenVerifikasi;
@@ -15,6 +16,8 @@ use App\Modules\Verifikasi\Models\PengajuanVerifikasi;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
 
 class VerifikasiService
 {
@@ -34,6 +37,7 @@ class VerifikasiService
     public function __construct(
         private readonly ConfigurationService $configurationService,
         private readonly LogAktivitasService $logAktivitasService,
+        private readonly PrivateFileCleanupService $privateFileCleanupService,
     ) {}
 
     /**
@@ -133,71 +137,96 @@ class VerifikasiService
             ]);
         }
 
-        return DB::transaction(function () use ($user, $jalurEnum, $berkas): PengajuanVerifikasi {
-            $profile = FreelancerProfile::query()
-                ->where('user_id', $user->id)
-                ->lockForUpdate()
-                ->first();
+        $storedPaths = [];
 
-            if ($profile === null) {
-                throw ValidationException::withMessages([
-                    'profil' => 'Profil freelancer tidak ditemukan.',
+        try {
+            return DB::transaction(function () use ($user, $jalurEnum, $berkas, &$storedPaths): PengajuanVerifikasi {
+                $profile = FreelancerProfile::query()
+                    ->where('user_id', $user->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($profile === null) {
+                    throw ValidationException::withMessages([
+                        'profil' => 'Profil freelancer tidak ditemukan.',
+                    ]);
+                }
+
+                if (in_array($profile->status_verifikasi, self::STATUS_TERVERIFIKASI, true)) {
+                    throw ValidationException::withMessages([
+                        'jalur' => 'Profil Anda sudah terverifikasi dan tidak perlu mengajukan ulang.',
+                    ]);
+                }
+
+                $masihPending = PengajuanVerifikasi::query()
+                    ->where('freelancer_profile_id', $profile->id)
+                    ->where('status', StatusPengajuan::PENDING)
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($masihPending) {
+                    throw ValidationException::withMessages([
+                        'jalur' => 'Anda masih memiliki pengajuan yang sedang diproses.',
+                    ]);
+                }
+
+                $dokumen = array_filter($berkas, fn (mixed $file): bool => $file instanceof UploadedFile);
+                $this->pastikanDokumenLengkap($jalurEnum->value, $dokumen);
+
+                $pengajuan = PengajuanVerifikasi::query()->create([
+                    'freelancer_profile_id' => $profile->id,
+                    'jalur' => $jalurEnum,
+                    'status' => StatusPengajuan::PENDING,
                 ]);
+
+                foreach ($dokumen as $jenisDokumenId => $file) {
+                    /** @var UploadedFile $file */
+                    $path = $file->store("verifikasi/{$pengajuan->id}", 'local');
+
+                    if (! is_string($path)) {
+                        throw new RuntimeException('Dokumen verifikasi gagal disimpan ke disk privat.');
+                    }
+
+                    $storedPaths[] = $path;
+
+                    DokumenVerifikasi::query()->create([
+                        'pengajuan_verifikasi_id' => $pengajuan->id,
+                        'jenis_dokumen_id' => (int) $jenisDokumenId,
+                        'file_path' => $path,
+                    ]);
+                }
+
+                $profile->update(['jalur_verifikasi' => $jalurEnum->value]);
+
+                $this->logAktivitasService->catat(
+                    userId: $user->id,
+                    aksi: 'AJUKAN_VERIFIKASI',
+                    entitas: $pengajuan,
+                    dataBaru: [
+                        'jalur' => $jalurEnum->value,
+                        'status' => StatusPengajuan::PENDING->value,
+                        'jumlah_dokumen' => count($dokumen),
+                    ]
+                );
+
+                return $pengajuan;
+            });
+        } catch (Throwable $exception) {
+            foreach ($storedPaths as $path) {
+                try {
+                    $deletion = $this->privateFileCleanupService->enqueue($path);
+                    $this->privateFileCleanupService->process($deletion);
+                } catch (Throwable $cleanupException) {
+                    throw new RuntimeException(
+                        'Pengajuan gagal dan cleanup berkas verifikasi tertunda: '.$cleanupException->getMessage(),
+                        0,
+                        $exception
+                    );
+                }
             }
 
-            if (in_array($profile->status_verifikasi, self::STATUS_TERVERIFIKASI, true)) {
-                throw ValidationException::withMessages([
-                    'jalur' => 'Profil Anda sudah terverifikasi dan tidak perlu mengajukan ulang.',
-                ]);
-            }
-
-            $masihPending = PengajuanVerifikasi::query()
-                ->where('freelancer_profile_id', $profile->id)
-                ->where('status', StatusPengajuan::PENDING)
-                ->lockForUpdate()
-                ->exists();
-
-            if ($masihPending) {
-                throw ValidationException::withMessages([
-                    'jalur' => 'Anda masih memiliki pengajuan yang sedang diproses.',
-                ]);
-            }
-
-            $dokumen = array_filter($berkas, fn (mixed $file): bool => $file instanceof UploadedFile);
-            $this->pastikanDokumenLengkap($jalurEnum->value, $dokumen);
-
-            $pengajuan = PengajuanVerifikasi::query()->create([
-                'freelancer_profile_id' => $profile->id,
-                'jalur' => $jalurEnum,
-                'status' => StatusPengajuan::PENDING,
-            ]);
-
-            foreach ($dokumen as $jenisDokumenId => $file) {
-                /** @var UploadedFile $file */
-                $path = $file->store("verifikasi/{$pengajuan->id}", 'local');
-
-                DokumenVerifikasi::query()->create([
-                    'pengajuan_verifikasi_id' => $pengajuan->id,
-                    'jenis_dokumen_id' => (int) $jenisDokumenId,
-                    'file_path' => $path,
-                ]);
-            }
-
-            $profile->update(['jalur_verifikasi' => $jalurEnum->value]);
-
-            $this->logAktivitasService->catat(
-                userId: $user->id,
-                aksi: 'AJUKAN_VERIFIKASI',
-                entitas: $pengajuan,
-                dataBaru: [
-                    'jalur' => $jalurEnum->value,
-                    'status' => StatusPengajuan::PENDING->value,
-                    'jumlah_dokumen' => count($dokumen),
-                ]
-            );
-
-            return $pengajuan;
-        });
+            throw $exception;
+        }
     }
 
     /**

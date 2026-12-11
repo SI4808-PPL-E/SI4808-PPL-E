@@ -8,15 +8,19 @@ use App\Models\User;
 use App\Modules\Konfigurasi\Models\JenisDokumen;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Shared\Enums\Role;
+use App\Modules\Shared\Services\LogAktivitasService;
 use App\Modules\Verifikasi\Enums\JalurVerifikasi;
 use App\Modules\Verifikasi\Enums\StatusPengajuan;
 use App\Modules\Verifikasi\Models\DokumenVerifikasi;
 use App\Modules\Verifikasi\Models\PengajuanVerifikasi;
+use App\Modules\Verifikasi\Services\VerifikasiService;
 use Database\Seeders\JenisDokumenSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
 use Tests\TestCase;
 
 class AjukanVerifikasiTest extends TestCase
@@ -85,6 +89,36 @@ class AjukanVerifikasiTest extends TestCase
         $this->assertTrue(Storage::disk('local')->exists($dokumen->file_path));
 
         $this->assertSame('akademik', $profil->refresh()->jalur_verifikasi);
+    }
+
+    public function test_pengajuan_membersihkan_berkas_jika_transaksi_audit_gagal(): void
+    {
+        [$user] = $this->freelancer();
+        $ktm = JenisDokumen::query()->where('nama', 'KTM')->firstOrFail();
+
+        $this->mock(LogAktivitasService::class, function ($mock): void {
+            $mock->shouldReceive('catat')
+                ->once()
+                ->andThrow(new RuntimeException('Audit tidak tersedia.'));
+        });
+
+        try {
+            app(VerifikasiService::class)->ajukan(
+                $user,
+                'akademik',
+                [
+                    (string) $ktm->id => UploadedFile::fake()->create('ktm.pdf', 150, 'application/pdf'),
+                ]
+            );
+            $this->fail('Expected the audit transaction to fail.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Audit tidak tersedia.', $exception->getMessage());
+        }
+
+        $this->assertSame(0, PengajuanVerifikasi::query()->count());
+        $this->assertSame(0, DokumenVerifikasi::query()->count());
+        $this->assertSame(0, DB::table('private_file_deletions')->count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
     public function test_pengajuan_kedua_ditolak_selama_pending(): void

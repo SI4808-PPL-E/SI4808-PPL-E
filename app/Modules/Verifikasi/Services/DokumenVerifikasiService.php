@@ -7,38 +7,38 @@ namespace App\Modules\Verifikasi\Services;
 use App\Models\User;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Shared\Services\LogAktivitasService;
+use App\Modules\Shared\Services\PrivateFileCleanupService;
 use App\Modules\Verifikasi\Enums\StatusPengajuan;
 use App\Modules\Verifikasi\Models\DokumenVerifikasi;
 use App\Modules\Verifikasi\Models\PengajuanVerifikasi;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class DokumenVerifikasiService
 {
+    private const PER_PAGE = 25;
+
     public function __construct(
         private readonly ConfigurationService $configurationService,
         private readonly LogAktivitasService $logAktivitasService,
+        private readonly PrivateFileCleanupService $privateFileCleanupService,
     ) {}
 
     /**
-     * @return list<array<string, mixed>>
+     * @return LengthAwarePaginator<int, array<string, mixed>>
      */
-    public function daftar(?string $kategori = null): array
+    public function daftar(?string $kategori = null): LengthAwarePaginator
     {
         $retensiHari = (int) $this->configurationService->baca('retensi_dokumen_hari');
 
-        $dokumen = DokumenVerifikasi::query()
-            ->with(['pengajuan.freelancerProfile.user:id,name,email', 'jenisDokumen'])
-            ->orderByRaw('kedaluwarsa IS NULL')
-            ->orderBy('kedaluwarsa')
-            ->orderBy('id')
-            ->get()
-            ->map(fn (DokumenVerifikasi $item): array => $this->ringkas($item, $retensiHari))
-            ->filter(fn (array $item): bool => $kategori === null || $item['kategori'] === $kategori)
-            ->values();
-
-        return $dokumen->all();
+        return $this->filterKategori($this->queryDokumen(), $kategori, $retensiHari)
+            ->paginate(self::PER_PAGE)
+            ->withQueryString()
+            ->through(fn (DokumenVerifikasi $item): array => $this->ringkas($item, $retensiHari));
     }
 
     /**
@@ -46,13 +46,15 @@ class DokumenVerifikasiService
      */
     public function ringkasan(): array
     {
-        $ringkasan = ['aktif' => 0, 'kedaluwarsa' => 0, 'tidak_valid' => 0, 'lewat_retensi' => 0];
-
-        foreach ($this->daftar() as $dokumen) {
-            $ringkasan[$dokumen['kategori']]++;
-        }
-
-        $ringkasan['total'] = array_sum($ringkasan);
+        $retensiHari = (int) $this->configurationService->baca('retensi_dokumen_hari');
+        $query = $this->queryDokumen();
+        $ringkasan = [
+            'aktif' => $this->filterKategori(clone $query, 'aktif', $retensiHari)->count(),
+            'kedaluwarsa' => $this->filterKategori(clone $query, 'kedaluwarsa', $retensiHari)->count(),
+            'tidak_valid' => $this->filterKategori(clone $query, 'tidak_valid', $retensiHari)->count(),
+            'lewat_retensi' => $this->filterKategori(clone $query, 'lewat_retensi', $retensiHari)->count(),
+            'total' => (clone $query)->count(),
+        ];
 
         return $ringkasan;
     }
@@ -62,7 +64,7 @@ class DokumenVerifikasiService
      */
     public function hapus(User $admin, DokumenVerifikasi $dokumen): void
     {
-        DB::transaction(function () use ($admin, $dokumen): void {
+        $penghapusanId = DB::transaction(function () use ($admin, $dokumen): int {
             $dokumen = DokumenVerifikasi::query()
                 ->with('jenisDokumen')
                 ->whereKey($dokumen->getKey())
@@ -75,13 +77,7 @@ class DokumenVerifikasiService
                 'kedaluwarsa' => $dokumen->kedaluwarsa?->toDateString(),
             ];
 
-            $disk = Storage::disk('local');
-
-            if ($disk->exists($dokumen->file_path) && ! $disk->delete($dokumen->file_path)) {
-                throw ValidationException::withMessages([
-                    'dokumen' => 'Berkas fisik gagal dihapus. Data dokumen tidak diubah.',
-                ]);
-            }
+            $cleanup = $this->privateFileCleanupService->enqueue($dokumen->file_path);
 
             $dokumen->delete();
 
@@ -92,7 +88,103 @@ class DokumenVerifikasiService
                 dataLama: $dataLama,
                 dataBaru: null
             );
+
+            return (int) $cleanup->getKey();
         });
+
+        try {
+            $this->privateFileCleanupService->process($penghapusanId);
+        } catch (\RuntimeException) {
+            throw ValidationException::withMessages([
+                'dokumen' => 'Data dokumen dihapus, tetapi berkas fisik masih dalam antrean cleanup dan akan dicoba ulang.',
+            ]);
+        }
+    }
+
+    private function queryDokumen(): Builder
+    {
+        return DokumenVerifikasi::query()
+            ->with(['pengajuan.freelancerProfile.user:id,name,email', 'jenisDokumen'])
+            ->orderByRaw('kedaluwarsa IS NULL')
+            ->orderBy('kedaluwarsa')
+            ->orderBy('id');
+    }
+
+    private function filterKategori(Builder $query, ?string $kategori, int $retensiHari): Builder
+    {
+        if ($kategori === null) {
+            return $query;
+        }
+
+        if ($kategori === 'tidak_valid') {
+            return $query->whereHas(
+                'pengajuan',
+                fn (Builder $pengajuan): Builder => $pengajuan->whereIn('status', [
+                    StatusPengajuan::REJECTED->value,
+                    StatusPengajuan::DIBATALKAN->value,
+                ])
+            );
+        }
+
+        $query = $this->withoutInvalid($query);
+
+        if ($kategori === 'kedaluwarsa') {
+            return $query
+                ->whereNotNull('kedaluwarsa')
+                ->whereDate('kedaluwarsa', '<', today());
+        }
+
+        $query = $this->withoutExpired($query);
+
+        if ($kategori === 'lewat_retensi') {
+            $cutoff = CarbonImmutable::now()->subDays($retensiHari);
+
+            return $query->whereHas(
+                'pengajuan',
+                fn (Builder $pengajuan): Builder => $pengajuan
+                    ->where('status', StatusPengajuan::APPROVED->value)
+                    ->whereNotNull('waktu_tinjau')
+                    ->where('waktu_tinjau', '<', $cutoff)
+            );
+        }
+
+        if ($kategori === 'aktif') {
+            return $this->withoutPastRetention($query, $retensiHari);
+        }
+
+        return $query;
+    }
+
+    private function withoutInvalid(Builder $query): Builder
+    {
+        return $query->whereDoesntHave(
+            'pengajuan',
+            fn (Builder $pengajuan): Builder => $pengajuan->whereIn('status', [
+                StatusPengajuan::REJECTED->value,
+                StatusPengajuan::DIBATALKAN->value,
+            ])
+        );
+    }
+
+    private function withoutExpired(Builder $query): Builder
+    {
+        return $query->where(function (Builder $expiry): void {
+            $expiry->whereNull('kedaluwarsa')
+                ->orWhereDate('kedaluwarsa', '>=', today());
+        });
+    }
+
+    private function withoutPastRetention(Builder $query, int $retensiHari): Builder
+    {
+        $cutoff = CarbonImmutable::now()->subDays($retensiHari);
+
+        return $query->whereDoesntHave(
+            'pengajuan',
+            fn (Builder $pengajuan): Builder => $pengajuan
+                ->where('status', StatusPengajuan::APPROVED->value)
+                ->whereNotNull('waktu_tinjau')
+                ->where('waktu_tinjau', '<', $cutoff)
+        );
     }
 
     /**

@@ -286,7 +286,7 @@ class TinjauVerifikasiService
                 'nama' => $tingkat->nama,
                 'rentang_bulan_min' => $tingkat->rentang_bulan_min,
                 'rentang_bulan_max' => $tingkat->rentang_bulan_max,
-                'kuota_lamaran_harian' => $tingkat->kuota_lamaran_harian,
+                'kuota_lamaran_harian' => $this->configurationService->kuotaLamaranHarianEfektif($tingkat),
             ])
             ->values()
             ->all();
