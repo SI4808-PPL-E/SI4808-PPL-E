@@ -5,7 +5,7 @@ membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
 
 ## 1. Pemetaan Resmi Tiket Jira (KE-XX) per Sprint, Anggota, dan Modul
 
-> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+> **Acuan PBI**: [Proposal JobMate V02](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V02.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
 
 ### Sprint 1 - Core & Foundation
 
@@ -66,21 +66,21 @@ membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
 | Kode | PBI | Fitur | PIC |
 |---|---|---|---|
 | KE-25 | PBI-M2-04 | Dashboard Analitik dan Laporan Tersimpan Admin | Noval Ariadi |
-| TBD | PBI-M2-05 | Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer *(perluasan Sprint 2, disetujui Dosen PPL 21 Nov 2026)* | Noval Ariadi |
+| KE-29 | PBI-M2-05 | Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer *(perluasan Sprint 2, disetujui Dosen PPL 21 Nov 2026)* | Noval Ariadi |
 
 #### Modul 3 - Manajemen Lowongan
 
 | Kode | PBI | Fitur | PIC |
 |---|---|---|---|
 | KE-16 | PBI-M3-02 | Pengelolaan Lowongan Terbit dan Penggandaan Lowongan | Ardhyarino Dawai Farabi |
-| TBD | PBI-M3-04 | Penelusuran dan Penyimpanan Talenta (Shortlist) oleh Klien *(perluasan Sprint 2, disetujui Dosen PPL 21 Nov 2026)* | Ardhyarino Dawai Farabi |
+| KE-30 | PBI-M3-04 | Penelusuran dan Penyimpanan Talenta (Shortlist) oleh Klien *(perluasan Sprint 2, disetujui Dosen PPL 21 Nov 2026)* | Ardhyarino Dawai Farabi |
 
 #### Modul 4 - Lamaran dan Perekrutan
 
 | Kode | PBI | Fitur | PIC |
 |---|---|---|---|
 | KE-19 | PBI-M4-04 | Konfirmasi Lamaran dan Pembentukan Proyek | Dimas Chairul Anam |
-| TBD | PBI-M4-02 | Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer *(perluasan Sprint 2, disetujui Dosen PPL 21 Nov 2026)* | Dimas Chairul Anam |
+| KE-31 | PBI-M4-02 | Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer *(perluasan Sprint 2, disetujui Dosen PPL 21 Nov 2026)* | Dimas Chairul Anam |
 
 #### Modul 5 - Proyek dan Milestone
 
@@ -161,8 +161,9 @@ Daftar branch tetap:
 - Noval: `feat/noval`
 - Dimas: `feat/dimas`
 
-Setiap kali diminta melakukan `git push`, pastikan push diarahkan ke branch tetap
-anggota yang bersangkutan.
+Agen hanya boleh menjalankan `git push` dengan izin eksplisit dari anggota tim.
+Push diarahkan ke branch tetap anggota yang bersangkutan; perubahan ke `develop`
+atau `main` masuk lewat PR, bukan push langsung.
 
 ## 5. Kebutuhan Non-Fungsional & Aturan Teknis Ketat
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 // =============================================================================
 // MODUL 6 — Pengumuman, Reputasi, Escrow, dan Dompet
-// PIC: I Gede Satriya (M6-01..04), Galih Hirpana (M6-05)
-// Branch: feat/satriya, feat/galih
+// PIC: I Gede Satriya Pradnya Wiguna (M6-01..05)
+// Branch: feat/satriya
 // PBI: M6-01 (Pengumuman), M6-02 (Ulasan & Rating),
 //      M6-03 (Tagihan & Setoran Escrow), M6-04 (Pelepasan Dana & Dompet),
 //      M6-05 (Laporan Kendala)

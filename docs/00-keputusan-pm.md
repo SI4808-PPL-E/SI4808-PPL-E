@@ -1,6 +1,6 @@
 # Keputusan PM dan Standar Bersama JobMate
 
-Keputusan Galih Hirpana (PM) berdasarkan percakapan tanggal 4 November 2026. Dokumen ini mencatat klarifikasi terhadap Proposal JobMate V01, bukan klaim bahwa semua perubahan telah diimplementasikan. Pemetaan tiket tetap mengikuti `00-aturan-pengembangan.md`; sumber scope utama tetap proposal.
+Keputusan Galih Hirpana (PM) berdasarkan percakapan tanggal 4 November 2026. Dokumen ini mencatat klarifikasi awal terhadap Proposal JobMate V01; acuan terkini adalah Proposal JobMate V02. Dokumen ini bukan klaim bahwa semua perubahan telah diimplementasikan. Pemetaan tiket tetap mengikuti `00-aturan-pengembangan.md`; sumber scope utama tetap proposal.
 
 ## 1. Standar Lingkungan Seluruh Anggota
 
@@ -64,7 +64,7 @@ Semantik master `jenis_dokumen`:
 
 ## 5. Status dan Batas Penerapan
 
-Catatan ini menetapkan kontrak dan standar, bukan laporan implementasi Noval/Rafsan/Dimas. Kolom baru, seeder, session, pengetatan manifest PHP, serta penyelarasan workflow belum dibuktikan tersedia oleh perubahan dokumentasi ini. Dua sprint pengembangan, pembagian 21 PBI, branch tetap, aturan commit/PR, dan larangan push agen tetap berlaku.
+Catatan ini menetapkan kontrak dan standar, bukan laporan implementasi Noval/Rafsan/Dimas. Kolom baru, seeder, session, pengetatan manifest PHP, serta penyelarasan workflow belum dibuktikan tersedia oleh perubahan dokumentasi ini. Dua sprint pengembangan, pembagian 24 PBI, branch tetap, dan aturan commit/PR tetap berlaku. Agen hanya boleh push ke branch tetap anggota dengan izin eksplisit anggota tim.
 
 ## Klarifikasi Nama Kolom Profil
 

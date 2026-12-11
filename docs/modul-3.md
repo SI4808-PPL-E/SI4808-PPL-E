@@ -4,14 +4,14 @@
 
 ## PBI
 
-> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+> **Acuan PBI**: [Proposal JobMate V02](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V02.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
 
 | Kode | Jira | Judul | PIC | Sprint | Referensi |
 |---|---|---|---|---|---|
 | PBI-M3-01 | KE-8 | Pembuatan Lowongan dan Draf | Ardhyarino Dawai Farabi | 1 | FR-M3-01; UC-11 |
 | PBI-M3-03 | KE-17 | Penelusuran dan Penyimpanan Lowongan (Bookmark) | Ardhyarino Dawai Farabi | 1 | FR-M3-03; UC-13, UC-14; NFR-01 |
 | PBI-M3-02 | KE-16 | Pengelolaan Lowongan Terbit dan Penggandaan Lowongan | Ardhyarino Dawai Farabi | 2 | FR-M3-02; UC-12; UC-36 (baru) |
-| PBI-M3-04 | TBD | Penelusuran dan Penyimpanan Talenta (Shortlist) oleh Klien | Ardhyarino Dawai Farabi | 2 | Perluasan Sprint 2 (disetujui Dosen PPL 21 Nov 2026; wajib update proposal) |
+| PBI-M3-04 | KE-30 | Penelusuran dan Penyimpanan Talenta (Shortlist) oleh Klien | Ardhyarino Dawai Farabi | 2 | FR-M3-04 (baru); UC-38 (baru); NFR-01, NFR-04 |
 
 ---
 
@@ -53,7 +53,7 @@ Status: Full CRUD
 ### PBI-M3-04 - Penelusuran dan Penyimpanan Talenta (Shortlist) oleh Klien *(Perluasan Sprint 2)*
 
 > **Konteks Perluasan (Keputusan PM, 21 November 2026)**:
-> Berdasarkan evaluasi kesiapan menjelang Sprint 2, pasar dua sisi (*job & freelance site*) JobMate masih timpang karena Klien hanya dapat menunggu pelamar secara pasif tanpa bisa menelusuri talenta terverifikasi. PM telah mengonfirmasi langsung kepada Dosen Pengampu PPL (Pak Rizqi, 21 Nov 2026) dan mendapat izin perluasan ruang lingkup dengan syarat **dokumen proposal ikut diperbarui**. PBI ini didelegasikan ke **Ardhyarino Dawai Farabi** untuk pemerataan beban tim (dari total 3 PBI menjadi 4 PBI) sekaligus selaras penuh dengan domain penelusuran & bookmark Modul 3 (`PBI-M3-03`). Nomor tiket Jira berstatus `TBD` hingga dibuat resmi oleh PM (jangan mengarang nomor KE).
+> Berdasarkan evaluasi kesiapan menjelang Sprint 2, pasar dua sisi (*job & freelance site*) JobMate masih timpang karena Klien hanya dapat menunggu pelamar secara pasif tanpa bisa menelusuri talenta terverifikasi. PM telah mengonfirmasi langsung kepada Dosen Pengampu PPL (Pak Rizqi, 21 Nov 2026) dan mendapat izin perluasan ruang lingkup dengan syarat **dokumen proposal ikut diperbarui**. PBI ini didelegasikan ke **Ardhyarino Dawai Farabi** untuk pemerataan beban tim (dari total 3 PBI menjadi 4 PBI) sekaligus selaras penuh dengan domain penelusuran & bookmark Modul 3 (`PBI-M3-03`). Nomor tiket Jira resmi: `KE-30`; gunakan nomor ini untuk commit dan judul PR.
 
 Sebagai Klien, saya ingin menelusuri, memfilter, dan menyimpan daftar talenta Freelancer terverifikasi (*Shortlist*) beserta catatan kebutuhan pribadi agar saya dapat membandingkan kandidat potensial sebelum atau selama proses perekrutan. Hanya Freelancer berstatus akun **Aktif** dan **Terverifikasi** yang ditampilkan, dengan paginasi responsif. Fitur ini **tidak** mencakup alur *Invite to Job* (undangan langsung tanpa lowongan tetap di luar scope Sprint 2).
 
@@ -114,7 +114,7 @@ Status: Full CRUD (pada shortlist `talenta_tersimpan`)
 
 ---
 
-## PBI-M3-04 Penelusuran dan Shortlist Talenta - Aktor: Klien *(Perluasan Sprint 2)*
+## PBI-M3-04 Penelusuran dan Shortlist Talenta (UC-38) - Aktor: Klien *(Perluasan Sprint 2)*
 
 ### Alur Penelusuran Talenta (`/talenta`):
 - Hanya dapat diakses oleh pengguna berperan **Klien** (middleware `auth`, `role:Klien`).
