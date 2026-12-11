@@ -24,8 +24,19 @@ type DokumenRow = {
     alasan_status: string;
 };
 
+type PageLink = { url: string | null; label: string; active: boolean };
+type PaginatedDocuments = {
+    data: DokumenRow[];
+    current_page: number;
+    last_page: number;
+    from: number | null;
+    to: number | null;
+    total: number;
+    links: PageLink[];
+};
+
 type Props = {
-    dokumen: DokumenRow[];
+    dokumen: PaginatedDocuments;
     ringkasan: {
         aktif: number;
         kedaluwarsa: number;
@@ -58,6 +69,7 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
     const [memproses, setMemproses] = useState(false);
 
     const kategoriAktif = filter.kategori ?? null;
+    const rows = dokumen.data;
 
     const konfirmasiHapus = () => {
         if (!target) {
@@ -142,10 +154,14 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
 
                 <section className="border-jm-line bg-jm-panel overflow-hidden rounded-2xl border">
                     <div className="border-jm-line text-jm-ink-soft flex items-center justify-between border-b px-4 py-3 text-xs">
-                        <span>{dokumen.length} dokumen ditampilkan</span>
+                        <span>
+                            {dokumen.from === null || dokumen.to === null
+                                ? 'Tidak ada dokumen'
+                                : `Menampilkan ${dokumen.from} sampai ${dokumen.to} dari ${dokumen.total} dokumen`}
+                        </span>
                     </div>
 
-                    {dokumen.length === 0 ? (
+                    {rows.length === 0 ? (
                         <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
                             <FileX2 className="text-jm-line size-10" aria-hidden="true" />
                             <p className="font-semibold">Tidak ada dokumen pada kategori ini</p>
@@ -177,7 +193,7 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-jm-line divide-y">
-                                    {dokumen.map((baris) => (
+                                    {rows.map((baris) => (
                                         <tr key={baris.id}>
                                             <td className="px-4 py-3">
                                                 <p className="font-semibold">{baris.jenis}</p>
@@ -225,6 +241,39 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                                 </tbody>
                             </table>
                         </div>
+                    )}
+
+                    {dokumen.last_page > 1 && (
+                        <nav
+                            aria-label="Halaman daftar dokumen"
+                            className="border-jm-line flex flex-wrap items-center justify-center gap-1 border-t p-3"
+                        >
+                            {dokumen.links.map((link, index) => {
+                                const label =
+                                    index === 0 ? 'Sebelumnya' : index === dokumen.links.length - 1 ? 'Berikutnya' : link.label;
+                                const className = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:ring-jm-accent focus-visible:outline-none ${
+                                    link.active
+                                        ? 'border-jm-solid bg-jm-solid text-white'
+                                        : 'border-jm-line text-jm-ink hover:bg-jm-panel-muted'
+                                } ${link.url ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`;
+
+                                return link.url ? (
+                                    <Link
+                                        key={`${link.label}-${index}`}
+                                        href={link.url}
+                                        preserveScroll
+                                        className={className}
+                                        aria-current={link.active ? 'page' : undefined}
+                                    >
+                                        {label}
+                                    </Link>
+                                ) : (
+                                    <span key={`${link.label}-${index}`} className={className} aria-disabled="true">
+                                        {label}
+                                    </span>
+                                );
+                            })}
+                        </nav>
                     )}
                 </section>
             </div>

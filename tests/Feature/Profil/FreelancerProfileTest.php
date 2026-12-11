@@ -5,11 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\Profil;
 
 use App\Models\User;
+use App\Modules\Konfigurasi\Models\Keahlian;
 use App\Modules\Profil\Models\FreelancerProfile;
+use App\Modules\Profil\Models\KlienProfile;
+use App\Modules\Profil\Models\Portofolio;
+use App\Modules\Profil\Models\TingkatPengalaman;
+use App\Modules\Proyek\Enums\StatusProyek;
+use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
+use App\Modules\Ulasan\Models\Ulasan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class FreelancerProfileTest extends TestCase
@@ -193,5 +201,127 @@ class FreelancerProfileTest extends TestCase
 
         $response = $this->actingAs($klien)->get(route('freelancer-profile.show', $freelancer));
         $response->assertOk();
+    }
+
+    public function test_public_freelancer_profile_displays_selected_skills_without_exposing_cv_metadata(): void
+    {
+        $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
+        $profile = FreelancerProfile::create(['user_id' => $freelancer->id]);
+        $profile->forceFill([
+            'cv_path' => 'cv/private/resume.pdf',
+            'cv_nama_asli' => 'resume.pdf',
+        ])->save();
+        $skill = Keahlian::query()->create(['nama' => 'Laravel']);
+        $profile->keahlian()->attach($skill);
+
+        $client = User::factory()->create(['role' => Role::KLIEN]);
+
+        $this->actingAs($client)
+            ->get(route('freelancer-profile.show', $freelancer))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/show')
+                ->where('keahlian', [['id' => $skill->id, 'nama' => 'Laravel']])
+                ->missing('cv')
+                ->missing('freelancer.cv_path')
+                ->missing('freelancer.cv_nama_asli')
+            )
+            ->assertDontSee('resume.pdf');
+    }
+
+    public function test_public_freelancer_profile_displays_average_rating_and_ignores_moderated_reviews(): void
+    {
+        TingkatPengalaman::create([
+            'nama' => 'Menengah',
+            'rentang_bulan_min' => 13,
+            'rentang_bulan_max' => 24,
+            'kuota_lamaran_harian' => 5,
+        ]);
+
+        $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
+        $freelancerProfile = FreelancerProfile::create([
+            'user_id' => $freelancer->id,
+            'bio' => 'Backend engineer Laravel dan PostgreSQL.',
+            'total_bulan_pengalaman' => 15,
+        ]);
+
+        $klien1 = User::factory()->create(['role' => Role::KLIEN]);
+        $klienProfile1 = KlienProfile::create([
+            'user_id' => $klien1->id,
+            'nama_organisasi' => 'PT Satu',
+        ]);
+
+        $klien2 = User::factory()->create(['role' => Role::KLIEN]);
+        $klienProfile2 = KlienProfile::create([
+            'user_id' => $klien2->id,
+            'nama_organisasi' => 'PT Dua',
+        ]);
+
+        $klien3 = User::factory()->create(['role' => Role::KLIEN]);
+        $klienProfile3 = KlienProfile::create([
+            'user_id' => $klien3->id,
+            'nama_organisasi' => 'PT Tiga',
+        ]);
+
+        $proyek1 = Proyek::create([
+            'klien_profile_id' => $klienProfile1->id,
+            'freelancer_profile_id' => $freelancerProfile->id,
+            'status' => StatusProyek::SELESAI,
+            'harga_disepakati' => 1000000,
+        ]);
+        $proyek2 = Proyek::create([
+            'klien_profile_id' => $klienProfile2->id,
+            'freelancer_profile_id' => $freelancerProfile->id,
+            'status' => StatusProyek::SELESAI,
+            'harga_disepakati' => 2000000,
+        ]);
+        $proyek3 = Proyek::create([
+            'klien_profile_id' => $klienProfile3->id,
+            'freelancer_profile_id' => $freelancerProfile->id,
+            'status' => StatusProyek::SELESAI,
+            'harga_disepakati' => 1500000,
+        ]);
+
+        Ulasan::create([
+            'proyek_id' => $proyek1->id,
+            'pemberi_id' => $klien1->id,
+            'penerima_id' => $freelancer->id,
+            'rating' => 5,
+            'komentar' => 'Sangat rapi dan tepat waktu.',
+        ]);
+        Ulasan::create([
+            'proyek_id' => $proyek2->id,
+            'pemberi_id' => $klien2->id,
+            'penerima_id' => $freelancer->id,
+            'rating' => 4,
+            'komentar' => 'Komunikasi baik.',
+        ]);
+        $moderated = Ulasan::create([
+            'proyek_id' => $proyek3->id,
+            'pemberi_id' => $klien3->id,
+            'penerima_id' => $freelancer->id,
+            'rating' => 1,
+            'komentar' => 'Ulasan dimoderasi.',
+        ]);
+        $moderated->delete();
+
+        Portofolio::create([
+            'freelancer_profile_id' => $freelancerProfile->id,
+            'judul' => 'Desain UI Aplikasi',
+            'file_path' => 'portofolio/sample.png',
+        ]);
+
+        $response = $this->actingAs($klien1)->get(route('freelancer-profile.show', $freelancer));
+
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('profil/freelancer/show')
+            ->where('freelancer.tingkat_pengalaman', 'Menengah')
+            ->where('freelancer.rating_avg', 4.5)
+            ->where('freelancer.rating_count', 2)
+            ->where('freelancer.proyek_selesai_count', 3)
+            ->missing('freelancer.email')
+            ->has('reviews', 2)
+            ->where('portofolio.0.is_image', true)
+        );
     }
 }

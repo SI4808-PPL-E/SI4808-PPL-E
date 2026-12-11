@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modul2;
+
+use App\Models\User;
+use App\Modules\Keahlian\Services\ProfilKeahlianCvService;
+use App\Modules\Konfigurasi\Models\Keahlian;
+use App\Modules\Lowongan\Models\KategoriKeahlian;
+use App\Modules\Profil\Models\FreelancerProfile;
+use App\Modules\Shared\Enums\Role;
+use App\Modules\Shared\Models\LogAktivitas;
+use App\Modules\Shared\Services\LogAktivitasService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
+use Tests\TestCase;
+
+class ProfilKeahlianCvTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function freelancer(): array
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+        $profile = FreelancerProfile::query()->create(['user_id' => $user->id]);
+
+        return [$user, $profile];
+    }
+
+    public function test_freelancer_dapat_memilih_skill_aktif_dan_perubahannya_dicatat(): void
+    {
+        [$freelancer, $profile] = $this->freelancer();
+        $backend = Keahlian::query()->create(['nama' => 'Backend Laravel']);
+        $design = Keahlian::query()->create(['nama' => 'Product Design']);
+
+        $this->actingAs($freelancer)
+            ->put(route('freelancer-profile.keahlian-cv.skills.update'), [
+                'keahlian_ids' => [$backend->id, $design->id],
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('freelancer_keahlian', 2);
+        $this->assertDatabaseHas('log_aktivitas', [
+            'aksi' => 'UBAH_SKILL_PROFIL',
+            'entitas_tipe' => FreelancerProfile::class,
+            'entitas_id' => $profile->id,
+        ]);
+    }
+
+    public function test_pemilihan_skill_dibatasi_lima_belas_dan_menolak_skill_nonaktif_baru(): void
+    {
+        [$freelancer] = $this->freelancer();
+        $skills = collect(range(1, 16))
+            ->map(fn (int $number): Keahlian => Keahlian::query()->create(['nama' => "Skill {$number}"]));
+
+        $this->actingAs($freelancer)
+            ->put(route('freelancer-profile.keahlian-cv.skills.update'), [
+                'keahlian_ids' => $skills->pluck('id')->all(),
+            ])
+            ->assertSessionHasErrors('keahlian_ids');
+
+        $inactive = $skills->firstOrFail();
+        $inactive->update(['aktif' => false]);
+
+        $this->actingAs($freelancer)
+            ->put(route('freelancer-profile.keahlian-cv.skills.update'), [
+                'keahlian_ids' => [$inactive->id],
+            ])
+            ->assertSessionHasErrors('keahlian_ids');
+
+        $this->assertDatabaseCount('freelancer_keahlian', 0);
+    }
+
+    public function test_hal_skill_dan_cv_menampilkan_state_kosong(): void
+    {
+        [$freelancer] = $this->freelancer();
+        $this->withoutVite();
+
+        $this->actingAs($freelancer)
+            ->get(route('freelancer-profile.keahlian-cv.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('freelancer/keahlian-cv/index')
+                ->has('skillOptions', 0)
+                ->has('selectedSkillIds', 0)
+                ->where('cv', null)
+            );
+    }
+
+    public function test_cv_pdf_dapat_diunggah_diganti_dan_dihapus_dengan_berkas_fisik(): void
+    {
+        Storage::fake('local');
+        [$freelancer, $profile] = $this->freelancer();
+
+        $this->actingAs($freelancer)
+            ->post(route('freelancer-profile.keahlian-cv.cv.upload'), [
+                'cv' => UploadedFile::fake()->create('resume-old.pdf', 100, 'application/pdf'),
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $profile->refresh();
+        $pathLama = $profile->cv_path;
+        $this->assertNotNull($pathLama);
+        Storage::disk('local')->assertExists($pathLama);
+        $this->assertSame('resume-old.pdf', $profile->cv_nama_asli);
+
+        $this->actingAs($freelancer)
+            ->post(route('freelancer-profile.keahlian-cv.cv.upload'), [
+                'cv' => UploadedFile::fake()->create('resume-new.pdf', 120, 'application/pdf'),
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $profile->refresh();
+        $pathBaru = $profile->cv_path;
+        $this->assertNotSame($pathLama, $pathBaru);
+        Storage::disk('local')->assertMissing($pathLama);
+        Storage::disk('local')->assertExists($pathBaru);
+        $this->assertSame('resume-new.pdf', $profile->cv_nama_asli);
+
+        $this->actingAs($freelancer)
+            ->delete(route('freelancer-profile.keahlian-cv.cv.destroy'))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $profile->refresh();
+        $this->assertNull($profile->cv_path);
+        $this->assertNull($profile->cv_nama_asli);
+        Storage::disk('local')->assertMissing($pathBaru);
+        $this->assertDatabaseCount('log_aktivitas', 3);
+    }
+
+    public function test_cv_upload_membersihkan_file_baru_jika_transaksi_audit_gagal(): void
+    {
+        Storage::fake('local');
+        [$freelancer, $profile] = $this->freelancer();
+
+        $this->mock(LogAktivitasService::class, function ($mock): void {
+            $mock->shouldReceive('catat')
+                ->once()
+                ->andThrow(new RuntimeException('Audit tidak tersedia.'));
+        });
+
+        try {
+            app(ProfilKeahlianCvService::class)->unggahCv(
+                $freelancer,
+                $profile,
+                UploadedFile::fake()->create('resume.pdf', 100, 'application/pdf')
+            );
+            $this->fail('Expected the audit transaction to fail.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Audit tidak tersedia.', $exception->getMessage());
+        }
+
+        $profile->refresh();
+        $this->assertNull($profile->cv_path);
+        $this->assertDatabaseCount('private_file_deletions', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles("cv/{$freelancer->id}"));
+    }
+
+    public function test_cv_menerima_pdf_sampai_lima_mb_dan_menolak_berkas_lain_atau_terlalu_besar(): void
+    {
+        Storage::fake('local');
+        [$freelancer, $profile] = $this->freelancer();
+
+        foreach ([
+            UploadedFile::fake()->create('resume.txt', 50, 'text/plain'),
+            UploadedFile::fake()->create('resume-large.pdf', 5121, 'application/pdf'),
+        ] as $file) {
+            $this->actingAs($freelancer)
+                ->post(route('freelancer-profile.keahlian-cv.cv.upload'), ['cv' => $file])
+                ->assertSessionHasErrors('cv');
+        }
+
+        $this->actingAs($freelancer)
+            ->post(route('freelancer-profile.keahlian-cv.cv.upload'), [
+                'cv' => UploadedFile::fake()->create('resume.pdf', 5120, 'application/pdf'),
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $profile->refresh();
+        $this->assertNotNull($profile->cv_path);
+        Storage::disk('local')->assertExists($profile->cv_path);
+    }
+
+    public function test_cv_hanya_dapat_diunduh_pemilik_admin_atau_klien_pemilik_lowongan_yang_menerima_lamaran(): void
+    {
+        Storage::fake('local');
+        [$freelancer, $profile] = $this->freelancer();
+        $path = UploadedFile::fake()->create('resume.pdf', 100, 'application/pdf')->store("cv/{$freelancer->id}", 'local');
+        $profile->setAttribute('cv_path', $path);
+        $profile->setAttribute('cv_nama_asli', 'resume.pdf');
+        $profile->save();
+
+        $this->actingAs($freelancer)
+            ->get(route('freelancer-profile.cv.download', $profile->id))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('content-disposition');
+
+        $unauthorizedClient = User::factory()->create(['role' => Role::KLIEN]);
+        $unauthorizedClient->klienProfile()->create([
+            'nama_organisasi' => 'Klien tanpa lamaran',
+            'jenis' => 'UMKM',
+            'alamat' => 'Alamat uji',
+        ]);
+
+        $this->actingAs($unauthorizedClient)
+            ->get(route('freelancer-profile.cv.download', $profile->id))
+            ->assertForbidden();
+
+        $otherFreelancer = User::factory()->create(['role' => Role::FREELANCER]);
+        $otherFreelancer->freelancerProfile()->create();
+
+        $this->actingAs($otherFreelancer)
+            ->get(route('freelancer-profile.cv.download', $profile->id))
+            ->assertForbidden();
+
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+        $this->actingAs($admin)
+            ->get(route('freelancer-profile.cv.download', $profile->id))
+            ->assertOk();
+
+        $client = User::factory()->create(['role' => Role::KLIEN]);
+        $clientProfile = $client->klienProfile()->create([
+            'nama_organisasi' => 'Klien dengan lamaran',
+            'jenis' => 'UMKM',
+            'alamat' => 'Alamat uji',
+        ]);
+        $kategori = KategoriKeahlian::query()->create(['nama' => 'Teknologi']);
+        $lowonganId = DB::table('lowongan')->insertGetId([
+            'klien_profile_id' => $clientProfile->id,
+            'kategori_id' => $kategori->id,
+            'mode' => 'Karier',
+            'judul' => 'Backend Developer',
+            'deskripsi' => 'Posisi pengembangan backend.',
+            'anggaran_min' => '1000000.00',
+            'anggaran_maks' => '2000000.00',
+            'tenggat' => now()->addMonth()->toDateString(),
+            'status' => 'aktif',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('lamaran')->insert([
+            'lowongan_id' => $lowonganId,
+            'freelancer_profile_id' => $profile->id,
+            'proposal' => 'Saya tertarik dengan posisi ini.',
+            'penawaran_harga' => '1500000.00',
+            'estimasi_hari' => 14,
+            'status' => 'Dikirim',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        foreach (['Rejected', 'Ditarik', 'Ditutup'] as $inactiveStatus) {
+            DB::table('lamaran')->where('lowongan_id', $lowonganId)->update(['status' => $inactiveStatus]);
+            $this->actingAs($client)
+                ->get(route('freelancer-profile.cv.download', $profile->id))
+                ->assertForbidden();
+        }
+
+        foreach (['Dikirim', 'Under Review', 'Accepted'] as $activeStatus) {
+            DB::table('lamaran')->where('lowongan_id', $lowonganId)->update(['status' => $activeStatus]);
+            $this->actingAs($client)
+                ->get(route('freelancer-profile.cv.download', $profile->id))
+                ->assertOk();
+        }
+
+        Storage::disk('local')->assertExists($path);
+        $audit = LogAktivitas::query()->where('aksi', 'UNDUH_CV_FREELANCER')->latest('id')->firstOrFail();
+        $this->assertSame(['cv_path' => $path], $audit->data_baru);
+        $this->assertArrayNotHasKey('isi_berkas', $audit->data_baru);
+    }
+}

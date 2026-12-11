@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Inertia\Inertia;
@@ -98,10 +99,20 @@ class RegisteredUserController extends Controller
             }
 
             if ($validated['role'] === Role::FREELANCER->value) {
-                $user->freelancerProfile()->create([
+                $freelancerProfile = $user->freelancerProfile()->create([
                     'status_verifikasi' => 'Belum Terverifikasi',
                     'total_bulan_pengalaman' => 0,
                 ]);
+
+                // Kontrak K07 (docs/modul-1.md & docs/modul-6.md): dompet virtual saldo 0 dibuat atomik saat registrasi jika tabel dompet sudah tersedia.
+                if (Schema::hasTable('dompet')) {
+                    DB::table('dompet')->insertOrIgnore([
+                        'freelancer_profile_id' => $freelancerProfile->id,
+                        'saldo' => 0,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
             }
 
             return $user;

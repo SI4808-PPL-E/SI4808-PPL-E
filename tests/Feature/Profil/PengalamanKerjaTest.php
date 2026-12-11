@@ -179,4 +179,22 @@ class PengalamanKerjaTest extends TestCase
             ->delete(route('pengalaman-kerja.destroy', $pengalaman))
             ->assertForbidden();
     }
+
+    public function test_future_start_or_end_date_is_rejected(): void
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+        FreelancerProfile::create(['user_id' => $user->id]);
+
+        $futureStart = Carbon::now()->addDays(10)->toDateString();
+        $futureEnd = Carbon::now()->addMonths(3)->toDateString();
+
+        $response = $this->actingAs($user)->post(route('pengalaman-kerja.store'), [
+            'posisi' => 'Future Lead',
+            'instansi' => 'PT Masa Depan',
+            'tanggal_mulai' => $futureStart,
+            'tanggal_selesai' => $futureEnd,
+        ]);
+
+        $response->assertSessionHasErrors(['tanggal_mulai', 'tanggal_selesai']);
+    }
 }

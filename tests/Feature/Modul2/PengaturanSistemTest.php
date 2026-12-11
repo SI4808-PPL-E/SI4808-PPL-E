@@ -6,6 +6,7 @@ namespace Tests\Feature\Modul2;
 
 use App\Models\User;
 use App\Modules\Konfigurasi\Models\JenisDokumen;
+use App\Modules\Konfigurasi\Models\Keahlian;
 use App\Modules\Konfigurasi\Models\PengaturanSistem;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Lowongan\Models\KategoriKeahlian;
@@ -61,6 +62,7 @@ class PengaturanSistemTest extends TestCase
                 ->has('pengaturan', 5)
                 ->has('jenisDokumen', 5)
                 ->has('kategoriKeahlian', 0)
+                ->has('keahlian', 0)
                 ->where('pengaturan.0.kunci', 'batas_konfirmasi_lamaran_hari')
             );
     }
@@ -85,6 +87,13 @@ class PengaturanSistemTest extends TestCase
                     'jalur' => 'akademik',
                     'wajib' => false,
                     'kelompok_alternatif' => null,
+                    'aktif' => true,
+                ])
+                ->assertForbidden();
+
+            $this->actingAs($user)
+                ->post(route('admin.konfigurasi.keahlian.store'), [
+                    'nama' => 'Skill terlarang',
                     'aktif' => true,
                 ])
                 ->assertForbidden();
@@ -280,6 +289,78 @@ class PengaturanSistemTest extends TestCase
             ->assertSessionHasErrors('kategori_keahlian');
 
         $this->assertDatabaseHas('kategori_keahlian', ['id' => $kategori->id]);
+    }
+
+    public function test_admin_dapat_mengelola_master_skill_dan_audit_mencatat_perubahan(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.konfigurasi.keahlian.store'), [
+                'nama' => 'Product Design',
+                'aktif' => true,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $keahlian = Keahlian::query()->where('nama', 'Product Design')->sole();
+        $this->assertDatabaseHas('log_aktivitas', [
+            'aksi' => 'TAMBAH_KEAHLIAN',
+            'entitas_tipe' => Keahlian::class,
+            'entitas_id' => $keahlian->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.konfigurasi.keahlian.update', $keahlian->id), [
+                'nama' => 'UX Design',
+                'aktif' => false,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $log = LogAktivitas::query()->where('aksi', 'UBAH_KEAHLIAN')->sole();
+        $this->assertSame('Product Design', $log->data_lama['nama']);
+        $this->assertSame('UX Design', $log->data_baru['nama']);
+        $this->assertFalse($log->data_baru['aktif']);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.konfigurasi.keahlian.destroy', $keahlian->id))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('keahlian', ['id' => $keahlian->id]);
+        $this->assertDatabaseHas('log_aktivitas', [
+            'aksi' => 'HAPUS_KEAHLIAN',
+            'entitas_id' => $keahlian->id,
+        ]);
+    }
+
+    public function test_admin_tidak_dapat_menghapus_skill_yang_digunakan_profil(): void
+    {
+        $keahlian = Keahlian::query()->create(['nama' => 'Laravel']);
+        $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
+        $profil = FreelancerProfile::query()->create(['user_id' => $freelancer->id]);
+        $keahlian->freelancerProfiles()->attach($profil->id);
+
+        $this->actingAs($this->admin())
+            ->delete(route('admin.konfigurasi.keahlian.destroy', $keahlian->id))
+            ->assertSessionHasErrors('keahlian');
+
+        $this->assertDatabaseHas('keahlian', ['id' => $keahlian->id]);
+    }
+
+    public function test_nama_master_skill_harus_unik(): void
+    {
+        Keahlian::query()->create(['nama' => 'Laravel']);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.konfigurasi.keahlian.store'), [
+                'nama' => 'Laravel',
+                'aktif' => true,
+            ])
+            ->assertSessionHasErrors('nama');
+
+        $this->assertDatabaseCount('keahlian', 1);
     }
 
     public function test_admin_dapat_memperbarui_nilai_dan_audit_menyimpan_nilai_lama_baru(): void

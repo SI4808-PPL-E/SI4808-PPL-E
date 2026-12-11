@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Profil\Models;
 
 use App\Models\User;
+use App\Modules\Konfigurasi\Models\Keahlian;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FreelancerProfile extends Model
@@ -49,6 +51,16 @@ class FreelancerProfile extends Model
     public function tingkatPengalaman(): BelongsTo
     {
         return $this->belongsTo(TingkatPengalaman::class, 'tingkat_id');
+    }
+
+    public function keahlian(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Keahlian::class,
+            'freelancer_keahlian',
+            'freelancer_profile_id',
+            'keahlian_id'
+        )->withTimestamps();
     }
 
     public function riwayatPendidikan(): HasMany

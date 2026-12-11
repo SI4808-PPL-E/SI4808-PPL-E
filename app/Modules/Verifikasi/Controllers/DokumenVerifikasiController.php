@@ -20,12 +20,20 @@ class DokumenVerifikasiController extends Controller
         private readonly DokumenVerifikasiService $service
     ) {}
 
-    public function index(IndexDokumenRequest $request): Response
+    public function index(IndexDokumenRequest $request): Response|RedirectResponse
     {
         $kategori = $request->validated('kategori') ?? null;
+        $dokumen = $this->service->daftar($kategori);
+
+        if ($dokumen->currentPage() > $dokumen->lastPage()) {
+            return redirect()->route('admin.dokumen.index', array_filter([
+                'kategori' => $kategori,
+                'page' => $dokumen->lastPage(),
+            ], static fn (mixed $value): bool => $value !== null));
+        }
 
         return Inertia::render('admin/dokumen/index', [
-            'dokumen' => $this->service->daftar($kategori),
+            'dokumen' => $dokumen,
             'ringkasan' => $this->service->ringkasan(),
             'filter' => ['kategori' => $kategori],
         ]);

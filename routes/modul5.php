@@ -12,6 +12,7 @@ declare(strict_types=1);
 use App\Modules\Proyek\Controllers\DiskusiProyekController;
 use App\Modules\Proyek\Controllers\MilestoneController;
 use App\Modules\Proyek\Controllers\ProyekController;
+use App\Modules\Proyek\Controllers\SubmissionController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -24,6 +25,15 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('proyek/{proyek}/milestone/{milestone}', [MilestoneController::class, 'destroy'])->name('proyek.milestone.destroy');
     Route::post('proyek/{proyek}/milestone/{milestone}/done', [MilestoneController::class, 'tandaiDone'])->name('proyek.milestone.done');
     Route::patch('proyek/{proyek}/milestone/{milestone}/status', [MilestoneController::class, 'ubahStatus'])->name('proyek.milestone.status');
+
+    Route::scopeBindings()
+        ->prefix('proyek/{proyek}/milestone/{milestone}/bukti')
+        ->name('proyek.bukti.')
+        ->group(function () {
+            Route::post('/', [SubmissionController::class, 'store'])->middleware('role:Freelancer')->name('store');
+            Route::get('{submission}/unduh', [SubmissionController::class, 'download'])->middleware('role:Klien,Freelancer')->name('download');
+            Route::post('{submission}/perbaikan', [SubmissionController::class, 'mintaPerbaikan'])->middleware('role:Klien')->name('perbaikan');
+        });
 
     // PBI-M5-03: Diskusi proyek berulir (UC-25).
     // {pesan} bertipe DiskusiProyek; ->scopeBindings() membuat pesan milik
