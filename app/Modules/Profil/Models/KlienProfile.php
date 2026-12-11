@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Profil\Models;
 
 use App\Models\User;
+use App\Modules\Lowongan\Models\TalentaTersimpan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class KlienProfile extends Model
 {
@@ -28,6 +30,14 @@ class KlienProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Relasi ke daftar talenta shortlist milik klien.
+     */
+    public function talentaTersimpan(): HasMany
+    {
+        return $this->hasMany(TalentaTersimpan::class, 'klien_profile_id');
     }
 
     /**

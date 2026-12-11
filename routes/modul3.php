@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 use App\Modules\Lowongan\Controllers\BookmarkController;
 use App\Modules\Lowongan\Controllers\JobController;
+use App\Modules\Lowongan\Controllers\TalentaController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -39,6 +40,20 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/lowongan/{lowongan}/gandakan', [JobController::class, 'duplicate'])
             ->name('lowongan.duplicate')
             ->whereNumber('lowongan');
+
+        // PBI-M3-04: Penelusuran dan Penyimpanan Talenta (Shortlist) oleh Klien
+        Route::get('/talenta', [TalentaController::class, 'index'])->name('talenta.index');
+        Route::get('/talenta/tersimpan', [TalentaController::class, 'tersimpan'])->name('talenta.tersimpan.index');
+        Route::post('/talenta/tersimpan', [TalentaController::class, 'store'])->name('talenta.tersimpan.store');
+        Route::post('/talenta/{freelancerProfile}/toggle', [TalentaController::class, 'toggle'])
+            ->name('talenta.tersimpan.toggle')
+            ->whereNumber('freelancerProfile');
+        Route::match(['patch', 'put'], '/talenta/tersimpan/{talentaTersimpan}', [TalentaController::class, 'updateCatatan'])
+            ->name('talenta.tersimpan.update')
+            ->whereNumber('talentaTersimpan');
+        Route::delete('/talenta/tersimpan/{talentaTersimpan}', [TalentaController::class, 'destroy'])
+            ->name('talenta.tersimpan.destroy')
+            ->whereNumber('talentaTersimpan');
     });
 
     // PBI-M3-03 / UC-14: Rute Freelancer: Bookmark Lowongan Tersimpan & Catatan Strategi
