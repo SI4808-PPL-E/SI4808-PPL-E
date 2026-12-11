@@ -138,7 +138,8 @@ class DompetService
     }
 
     /**
-     * Riwayat mutasi satu dompet, terbaru lebih dulu. Dipakai halaman Freelancer dan Admin.
+     * Riwayat mutasi satu dompet, terbaru lebih dulu, sebagai payload allowlist.
+     * Dipakai halaman Freelancer dan Admin.
      */
     public function riwayatMutasi(Dompet $dompet, int $perPage = 10): LengthAwarePaginator
     {
@@ -147,7 +148,17 @@ class DompetService
             ->with('invoice:id,proyek_id')
             ->latest('id')
             ->paginate($perPage)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (MutasiDompet $mutasi): array => [
+                'id' => $mutasi->id,
+                'tipe' => $mutasi->tipe->value,
+                'nominal' => $mutasi->nominal,
+                'saldo_sesudah' => $mutasi->saldo_sesudah,
+                'keterangan' => $mutasi->keterangan,
+                'invoice_id' => $mutasi->invoice_id,
+                'proyek_id' => $mutasi->invoice?->proyek_id,
+                'waktu' => $mutasi->created_at?->toISOString(),
+            ]);
     }
 
     /**
