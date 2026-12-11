@@ -1,0 +1,415 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Pembayaran\Services;
+
+use App\Models\User;
+use App\Modules\Konfigurasi\Services\ConfigurationService;
+use App\Modules\Pembayaran\Enums\StatusInvoice;
+use App\Modules\Pembayaran\Models\Invoice;
+use App\Modules\Proyek\Enums\StatusProyek;
+use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Proyek\Services\ProyekService;
+use App\Modules\Shared\Services\LogAktivitasService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * PBI-M6-03 (KE-23) — Tagihan dan setoran dana escrow (simulasi).
+ *
+ * Aturan transaksi (docs/modul-6.md, 00-integrasi.md §4):
+ * - Setiap operasi uang berada dalam DB::transaction dengan lockForUpdate.
+ * - Urutan lock: proyek -> invoice. Jangan dibalik.
+ * - Nominal dihitung di server dengan bcmath dari harga proyek dan konfigurasi.
+ * - Status proyek hanya diubah lewat ProyekService (aktifkan/batalkan).
+ */
+class TagihanEscrowService
+{
+    private const SKALA_HITUNG = 6;
+
+    public function __construct(
+        private readonly ConfigurationService $configurationService,
+        private readonly ProyekService $proyekService,
+        private readonly LogAktivitasService $logAktivitasService
+    ) {}
+
+    /**
+     * Menerbitkan tagihan escrow untuk proyek berstatus Menunggu Pendanaan.
+     * Idempoten: pemanggilan ulang untuk proyek yang sama mengembalikan tagihan yang sudah ada.
+     * Bila dipanggil di dalam transaksi pemanggil (mis. konfirmasi lamaran M4-04),
+     * transaksi luar yang menentukan commit/rollback keseluruhan.
+     *
+     * @throws ValidationException
+     */
+    public function terbitkanTagihan(int $proyekId, ?int $aktorId = null): Invoice
+    {
+        return DB::transaction(function () use ($proyekId, $aktorId): Invoice {
+            $proyek = Proyek::query()->whereKey($proyekId)->lockForUpdate()->first();
+
+            if (! $proyek) {
+                throw ValidationException::withMessages([
+                    'proyek' => 'Proyek untuk tagihan tidak ditemukan.',
+                ]);
+            }
+
+            $sudahAda = Invoice::query()->where('proyek_id', $proyek->id)->lockForUpdate()->first();
+
+            if ($sudahAda) {
+                return $sudahAda;
+            }
+
+            if ($proyek->status !== StatusProyek::MENUNGGU_PENDANAAN) {
+                throw ValidationException::withMessages([
+                    'proyek' => 'Tagihan hanya dapat diterbitkan untuk proyek berstatus Menunggu Pendanaan.',
+                ]);
+            }
+
+            $nominal = (string) $proyek->harga_disepakati;
+
+            if (bccomp($nominal, '0', 2) <= 0) {
+                throw ValidationException::withMessages([
+                    'proyek' => 'Nominal proyek harus lebih dari nol.',
+                ]);
+            }
+
+            $pengaturan = $this->configurationService->bacaBanyak([
+                'biaya_layanan_klien_persen',
+                'biaya_layanan_freelancer_persen',
+                'batas_setoran_escrow_hari',
+            ]);
+
+            $persenKlien = bcround((string) $pengaturan['biaya_layanan_klien_persen'], 2);
+            $persenFreelancer = bcround((string) $pengaturan['biaya_layanan_freelancer_persen'], 2);
+            $biayaKlien = $this->hitungBiaya($nominal, $persenKlien);
+
+            $invoice = Invoice::create([
+                'proyek_id' => $proyek->id,
+                'nominal_proyek' => $nominal,
+                'persen_biaya_klien' => $persenKlien,
+                'biaya_klien' => $biayaKlien,
+                'persen_biaya_freelancer' => $persenFreelancer,
+                'biaya_freelancer' => $this->hitungBiaya($nominal, $persenFreelancer),
+                'total' => bcadd($nominal, $biayaKlien, 2),
+                'jatuh_tempo' => now()->addDays((int) $pengaturan['batas_setoran_escrow_hari']),
+                'status' => StatusInvoice::BELUM_DIBAYAR,
+            ]);
+
+            $this->logAktivitasService->catat(
+                userId: $aktorId,
+                aksi: 'TERBITKAN_TAGIHAN',
+                entitas: $invoice,
+                dataLama: null,
+                dataBaru: $this->dataAudit($invoice)
+            );
+
+            return $invoice;
+        });
+    }
+
+    /**
+     * Adapter untuk usulan kontrak konsumen M4-04 (docs/00-integrasi.md §3):
+     * mengembalikan ID invoice.
+     *
+     * @throws ValidationException
+     */
+    public function terbitkanUntukProyek(int $proyekId, int $aktorUserId): int
+    {
+        return (int) $this->terbitkanTagihan($proyekId, $aktorUserId)->getKey();
+    }
+
+    /**
+     * Setor dana escrow (UC-29). Idempoten: tagihan yang sudah berstatus Dana Ditahan
+     * tidak diproses ulang dan dikembalikan dengan sudahDiproses = true.
+     *
+     * @return array{invoice: Invoice, sudahDiproses: bool}
+     *
+     * @throws ValidationException|AuthorizationException
+     */
+    public function setor(User $klien, Invoice $invoice): array
+    {
+        return DB::transaction(function () use ($klien, $invoice): array {
+            [$proyek, $terkunci] = $this->kunci($invoice);
+            $this->pastikanKlienPemilik($klien, $proyek);
+
+            if ($terkunci->status === StatusInvoice::DANA_DITAHAN) {
+                return ['invoice' => $terkunci, 'sudahDiproses' => true];
+            }
+
+            if ($terkunci->status !== StatusInvoice::BELUM_DIBAYAR) {
+                throw ValidationException::withMessages([
+                    'tagihan' => "Tagihan berstatus {$terkunci->status->value} tidak dapat disetor.",
+                ]);
+            }
+
+            if ($terkunci->lewatJatuhTempo()) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Batas waktu setoran sudah lewat. Tagihan akan dibatalkan otomatis oleh sistem.',
+                ]);
+            }
+
+            $dataLama = $this->dataAudit($terkunci);
+
+            $terkunci->update([
+                'status' => StatusInvoice::DANA_DITAHAN,
+                'waktu_bayar' => now(),
+            ]);
+
+            // Gagal di sini (mis. status proyek tidak valid) me-rollback perubahan invoice di atas.
+            $this->proyekService->aktifkan($proyek);
+
+            $this->logAktivitasService->catat(
+                userId: $klien->id,
+                aksi: 'SETOR_ESCROW',
+                entitas: $terkunci,
+                dataLama: $dataLama,
+                dataBaru: $this->dataAudit($terkunci)
+            );
+
+            return ['invoice' => $terkunci, 'sudahDiproses' => false];
+        });
+    }
+
+    /**
+     * Klien membatalkan tagihan yang belum disetor (UC-28); proyek ikut Dibatalkan.
+     *
+     * @throws ValidationException|AuthorizationException
+     */
+    public function batalkanOlehKlien(User $klien, Invoice $invoice): Invoice
+    {
+        return DB::transaction(function () use ($klien, $invoice): Invoice {
+            [$proyek, $terkunci] = $this->kunci($invoice);
+            $this->pastikanKlienPemilik($klien, $proyek);
+
+            if ($terkunci->status !== StatusInvoice::BELUM_DIBAYAR) {
+                throw ValidationException::withMessages([
+                    'tagihan' => $terkunci->status === StatusInvoice::DIBATALKAN
+                        ? 'Tagihan sudah dibatalkan.'
+                        : 'Tagihan sudah disetor sehingga tidak dapat dibatalkan.',
+                ]);
+            }
+
+            $this->batalkan($terkunci, $proyek, 'Tagihan escrow dibatalkan Klien', $klien->id, 'BATALKAN_TAGIHAN');
+
+            return $terkunci;
+        });
+    }
+
+    /**
+     * Dipanggil scheduler: membatalkan tagihan Belum Dibayar yang lewat jatuh tempo (UC-29 6a).
+     * Setiap tagihan diproses dalam transaksi sendiri agar satu kegagalan tidak menahan yang lain.
+     */
+    public function batalkanKedaluwarsa(): int
+    {
+        $jumlah = 0;
+
+        Invoice::query()
+            ->where('status', StatusInvoice::BELUM_DIBAYAR)
+            ->where('jatuh_tempo', '<', now())
+            ->select(['id', 'proyek_id'])
+            ->chunkById(100, function (Collection $batch) use (&$jumlah): void {
+                foreach ($batch as $invoice) {
+                    try {
+                        if ($this->batalkanSatuKedaluwarsa($invoice)) {
+                            $jumlah++;
+                        }
+                    } catch (ValidationException $e) {
+                        report($e);
+                    }
+                }
+            });
+
+        return $jumlah;
+    }
+
+    /**
+     * Tagihan milik pengguna: Klien lewat klien_profile_id, Freelancer lewat freelancer_profile_id.
+     */
+    public function daftarUntuk(User $user, int $perPage = 10): LengthAwarePaginator
+    {
+        [$kolom, $profileId] = match (true) {
+            $user->isKlien() => ['klien_profile_id', $user->klienProfile?->id],
+            $user->isFreelancer() => ['freelancer_profile_id', $user->freelancerProfile?->id],
+            default => [null, null],
+        };
+
+        return $this->queryDenganRelasi()
+            ->whereHas('proyek', function ($query) use ($kolom, $profileId): void {
+                if ($kolom === null || $profileId === null) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $query->where($kolom, $profileId);
+            })
+            ->latest('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    public function daftarAdmin(?StatusInvoice $status = null, int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->queryDenganRelasi()
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->latest('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /**
+     * Ringkasan pemantauan escrow Admin: jumlah dan total nominal per status.
+     *
+     * @return list<array{status: string, jumlah: int, total: string}>
+     */
+    public function ringkasanEscrow(): array
+    {
+        $baris = Invoice::query()
+            ->select('status')
+            ->selectRaw('COUNT(*) AS jumlah, SUM(total) AS total')
+            ->groupBy('status')
+            ->toBase()
+            ->get()
+            ->keyBy('status');
+
+        return array_map(function (StatusInvoice $status) use ($baris): array {
+            $data = $baris->get($status->value);
+
+            return [
+                'status' => $status->value,
+                'jumlah' => (int) ($data->jumlah ?? 0),
+                'total' => bcadd((string) ($data->total ?? '0'), '0', 2),
+            ];
+        }, StatusInvoice::cases());
+    }
+
+    public function adalahKlienPemilik(User $user, Invoice $invoice): bool
+    {
+        $klienProfileId = $user->isKlien() ? $user->klienProfile?->id : null;
+
+        return $klienProfileId !== null && $invoice->proyek?->klien_profile_id === $klienProfileId;
+    }
+
+    public function adalahFreelancerProyek(User $user, Invoice $invoice): bool
+    {
+        $freelancerProfileId = $user->isFreelancer() ? $user->freelancerProfile?->id : null;
+
+        return $freelancerProfileId !== null && $invoice->proyek?->freelancer_profile_id === $freelancerProfileId;
+    }
+
+    private function batalkanSatuKedaluwarsa(Invoice $invoice): bool
+    {
+        return DB::transaction(function () use ($invoice): bool {
+            [$proyek, $terkunci] = $this->kunci($invoice);
+
+            // Cek ulang setelah lock: bisa saja sudah disetor/dibatalkan oleh request lain.
+            if ($terkunci->status !== StatusInvoice::BELUM_DIBAYAR || ! $terkunci->lewatJatuhTempo()) {
+                return false;
+            }
+
+            $this->batalkan(
+                $terkunci,
+                $proyek,
+                'Batas waktu setoran escrow terlewati',
+                null,
+                'BATALKAN_TAGIHAN_OTOMATIS'
+            );
+
+            return true;
+        });
+    }
+
+    private function batalkan(Invoice $invoice, Proyek $proyek, string $alasan, ?int $aktorId, string $aksi): void
+    {
+        $dataLama = $this->dataAudit($invoice);
+
+        $invoice->update([
+            'status' => StatusInvoice::DIBATALKAN,
+            'waktu_batal' => now(),
+        ]);
+
+        // Proyek yang sudah Dibatalkan tidak perlu ditransisikan lagi; status lain
+        // ditangani ProyekService (transisi tidak sah -> ValidationException -> rollback).
+        if ($proyek->status !== StatusProyek::DIBATALKAN) {
+            $this->proyekService->batalkan($proyek, $alasan);
+        }
+
+        $this->logAktivitasService->catat(
+            userId: $aktorId,
+            aksi: $aksi,
+            entitas: $invoice,
+            dataLama: $dataLama,
+            dataBaru: $this->dataAudit($invoice) + ['alasan' => $alasan]
+        );
+    }
+
+    /**
+     * Mengunci proyek lalu invoice (urutan lock bersama 00-integrasi §4).
+     *
+     * @return array{0: Proyek, 1: Invoice}
+     */
+    private function kunci(Invoice $invoice): array
+    {
+        $proyek = Proyek::query()->whereKey($invoice->proyek_id)->lockForUpdate()->firstOrFail();
+        $terkunci = Invoice::query()->whereKey($invoice->getKey())->lockForUpdate()->firstOrFail();
+
+        return [$proyek, $terkunci];
+    }
+
+    /**
+     * Pertahanan berlapis di samping Policy: operasi uang hanya untuk Klien pemilik proyek.
+     *
+     * @throws AuthorizationException
+     */
+    private function pastikanKlienPemilik(User $klien, Proyek $proyek): void
+    {
+        if (! $klien->isKlien() || $klien->klienProfile?->id !== $proyek->klien_profile_id) {
+            throw new AuthorizationException('Hanya Klien pemilik proyek yang dapat memproses tagihan ini.');
+        }
+    }
+
+    private function hitungBiaya(string $nominal, string $persen): string
+    {
+        $hasil = bcdiv(bcmul($nominal, $persen, self::SKALA_HITUNG), '100', self::SKALA_HITUNG);
+
+        return bcround($hasil, 2);
+    }
+
+    /**
+     * @return Builder<Invoice>
+     */
+    private function queryDenganRelasi(): Builder
+    {
+        return Invoice::query()->with([
+            'proyek:id,klien_profile_id,freelancer_profile_id,status',
+            'proyek.klienProfile:id,user_id,nama_organisasi',
+            'proyek.klienProfile.user:id,name',
+            'proyek.freelancerProfile:id,user_id',
+            'proyek.freelancerProfile.user:id,name',
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function dataAudit(Invoice $invoice): array
+    {
+        return [
+            'proyek_id' => $invoice->proyek_id,
+            'status' => $invoice->status?->value,
+            'nominal_proyek' => $invoice->nominal_proyek,
+            'persen_biaya_klien' => $invoice->persen_biaya_klien,
+            'biaya_klien' => $invoice->biaya_klien,
+            'persen_biaya_freelancer' => $invoice->persen_biaya_freelancer,
+            'biaya_freelancer' => $invoice->biaya_freelancer,
+            'total' => $invoice->total,
+            'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
+            'waktu_bayar' => $invoice->waktu_bayar?->toISOString(),
+            'waktu_batal' => $invoice->waktu_batal?->toISOString(),
+        ];
+    }
+}

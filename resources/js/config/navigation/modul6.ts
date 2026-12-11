@@ -1,5 +1,5 @@
 import { type NavItem } from '@/types';
-import { Megaphone, MessageSquareWarning, Star } from 'lucide-react';
+import { Landmark, Megaphone, MessageSquareWarning, Receipt, Star } from 'lucide-react';
 
 /**
  * Navigasi Modul 6 — Pengumuman, Reputasi, Escrow, dan Dompet.
@@ -28,6 +28,20 @@ const navItems: NavItem[] = [
         title: 'Moderasi Ulasan',
         url: '/admin/ulasan',
         icon: MessageSquareWarning,
+        roles: ['Admin'],
+    },
+    // PBI-M6-03 — Tagihan escrow (Klien setor/batal, Freelancer lihat)
+    {
+        title: 'Tagihan',
+        url: '/tagihan',
+        icon: Receipt,
+        roles: ['Klien', 'Freelancer'],
+    },
+    // PBI-M6-03 — Pemantauan escrow (khusus Admin)
+    {
+        title: 'Pantau Escrow',
+        url: '/admin/escrow',
+        icon: Landmark,
         roles: ['Admin'],
     },
 ];
