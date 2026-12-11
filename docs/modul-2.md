@@ -4,7 +4,7 @@
 
 ## PBI
 
-> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+> **Acuan PBI**: [Proposal JobMate V02](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V02.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
 
 | Kode | Jira | Judul | PIC | Sprint | Referensi |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@
 | PBI-M2-02 | KE-15 | Peninjauan Verifikasi, Klasifikasi Tingkat, dan Pengelolaan Akun Pengguna | Noval Ariadi | 1 | FR-M2-02, FR-M2-03; UC-09, UC-10; NFR-04, NFR-06, NFR-12 |
 | PBI-M2-03 | KE-6 | Pengelolaan Parameter Bisnis dan Master Data | Noval Ariadi | 1 | FR-M2-04 (baru); UC-33 (baru); NFR-12, NFR-14, NFR-16 |
 | PBI-M2-04 | KE-25 | Dashboard Analitik dan Laporan Tersimpan Admin | Noval Ariadi | 2 | FR-M2-05 (baru); UC-34 (baru); NFR-01, NFR-04, NFR-06 |
-| PBI-M2-05 | TBD | Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer | Noval Ariadi | 2 | Perluasan Sprint 2 (disetujui Dosen PPL 21 Nov 2026; wajib update proposal) |
+| PBI-M2-05 | KE-29 | Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer | Noval Ariadi | 2 | FR-M2-06 (baru); UC-37 (baru); NFR-04, NFR-06, NFR-07, NFR-12, NFR-14, NFR-16 |
 
 ---
 
@@ -65,7 +65,7 @@ Status: Full CRUD
 ### PBI-M2-05 - Pengelolaan Keahlian (Skill Tags) dan Berkas CV Freelancer *(Perluasan Sprint 2)*
 
 > **Konteks Perluasan (Keputusan PM, 21 November 2026)**:
-> Berdasarkan evaluasi kesiapan menjelang Sprint 2, JobMate memerlukan data keahlian terstruktur (*multi-skill tags*) serta berkas **CV (PDF)** agar konsep *hybrid* (Mode Freelance + Mode Karier) dan pencarian talenta (`PBI-M3-04`) berjalan nyata seperti platform kerja profesional. PM telah mengonfirmasi langsung kepada Dosen Pengampu PPL (Pak Rizqi, 21 Nov 2026) dan mendapat izin perluasan dengan syarat **dokumen proposal ikut diperbarui**. PBI ini didelegasikan ke **Noval Ariadi** untuk pemerataan beban tim (dari total 3 PBI menjadi 4 PBI) serta selaras dengan kepemilikan Master Data & manajemen berkas privat di Modul 2. Nomor tiket Jira berstatus `TBD` hingga dibuat resmi oleh PM (jangan mengarang nomor KE).
+> Berdasarkan evaluasi kesiapan menjelang Sprint 2, JobMate memerlukan data keahlian terstruktur (*multi-skill tags*) serta berkas **CV (PDF)** agar konsep *hybrid* (Mode Freelance + Mode Karier) dan pencarian talenta (`PBI-M3-04`) berjalan nyata seperti platform kerja profesional. PM telah mengonfirmasi langsung kepada Dosen Pengampu PPL (Pak Rizqi, 21 Nov 2026) dan mendapat izin perluasan dengan syarat **dokumen proposal ikut diperbarui**. PBI ini didelegasikan ke **Noval Ariadi** untuk pemerataan beban tim (dari total 3 PBI menjadi 4 PBI) serta selaras dengan kepemilikan Master Data & manajemen berkas privat di Modul 2. Nomor tiket Jira resmi: `KE-29`; gunakan nomor ini untuk commit dan judul PR.
 
 Sebagai Admin dan Freelancer, sistem menyediakan pengelolaan master *skill tags* (serta pemilihan multi-skill pada profil Freelancer) dan pengelolaan berkas **CV PDF** privat milik Freelancer agar kualifikasi talenta dapat dicari secara akurat oleh Klien dan siap dilampirkan pada lamaran Mode Karier.
 
@@ -152,7 +152,7 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 
 ---
 
-## PBI-M2-05 Pengelolaan Skill Tags dan Berkas CV Freelancer - Aktor: Admin & Freelancer *(Perluasan Sprint 2)*
+## PBI-M2-05 Pengelolaan Skill Tags dan Berkas CV Freelancer (UC-37) - Aktor: Admin & Freelancer *(Perluasan Sprint 2)*
 
 ### 1. Master & Pemilihan Skill Tags (`keahlian` & `freelancer_keahlian`):
 - Admin dapat mengelola master daftar `keahlian` (nama unik, status `aktif`) di halaman konfigurasi master data (sejajar dengan `kategori_keahlian` di `PBI-M2-03`; yang sudah dipakai hanya boleh dinonaktifkan).
