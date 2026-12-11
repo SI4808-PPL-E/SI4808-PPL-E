@@ -6,9 +6,17 @@ namespace App\Modules\Profil\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Profil\Models\FreelancerProfile;
+use App\Modules\Profil\Models\Portofolio;
+use App\Modules\Profil\Models\TingkatPengalaman;
 use App\Modules\Profil\Requests\UpdateFreelancerProfileRequest;
 use App\Modules\Profil\Services\FreelancerProfileService;
+use App\Modules\Profil\Services\PortofolioService;
+use App\Modules\Proyek\Enums\StatusProyek;
+use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Ulasan\Models\Ulasan;
+use App\Modules\Ulasan\Services\UlasanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,7 +26,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class FreelancerProfileController extends Controller
 {
     public function __construct(
-        protected FreelancerProfileService $profileService
+        protected FreelancerProfileService $profileService,
+        protected PortofolioService $portofolioService,
+        protected UlasanService $ulasanService,
+        protected ConfigurationService $configurationService,
     ) {}
 
     /**
@@ -48,11 +59,11 @@ class FreelancerProfileController extends Controller
                 'foto_path' => $profile->foto_path,
                 'status_verifikasi' => $profile->status_verifikasi,
                 'total_bulan_pengalaman' => $profile->total_bulan_pengalaman,
-                'tingkat_pengalaman' => $profile->tingkatPengalaman?->nama ?? null,
+                'tingkat_pengalaman' => $this->resolveTingkatNama($profile),
             ],
             'pendidikan' => $profile->riwayatPendidikan,
             'pengalaman' => $profile->pengalamanKerja,
-            'portofolio' => $profile->portofolio,
+            'portofolio' => $profile->portofolio->map(fn (Portofolio $item): array => $this->portofolioService->serializeItem($item))->values(),
         ]);
     }
 
@@ -82,10 +93,17 @@ class FreelancerProfileController extends Controller
                 'foto_path' => $profile->foto_path,
                 'status_verifikasi' => $profile->status_verifikasi,
                 'total_bulan_pengalaman' => $profile->total_bulan_pengalaman,
-                'tingkat_pengalaman' => $profile->tingkatPengalaman?->nama ?? null,
+                'tingkat_pengalaman' => $this->resolveTingkatNama($profile),
             ],
             'pendidikan' => $profile->riwayatPendidikan,
             'pengalaman' => $profile->pengalamanKerja,
+            'daftar_tingkat' => $this->configurationService->daftarTingkat()->map(fn (TingkatPengalaman $t): array => [
+                'id' => $t->id,
+                'nama' => $t->nama,
+                'rentang_bulan_min' => $t->rentang_bulan_min,
+                'rentang_bulan_max' => $t->rentang_bulan_max,
+                'kuota_lamaran_harian' => $t->kuota_lamaran_harian,
+            ])->values(),
         ]);
     }
 
@@ -159,21 +177,61 @@ class FreelancerProfileController extends Controller
             'tingkatPengalaman',
         ]);
 
+        $rating = $this->ulasanService->rataRata($user->id);
+        $proyekSelesaiCount = Proyek::query()
+            ->where('freelancer_profile_id', $profile->id)
+            ->where('status', StatusProyek::SELESAI)
+            ->count();
+
+        $reviews = $this->ulasanService
+            ->diterimaOleh($user)
+            ->take(10)
+            ->map(fn (Ulasan $ulasan): array => [
+                'id' => $ulasan->id,
+                'rating' => $ulasan->rating,
+                'komentar' => $ulasan->komentar,
+                'pemberi_nama' => $ulasan->pemberi?->name ?? 'Klien',
+                'tanggal' => $ulasan->created_at?->locale('id')->translatedFormat('d M Y') ?? '',
+            ])
+            ->values();
+
         return Inertia::render('profil/freelancer/show', [
             'freelancer' => [
                 'id' => $user->id,
                 'name' => $user->name,
-                'email' => $user->email,
                 'bio' => $profile->bio,
                 'has_photo' => ! empty($profile->foto_path),
                 'photo_url' => ! empty($profile->foto_path) ? route('freelancer-profile.public-photo', $profile) : null,
                 'status_verifikasi' => $profile->status_verifikasi,
                 'total_bulan_pengalaman' => $profile->total_bulan_pengalaman,
-                'tingkat_pengalaman' => $profile->tingkatPengalaman?->nama ?? null,
+                'tingkat_pengalaman' => $this->resolveTingkatNama($profile),
+                'rating_avg' => $rating['rata_rata'],
+                'rating_count' => $rating['jumlah'],
+                'proyek_selesai_count' => $proyekSelesaiCount,
             ],
             'pendidikan' => $profile->riwayatPendidikan,
             'pengalaman' => $profile->pengalamanKerja,
-            'portofolio' => $profile->portofolio,
+            'portofolio' => $profile->portofolio->map(fn (Portofolio $item): array => $this->portofolioService->serializeItem($item))->values(),
+            'reviews' => $reviews,
         ]);
+    }
+
+    /**
+     * Mengambil nama tingkat pengalaman dari relasi profil atau konfigurasi master tingkat.
+     */
+    protected function resolveTingkatNama(FreelancerProfile $profile): ?string
+    {
+        if ($profile->tingkatPengalaman?->nama !== null) {
+            return $profile->tingkatPengalaman->nama;
+        }
+
+        $totalBulan = (int) $profile->total_bulan_pengalaman;
+
+        $tingkat = $this->configurationService
+            ->daftarTingkat()
+            ->first(fn (TingkatPengalaman $item): bool => $totalBulan >= $item->rentang_bulan_min
+                && ($item->rentang_bulan_max === null || $totalBulan <= $item->rentang_bulan_max));
+
+        return $tingkat?->nama;
     }
 }

@@ -7,8 +7,13 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\KlienProfile;
+use App\Modules\Proyek\Enums\StatusProyek;
+use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\Pengumuman;
+use App\Modules\Verifikasi\Enums\JalurVerifikasi;
+use App\Modules\Verifikasi\Enums\StatusPengajuan;
+use App\Modules\Verifikasi\Models\PengajuanVerifikasi;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -134,6 +139,48 @@ class DashboardTest extends TestCase
                 'Pengumuman Maintenance Platform',
                 'Tips Portofolio Freelancer',
             ]))
+        );
+    }
+
+    public function test_admin_dashboard_returns_live_database_metrics(): void
+    {
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+        $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
+        $freelancerProfile = FreelancerProfile::create(['user_id' => $freelancer->id]);
+
+        $klien = User::factory()->create(['role' => Role::KLIEN]);
+        $klienProfile = KlienProfile::create([
+            'user_id' => $klien->id,
+            'nama_organisasi' => 'PT Admin Uji',
+        ]);
+
+        PengajuanVerifikasi::create([
+            'freelancer_profile_id' => $freelancerProfile->id,
+            'jalur' => JalurVerifikasi::AKADEMIK,
+            'status' => StatusPengajuan::PENDING,
+        ]);
+
+        Proyek::create([
+            'klien_profile_id' => $klienProfile->id,
+            'freelancer_profile_id' => $freelancerProfile->id,
+            'status' => StatusProyek::BERJALAN,
+            'harga_disepakati' => 2500000,
+        ]);
+
+        $response = $this->actingAs($admin)->get('/dashboard');
+
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->where('role', 'Admin')
+            ->where('summary.total_users', 3)
+            ->where('summary.total_freelancer', 1)
+            ->where('summary.total_klien', 1)
+            ->where('summary.verifikasi_pending_count', 1)
+            ->where('summary.verifikasi_akademik_count', 1)
+            ->where('summary.proyek_berjalan_count', 1)
+            ->where('summary.kendala_terbuka_count', 0)
+            ->where('summary.escrow_perputaran_total', 0)
+            ->has('summary.antrean_verifikasi', 1)
         );
     }
 }

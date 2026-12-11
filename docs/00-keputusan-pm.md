@@ -59,7 +59,7 @@ Semantik master `jenis_dokumen`:
 - Seeder harus idempoten, mengisi nilai awal yang belum ada tanpa menimpa pengaturan Admin. JenisDokumenSeeder menunggu kesiapan pekerjaan S3 menurut laporan Noval; jangan menyatakan sudah selesai tanpa bukti.
 - PM mendaftarkan seeder siap pakai di DatabaseSeeder setelah PIC mengirim konfirmasi kesiapan. Jangan mengubah hotspot itu sepihak.
 - Skema audit dipertahankan sesuai migrasi/service: id, user_id nullable, aksi, entitas_tipe, entitas_id, data_lama JSONB nullable, data_baru JSONB nullable, timestamps. Service memperoleh tipe dan ID dari Model. Tidak menambah ip_address untuk scope saat ini. Samakan kamus data proposal dan dokumen modul, bukan mengubah skema bersama.
-- Session 30 menit tetap kewajiban NFR-03, tetapi koreksinya menjadi tiket teknis terpisah milik autentikasi Rafsan. Nomor tiket belum dibuat/diberikan; jangan memakai KE-6 atau mengarang nomor tiket.
+- Session 30 menit tetap kewajiban NFR-03. Pembaruan arahan PM pada 11 Desember 2026, sebagaimana diteruskan PIC, menetapkan koreksi sesi digabung ke pekerjaan Auth/Dashboard wajib milik Rafsan, tanpa membuat atau mengarang nomor KE baru. Catat penggabungan ini pada log perubahan Auth/Dashboard. Pembaruan ini menggantikan arahan 4 November yang menyebut tiket teknis terpisah.
 - Recharts dikoordinasikan saat M2-04 / KE-25; perubahan package.json/lockfile memerlukan instruksi PM dan tidak disisipkan ke KE-6.
 
 ## 5. Status dan Batas Penerapan
