@@ -463,7 +463,11 @@ class TagihanEscrowService
         }
     }
 
-    private function hitungBiaya(string $nominal, string $persen): string
+    /**
+     * Biaya layanan = nominal x persen / 100, dibulatkan 2 desimal (bcmath, tanpa float).
+     * Publik agar fixture/seeder memakai rumus yang sama dengan penerbitan tagihan.
+     */
+    public function hitungBiaya(string $nominal, string $persen): string
     {
         $hasil = bcdiv(bcmul($nominal, $persen, self::SKALA_HITUNG), '100', self::SKALA_HITUNG);
 
