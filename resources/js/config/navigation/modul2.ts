@@ -1,9 +1,9 @@
 import { type NavItem } from '@/types';
-import { BadgeCheck, ClipboardCheck, FolderLock, SlidersHorizontal, Users } from 'lucide-react';
+import { BadgeCheck, BarChart3, ClipboardCheck, FileUser, FolderLock, SlidersHorizontal, Users } from 'lucide-react';
 
 /**
  * Navigasi Modul 2 — Verifikasi & Manajemen Akun.
- * PIC: M. Rafsanzani (PBI-M2-01), Noval (PBI-M2-02 s.d. M2-04)
+ * PIC: M. Rafsanzani (PBI-M2-01), Noval (PBI-M2-02 s.d. M2-05)
  *
  * Tambahkan item menu di array ini. Contoh:
  * {
@@ -23,9 +23,21 @@ const navItems: NavItem[] = [
         roles: ['Freelancer'],
     },
     {
+        title: 'Skill & CV',
+        url: '/profil/freelancer/keahlian-cv',
+        icon: FileUser,
+        roles: ['Freelancer'],
+    },
+    {
         title: 'Konfigurasi Platform',
         url: '/admin/konfigurasi',
         icon: SlidersHorizontal,
+        roles: ['Admin'],
+    },
+    {
+        title: 'Analitik Platform',
+        url: '/admin/analitik',
+        icon: BarChart3,
         roles: ['Admin'],
     },
     {
