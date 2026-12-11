@@ -21,6 +21,7 @@ class LamaranController
         $profile = $request->user()->loadMissing('freelancerProfile.tingkatPengalaman')->freelancerProfile;
         $lamarans = Lamaran::query()
             ->where('freelancer_profile_id', $profile?->getKey() ?? 0)
+            ->with('lowongan:id,mode')
             ->when(
                 $request->validated('status'),
                 fn ($query, string $status) => $query->where('status', $status)

@@ -44,6 +44,12 @@ class LamaranPolicy
             && $user->freelancerProfile?->id === $lamaran->freelancer_profile_id;
     }
 
+    public function respondToAcceptance(User $user, Lamaran $lamaran): bool
+    {
+        return $user->isFreelancer()
+            && (int) ($user->freelancerProfile?->getKey() ?? 0) === (int) $lamaran->freelancer_profile_id;
+    }
+
     private function klienProfileId(User $user): ?int
     {
         if (! $user->isKlien()) {
