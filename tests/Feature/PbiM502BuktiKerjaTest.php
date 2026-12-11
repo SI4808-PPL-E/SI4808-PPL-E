@@ -13,13 +13,17 @@ use App\Modules\Proyek\Models\Milestone;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Proyek\Models\Submission;
 use App\Modules\Shared\Enums\Role;
+use App\Modules\Shared\Models\PrivateFileDeletion;
 use App\Modules\Shared\Services\LogAktivitasService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -214,6 +218,101 @@ class PbiM502BuktiKerjaTest extends TestCase
 
         $this->assertDatabaseEmpty('submission');
         $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_audit_gagal_dan_berkas_baru_yang_gagal_dihapus_dibersihkan_lewat_retry(): void
+    {
+        $lama = $this->buatBukti();
+        $disk = Storage::disk('local');
+        $gagalHapus = Mockery::mock($disk);
+        $gagalHapus->shouldReceive('delete')->once()->withArgs(fn (string $path): bool => $path !== $lama->file_path)->andReturn(false);
+        Storage::set('local', $gagalHapus);
+        Log::spy();
+        $audit = app(LogAktivitasService::class);
+        $error = new RuntimeException('Injeksi audit bukti kerja.');
+        $this->mock(LogAktivitasService::class)->shouldReceive('catat')->once()
+            ->andReturnUsing(function (...$args) use ($audit, $error): never {
+                $audit->catat(...$args);
+
+                throw $error;
+            });
+
+        $this->actingAs($this->freelancer)->post($this->simpanUrl(), [
+            'berkas' => UploadedFile::fake()->create('laporan.pdf', 16, 'application/pdf'),
+        ])->assertServerError();
+
+        $this->assertDatabaseCount('submission', 1);
+        $this->assertDatabaseMissing('log_aktivitas', ['aksi' => 'KIRIM_BUKTI_KERJA']);
+        $antrean = PrivateFileDeletion::query()->sole();
+        $this->assertSame('local', $antrean->disk);
+        $this->assertEquals(1, $antrean->attempts);
+        $this->assertStringContainsString('Storage menolak penghapusan', $antrean->last_error);
+        $disk->assertExists([$lama->file_path, $antrean->file_path]);
+        $this->assertCount(2, $disk->allFiles());
+        Log::shouldHaveReceived('error')->withArgs(fn ($message, $context) => ($context['exception'] ?? null) === $error);
+        Log::shouldHaveReceived('error')->withArgs(fn ($message, $context) => $message === 'Cleanup berkas bukti kerja gagal.'
+            && $context['file_path'] === $antrean->file_path);
+
+        Storage::set('local', $disk);
+        $unduh = route('proyek.bukti.download', [$this->proyek, $this->task, $lama]);
+        $this->actingAs($this->klien)->get($unduh)->assertDownload();
+        $this->actingAs($this->freelancer)->get($unduh)->assertDownload();
+        $this->artisan('storage:retry-private-file-cleanup')
+            ->expectsOutput('Cleanup mencoba 1 berkas tertunda.')
+            ->assertExitCode(0);
+        $disk->assertMissing($antrean->file_path);
+        $this->assertSame([$lama->file_path], $disk->allFiles());
+        $this->assertDatabaseEmpty('private_file_deletions');
+        $this->get($unduh)->assertDownload();
+    }
+
+    public function test_storage_yang_menulis_sebelum_mengembalikan_false_dibersihkan_dan_unggah_bisa_diulang(): void
+    {
+        $lama = $this->buatBukti();
+        $disk = Storage::disk('local');
+        $gagalTulis = Mockery::mock($disk);
+        $gagalTulis->shouldReceive('putFileAs')->once()->andReturnUsing(function (...$args) use ($disk): bool {
+            $this->assertIsString($disk->putFileAs(...$args));
+
+            return false;
+        });
+        Storage::set('local', $gagalTulis);
+
+        $this->actingAs($this->freelancer)->from(route('proyek.show', $this->proyek))->post($this->simpanUrl(), [
+            'berkas' => UploadedFile::fake()->create('laporan.pdf', 16, 'application/pdf'),
+        ])->assertRedirect(route('proyek.show', $this->proyek))
+            ->assertSessionHasErrors(['berkas' => 'Bukti kerja belum tersimpan. Silakan coba unggah lagi.'])
+            ->assertSessionMissing('success');
+        $this->assertSame([$lama->file_path], $disk->allFiles());
+        $this->assertDatabaseCount('submission', 1);
+        $this->assertDatabaseEmpty('private_file_deletions');
+        $this->assertDatabaseMissing('log_aktivitas', ['aksi' => 'KIRIM_BUKTI_KERJA']);
+
+        Storage::set('local', $disk);
+        $this->post($this->simpanUrl(), [
+            'berkas' => UploadedFile::fake()->create('laporan.pdf', 16, 'application/pdf'),
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->assertDatabaseCount('submission', 2);
+        $this->assertCount(2, $disk->allFiles());
+        $this->assertDatabaseHas('log_aktivitas', ['aksi' => 'KIRIM_BUKTI_KERJA']);
+    }
+
+    public function test_gagal_menyimpan_metadata_hanya_membersihkan_berkas_baru(): void
+    {
+        $lama = $this->buatBukti();
+        Event::listen('eloquent.creating: '.Submission::class, static function (): never {
+            throw new RuntimeException('Injeksi penulisan metadata bukti kerja.');
+        });
+
+        $this->actingAs($this->freelancer)->post($this->simpanUrl(), [
+            'berkas' => UploadedFile::fake()->create('laporan.pdf', 16, 'application/pdf'),
+        ])->assertServerError();
+
+        $this->assertModelExists($lama);
+        $this->assertDatabaseCount('submission', 1);
+        $this->assertDatabaseEmpty('private_file_deletions');
+        $this->assertDatabaseMissing('log_aktivitas', ['aksi' => 'KIRIM_BUKTI_KERJA']);
+        $this->assertSame([$lama->file_path], Storage::disk('local')->allFiles());
     }
 
     private function buatBukti(): Submission

@@ -42,6 +42,13 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, bukti, bolehK
     });
     const revisi = useForm<{ umpan_balik_klien: string; proyek?: string }>({ umpan_balik_klien: '' });
     const terbaru = bukti[0];
+    const statusTerbaru = terbaru
+        ? terbaru.umpan_balik_klien
+            ? 'Perbaikan diminta'
+            : bolehMintaPerbaikan
+              ? 'Siap ditinjau'
+              : null
+        : null;
     const endpoint = `/proyek/${proyekId}/milestone/${milestoneId}/bukti`;
 
     function kirim(event: FormEvent<HTMLFormElement>) {
@@ -79,7 +86,7 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, bukti, bolehK
                     className={`flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 rounded-xl border border-[#D4D4D8] px-3 py-2 text-left text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] ${focus}`}
                 >
                     <span>Bukti kerja</span>
-                    <span className="text-xs font-medium text-[#52525B]">{bukti.length} kiriman</span>
+                    <span className="text-xs font-medium text-[#52525B]">{statusTerbaru ?? `${bukti.length} kiriman`}</span>
                 </button>
             </DialogTrigger>
 
@@ -96,7 +103,10 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, bukti, bolehK
                         {bukti.map((item, index) => (
                             <li key={item.id} className="grid min-w-0 gap-2 rounded-xl border border-[#E4E4E7] p-4">
                                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                                    <h3 className="text-sm font-bold">Kiriman {bukti.length - index}</h3>
+                                    <h3 className="text-sm font-bold">
+                                        Kiriman {bukti.length - index}
+                                        {index === 0 && ' (terbaru)'}
+                                    </h3>
                                     {item.dikirim_pada && (
                                         <time dateTime={item.dikirim_pada} className="text-xs text-[#52525B]">
                                             {waktuKirim.format(new Date(item.dikirim_pada))} WIB

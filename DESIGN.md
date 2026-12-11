@@ -45,3 +45,29 @@
 2. **Eksplorasi Kategori + Talenta Terpadu:** Tab kategori keahlian menampilkan spesialisasi dan kartu talenta relevan dalam satu section padat.
 3. **Perbandingan Dual-Mode:** Dua kartu berdampingan memperjelas perbedaan **Mode Freelance (Milestone & Escrow)** vs **Mode Karier (Magang & Kerja Tetap)**.
 4. **Aksesibilitas Wajib:** Target klik minimal `44px`, indikator `:focus-visible` jelas (`#6D28D9`), label eksplisit pada semua input, tidak ada em dash (`—`) pada teks UI.
+
+## 6. Pilot Admin: Soft Spatial Glass
+
+**Arah.** Admin bekerja dari daftar yang menunggu tindakan. Jadikan jumlah pengajuan dan jalur menuju antrean sebagai fokus dashboard, lalu kelompokkan ringkasan pengguna dan aktivitas sebagai konteks. Palet Arctic Blue menggunakan kanvas biru es, panel mendekati putih, dan aksen biru samudra pada tindakan serta fokus. Tema gelap memakai turunan biru yang redup. Dial: ENERGY 2 / RHYTHM 2 / MOTION 1.
+
+**Fondasi.** Token lokal berada di [spatial-admin.css](resources/css/spatial-admin.css). Pakai token permukaan, teks, garis, fokus, dan aksen sesuai fungsi. Lima tingkat elevasi: kanvas, permukaan dasar, panel terangkat, kontrol mengambang, dan dialog modal. Panel data, filter, serta formulir memakai permukaan solid. Gunakan blur hanya pada panel ringkasan yang menonjol, dengan permukaan semiopak saat blur tidak tersedia. Hindari blur bertumpuk, animasi ambient, dan aset atau pustaka tambahan untuk pilot.
+
+**Komponen.** Gunakan shell, panel KPI, tabel, dan status di [spatial-admin.tsx](resources/js/components/dashboard/spatial-admin.tsx). Pertahankan judul kolom dan metadata penting saat reflow ke ponsel. Status harus terbaca sebagai teks. Bedakan data kosong dari metrik yang belum tersedia, dan gunakan state memuat serta alert pada kontrol asinkron.
+
+**Showcase.** Buka `/dashboard?showcase=spatial` sebagai Admin saat menjalankan Vite dalam mode pengembangan. [spatial-showcase.tsx](resources/js/components/dashboard/spatial-showcase.tsx) memberi antrean sintetis dengan filter, keadaan kosong/memuat/gagal, kontrol tanpa blur, dan dialog dengan alasan panjang. Contoh tidak menyimpan keputusan.
+
+**Gerbang.** Periksa screenshot pada 1440 px dan sekitar 390 px; cek overflow, fokus terlihat, Tab/Enter/Escape, pemulihan fokus dari dialog, label, kontras, dan preferensi gerak. Gunakan data kosong dan konten panjang. Bandingkan output build dan lakukan pemeriksaan performa pada perangkat yang sama sebelum menambah efek atau dependensi. Budget pilot: tanpa dependensi runtime tambahan, tanpa permintaan gambar baru, satu bidang blur, dan CSS terbatas pada Admin.
+
+**Urutan migrasi.** Validasi dashboard dan satu alur verifikasi, lalu gunakan primitive yang sama pada antrean dan detail. Lanjutkan ke pengguna/konfigurasi, lalu analitik. Jangan mengubah kontrak data atau representasi dana dari desain Admin.
+
+### Inventaris skill untuk pilot
+
+| Kelompok | Skill lokal | Keputusan |
+|---|---|---|
+| Fondasi dan komposisi | `design-systems-frontend-architecture`, `ui-visual-composition`, `build-design`, `better-ui`, `better-colors`, `better-layout`, `better-typography`, `better-motion` | Gunakan design-system sebagai acuan arsitektur dan pakai skill spesialis saat ada persoalan spesifik. |
+| Filter visual dan kualitas | `antislop`, ekstensi `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting`, `antislop-code`, serta `better-interface` dan `interface-review` | Core mengatur mode. Skill tambahan memperinci pemeriksaan; gunakan satu jalur review agar temuan tidak berulang. |
+| Perilaku dan akses | `accessibility-inclusive-design`, `better-accessibility`, `forms-inputs-checkout`, `interaction-patterns-components`, `ux-usability-foundations`, `information-architecture-navigation`, `better-writing`, `ux-writing-content-design`, `state-machine` | Pakai primitive dan alur yang sudah ada. Pilih skill sesuai izin, fokus, formulir, atau teks yang sedang diperiksa. |
+| Eksplorasi dan riset | `ux-research-discovery-testing`, `explain-interface`, `variant` | Berguna untuk UAT, penjelasan, atau eksplorasi alternatif setelah ada kebutuhan yang nyata. |
+| Di luar cakupan UI pilot | `afk`, `break`, `configure-nightwatch`, `deploying-to-cloud`, `starter-kit-upgrade`, `supabase-postgres-best-practices` | Tidak diperlukan untuk token atau dashboard Admin. |
+
+**Tambahan eksternal.** [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) tumpang tindih dengan workflow token dan pedoman visual lokal. [Impeccable](https://github.com/pbakaus/impeccable) tumpang tindih dengan antislop dan review. [Awesome Design Skills](https://github.com/bergside/awesome-design-skills) berguna untuk penemuan, tetapi pilot sudah punya prinsip dan alat lokal. [EVEDensity](https://github.com/EVEDensity/Liquid-Glass-Skill) berfokus pada kontrol refraktif; [Playful Design](https://github.com/Playful-Design/liquid-glass-skill) pada shader GLSL. Efek tersebut tidak diperlukan untuk panel kerja Admin yang padat. Keputusan pilot: tanpa instalasi tambahan berdasarkan penilaian dokumentasi publik; skrip pihak ketiga tidak dijalankan.

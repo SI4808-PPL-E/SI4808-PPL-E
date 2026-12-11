@@ -1,7 +1,11 @@
 import KlienDashboard, { type KlienSummaryData } from '@/components/dashboard/klien-dashboard';
+import type { AdminSummary } from '@/components/dashboard/spatial-admin';
 import DynamicIslandNav from '@/components/dynamic-island-nav';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+
+const SpatialAdminDashboard = lazy(() => import('@/components/dashboard/spatial-admin'));
+const SpatialShowcase = import.meta.env.DEV ? lazy(() => import('@/components/dashboard/spatial-showcase')) : null;
 
 interface PengumumanItem {
     id: number;
@@ -81,43 +85,6 @@ interface LowonganFeedItem {
     is_bookmarked: boolean;
 }
 
-interface AdminAntreanItem {
-    id: number;
-    nama: string;
-    tingkat: string;
-    jalur: string;
-    dokumen_count: number;
-    waktu_masuk: string;
-}
-
-interface AdminSummary {
-    total_users: number;
-    total_freelancer: number;
-    total_klien: number;
-    pendaftar_30_hari_count?: number;
-    verifikasi_pending_count?: number;
-    verifikasi_akademik_count?: number;
-    verifikasi_profesional_count?: number;
-    verifikasi_hari_ini_count?: number;
-    antrean_verifikasi?: AdminAntreanItem[];
-    proyek_berjalan_count?: number;
-    escrow_perputaran_total?: number;
-    kendala_terbuka_count?: number;
-    kendala_terbaru?: {
-        id: number;
-        kategori: string;
-        deskripsi: string;
-        status: string;
-    } | null;
-    retensi_dokumen_hari?: number | null;
-    batas_setoran_escrow_jam?: number | null;
-    audit_terakhir?: {
-        aksi: string;
-        aktor: string;
-        waktu: string;
-    } | null;
-}
-
 interface Props {
     role: 'Freelancer' | 'Klien' | 'Admin';
     summary: FreelancerSummary | KlienSummaryData | AdminSummary | Record<string, unknown>;
@@ -126,7 +93,8 @@ interface Props {
 }
 
 export default function Dashboard({ role, summary, pengumuman = [], lowongan_feed = [] }: Props) {
-    const { auth, flash } = usePage().props as {
+    const { props, url } = usePage();
+    const { auth, flash } = props as {
         auth: {
             user: {
                 id: number;
@@ -171,7 +139,15 @@ export default function Dashboard({ role, summary, pengumuman = [], lowongan_fee
 
             {role === 'Klien' && <KlienDashboard userName={userName} klienSummary={klienSummary} />}
 
-            {role === 'Admin' && <AdminDashboardView adminSummary={adminSummary} pengumuman={pengumuman} userName={userName} />}
+            {role === 'Admin' && (
+                <Suspense fallback={<main className="p-6" role="status">Memuat dashboard Admin...</main>}>
+                    {SpatialShowcase && new URLSearchParams(url.split('?')[1]).get('showcase') === 'spatial' ? (
+                        <SpatialShowcase />
+                    ) : (
+                        <SpatialAdminDashboard summary={adminSummary ?? {}} announcements={pengumuman} name={userName} />
+                    )}
+                </Suspense>
+            )}
 
             {/* Action Toast Notification */}
             {toastMessage && (
@@ -1130,344 +1106,5 @@ function FreelancerDashboardView({
                 </div>
             )}
         </div>
-    );
-}
-
-/* =========================================================================
-   3. ADMIN PLATFORM DASHBOARD VIEW
-   ========================================================================= */
-function AdminDashboardView({
-    adminSummary,
-    pengumuman,
-    userName,
-}: {
-    adminSummary: AdminSummary | null;
-    pengumuman: PengumumanItem[];
-    userName: string;
-}) {
-    const totalUsers = adminSummary?.total_users ?? 0;
-    const totalFreelancer = adminSummary?.total_freelancer ?? 0;
-    const totalKlien = adminSummary?.total_klien ?? 0;
-    const pendaftar30Hari = adminSummary?.pendaftar_30_hari_count ?? 0;
-    const verifikasiPending = adminSummary?.verifikasi_pending_count ?? 0;
-    const verifikasiAkademik = adminSummary?.verifikasi_akademik_count ?? 0;
-    const verifikasiProfesional = adminSummary?.verifikasi_profesional_count ?? 0;
-    const verifikasiHariIni = adminSummary?.verifikasi_hari_ini_count ?? 0;
-    const antreanVerifikasi = adminSummary?.antrean_verifikasi ?? [];
-    const proyekBerjalan = adminSummary?.proyek_berjalan_count ?? 0;
-    const escrowTotal = adminSummary?.escrow_perputaran_total ?? 0;
-    const kendalaTerbuka = adminSummary?.kendala_terbuka_count ?? 0;
-    const kendalaTerbaru = adminSummary?.kendala_terbaru ?? null;
-    const retensiHari = adminSummary?.retensi_dokumen_hari;
-    const batasSetoranJam = adminSummary?.batas_setoran_escrow_jam;
-    const auditTerakhir = adminSummary?.audit_terakhir;
-    const userInitials = userName
-        .trim()
-        .split(/\s+/)
-        .map((part) => part[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase();
-
-    return (
-        <>
-            <header className="border-b border-[#E4E4E7] bg-white">
-                <div className="mx-auto flex min-h-[72px] w-full max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
-                    <Link
-                        href="/dashboard"
-                        aria-label="JobMate, Dashboard Admin"
-                        className="inline-flex min-h-[44px] items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                    >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#7C3AED] text-xs font-extrabold text-white">JM</span>
-                        <span className="text-lg font-extrabold tracking-tight text-[#0F1115]">JobMate</span>
-                    </Link>
-
-                    <nav aria-label="Navigasi Admin" className="hidden items-center gap-5 lg:flex">
-                        <Link
-                            href="/dashboard"
-                            aria-current="page"
-                            className="inline-flex min-h-[44px] items-center border-b-2 border-[#7C3AED] px-1 text-sm font-semibold text-[#0F1115] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                        >
-                            Dashboard
-                        </Link>
-                        <Link
-                            href="/admin/verifikasi"
-                            className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                        >
-                            Verifikasi
-                        </Link>
-                        <Link
-                            href="/admin/pengguna"
-                            className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                        >
-                            Pengguna
-                        </Link>
-                        <Link
-                            href="/admin/pengumuman"
-                            className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                        >
-                            Pengumuman
-                        </Link>
-                        <Link
-                            href="/admin/konfigurasi"
-                            className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                        >
-                            Konfigurasi
-                        </Link>
-                    </nav>
-
-                    <Link
-                        href="/settings/profile"
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E4E4E7] bg-white py-1 pr-3 pl-1 text-xs font-semibold text-[#0F1115] hover:bg-[#F6F6F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                    >
-                        <span
-                            aria-hidden="true"
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3EEFF] text-xs font-bold text-[#6D28D9]"
-                        >
-                            {userInitials || 'A'}
-                        </span>
-                        <span className="hidden max-w-40 truncate sm:inline">{userName}</span>
-                        <span className="sr-only">Buka pengaturan akun</span>
-                    </Link>
-                </div>
-            </header>
-
-            <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-7 px-5 py-8 sm:px-8">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                    <div>
-                        <p className="text-sm font-semibold text-[#6D28D9]">Ruang Admin</p>
-                        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0F1115] sm:text-3xl">Ringkasan platform</h1>
-                        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#52525B]">
-                            Pantau pengguna, pengajuan verifikasi, proyek, kendala, dan pengumuman yang sedang tayang.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Link
-                            href="/admin/verifikasi"
-                            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7C3AED] px-4 text-sm font-semibold text-white hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                        >
-                            Tinjau Verifikasi
-                        </Link>
-                        <Link
-                            href="/admin/pengumuman"
-                            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D4D4D8] bg-white px-4 text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                        >
-                            Kelola Pengumuman
-                        </Link>
-                    </div>
-                </div>
-
-                <section aria-label="Metrik platform" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <article className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
-                        <p className="text-sm font-semibold text-[#52525B]">Total pengguna</p>
-                        <p className="mt-2 text-3xl font-extrabold text-[#0F1115] tabular-nums">{totalUsers.toLocaleString('id-ID')}</p>
-                        <p className="mt-2 text-xs leading-relaxed text-[#52525B]">
-                            {totalFreelancer.toLocaleString('id-ID')} Freelancer · {totalKlien.toLocaleString('id-ID')} Klien
-                        </p>
-                        <p className="mt-1 text-xs text-[#52525B]">{pendaftar30Hari.toLocaleString('id-ID')} mendaftar dalam 30 hari</p>
-                    </article>
-
-                    <article className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
-                        <p className="text-sm font-semibold text-[#52525B]">Antrean verifikasi</p>
-                        <p className="mt-2 text-3xl font-extrabold text-[#0F1115] tabular-nums">{verifikasiPending.toLocaleString('id-ID')}</p>
-                        <p className="mt-2 text-xs leading-relaxed text-[#52525B]">
-                            {verifikasiAkademik} akademik · {verifikasiProfesional} profesional
-                        </p>
-                        <p className="mt-1 text-xs text-[#52525B]">{verifikasiHariIni} pengajuan masuk hari ini</p>
-                    </article>
-
-                    <article className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
-                        <p className="text-sm font-semibold text-[#52525B]">Proyek berjalan</p>
-                        <p className="mt-2 text-3xl font-extrabold text-[#0F1115] tabular-nums">{proyekBerjalan.toLocaleString('id-ID')}</p>
-                        <p className="mt-2 text-xs leading-relaxed text-[#52525B]">Perputaran escrow simulasi</p>
-                        <p className="mt-1 text-xs font-semibold text-[#6D28D9] tabular-nums">{formatRupiahRingkas(escrowTotal)}</p>
-                    </article>
-
-                    <article className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
-                        <p className="text-sm font-semibold text-[#52525B]">Laporan kendala terbuka</p>
-                        <p className="mt-2 text-3xl font-extrabold text-[#0F1115] tabular-nums">{kendalaTerbuka.toLocaleString('id-ID')}</p>
-                        <p className="mt-2 text-xs leading-relaxed text-[#52525B]">
-                            {kendalaTerbuka > 0 ? 'Perlu ditinjau oleh Admin.' : 'Tidak ada laporan terbuka.'}
-                        </p>
-                        <Link
-                            href="/admin/laporan"
-                            className="mt-3 inline-flex min-h-[40px] items-center text-sm font-semibold text-[#6D28D9] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                        >
-                            Buka daftar laporan
-                        </Link>
-                    </article>
-                </section>
-
-                <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-                    <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 sm:p-6 lg:col-span-8">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <h2 className="text-lg font-bold text-[#0F1115]">Pengajuan verifikasi terbaru</h2>
-                                <p className="mt-1 text-sm text-[#52525B]">Pengajuan Pending yang menunggu pemeriksaan.</p>
-                            </div>
-                            <Link
-                                href="/admin/verifikasi"
-                                className="inline-flex min-h-[44px] items-center rounded-full px-3 text-sm font-semibold text-[#6D28D9] hover:bg-[#F3EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                            >
-                                Lihat semua
-                            </Link>
-                        </div>
-
-                        {antreanVerifikasi.length === 0 ? (
-                            <p className="mt-5 rounded-xl bg-[#F6F6F9] px-4 py-6 text-center text-sm text-[#52525B]">
-                                Tidak ada pengajuan verifikasi yang menunggu.
-                            </p>
-                        ) : (
-                            <div className="mt-5 overflow-x-auto">
-                                <table className="w-full min-w-[650px] text-left text-sm">
-                                    <thead>
-                                        <tr className="border-b border-[#E4E4E7] text-xs font-semibold text-[#52525B]">
-                                            <th scope="col" className="px-3 py-3">
-                                                Freelancer
-                                            </th>
-                                            <th scope="col" className="px-3 py-3">
-                                                Jalur
-                                            </th>
-                                            <th scope="col" className="px-3 py-3">
-                                                Berkas
-                                            </th>
-                                            <th scope="col" className="px-3 py-3">
-                                                Masuk
-                                            </th>
-                                            <th scope="col" className="px-3 py-3 text-right">
-                                                Aksi
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-[#E4E4E7]">
-                                        {antreanVerifikasi.map((item) => (
-                                            <tr key={item.id}>
-                                                <td className="px-3 py-3">
-                                                    <p className="font-semibold text-[#0F1115]">{item.nama}</p>
-                                                    <p className="mt-0.5 text-xs text-[#52525B]">{item.tingkat}</p>
-                                                </td>
-                                                <td className="px-3 py-3 text-[#52525B] capitalize">{item.jalur}</td>
-                                                <td className="px-3 py-3 text-[#52525B] tabular-nums">{item.dokumen_count}</td>
-                                                <td className="px-3 py-3 text-[#52525B]">{item.waktu_masuk}</td>
-                                                <td className="px-3 py-3 text-right">
-                                                    <Link
-                                                        href={`/admin/verifikasi/${item.id}`}
-                                                        className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#F3EEFF] px-3.5 text-xs font-semibold text-[#6D28D9] hover:bg-[#EDE4FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                                                    >
-                                                        Tinjau
-                                                    </Link>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </section>
-
-                    <div className="flex flex-col gap-6 lg:col-span-4">
-                        <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 sm:p-6">
-                            <div className="flex items-start justify-between gap-3">
-                                <div>
-                                    <h2 className="text-lg font-bold text-[#0F1115]">Laporan kendala</h2>
-                                    <p className="mt-1 text-sm text-[#52525B]">Kasus terbuka yang perlu ditinjau.</p>
-                                </div>
-                                <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1 text-xs font-semibold text-[#7C4A03]">
-                                    {kendalaTerbuka} terbuka
-                                </span>
-                            </div>
-                            {kendalaTerbaru ? (
-                                <div className="mt-4 rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] p-4">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <h3 className="text-sm font-semibold text-[#0F1115]">{kendalaTerbaru.kategori}</h3>
-                                        <span className="text-xs font-semibold text-[#7C4A03]">{kendalaTerbaru.status}</span>
-                                    </div>
-                                    {kendalaTerbaru.deskripsi && (
-                                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#52525B]">{kendalaTerbaru.deskripsi}</p>
-                                    )}
-                                    <Link
-                                        href="/admin/laporan"
-                                        className="mt-3 inline-flex min-h-[40px] items-center text-sm font-semibold text-[#6D28D9] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                                    >
-                                        Lihat laporan #{kendalaTerbaru.id}
-                                    </Link>
-                                </div>
-                            ) : (
-                                <p className="mt-4 rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFC] p-4 text-center text-sm text-[#52525B]">
-                                    Tidak ada laporan kendala terbuka.
-                                </p>
-                            )}
-                        </section>
-
-                        <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 sm:p-6">
-                            <div className="flex items-start justify-between gap-3">
-                                <div>
-                                    <h2 className="text-lg font-bold text-[#0F1115]">Pengumuman aktif</h2>
-                                    <p className="mt-1 text-sm text-[#52525B]">Pengumuman yang sedang tayang.</p>
-                                </div>
-                                <Link
-                                    href="/admin/pengumuman"
-                                    className="inline-flex min-h-[40px] items-center rounded-full px-3 text-sm font-semibold text-[#6D28D9] hover:bg-[#F3EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                                >
-                                    Kelola
-                                </Link>
-                            </div>
-                            {pengumuman.length === 0 ? (
-                                <p className="mt-4 rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFC] p-4 text-center text-sm text-[#52525B]">
-                                    Belum ada pengumuman aktif.
-                                </p>
-                            ) : (
-                                <ul className="mt-4 flex flex-col gap-3">
-                                    {pengumuman.slice(0, 3).map((item) => (
-                                        <li key={item.id} className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] p-4">
-                                            <p className="text-xs font-semibold text-[#6D28D9]">{item.target}</p>
-                                            <h3 className="mt-1 text-sm font-semibold text-[#0F1115]">{item.judul}</h3>
-                                            <p className="mt-1 text-xs text-[#52525B]">
-                                                {item.tanggal_mulai} s.d. {item.tanggal_selesai}
-                                            </p>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </section>
-
-                        <section className="rounded-2xl border border-[#E4E4E7] bg-white p-5 sm:p-6">
-                            <h2 className="text-lg font-bold text-[#0F1115]">Konfigurasi dan aktivitas</h2>
-                            <dl className="mt-4 flex flex-col divide-y divide-[#E4E4E7] text-sm">
-                                <div className="flex items-start justify-between gap-3 py-3 first:pt-0">
-                                    <dt className="text-[#52525B]">Retensi dokumen</dt>
-                                    <dd className="text-right font-semibold text-[#0F1115]">
-                                        {retensiHari !== null && retensiHari !== undefined ? `${retensiHari} hari` : 'Belum dikonfigurasi'}
-                                    </dd>
-                                </div>
-                                <div className="flex items-start justify-between gap-3 py-3">
-                                    <dt className="text-[#52525B]">Batas setoran escrow</dt>
-                                    <dd className="text-right font-semibold text-[#0F1115]">
-                                        {batasSetoranJam !== null && batasSetoranJam !== undefined ? `${batasSetoranJam} jam` : 'Belum dikonfigurasi'}
-                                    </dd>
-                                </div>
-                                <div className="flex flex-col gap-1 py-3 last:pb-0">
-                                    <dt className="text-[#52525B]">Aktivitas terakhir</dt>
-                                    <dd className="font-semibold text-[#0F1115]">
-                                        {auditTerakhir ? `${auditTerakhir.aksi} · ${auditTerakhir.waktu}` : 'Belum ada catatan'}
-                                    </dd>
-                                    {auditTerakhir && <dd className="text-xs text-[#52525B]">Oleh {auditTerakhir.aktor}</dd>}
-                                </div>
-                            </dl>
-                            <Link
-                                href="/admin/konfigurasi"
-                                className="mt-3 inline-flex min-h-[40px] items-center text-sm font-semibold text-[#6D28D9] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                            >
-                                Buka konfigurasi
-                            </Link>
-                        </section>
-                    </div>
-                </div>
-            </main>
-
-            <footer className="mt-auto border-t border-[#E4E4E7] bg-white py-5">
-                <p className="mx-auto max-w-[1280px] px-5 text-xs text-[#52525B] sm:px-8">© {new Date().getFullYear()} JobMate</p>
-            </footer>
-        </>
     );
 }

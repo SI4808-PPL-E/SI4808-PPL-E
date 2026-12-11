@@ -433,6 +433,13 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                             </span>
                         </div>
                     </div>
+                    {can.lihat_bukti && (proyek.is_berjalan || proyek.status === 'Selesai') && (
+                        <p className="text-sm text-[#5A6270]">
+                            {proyek.is_berjalan
+                                ? 'Task selesai tidak berarti proyek sudah disetujui. Konfirmasi akhir belum tersedia.'
+                                : 'Status proyek: Selesai. Workspace belum dapat menampilkan status pelepasan dana.'}
+                        </p>
+                    )}
 
                     {/* Baris 3: Local Workspace Tabs */}
                     <div role="tablist" aria-label="Area kerja proyek" className="-mb-px flex items-center gap-6">

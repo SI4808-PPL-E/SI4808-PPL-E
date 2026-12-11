@@ -121,6 +121,7 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 - **3a Berkas tidak valid**: ditolak dengan pesan kesalahan.
 - **1a Task berstatus Perlu Perbaikan**: Freelancer dapat mengunggah bukti baru (mendukung *multiple submissions* per milestone sebagai riwayat iterasi).
 - **Integritas Bukti**: Berkas dan catatan bukti kerja yang sudah dikirimkan **TIDAK DAPAT DIHAPUS** untuk menjaga audit trail.
+- Jika pengiriman baru gagal, submission lama tetap utuh. Berkas baru yang tidak bisa langsung dibersihkan masuk antrean retry berkas privat setelah rollback.
 - **Hapus task setelah ada bukti**: pada PBI-M5-01 penghapusan task masih diperbolehkan. PBI-M5-02 **wajib** membatasi penghapusan task yang sudah punya `submission` (FK `restrict`).
 
 ### UC-23 Tinjau Bukti dan Konfirmasi Penyelesaian (Aktor: Klien):
@@ -132,6 +133,8 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
   - **3b Masih ada task yang belum berstatus Done**: sistem **MENOLAK konfirmasi penyelesaian**.
   - Jika valid, status proyek resmi berubah menjadi `Selesai`.
   - Sistem otomatis mengeksekusi proses **Pelepasan Dana Escrow (UC-24, Modul 6 - PBI-M6-04)** ke dompet Freelancer **satu kali** saat proyek berstatus `Selesai` (bukan pencairan per milestone).
+
+**Batas implementasi saat ini:** workspace menandai kiriman terbaru dan membedakan progres task dari status proyek. Persetujuan akhir belum tersedia sampai provider pelepasan KE-27 bisa dipanggil secara atomik. Status task atau proyek bukan bukti bahwa dana sudah dilepas. Aturan proyek tanpa task, kewajiban bukti, dan kapan revisi dianggap selesai masih menunggu keputusan PM.
 
 ---
 
