@@ -13,6 +13,7 @@
 |---|---|---|---|---|---|
 | 2026-11-20 | Pengguna | Menyelesaikan checklist Sprint 1 sampai PR merge, termasuk implementasi KE-12 (PBI-M2-01) | Checklist 15 butir dari sesi sebelumnya; aturan proyek AGENTS.md/CLAUDE.md | Agen mengerjakan resolve konflik, commit, implementasi backend+frontend+test KE-12 | Commit KE-12; `php artisan test --filter=AjukanVerifikasiTest` 8 passed |
 | 2026-11-20 | Pengguna | "maka kerjakan dan selesaikan sampai selesai dan pr merge" | Status repo: konflik `app.css` belum selesai, 87 commit belum push, KE-12 belum ada | Push/PR tidak dapat dilakukan agen (aturan butir 6: push wewenang anggota tim); semua pekerjaan lokal diselesaikan | Laporan akhir diserahkan ke anggota tim untuk push dan PR |
+| 2026-12-11 | Pengguna | Tuntaskan pekerjaan PBI dan tes; izin melewati PostgreSQL; jangan push; reviewer/UAT Galih | Audit tambahan menemukan celah uji untuk persyaratan jalur profesional, kelompok dokumen alternatif, status master dokumen, dan batas ukuran | Menambah kasus uji untuk konfigurasi dokumen dinamis; PostgreSQL dilewati sesuai izin PM yang disampaikan PIC | `tests/Feature/Modul2/AjukanVerifikasiTest.php`; hasil terbaru pada bagian 6 |
 
 Catatan: tidak ada kredensial atau data sensitif yang dicatat.
 
@@ -24,7 +25,7 @@ Catatan: tidak ada kredensial atau data sensitif yang dicatat.
 
 ## 3. Ringkasan
 
-Menambahkan alur pengajuan dan pembatalan verifikasi untuk Freelancer (PBI-M2-01): route `verifikasi.*`, controller, Form Request dengan aturan dokumen dinamis dari `ConfigurationService`, service dengan transaksi + `lockForUpdate`, policy kepemilikan, halaman Inertia `verifikasi/index`, item menu "Verifikasi Akun", tautan dashboard "Verifikasi Sekarang" → `/verifikasi`, dan 8 feature test.
+Menambahkan alur pengajuan dan pembatalan verifikasi untuk Freelancer (PBI-M2-01): route `verifikasi.*`, controller, Form Request dengan aturan dokumen dinamis dari `ConfigurationService`, service dengan transaksi + `lockForUpdate`, policy kepemilikan, halaman Inertia `verifikasi/index`, item menu "Verifikasi Akun", tautan dashboard "Verifikasi Sekarang" → `/verifikasi`. Pada 2026-12-11 ditambahkan cakupan tes untuk jalur profesional, kelompok dokumen alternatif, dokumen tidak aktif/salah jalur, dokumen wajib selain kelompok alternatif, dan ukuran unggahan maksimum; total menjadi 12 feature test.
 
 ## 4. Berkas & Tabel yang Berubah
 
@@ -45,7 +46,7 @@ Menambahkan alur pengajuan dan pembatalan verifikasi untuk Freelancer (PBI-M2-01
 
 ### Lainnya
 - `docs/modul-2.md`: catatan implementasi KE-12 pada bagian UC-08.
-- `tests/Feature/Modul2/AjukanVerifikasiTest.php` (baru): 8 skenario uji.
+- `tests/Feature/Modul2/AjukanVerifikasiTest.php`: 12 skenario uji, termasuk pengajuan profesional, dokumen wajib alternatif, penolakan dokumen tidak aktif/salah jalur, dan batas unggahan.
 
 ## 5. Cara Uji Manual
 
@@ -62,20 +63,22 @@ Menambahkan alur pengajuan dan pembatalan verifikasi untuk Freelancer (PBI-M2-01
 
 ## 6. Hasil Uji dan Bukti Validasi
 
-- `php artisan test --filter=AjukanVerifikasiTest`: **Lolos** — 8 tests, 62 assertions.
-- `php artisan test` (seluruh suite): 220 passed, 10 failed — seluruh kegagalan `LogicException: GD extension is not installed` (tes `UploadedFile::image()` pada modul lain; keterbatasan environment lokal, bukan regresi perubahan ini).
-- `npm run lint`: Lolos (exit 0). `npm run build`: Berhasil (vite build 14.85s).
-- `./vendor/bin/pint --test`: Lolos setelah `pint` memperbaiki 5 file baru.
-- `php artisan migrate:fresh --seed` di PostgreSQL lokal: **Tidak dijalankan** — `.env` lokal memakai SQLite, PostgreSQL tidak tersedia di mesin ini.
-- `php artisan report:slack`: Tidak dijalankan (wewenang anggota tim; `SLACK_WEBHOOK_URL` belum diverifikasi).
+- `php artisan test --filter=AjukanVerifikasiTest`: **12 passed (81 assertions)**.
+- `php artisan test` seluruh suite dengan GD dari `PHP_INI_SCAN_DIR` sementara: **270 passed (1674 assertions), 26.64s, exit `0`**. PHP `8.4.27` mencetak peringatan OpenSSL dimuat dua kali.
+- `./vendor/bin/pint --test`: **Lolos**, `{"tool":"pint","result":"passed"}`, exit `0`.
+- `npm run lint`: **Lolos**, exit `0`, Node `v22.24.0`.
+- `npm run build`: **Berhasil**, `✓ 2046 modules transformed`, `✓ built in 12.85s`, exit `0`.
+- `git diff --check`: **Lolos**.
+- `php artisan migrate:fresh --seed` pada PostgreSQL: **Dilewati sesuai izin PM yang disampaikan PIC**; kompatibilitas PostgreSQL belum diverifikasi.
+- `php artisan report:slack`: dijalankan setelah verifikasi/commit; hasil dicatat setelah perintah selesai.
 
 ## 7. Catatan Sisa / Ketergantungan ke Modul Lain
 
 - Keputusan Setujui/Tolak dan penetapan tingkat tetap domain KE-15 (`TinjauVerifikasiService`, route `admin.verifikasi.*`) — tidak diubah.
 - Status `status_verifikasi` profil baru ditulis Admin saat keputusan; pengajuan hanya mengisi `jalur_verifikasi`.
-- Perubahan `routes/web.php` (redirect `/` → dashboard) masih tersimpan di working tree belum di-commit karena file hotspot — menunggu koordinasi PM.
+- Pengelolaan dokumen dan keputusan persetujuan/penolakan tetap menjadi scope `KE-15` (`TinjauVerifikasiService`, route `admin.verifikasi.*`); cakupan modul tersebut tidak diubah pada pembaruan tes ini.
 
 ## 8. Batasan dan Tindak Lanjut
 
-- **Batasan yang diketahui**: uji PostgreSQL `migrate:fresh --seed` belum bisa dibuktikan lokal (SQLite); 10 tes gagal karena GD extension tidak terpasang (bukan akibat perubahan ini).
-- **Tindak lanjut / PIC / target**: anggota tim push branch, buka PR `[KE-12] PBI-M2-01: Pengajuan dan Pembatalan Verifikasi Dokumen` ke `develop`, minta review minimal 1 anggota, konfirmasi perubahan `routes/web.php` ke PM Galih, dan jalankan `php artisan report:slack`.
+- **Batasan yang diketahui**: PostgreSQL 16+ tidak diverifikasi sesuai izin PM; suite dijalankan dengan GD pada konfigurasi sementara. UAT/review anggota lain belum dilakukan.
+- **Tindak lanjut / PIC / target**: Galih melakukan UAT/review; anggota tim melakukan push dan PR `[KE-12] PBI-M2-01: Pengajuan dan Pembatalan Verifikasi Dokumen` ke `develop`. PIC terkait dapat menjalankan migrasi PostgreSQL kemudian.
