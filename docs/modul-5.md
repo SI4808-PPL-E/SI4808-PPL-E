@@ -116,6 +116,7 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 
 ### UC-22 Kirim Bukti Kerja (Aktor: Freelancer):
 - Freelancer mengunggah berkas hasil kerja (format dan ukuran divalidasi) dan/atau memasukkan tautan URL hasil pekerjaan pada task terkait.
+- Berkas bukti disimpan di disk privat (PDF/JPG/PNG maksimal 5 MB, sesuai NFR-07). Tautan harus HTTP(S). Hanya Freelancer dan Klien peserta proyek yang dapat melihat riwayat atau mengunduh berkas melalui workspace.
 - Menyertakan catatan keterangan dari Freelancer -> sistem menyimpan data dan menampilkan bukti ke Klien.
 - **3a Berkas tidak valid**: ditolak dengan pesan kesalahan.
 - **1a Task berstatus Perlu Perbaikan**: Freelancer dapat mengunggah bukti baru (mendukung *multiple submissions* per milestone sebagai riwayat iterasi).
@@ -125,6 +126,7 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 ### UC-23 Tinjau Bukti dan Konfirmasi Penyelesaian (Aktor: Klien):
 - Klien meninjau bukti hasil kerja pada masing-masing milestone.
 - **Opsi Permintaan Perbaikan (3a)**: Klien mengubah status task menjadi `Perlu Perbaikan` dan wajib menyertakan umpan balik (*feedback* perbaikan); Freelancer dapat memperbaiki dan mengunggah ulang bukti.
+- Satu permintaan perbaikan dicatat pada kiriman terbaru. Umpan balik lama tidak ditimpa setelah bukti baru dikirim. Setelah proyek tidak `Berjalan`, riwayat tetap bisa dibaca oleh peserta; kirim dan revisi ditolak.
 - **Konfirmasi Penyelesaian**:
   - Jika seluruh pekerjaan telah sesuai, Klien menekan tombol **Konfirmasi Penyelesaian**.
   - **3b Masih ada task yang belum berstatus Done**: sistem **MENOLAK konfirmasi penyelesaian**.

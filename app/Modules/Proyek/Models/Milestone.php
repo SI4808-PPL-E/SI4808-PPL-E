@@ -8,6 +8,7 @@ use App\Modules\Proyek\Enums\StatusTask;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Milestone extends Model
 {
@@ -41,6 +42,11 @@ class Milestone extends Model
     public function proyek(): BelongsTo
     {
         return $this->belongsTo(Proyek::class, 'proyek_id');
+    }
+
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(Submission::class);
     }
 
     public function isDone(): bool

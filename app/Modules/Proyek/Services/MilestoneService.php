@@ -75,6 +75,8 @@ class MilestoneService
                 ]);
             }
 
+            $milestone = $lockedProyek->milestones()->findOrFail($milestone->getKey());
+
             $otherMilestonesSum = (string) $lockedProyek->milestones()
                 ->where('id', '!=', $milestone->id)
                 ->sum('bobot_nominal');
@@ -107,12 +109,10 @@ class MilestoneService
     public function deleteTask(Milestone $milestone, ?int $userId = null): void
     {
         DB::transaction(function () use ($milestone, $userId) {
-            $proyek = $milestone->proyek;
+            $milestone = $this->ambilTaskAktif($milestone, 'Task hanya dapat dihapus pada proyek yang berstatus Berjalan.');
 
-            if (! $proyek->isBerjalan()) {
-                throw ValidationException::withMessages([
-                    'proyek' => 'Task hanya dapat dihapus pada proyek yang berstatus Berjalan.',
-                ]);
+            if ($milestone->submissions()->exists()) {
+                throw ValidationException::withMessages(['milestone' => 'Task yang sudah memiliki bukti kerja tidak dapat dihapus.']);
             }
 
             // Catat log audit sebelum penghapusan data fisik (NFR-12)
@@ -135,25 +135,19 @@ class MilestoneService
      */
     public function tandaiDone(Milestone $milestone): Milestone
     {
-        $proyek = $milestone->proyek;
+        return DB::transaction(function () use ($milestone): Milestone {
+            $milestone = $this->ambilTaskAktif($milestone, 'Pembaruan progres hanya dapat dilakukan pada proyek yang berstatus Berjalan.');
 
-        if (! $proyek->isBerjalan()) {
-            throw ValidationException::withMessages([
-                'proyek' => 'Pembaruan progres hanya dapat dilakukan pada proyek yang berstatus Berjalan.',
-            ]);
-        }
+            if (! $milestone->canBeMarkedDone()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Hanya task To-Do, In Progress, In Review, atau Perlu Perbaikan yang dapat ditandai Done.',
+                ]);
+            }
 
-        if (! $milestone->canBeMarkedDone()) {
-            throw ValidationException::withMessages([
-                'status' => 'Hanya task berstatus To-Do atau Perlu Perbaikan yang dapat ditandai Done.',
-            ]);
-        }
+            $milestone->update(['status' => StatusTask::DONE]);
 
-        $milestone->update([
-            'status' => StatusTask::DONE,
-        ]);
-
-        return $milestone->fresh();
+            return $milestone->fresh();
+        });
     }
 
     /**
@@ -163,30 +157,35 @@ class MilestoneService
      */
     public function ubahStatus(Milestone $milestone, StatusTask $targetStatus): Milestone
     {
-        $proyek = $milestone->proyek;
+        return DB::transaction(function () use ($milestone, $targetStatus): Milestone {
+            $milestone = $this->ambilTaskAktif($milestone, 'Pembaruan progres hanya dapat dilakukan pada proyek yang berstatus Berjalan.');
+
+            if ($milestone->isDone()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Task yang sudah Done tidak dapat dipindahkan kembali.',
+                ]);
+            }
+
+            if ($targetStatus === StatusTask::PERLU_PERBAIKAN) {
+                throw ValidationException::withMessages([
+                    'status' => 'Status Perlu Perbaikan hanya ditetapkan melalui peninjauan Klien.',
+                ]);
+            }
+
+            $milestone->update(['status' => $targetStatus]);
+
+            return $milestone->fresh();
+        });
+    }
+
+    private function ambilTaskAktif(Milestone $milestone, string $pesan): Milestone
+    {
+        $proyek = Proyek::query()->lockForUpdate()->findOrFail($milestone->proyek_id);
 
         if (! $proyek->isBerjalan()) {
-            throw ValidationException::withMessages([
-                'proyek' => 'Pembaruan progres hanya dapat dilakukan pada proyek yang berstatus Berjalan.',
-            ]);
+            throw ValidationException::withMessages(['proyek' => $pesan]);
         }
 
-        if ($milestone->isDone()) {
-            throw ValidationException::withMessages([
-                'status' => 'Task yang sudah Done tidak dapat dipindahkan kembali.',
-            ]);
-        }
-
-        if ($targetStatus === StatusTask::PERLU_PERBAIKAN) {
-            throw ValidationException::withMessages([
-                'status' => 'Status Perlu Perbaikan hanya ditetapkan melalui peninjauan Klien.',
-            ]);
-        }
-
-        $milestone->update([
-            'status' => $targetStatus,
-        ]);
-
-        return $milestone->fresh();
+        return $proyek->milestones()->findOrFail($milestone->getKey());
     }
 }
