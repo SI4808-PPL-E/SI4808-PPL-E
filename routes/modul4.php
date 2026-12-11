@@ -16,8 +16,8 @@ declare(strict_types=1);
 // =============================================================================
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
-use App\Modules\Lamaran\Controllers\LamaranController;
 use App\Modules\Lamaran\Controllers\KonfirmasiLamaranController;
+use App\Modules\Lamaran\Controllers\LamaranController;
 use App\Modules\Lamaran\Controllers\SeleksiPelamarController;
 use App\Modules\Lamaran\Controllers\UndanganLowonganController;
 use Illuminate\Support\Facades\Route;

@@ -1,9 +1,9 @@
 <?php
 
+use App\Modules\Lamaran\Services\KonfirmasiLamaranService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
-use App\Modules\Lamaran\Services\KonfirmasiLamaranService;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
