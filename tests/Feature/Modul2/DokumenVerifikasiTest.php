@@ -123,7 +123,8 @@ class DokumenVerifikasiTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/dokumen/index')
-                ->has('dokumen', 4)
+                ->has('dokumen.data', 4)
+                ->where('dokumen.total', 4)
                 ->where('ringkasan.aktif', 1)
                 ->where('ringkasan.kedaluwarsa', 1)
                 ->where('ringkasan.tidak_valid', 1)
@@ -146,14 +147,82 @@ class DokumenVerifikasiTest extends TestCase
             ->get(route('admin.dokumen.index', ['kategori' => 'kedaluwarsa']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->has('dokumen', 1)
-                ->where('dokumen.0.kategori', 'kedaluwarsa')
+                ->has('dokumen.data', 1)
+                ->where('dokumen.data.0.kategori', 'kedaluwarsa')
                 ->where('filter.kategori', 'kedaluwarsa')
             );
 
         $this->actingAs($this->admin())
             ->get(route('admin.dokumen.index', ['kategori' => 'tidak_dikenal']))
             ->assertSessionHasErrors('kategori');
+    }
+
+    public function test_daftar_dokumen_memakai_paginasi_dan_mempertahankan_filter(): void
+    {
+        foreach (range(1, 26) as $number) {
+            $this->buatDokumen(
+                $this->buatPengajuan(),
+                "verifikasi/kedaluwarsa-{$number}.pdf",
+                now()->subDay()->toDateString()
+            );
+        }
+
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->get(route('admin.dokumen.index', ['kategori' => 'kedaluwarsa']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dokumen.data', 25)
+                ->where('dokumen.total', 26)
+                ->where('dokumen.current_page', 1)
+                ->where('filter.kategori', 'kedaluwarsa')
+            );
+
+        $this->actingAs($admin)
+            ->get(route('admin.dokumen.index', ['kategori' => 'kedaluwarsa', 'page' => 2]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dokumen.data', 1)
+                ->where('dokumen.total', 26)
+                ->where('dokumen.current_page', 2)
+                ->where('dokumen.data.0.kategori', 'kedaluwarsa')
+                ->where('filter.kategori', 'kedaluwarsa')
+            );
+    }
+
+    public function test_menghapus_baris_terakhir_di_halaman_mengarahkan_ke_halaman_valid(): void
+    {
+        $dokumenTerakhir = null;
+
+        foreach (range(1, 26) as $number) {
+            $dokumenTerakhir = $this->buatDokumen(
+                $this->buatPengajuan(),
+                "verifikasi/halaman-terakhir-{$number}.pdf",
+                now()->subDay()->toDateString()
+            );
+        }
+
+        $admin = $this->admin();
+        $urlHalamanKedua = route('admin.dokumen.index', ['kategori' => 'kedaluwarsa', 'page' => 2]);
+
+        $this->actingAs($admin)
+            ->from($urlHalamanKedua)
+            ->delete(route('admin.dokumen.hapus', $dokumenTerakhir->id))
+            ->assertRedirect(route('admin.dokumen.index', ['kategori' => 'kedaluwarsa', 'page' => 2]));
+
+        $this->actingAs($admin)
+            ->get($urlHalamanKedua)
+            ->assertRedirect(route('admin.dokumen.index', ['kategori' => 'kedaluwarsa', 'page' => 1]));
+
+        $this->actingAs($admin)
+            ->get(route('admin.dokumen.index', ['kategori' => 'kedaluwarsa', 'page' => 1]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dokumen.data', 25)
+                ->where('dokumen.total', 25)
+                ->where('dokumen.current_page', 1)
+            );
     }
 
     public function test_admin_dapat_mengunduh_berkas_privat(): void
@@ -194,5 +263,72 @@ class DokumenVerifikasiTest extends TestCase
         $log = LogAktivitas::query()->where('aksi', 'HAPUS_DOKUMEN_VERIFIKASI')->sole();
         $this->assertSame('verifikasi/akan-dihapus.pdf', $log->data_lama['file_path']);
         $this->assertNull($log->data_baru);
+    }
+
+    public function test_scheduler_menandai_dokumen_kedaluwarsa_dan_lewat_retensi_secara_idempoten(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(12));
+
+        $kedaluwarsa = $this->buatDokumen(
+            $this->buatPengajuan(),
+            'verifikasi/kedaluwarsa-terjadwal.pdf',
+            today()->subDay()->toDateString()
+        );
+        $lewatRetensi = $this->buatDokumen(
+            $this->buatPengajuan(StatusPengajuan::APPROVED, now()->subDays(181)->toIso8601String()),
+            'verifikasi/lewat-retensi-terjadwal.pdf'
+        );
+        $tidakValid = $this->buatDokumen(
+            $this->buatPengajuan(StatusPengajuan::REJECTED, now()->subDays(2)->toIso8601String()),
+            'verifikasi/tidak-valid-terjadwal.pdf',
+            today()->subDay()->toDateString()
+        );
+        $belumKedaluwarsa = $this->buatDokumen(
+            $this->buatPengajuan(),
+            'verifikasi/masih-aktif-terjadwal.pdf',
+            today()->addDay()->toDateString()
+        );
+
+        $this->artisan('verifikasi:mark-document-statuses')
+            ->expectsOutput('Penandaan dokumen: 1 kedaluwarsa, 1 lewat retensi, 0 penandaan dibersihkan.')
+            ->assertExitCode(0);
+
+        $this->assertNotNull($kedaluwarsa->fresh()->kedaluwarsa_ditandai_pada);
+        $this->assertNotNull($lewatRetensi->fresh()->lewat_retensi_ditandai_pada);
+        $this->assertNull($tidakValid->fresh()->kedaluwarsa_ditandai_pada);
+        $this->assertNull($belumKedaluwarsa->fresh()->kedaluwarsa_ditandai_pada);
+        $this->assertDatabaseCount('log_aktivitas', 2);
+
+        $this->artisan('verifikasi:mark-document-statuses')
+            ->expectsOutput('Penandaan dokumen: 0 kedaluwarsa, 0 lewat retensi, 0 penandaan dibersihkan.')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseCount('log_aktivitas', 2);
+    }
+
+    public function test_scheduler_menghapus_penandaan_lama_saat_kategori_dokumen_berubah(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(12));
+
+        $dokumen = $this->buatDokumen(
+            $this->buatPengajuan(StatusPengajuan::APPROVED, now()->subDays(181)->toIso8601String()),
+            'verifikasi/perubahan-kategori.pdf'
+        );
+
+        $this->artisan('verifikasi:mark-document-statuses')
+            ->expectsOutput('Penandaan dokumen: 0 kedaluwarsa, 1 lewat retensi, 0 penandaan dibersihkan.')
+            ->assertExitCode(0);
+
+        $dokumen->update(['kedaluwarsa' => today()->subDay()->toDateString()]);
+
+        $this->artisan('verifikasi:mark-document-statuses')
+            ->expectsOutput('Penandaan dokumen: 1 kedaluwarsa, 0 lewat retensi, 1 penandaan dibersihkan.')
+            ->assertExitCode(0);
+
+        $dokumen->refresh();
+        $this->assertNotNull($dokumen->kedaluwarsa_ditandai_pada);
+        $this->assertNull($dokumen->lewat_retensi_ditandai_pada);
+        $this->assertDatabaseCount('log_aktivitas', 3);
+        $this->assertDatabaseHas('log_aktivitas', ['aksi' => 'HAPUS_TANDA_DOKUMEN_LEWAT_RETENSI']);
     }
 }

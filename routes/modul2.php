@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 // =============================================================================
 // MODUL 2 — Verifikasi & Manajemen Akun
-// PIC: M. Rafsanzani (PBI-M2-01), Noval (PBI-M2-02 s.d. M2-04)
+// PIC: M. Rafsanzani (PBI-M2-01), Noval (PBI-M2-02 s.d. M2-05)
 // Branch: feat/rafsan, feat/noval
 // =============================================================================
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
+use App\Modules\Analitik\Controllers\AnalitikController;
+use App\Modules\Keahlian\Controllers\ProfilKeahlianCvController;
 use App\Modules\Konfigurasi\Controllers\PengaturanSistemController;
 use App\Modules\Verifikasi\Controllers\DokumenVerifikasiController;
 use App\Modules\Verifikasi\Controllers\KelolaAkunController;
@@ -22,6 +24,9 @@ Route::middleware(['auth', 'role:Admin'])
     ->group(function () {
         Route::get('/', [PengaturanSistemController::class, 'index'])->name('index');
         Route::put('/{kunci}', [PengaturanSistemController::class, 'update'])->name('update');
+        Route::put('/tingkat/{tingkat}', [PengaturanSistemController::class, 'updateTingkat'])
+            ->whereNumber('tingkat')
+            ->name('tingkat.update');
 
         Route::post('/jenis-dokumen', [PengaturanSistemController::class, 'storeJenisDokumen'])
             ->name('jenis-dokumen.store');
@@ -36,6 +41,48 @@ Route::middleware(['auth', 'role:Admin'])
             ->name('kategori-keahlian.update');
         Route::delete('/kategori-keahlian/{kategoriKeahlian}', [PengaturanSistemController::class, 'destroyKategoriKeahlian'])
             ->name('kategori-keahlian.destroy');
+
+        Route::post('/keahlian', [PengaturanSistemController::class, 'storeKeahlian'])
+            ->name('keahlian.store');
+        Route::put('/keahlian/{keahlian}', [PengaturanSistemController::class, 'updateKeahlian'])
+            ->name('keahlian.update');
+        Route::delete('/keahlian/{keahlian}', [PengaturanSistemController::class, 'destroyKeahlian'])
+            ->name('keahlian.destroy');
+    });
+
+// PBI-M2-05 - Skill tags dan CV privat Freelancer (Noval, KE-29)
+Route::middleware(['auth', 'role:Freelancer'])
+    ->prefix('profil/freelancer/keahlian-cv')
+    ->name('freelancer-profile.keahlian-cv.')
+    ->group(function () {
+        Route::get('/', [ProfilKeahlianCvController::class, 'index'])->name('index');
+        Route::put('/skills', [ProfilKeahlianCvController::class, 'updateSkills'])->name('skills.update');
+        Route::post('/cv', [ProfilKeahlianCvController::class, 'uploadCv'])->name('cv.upload');
+        Route::delete('/cv', [ProfilKeahlianCvController::class, 'deleteCv'])->name('cv.destroy');
+    });
+
+Route::middleware('auth')
+    ->get('/profil/freelancer/{profile}/cv', [ProfilKeahlianCvController::class, 'downloadCv'])
+    ->whereNumber('profile')
+    ->name('freelancer-profile.cv.download');
+
+// KE-25 — Analitik dan laporan tersimpan Admin (Noval)
+Route::middleware(['auth', 'role:Admin'])
+    ->prefix('admin/analitik')
+    ->name('admin.analitik.')
+    ->group(function () {
+        Route::get('/', [AnalitikController::class, 'index'])->name('index');
+        Route::get('/ekspor', [AnalitikController::class, 'ekspor'])->name('ekspor');
+        Route::post('/laporan', [AnalitikController::class, 'simpan'])->name('laporan.simpan');
+        Route::get('/laporan/{laporanTersimpan}', [AnalitikController::class, 'bukaLaporan'])
+            ->whereNumber('laporanTersimpan')
+            ->name('laporan.buka');
+        Route::put('/laporan/{laporanTersimpan}', [AnalitikController::class, 'perbarui'])
+            ->whereNumber('laporanTersimpan')
+            ->name('laporan.perbarui');
+        Route::delete('/laporan/{laporanTersimpan}', [AnalitikController::class, 'hapus'])
+            ->whereNumber('laporanTersimpan')
+            ->name('laporan.hapus');
     });
 
 // KE-15 — Tinjau verifikasi, klasifikasi tingkat, dan kelola akun (Noval)

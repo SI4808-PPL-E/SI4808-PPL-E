@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Lamaran\Services;
 
+use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Profil\Models\FreelancerProfile;
@@ -21,7 +22,8 @@ class LamaranService
     private const STATUS_VERIFIKASI_DITERIMA = ['Approved', 'Verified', 'Terverifikasi'];
 
     public function __construct(
-        protected LogAktivitasService $logAktivitasService
+        protected LogAktivitasService $logAktivitasService,
+        private ConfigurationService $configurationService,
     ) {}
 
     /**
@@ -166,7 +168,7 @@ class LamaranService
             ]);
         }
 
-        return $tingkat->kuota_lamaran_harian;
+        return $this->configurationService->kuotaLamaranHarianEfektif($tingkat);
     }
 
     /**

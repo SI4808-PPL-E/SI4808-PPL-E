@@ -51,11 +51,17 @@ interface ReviewItem {
     tanggal: string;
 }
 
+interface KeahlianItem {
+    id: number;
+    nama: string;
+}
+
 interface Props {
     freelancer: PublicFreelancer;
     pendidikan: RiwayatPendidikanItem[];
     pengalaman: PengalamanKerjaItem[];
     portofolio: PortofolioItem[];
+    keahlian?: KeahlianItem[];
     reviews?: ReviewItem[];
 }
 
@@ -77,7 +83,7 @@ function formatPeriode(mulai: string, selesai: string | null): string {
     return `${fmt(mulai)} - ${selesai ? fmt(selesai) : 'Sekarang'}`;
 }
 
-export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pengalaman = [], portofolio = [], reviews = [] }: Props) {
+export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pengalaman = [], portofolio = [], keahlian = [], reviews = [] }: Props) {
     const { auth } = usePage().props as { auth?: { user?: { id: number; role: string } } };
     const isOwner = auth?.user?.id === freelancer.id;
     const [copyStatus, setCopyStatus] = useState<'idle' | 'success' | 'error'>('idle');
@@ -110,7 +116,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
         <JobMateProyekShell activeNav="profil">
             <Head title={`Profil Publik ${freelancer.name} - JobMate`} />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-24 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
                 {/* Top Contextual Bar */}
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <Link
@@ -161,6 +167,8 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                 <img
                                     src={freelancer.photo_url}
                                     alt={`Foto profil ${freelancer.name}`}
+                                    width={80}
+                                    height={80}
                                     className="h-20 w-20 shrink-0 rounded-full border border-[#E4E4E7] object-cover"
                                 />
                             ) : (
@@ -261,6 +269,24 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                 <p className="text-sm leading-relaxed whitespace-pre-line text-[#0F1115]">
                                     {freelancer.bio?.trim() || 'Talenta ini belum menambahkan deskripsi profil.'}
                                 </p>
+                            </section>
+
+                            <section className="flex flex-col gap-3 p-6 sm:p-8">
+                                <h2 className="text-lg font-bold text-[#0F1115]">Keahlian</h2>
+                                {keahlian.length === 0 ? (
+                                    <p className="text-sm text-[#5A6270]">Belum ada keahlian yang dicantumkan.</p>
+                                ) : (
+                                    <ul className="flex flex-wrap gap-2" aria-label="Keahlian Freelancer">
+                                        {keahlian.map((item) => (
+                                            <li
+                                                key={item.id}
+                                                className="rounded-lg border border-[#E5E7EB] bg-[#F9F9FB] px-3 py-1.5 text-sm font-medium text-[#374151]"
+                                            >
+                                                {item.nama}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
                             </section>
 
                             <section className="flex flex-col gap-4 p-6 sm:p-8">

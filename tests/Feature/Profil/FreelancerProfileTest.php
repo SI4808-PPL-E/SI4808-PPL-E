@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Profil;
 
 use App\Models\User;
+use App\Modules\Konfigurasi\Models\Keahlian;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\KlienProfile;
 use App\Modules\Profil\Models\Portofolio;
@@ -200,6 +201,32 @@ class FreelancerProfileTest extends TestCase
 
         $response = $this->actingAs($klien)->get(route('freelancer-profile.show', $freelancer));
         $response->assertOk();
+    }
+
+    public function test_public_freelancer_profile_displays_selected_skills_without_exposing_cv_metadata(): void
+    {
+        $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
+        $profile = FreelancerProfile::create(['user_id' => $freelancer->id]);
+        $profile->forceFill([
+            'cv_path' => 'cv/private/resume.pdf',
+            'cv_nama_asli' => 'resume.pdf',
+        ])->save();
+        $skill = Keahlian::query()->create(['nama' => 'Laravel']);
+        $profile->keahlian()->attach($skill);
+
+        $client = User::factory()->create(['role' => Role::KLIEN]);
+
+        $this->actingAs($client)
+            ->get(route('freelancer-profile.show', $freelancer))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/show')
+                ->where('keahlian', [['id' => $skill->id, 'nama' => 'Laravel']])
+                ->missing('cv')
+                ->missing('freelancer.cv_path')
+                ->missing('freelancer.cv_nama_asli')
+            )
+            ->assertDontSee('resume.pdf');
     }
 
     public function test_public_freelancer_profile_displays_average_rating_and_ignores_moderated_reviews(): void

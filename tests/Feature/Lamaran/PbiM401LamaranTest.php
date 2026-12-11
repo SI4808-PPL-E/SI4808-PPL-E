@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Lamaran;
 
 use App\Models\User;
+use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Lamaran\Policies\LamaranPolicy;
@@ -13,6 +14,7 @@ use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\TingkatPengalaman;
 use App\Modules\Shared\Enums\Role;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -189,6 +191,41 @@ class PbiM401LamaranTest extends TestCase
                 ->assertRedirect(route('lamaran.index'));
         } finally {
             Carbon::setTestNow();
+        }
+    }
+
+    public function test_scheduled_quota_changes_summary_and_submission_at_midnight_wib(): void
+    {
+        $this->tingkat->update(['kuota_lamaran_harian' => 1]);
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+
+        try {
+            $service = app(LamaranService::class);
+            Carbon::setTestNow('2026-10-31 23:59:59 Asia/Jakarta');
+            CarbonImmutable::setTestNow('2026-10-31 23:59:59 Asia/Jakarta');
+            app(ConfigurationService::class)->perbaruiTingkat($admin, $this->tingkat->id, [
+                'rentang_bulan_min' => 0,
+                'rentang_bulan_max' => 11,
+                'kuota_lamaran_harian' => 2,
+            ]);
+            $this->assertSame(1, $service->ringkasanKuota($this->freelancerProfile)['batas']);
+            $this->createLamaran($this->freelancerProfile, $this->createLowongan());
+            $this->actingAs($this->freelancerUser)
+                ->post(route('lamaran.store'), $this->validPayload())
+                ->assertSessionHasErrors(['kuota']);
+
+            Carbon::setTestNow('2026-11-01 00:00:00 Asia/Jakarta');
+            CarbonImmutable::setTestNow('2026-11-01 00:00:00 Asia/Jakarta');
+            $this->assertSame(2, $service->ringkasanKuota($this->freelancerProfile)['batas']);
+            $this->createLamaran($this->freelancerProfile, $this->createLowongan());
+            $this->actingAs($this->freelancerUser)
+                ->post(route('lamaran.store'), $this->validPayload())
+                ->assertRedirect(route('lamaran.index'))
+                ->assertSessionHasNoErrors();
+            $this->assertSame(0, $service->ringkasanKuota($this->freelancerProfile)['tersisa']);
+        } finally {
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
         }
     }
 

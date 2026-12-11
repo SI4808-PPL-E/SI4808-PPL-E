@@ -6,6 +6,7 @@ namespace App\Modules\Profil\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Konfigurasi\Models\Keahlian;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\Portofolio;
@@ -175,6 +176,7 @@ class FreelancerProfileController extends Controller
             'pengalamanKerja' => fn ($q) => $q->orderBy('tanggal_mulai', 'desc'),
             'portofolio' => fn ($q) => $q->latest(),
             'tingkatPengalaman',
+            'keahlian' => fn ($q) => $q->orderBy('nama'),
         ]);
 
         $rating = $this->ulasanService->rataRata($user->id);
@@ -213,6 +215,10 @@ class FreelancerProfileController extends Controller
             'pengalaman' => $profile->pengalamanKerja,
             'portofolio' => $profile->portofolio->map(fn (Portofolio $item): array => $this->portofolioService->serializeItem($item))->values(),
             'reviews' => $reviews,
+            'keahlian' => $profile->keahlian->map(fn (Keahlian $keahlian): array => [
+                'id' => $keahlian->id,
+                'nama' => $keahlian->nama,
+            ])->values(),
         ]);
     }
 
