@@ -176,11 +176,18 @@ Status: Partial CRUD (C, R, U)
 | `ulasan` | id, proyek_id (FK), pemberi_id (FK users), penerima_id (FK users), rating (integer 1-5), komentar, timestamps, deleted_at |
 | `laporan_kendala` | id, proyek_id (FK), pelapor_id (FK users), kategori, deskripsi, tanggapan_admin, keputusan (`Kembalikan Dana`/`Lanjutkan Proyek`), status (`Dilaporkan`/`Diproses`/`Selesai`), timestamps |
 | `invoice` | id, proyek_id (FK unik, 1:1, RESTRICT), nominal_proyek (`NUMERIC`), persen_biaya_klien (`NUMERIC(5,2)`, snapshot), biaya_klien (`NUMERIC`), persen_biaya_freelancer (`NUMERIC(5,2)`, snapshot), biaya_freelancer (`NUMERIC`), total (`NUMERIC`), jatuh_tempo, waktu_bayar, waktu_lepas, waktu_kembali, waktu_batal, status (`Belum Dibayar`/`Dana Ditahan`/`Dilepas`/`Dikembalikan`/`Dibatalkan`), timestamps |
-| `dompet` | id, freelancer_profile_id (FK unik, 1:1), saldo (`NUMERIC`), timestamps |
-| `mutasi_dompet` | id, dompet_id (FK), invoice_id (FK nullable), tipe (`kredit`/`debit`), nominal (`NUMERIC`), saldo_sesudah (`NUMERIC`), keterangan, timestamps |
+| `dompet` | id, freelancer_profile_id (FK unik, 1:1, CASCADE), saldo (`NUMERIC(15,2)`, default 0, CHECK `saldo >= 0`), timestamps |
+| `mutasi_dompet` | id, dompet_id (FK, CASCADE), invoice_id (FK nullable, **unik**, RESTRICT), tipe (`kredit`/`debit`), nominal (`NUMERIC(15,2)`, CHECK `> 0`), saldo_sesudah (`NUMERIC(15,2)`, CHECK `>= 0`), keterangan, timestamps |
 | `pengumuman` | id, admin_id (FK users), judul, isi, banner_path, target (`Semua`/`Klien`/`Freelancer`), tanggal_mulai, tanggal_selesai, status (aktif/nonaktif), timestamps |
 
 > **Catatan PBI-M6-03 (11 Desember 2026)**: kolom `persen_biaya_klien`, `persen_biaya_freelancer`, dan `waktu_batal` ditambahkan agar rincian tagihan (UC-28) menampilkan persentase yang berlaku saat tagihan terbit, walaupun Admin kemudian mengubah konfigurasi. Aturan hapus RESTRICT pada `proyek_id` mengikuti usulan `00-integrasi.md` §2 dan masih menunggu review PIC.
+
+> **Catatan PBI-M6-04 (11 Desember 2026)**:
+> - `mutasi_dompet.invoice_id` unik: satu tagihan hanya menghasilkan satu mutasi kredit, sebagai pengaman database terhadap pelepasan ganda. Penarikan memakai `invoice_id` NULL. Rekening tujuan penarikan simulasi tidak disimpan dalam kolom terpisah; nomor rekening disamarkan (4 digit terakhir) di `keterangan`.
+> - Dompet dibuat lazy (`firstOrCreate`) oleh `DompetService` saat halaman dompet dibuka, saat tarik saldo, atau saat pelepasan dana. Freelancer yang sudah ada diisi migrasi backfill. Kode registrasi Modul 1 yang sudah ada tetap membuat dompet saldo 0 bila tabel tersedia.
+> - FK `dompet.freelancer_profile_id` CASCADE agar penghapusan akun Freelancer tidak gagal. Penanganan akun yang masih bersaldo menunggu keputusan PM.
+> - Tidak ada batas minimal tarik saldo karena UC-30 tidak menyebutnya. Penarikan harus > 0, maksimal 2 desimal, dan tidak melebihi saldo. Usulan kunci konfigurasi `minimal_tarik_saldo` menunggu Noval/PM.
+> - Kontrak untuk M5-02 (usulan, menunggu review Galih): `TagihanEscrowService::lepasDana(int $proyekId, ?int $aktorUserId = null): array{invoice: Invoice, mutasi: ?MutasiDompet, sudahDiproses: bool}`. Prasyarat: proyek sudah `Selesai` (ditransisikan M5-02 lewat ProyekService pada transaksi yang sama) dan invoice `Dana Ditahan`. Nominal bersih = `nominal_proyek - biaya_freelancer` (snapshot invoice). Urutan lock proyek → invoice → dompet. Panggilan ulang pada invoice `Dilepas` tidak memproses ulang (`sudahDiproses = true`). Kondisi lain melempar `ValidationException` sehingga transaksi pemanggil di-rollback. `lepasDana` tidak mengubah status proyek.
 
 ---
 
