@@ -7,8 +7,7 @@ interface ProfilSubnavProps {
 }
 
 export default function ProfilSubnav({ active, userId, statusVerifikasi }: ProfilSubnavProps) {
-    const isTerverifikasi =
-        statusVerifikasi.toLowerCase().includes('terverifikasi') && !statusVerifikasi.toLowerCase().includes('belum');
+    const isTerverifikasi = statusVerifikasi.toLowerCase().includes('terverifikasi') && !statusVerifikasi.toLowerCase().includes('belum');
 
     const tabs: Array<{ key: 'edit' | 'pendidikan-pengalaman' | 'portofolio'; label: string; href: string }> = [
         { key: 'edit', label: 'Ringkasan & Bio', href: '/profil/freelancer/edit' },
@@ -26,9 +25,7 @@ export default function ProfilSubnav({ active, userId, statusVerifikasi }: Profi
                             key={tab.key}
                             href={tab.href}
                             className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] ${
-                                isActive
-                                    ? 'bg-[#7C3AED] text-white'
-                                    : 'text-[#52525B] hover:bg-[#F6F6F9] hover:text-[#0F1115]'
+                                isActive ? 'bg-[#7C3AED] text-white' : 'text-[#52525B] hover:bg-[#F6F6F9] hover:text-[#0F1115]'
                             }`}
                         >
                             {tab.label}
@@ -41,9 +38,7 @@ export default function ProfilSubnav({ active, userId, statusVerifikasi }: Profi
                 <Link
                     href="/verifikasi"
                     className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] ${
-                        isTerverifikasi
-                            ? 'bg-[#DCFCE7] text-[#166534]'
-                            : 'bg-[#F3EEFF] text-[#6D28D9] hover:bg-[#EDE9FE]'
+                        isTerverifikasi ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[#F3EEFF] text-[#6D28D9] hover:bg-[#EDE9FE]'
                     }`}
                 >
                     <span className="material-symbols-outlined text-[15px]">{isTerverifikasi ? 'verified' : 'verified_user'}</span>
@@ -60,4 +55,3 @@ export default function ProfilSubnav({ active, userId, statusVerifikasi }: Profi
         </div>
     );
 }
-

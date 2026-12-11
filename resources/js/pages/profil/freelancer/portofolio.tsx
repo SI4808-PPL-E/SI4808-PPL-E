@@ -134,8 +134,8 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                         </span>
                         <h1 className="text-2xl font-extrabold tracking-tight text-[#0F1115]">Portofolio &amp; Karya Unggulan</h1>
                         <p className="max-w-2xl text-sm text-[#52525B]">
-                            Unggah karya terbaik Anda dalam bentuk tautan web/repositori atau berkas (PDF, JPG, PNG maks. 5 MB). Portofolio ini terpisah
-                            dari dokumen pengajuan verifikasi.
+                            Unggah karya terbaik Anda dalam bentuk tautan web/repositori atau berkas (PDF, JPG, PNG maks. 5 MB). Portofolio ini
+                            terpisah dari dokumen pengajuan verifikasi.
                         </p>
                     </div>
 
