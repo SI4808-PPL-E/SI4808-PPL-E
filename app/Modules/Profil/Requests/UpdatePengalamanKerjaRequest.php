@@ -22,8 +22,8 @@ class UpdatePengalamanKerjaRequest extends FormRequest
         return [
             'posisi' => ['required', 'string', 'max:255'],
             'instansi' => ['required', 'string', 'max:255'],
-            'tanggal_mulai' => ['required', 'date'],
-            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'tanggal_mulai' => ['required', 'date', 'before_or_equal:today'],
+            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai', 'before_or_equal:today'],
         ];
     }
 
@@ -34,8 +34,10 @@ class UpdatePengalamanKerjaRequest extends FormRequest
             'instansi.required' => 'Nama instansi atau perusahaan wajib diisi.',
             'tanggal_mulai.required' => 'Tanggal mulai bekerja wajib diisi.',
             'tanggal_mulai.date' => 'Format tanggal mulai tidak valid.',
+            'tanggal_mulai.before_or_equal' => 'Tanggal mulai tidak boleh melebihi tanggal hari ini.',
             'tanggal_selesai.date' => 'Format tanggal selesai tidak valid.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal daripada tanggal mulai.',
+            'tanggal_selesai.before_or_equal' => 'Tanggal selesai tidak boleh melebihi tanggal hari ini.',
         ];
     }
 }

@@ -7,7 +7,9 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Enums\StatusAkun;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -125,5 +127,43 @@ class RegistrationTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors(['password']);
+    }
+
+    public function test_freelancer_registration_initializes_zero_balance_dompet_when_table_exists(): void
+    {
+        $createdTempTable = false;
+
+        if (! Schema::hasTable('dompet')) {
+            Schema::create('dompet', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('freelancer_profile_id')->unique()->constrained('freelancer_profiles')->cascadeOnDelete();
+                $table->decimal('saldo', 15, 2)->default(0);
+                $table->timestamps();
+            });
+            $createdTempTable = true;
+        }
+
+        try {
+            $response = $this->post('/register', [
+                'name' => 'Freelancer Dompet',
+                'email' => 'dompet-uji@example.com',
+                'role' => 'Freelancer',
+                'password' => 'password123',
+                'password_confirmation' => 'password123',
+            ]);
+
+            $response->assertRedirect(route('login'));
+
+            $user = User::where('email', 'dompet-uji@example.com')->firstOrFail();
+
+            $this->assertDatabaseHas('dompet', [
+                'freelancer_profile_id' => $user->freelancerProfile->id,
+                'saldo' => 0,
+            ]);
+        } finally {
+            if ($createdTempTable) {
+                Schema::dropIfExists('dompet');
+            }
+        }
     }
 }

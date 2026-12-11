@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Lamaran\Services\KonfirmasiLamaranService;
 use App\Modules\Shared\Services\PrivateFileCleanupService;
 use App\Modules\Verifikasi\Services\PenandaanDokumenVerifikasiService;
 use Illuminate\Foundation\Inspiring;
@@ -42,4 +43,13 @@ Artisan::command('verifikasi:mark-document-statuses', function (PenandaanDokumen
 
 Schedule::command('verifikasi:mark-document-statuses')
     ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+Artisan::command('lamaran:tutup-konfirmasi-kedaluwarsa', function (KonfirmasiLamaranService $service) {
+    $jumlah = $service->prosesKedaluwarsa();
+    $this->info("Lamaran kedaluwarsa ditutup: {$jumlah}.");
+})->purpose('Menutup lamaran Accepted yang melewati batas konfirmasi');
+
+Schedule::command('lamaran:tutup-konfirmasi-kedaluwarsa')
+    ->everyMinute()
     ->withoutOverlapping();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Shared\Services;
 
 use App\Models\User;
+use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Lamaran\Services\LamaranService;
@@ -12,18 +13,25 @@ use App\Modules\Lowongan\Enums\StatusLowongan;
 use App\Modules\Lowongan\Models\Lowongan;
 use App\Modules\Lowongan\Models\LowonganTersimpan;
 use App\Modules\Profil\Models\FreelancerProfile;
+use App\Modules\Profil\Models\TingkatPengalaman;
 use App\Modules\Proyek\Enums\StatusProyek;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
+use App\Modules\Shared\Models\LogAktivitas;
 use App\Modules\Shared\Models\Pengumuman;
 use App\Modules\Ulasan\Models\Ulasan;
+use App\Modules\Verifikasi\Enums\StatusPengajuan;
+use App\Modules\Verifikasi\Models\PengajuanVerifikasi;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 class DashboardService
 {
     public function __construct(
-        protected LamaranService $lamaranService
+        protected LamaranService $lamaranService,
+        protected ConfigurationService $configurationService,
     ) {}
 
     /**
@@ -257,11 +265,7 @@ class DashboardService
                 'kategori_list' => $kategoriList,
             ];
         } elseif ($user->isAdmin()) {
-            $summary = [
-                'total_users' => User::count(),
-                'total_freelancer' => User::where('role', Role::FREELANCER)->count(),
-                'total_klien' => User::where('role', Role::KLIEN)->count(),
-            ];
+            $summary = $this->getAdminSummary();
         }
 
         $pengumuman = $this->getActiveAnnouncementsForRole($role);
@@ -482,13 +486,134 @@ class DashboardService
 
     protected function resolveTingkatFallback(int $totalBulan): string
     {
-        if ($totalBulan < 12) {
-            return 'Pemula';
-        }
-        if ($totalBulan < 36) {
-            return 'Menengah';
+        $tingkat = $this->configurationService
+            ->daftarTingkat()
+            ->first(fn (TingkatPengalaman $item): bool => $totalBulan >= $item->rentang_bulan_min
+                && ($item->rentang_bulan_max === null || $totalBulan <= $item->rentang_bulan_max));
+
+        return $tingkat?->nama ?? 'Belum Ditetapkan';
+    }
+
+    /**
+     * Mengumpulkan metrik langsung untuk Dashboard Admin, membaca tabel lintas modul secara aman.
+     *
+     * @return array<string, mixed>
+     */
+    protected function getAdminSummary(): array
+    {
+        $totalUsers = User::count();
+        $totalFreelancer = User::where('role', Role::FREELANCER)->count();
+        $totalKlien = User::where('role', Role::KLIEN)->count();
+        $pendaftar30Hari = User::where('created_at', '>=', Carbon::now()->subDays(30))->count();
+
+        $verifikasiPending = 0;
+        $verifikasiAkademik = 0;
+        $verifikasiProfesional = 0;
+        $verifikasiHariIni = 0;
+        $antreanVerifikasi = [];
+
+        if (Schema::hasTable('pengajuan_verifikasi')) {
+            $verifikasiPending = PengajuanVerifikasi::where('status', StatusPengajuan::PENDING->value)->count();
+            $verifikasiAkademik = PengajuanVerifikasi::where('status', StatusPengajuan::PENDING->value)
+                ->where('jalur', 'akademik')
+                ->count();
+            $verifikasiProfesional = PengajuanVerifikasi::where('status', StatusPengajuan::PENDING->value)
+                ->where('jalur', 'profesional')
+                ->count();
+            $verifikasiHariIni = PengajuanVerifikasi::whereDate('created_at', Carbon::today())->count();
+
+            $antreanVerifikasi = PengajuanVerifikasi::query()
+                ->with(['freelancerProfile.user:id,name', 'freelancerProfile.tingkatPengalaman:id,nama'])
+                ->withCount('dokumen')
+                ->where('status', StatusPengajuan::PENDING->value)
+                ->orderBy('created_at')
+                ->limit(5)
+                ->get()
+                ->map(fn (PengajuanVerifikasi $item): array => [
+                    'id' => $item->id,
+                    'nama' => $item->freelancerProfile?->user?->name ?? 'Freelancer',
+                    'tingkat' => $item->freelancerProfile?->tingkatPengalaman?->nama
+                        ?? $this->resolveTingkatFallback((int) ($item->freelancerProfile?->total_bulan_pengalaman ?? 0)),
+                    'jalur' => $item->jalur?->value ?? (string) $item->jalur,
+                    'dokumen_count' => (int) ($item->dokumen_count ?? 0),
+                    'waktu_masuk' => $item->created_at?->timezone('Asia/Jakarta')->format('d M Y, H:i').' WIB',
+                ])
+                ->all();
         }
 
-        return 'Lanjutan';
+        $proyekBerjalanCount = Proyek::where('status', StatusProyek::BERJALAN->value)->count();
+
+        $escrowPerputaranTotal = 0.0;
+        if (Schema::hasTable('invoice')) {
+            $escrowPerputaranTotal = (float) DB::table('invoice')
+                ->whereIn('status', ['Dana Ditahan', 'Dilepas'])
+                ->sum('total');
+        }
+
+        $kendalaTerbukaCount = 0;
+        $kendalaTerbaru = null;
+        if (Schema::hasTable('laporan_kendala')) {
+            $kendalaTerbukaCount = (int) DB::table('laporan_kendala')
+                ->whereIn('status', ['Dilaporkan', 'Diproses'])
+                ->count();
+
+            $terbaru = DB::table('laporan_kendala')
+                ->whereIn('status', ['Dilaporkan', 'Diproses'])
+                ->orderByDesc('created_at')
+                ->first();
+
+            if ($terbaru !== null) {
+                $kendalaTerbaru = [
+                    'id' => (int) $terbaru->id,
+                    'kategori' => (string) ($terbaru->kategori ?? 'Kendala Proyek'),
+                    'deskripsi' => (string) ($terbaru->deskripsi ?? ''),
+                    'status' => (string) ($terbaru->status ?? 'Dilaporkan'),
+                ];
+            }
+        }
+
+        $retensiDokumenHari = null;
+        $batasSetoranJam = null;
+        try {
+            $params = $this->configurationService->bacaBanyak([
+                'retensi_dokumen_hari',
+                'batas_setoran_escrow_hari',
+            ]);
+            $retensiDokumenHari = (int) $params['retensi_dokumen_hari'];
+            $batasSetoranJam = ((int) $params['batas_setoran_escrow_hari']) * 24;
+        } catch (ValidationException) {
+            // Parameter konfigurasi belum di-seed pada DB uji minimal.
+        }
+
+        $auditTerakhir = null;
+        if (Schema::hasTable('log_aktivitas')) {
+            $log = LogAktivitas::with('user:id,name')->latest('created_at')->first();
+            if ($log !== null) {
+                $auditTerakhir = [
+                    'aksi' => $log->aksi,
+                    'aktor' => $log->user?->name ?? 'Sistem',
+                    'waktu' => $log->created_at?->locale('id')->diffForHumans() ?? 'Baru saja',
+                ];
+            }
+        }
+
+        return [
+            'total_users' => $totalUsers,
+            'total_freelancer' => $totalFreelancer,
+            'total_klien' => $totalKlien,
+            'pendaftar_30_hari_count' => $pendaftar30Hari,
+            'verifikasi_pending_count' => $verifikasiPending,
+            'verifikasi_akademik_count' => $verifikasiAkademik,
+            'verifikasi_profesional_count' => $verifikasiProfesional,
+            'verifikasi_hari_ini_count' => $verifikasiHariIni,
+            'antrean_verifikasi' => $antreanVerifikasi,
+            'proyek_berjalan_count' => $proyekBerjalanCount,
+            'escrow_perputaran_total' => $escrowPerputaranTotal,
+            'kendala_terbuka_count' => $kendalaTerbukaCount,
+            'kendala_terbaru' => $kendalaTerbaru,
+            'retensi_dokumen_hari' => $retensiDokumenHari,
+            'batas_setoran_escrow_jam' => $batasSetoranJam,
+            'audit_terakhir' => $auditTerakhir,
+        ];
     }
 }

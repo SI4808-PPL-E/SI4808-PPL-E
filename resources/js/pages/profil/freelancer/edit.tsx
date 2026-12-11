@@ -1,5 +1,6 @@
 import DynamicIslandNav from '@/components/dynamic-island-nav';
 import InputError from '@/components/input-error';
+import ProfilSubnav from '@/components/profil/profil-subnav';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -40,6 +41,9 @@ interface PortofolioItem {
     deskripsi: string | null;
     file_path: string | null;
     tautan: string | null;
+    is_image?: boolean;
+    file_extension?: string | null;
+    file_url?: string | null;
 }
 
 interface Props {
@@ -90,9 +94,16 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
     const [expModalOpen, setExpModalOpen] = useState(false);
     const [editingExp, setEditingExp] = useState<PengalamanKerjaItem | null>(null);
+    const [expMasihAktif, setExpMasihAktif] = useState(false);
 
     const [portModalOpen, setPortModalOpen] = useState(false);
     const [editingPort, setEditingPort] = useState<PortofolioItem | null>(null);
+
+    const [deleteTarget, setDeleteTarget] = useState<{
+        kind: 'edu' | 'exp' | 'port';
+        id: number;
+        label: string;
+    } | null>(null);
 
     useEffect(() => {
         if (flash?.success) {
@@ -131,6 +142,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
         deskripsi: '',
         tautan: '',
         berkas: null as File | null,
+        remove_berkas: false as boolean,
         _method: 'post',
     });
 
@@ -138,16 +150,16 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
         profile.status_verifikasi.toLowerCase().includes('terverifikasi') && !profile.status_verifikasi.toLowerCase().includes('belum');
     const isMenunggu = profile.status_verifikasi.toLowerCase().includes('menunggu') || profile.status_verifikasi.toLowerCase().includes('proses');
 
-    const tingkatLabel =
-        profile.tingkat_pengalaman ??
-        (profile.total_bulan_pengalaman < 12 ? 'Pemula' : profile.total_bulan_pengalaman < 36 ? 'Menengah' : 'Lanjutan');
+    const tingkatLabel = profile.tingkat_pengalaman ?? 'Belum Ditetapkan';
 
-    let kelengkapan = 0;
-    if (profile.bio && profile.bio.trim().length > 0) kelengkapan += 20;
-    if (profile.foto_path) kelengkapan += 20;
-    if (pendidikan.length > 0) kelengkapan += 20;
-    if (pengalaman.length > 0) kelengkapan += 20;
-    if (portofolio.length > 0) kelengkapan += 20;
+    const checklistItems = [
+        { label: 'Bio / deskripsi diri', done: Boolean(profile.bio && profile.bio.trim().length > 0), action: () => setEditingBio(true) },
+        { label: 'Foto profil profesional', done: Boolean(profile.foto_path), action: () => fileInputRef.current?.click() },
+        { label: 'Riwayat pendidikan', done: pendidikan.length > 0, action: () => openCreateEdu() },
+        { label: 'Pengalaman kerja', done: pengalaman.length > 0, action: () => openCreateExp() },
+        { label: 'Karya portofolio', done: portofolio.length > 0, action: () => openCreatePort() },
+    ];
+    const kelengkapan = checklistItems.filter((item) => item.done).length * 20;
 
     const userInitial = profile.name.trim().charAt(0).toUpperCase() || 'F';
 
@@ -231,14 +243,17 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
     };
 
     const deleteEdu = (item: RiwayatPendidikanItem) => {
-        if (confirm(`Hapus riwayat pendidikan di ${item.institusi}?`)) {
-            router.delete(route('riwayat-pendidikan.destroy', item.id), { preserveScroll: true });
-        }
+        setDeleteTarget({
+            kind: 'edu',
+            id: item.id,
+            label: `riwayat pendidikan di ${item.institusi}`,
+        });
     };
 
     // Pengalaman Kerja handlers
     const openCreateExp = () => {
         setEditingExp(null);
+        setExpMasihAktif(false);
         expForm.clearErrors();
         expForm.setData({
             posisi: '',
@@ -251,6 +266,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
     const openEditExp = (item: PengalamanKerjaItem) => {
         setEditingExp(item);
+        setExpMasihAktif(!item.tanggal_selesai);
         expForm.clearErrors();
         expForm.setData({
             posisi: item.posisi,
@@ -263,6 +279,10 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
     const submitExp: FormEventHandler = (e) => {
         e.preventDefault();
+        expForm.transform((data) => ({
+            ...data,
+            tanggal_selesai: expMasihAktif ? '' : data.tanggal_selesai,
+        }));
         if (editingExp) {
             expForm.put(route('pengalaman-kerja.update', editingExp.id), {
                 preserveScroll: true,
@@ -277,9 +297,11 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
     };
 
     const deleteExp = (item: PengalamanKerjaItem) => {
-        if (confirm(`Hapus pengalaman kerja sebagai ${item.posisi}?`)) {
-            router.delete(route('pengalaman-kerja.destroy', item.id), { preserveScroll: true });
-        }
+        setDeleteTarget({
+            kind: 'exp',
+            id: item.id,
+            label: `pengalaman kerja sebagai ${item.posisi}`,
+        });
     };
 
     // Portofolio handlers
@@ -291,6 +313,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
             deskripsi: '',
             tautan: '',
             berkas: null,
+            remove_berkas: false,
             _method: 'post',
         });
         setPortModalOpen(true);
@@ -304,6 +327,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
             deskripsi: item.deskripsi ?? '',
             tautan: item.tautan ?? '',
             berkas: null,
+            remove_berkas: false,
             _method: 'put',
         });
         setPortModalOpen(true);
@@ -327,9 +351,25 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
     };
 
     const deletePort = (item: PortofolioItem) => {
-        if (confirm(`Hapus portofolio "${item.judul}"?`)) {
-            router.delete(route('portofolio.destroy', item.id), { preserveScroll: true });
-        }
+        setDeleteTarget({
+            kind: 'port',
+            id: item.id,
+            label: `portofolio "${item.judul}"`,
+        });
+    };
+
+    const confirmDeleteItem = () => {
+        if (!deleteTarget) return;
+        const url =
+            deleteTarget.kind === 'edu'
+                ? route('riwayat-pendidikan.destroy', deleteTarget.id)
+                : deleteTarget.kind === 'exp'
+                  ? route('pengalaman-kerja.destroy', deleteTarget.id)
+                  : route('portofolio.destroy', deleteTarget.id);
+        router.delete(url, {
+            preserveScroll: true,
+            onSuccess: () => setDeleteTarget(null),
+        });
     };
 
     const currentPhotoSrc = photoPreviewUrl ?? (profile.foto_path ? '/profil/freelancer/foto/saya' : null);
@@ -349,6 +389,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
             />
 
             <main className="mx-auto max-w-[1280px] px-5 pt-10 pb-16 sm:px-8 sm:pt-12 lg:pr-12 lg:pl-16">
+                <ProfilSubnav active="edit" userId={profile.user_id} statusVerifikasi={profile.status_verifikasi} />
                 <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white">
                     {/* Upwork-Style Profile Header Strip */}
                     <header className="flex flex-col justify-between gap-6 border-b border-[#E5E7EB] p-6 sm:p-8 md:flex-row md:items-center">
@@ -491,6 +532,28 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                         <span className="font-semibold text-[#0F1115]">{tingkatLabel}</span>
                                     </div>
                                 </div>
+                                <ul className="flex flex-col gap-1.5 border-t border-[#E5E7EB]/70 pt-2.5">
+                                    {checklistItems.map((step) => (
+                                        <li key={step.label}>
+                                            <button
+                                                type="button"
+                                                onClick={step.action}
+                                                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-left text-[11px] transition-colors hover:bg-white"
+                                            >
+                                                <span className={step.done ? 'text-[#5A6270] line-through' : 'font-medium text-[#0F1115]'}>
+                                                    {step.label}
+                                                </span>
+                                                <span
+                                                    className={`material-symbols-outlined text-[15px] ${
+                                                        step.done ? 'text-emerald-600' : 'text-[#7C3AED]'
+                                                    }`}
+                                                >
+                                                    {step.done ? 'check_circle' : 'add_circle'}
+                                                </span>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
                             </section>
 
                             {/* Verifications */}
@@ -675,32 +738,39 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                 key={item.id}
                                                 className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-4"
                                             >
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <div className="min-w-0">
-                                                        <h3 className="text-sm font-bold text-[#0F1115]">{item.judul}</h3>
-                                                        {item.deskripsi && (
-                                                            <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#5A6270]">
-                                                                {item.deskripsi}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex shrink-0 items-center gap-0.5">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => openEditPort(item)}
-                                                            aria-label={`Sunting ${item.judul}`}
-                                                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#5A6270] hover:bg-white hover:text-[#6D28D9]"
-                                                        >
-                                                            <span className="material-symbols-outlined text-[15px]">edit</span>
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => deletePort(item)}
-                                                            aria-label={`Hapus ${item.judul}`}
-                                                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#5A6270] hover:bg-red-50 hover:text-[#B91C1C]"
-                                                        >
-                                                            <span className="material-symbols-outlined text-[15px]">delete</span>
-                                                        </button>
+                                                <div className="flex flex-col gap-2.5">
+                                                    {item.is_image && item.file_url && (
+                                                        <div className="h-32 w-full overflow-hidden rounded-lg border border-[#E5E7EB] bg-white">
+                                                            <img src={item.file_url} alt={item.judul} className="h-full w-full object-cover" />
+                                                        </div>
+                                                    )}
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <div className="min-w-0">
+                                                            <h3 className="text-sm font-bold text-[#0F1115]">{item.judul}</h3>
+                                                            {item.deskripsi && (
+                                                                <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#5A6270]">
+                                                                    {item.deskripsi}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex shrink-0 items-center gap-0.5">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openEditPort(item)}
+                                                                aria-label={`Sunting ${item.judul}`}
+                                                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#5A6270] hover:bg-white hover:text-[#6D28D9]"
+                                                            >
+                                                                <span className="material-symbols-outlined text-[15px]">edit</span>
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => deletePort(item)}
+                                                                aria-label={`Hapus ${item.judul}`}
+                                                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#5A6270] hover:bg-red-50 hover:text-[#B91C1C]"
+                                                            >
+                                                                <span className="material-symbols-outlined text-[15px]">delete</span>
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 </div>
 
@@ -846,7 +916,9 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                     <option value="D3">D3</option>
                                     <option value="S2">S2</option>
                                     <option value="SMA/SMK">SMA/SMK</option>
-                                    <option value="Pelatihan">Pelatihan / Bootcamp</option>
+                                    <option value="Formal">Akademik Formal</option>
+                                    <option value="Non-Formal">Bootcamp &amp; Sertifikasi</option>
+                                    <option value="Pelatihan">Pelatihan / Kursus</option>
                                 </select>
                                 <InputError message={eduForm.errors.jenis} />
                             </div>
@@ -947,13 +1019,26 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                 <input
                                     id="exp-selesai"
                                     type="date"
-                                    value={expForm.data.tanggal_selesai}
+                                    disabled={expMasihAktif}
+                                    value={expMasihAktif ? '' : expForm.data.tanggal_selesai}
                                     onChange={(e) => expForm.setData('tanggal_selesai', e.target.value)}
-                                    className={inputCls}
+                                    className={`${inputCls} ${expMasihAktif ? 'cursor-not-allowed bg-[#F6F6F9] opacity-60' : ''}`}
                                 />
                                 <InputError message={expForm.errors.tanggal_selesai} />
                             </div>
                         </div>
+                        <label className="flex cursor-pointer items-center gap-2 text-xs text-[#0F1115] select-none">
+                            <input
+                                type="checkbox"
+                                checked={expMasihAktif}
+                                onChange={(e) => {
+                                    setExpMasihAktif(e.target.checked);
+                                    if (e.target.checked) expForm.setData('tanggal_selesai', '');
+                                }}
+                                className="h-4 w-4 rounded-sm accent-[#7C3AED]"
+                            />
+                            <span>Saya masih aktif bekerja di posisi ini</span>
+                        </label>
                         <DialogFooter className="gap-2 pt-2">
                             <Button type="button" variant="outline" onClick={() => setExpModalOpen(false)} className="rounded-full text-xs">
                                 Batal
@@ -1036,6 +1121,17 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                 onChange={(e) => portForm.setData('berkas', e.target.files?.[0] ?? null)}
                                 className="text-xs text-[#5A6270] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F3FF] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-[#6D28D9] hover:file:bg-[#EDE9FE]"
                             />
+                            {editingPort?.file_path && !portForm.data.berkas && (
+                                <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs text-[#5A6270]">
+                                    <input
+                                        type="checkbox"
+                                        checked={portForm.data.remove_berkas}
+                                        onChange={(e) => portForm.setData('remove_berkas', e.target.checked)}
+                                        className="h-4 w-4 rounded-sm accent-[#B91C1C]"
+                                    />
+                                    <span>Hapus berkas lampiran saat ini</span>
+                                </label>
+                            )}
                             <InputError message={portForm.errors.berkas} />
                         </div>
                         <DialogFooter className="gap-2 pt-2">
@@ -1051,6 +1147,26 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                             </Button>
                         </DialogFooter>
                     </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Delete Confirmation Modal for Education / Experience / Portfolio */}
+            <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+                <DialogContent className="rounded-2xl sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="text-base font-bold text-[#0F1115]">Konfirmasi Penghapusan</DialogTitle>
+                        <DialogDescription className="text-xs text-[#5A6270]">
+                            Apakah Anda yakin ingin menghapus <strong>{deleteTarget?.label}</strong>? Tindakan ini tidak dapat dibatalkan.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-2">
+                        <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)} className="rounded-full text-xs">
+                            Batal
+                        </Button>
+                        <Button type="button" onClick={confirmDeleteItem} className="rounded-full bg-rose-600 text-xs text-white hover:bg-rose-700">
+                            Ya, Hapus
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
 

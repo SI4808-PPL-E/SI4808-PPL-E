@@ -98,6 +98,13 @@ Status: implementasi dan validasi lokal selesai, tetapi DoD keseluruhan belum te
 - `node_modules\.bin\tsc.cmd --noEmit`: exit code 2 dengan 13 diagnostic; seluruh diagnostik berada di file di luar halaman Analitik/Konfigurasi M2 yang diubah.
 - `git diff --check`: exit code 0; bersih.
 
+### Verifikasi resolusi konflik PR #43
+
+- Atas arahan Galih, gabungkan `develop` tanpa membuang keterampilan/CV privat, rating, ulasan, portofolio, atau undangan. Tiga jadwal dari kedua branch tetap terdaftar. Ringkasan dan pengiriman lamaran sekarang memakai pembaca kuota efektif yang sama.
+- SQLite: **328 passed (2168 assertions)**. PostgreSQL 18 sementara: migrasi dari kosong dan upgrade dari baseline `develop` dengan fixture berhasil; regresi lintas modul menghasilkan **183 tests, 1422 assertions, 1 failure, 1 skipped**. Tes H+1 dan hak akses CV lulus. Kegagalan `test_admin_terakhir_tidak_dapat_dinonaktifkan` direproduksi tanpa perubahan Noval pada tree baseline PR #41. Tidak mengubah perilaku penonaktifan akun dalam resolusi ini.
+- Node 22.24.0: Vite `built in 5.22s`, ESLint keluar 0. Pint melaporkan `passed`. `git diff --check` terhadap parent `develop` tidak melaporkan masalah baru.
+- Chromium 360/1280 px: skill, rating, salin tautan, undangan Klien, halaman Skill & CV, dan halaman analitik Admin. Uji browser ini bukan UAT anggota kedua.
+
 ## 7. Catatan Sisa / Ketergantungan ke Modul Lain
 
 - K07 escrow berstatus usulan pada `docs/00-integrasi.md`; perlu kontrak skema/interface final dari PIC Modul 6 sebelum agregat transaksi dibuat.

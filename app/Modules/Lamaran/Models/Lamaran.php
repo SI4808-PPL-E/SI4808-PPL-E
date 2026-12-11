@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Lamaran\Models;
 
 use App\Modules\Lamaran\Enums\StatusLamaran;
+use App\Modules\Lowongan\Models\Lowongan;
 use App\Modules\Profil\Models\FreelancerProfile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,7 @@ class Lamaran extends Model
         'estimasi_hari',
         'status',
         'waktu_tinjau',
+        'waktu_diterima',
         'waktu_konfirmasi',
         'waktu_penarikan',
     ];
@@ -38,6 +40,7 @@ class Lamaran extends Model
             'estimasi_hari' => 'integer',
             'status' => StatusLamaran::class,
             'waktu_tinjau' => 'datetime',
+            'waktu_diterima' => 'datetime',
             'waktu_konfirmasi' => 'datetime',
             'waktu_penarikan' => 'datetime',
         ];
@@ -46,5 +49,10 @@ class Lamaran extends Model
     public function freelancerProfile(): BelongsTo
     {
         return $this->belongsTo(FreelancerProfile::class, 'freelancer_profile_id');
+    }
+
+    public function lowongan(): BelongsTo
+    {
+        return $this->belongsTo(Lowongan::class, 'lowongan_id');
     }
 }

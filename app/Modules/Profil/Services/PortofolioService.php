@@ -120,4 +120,25 @@ class PortofolioService
 
         return Storage::disk('local')->response($path);
     }
+
+    /**
+     * Memformat item portofolio untuk payload UI termasuk metadata pratinjau gambar.
+     *
+     * @return array{id:int,judul:string,deskripsi:?string,file_path:?string,tautan:?string,is_image:bool,file_extension:?string,file_url:?string}
+     */
+    public function serializeItem(Portofolio $item): array
+    {
+        $ext = $item->file_path ? strtolower((string) pathinfo($item->file_path, PATHINFO_EXTENSION)) : null;
+
+        return [
+            'id' => $item->id,
+            'judul' => $item->judul,
+            'deskripsi' => $item->deskripsi,
+            'file_path' => $item->file_path,
+            'tautan' => $item->tautan,
+            'is_image' => $ext !== null && in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true),
+            'file_extension' => $ext ?: null,
+            'file_url' => $item->file_path ? route('portofolio.file', $item->id) : null,
+        ];
+    }
 }
