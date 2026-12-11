@@ -6,6 +6,7 @@ namespace App\Modules\Profil\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Konfigurasi\Models\Keahlian;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Requests\UpdateFreelancerProfileRequest;
 use App\Modules\Profil\Services\FreelancerProfileService;
@@ -157,6 +158,7 @@ class FreelancerProfileController extends Controller
             'pengalamanKerja' => fn ($q) => $q->orderBy('tanggal_mulai', 'desc'),
             'portofolio' => fn ($q) => $q->latest(),
             'tingkatPengalaman',
+            'keahlian' => fn ($q) => $q->orderBy('nama'),
         ]);
 
         return Inertia::render('profil/freelancer/show', [
@@ -174,6 +176,10 @@ class FreelancerProfileController extends Controller
             'pendidikan' => $profile->riwayatPendidikan,
             'pengalaman' => $profile->pengalamanKerja,
             'portofolio' => $profile->portofolio,
+            'keahlian' => $profile->keahlian->map(fn (Keahlian $keahlian): array => [
+                'id' => $keahlian->id,
+                'nama' => $keahlian->nama,
+            ])->values(),
         ]);
     }
 }

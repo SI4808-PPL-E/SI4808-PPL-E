@@ -445,6 +445,12 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
                         <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                             <Link
+                                href="/profil/freelancer/keahlian-cv"
+                                className="inline-flex min-h-11 items-center rounded-full border border-[#7C3AED] px-4 py-2 text-xs font-semibold text-[#6D28D9] transition-colors hover:bg-[#F5F3FF]"
+                            >
+                                Atur Skill &amp; CV
+                            </Link>
+                            <Link
                                 href={`/profil/freelancer/${profile.user_id}`}
                                 className="rounded-full border border-[#0F1115] px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:bg-[#F6F6F9]"
                             >

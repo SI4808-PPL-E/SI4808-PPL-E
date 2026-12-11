@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Profil;
 
 use App\Models\User;
+use App\Modules\Konfigurasi\Models\Keahlian;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Shared\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class FreelancerProfileTest extends TestCase
@@ -193,5 +195,28 @@ class FreelancerProfileTest extends TestCase
 
         $response = $this->actingAs($klien)->get(route('freelancer-profile.show', $freelancer));
         $response->assertOk();
+    }
+
+    public function test_public_freelancer_profile_displays_selected_skills_without_exposing_cv_metadata(): void
+    {
+        $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
+        $profile = FreelancerProfile::create([
+            'user_id' => $freelancer->id,
+            'cv_path' => 'cv/private/resume.pdf',
+            'cv_nama_asli' => 'resume.pdf',
+        ]);
+        $skill = Keahlian::query()->create(['nama' => 'Laravel']);
+        $profile->keahlian()->attach($skill);
+
+        $client = User::factory()->create(['role' => Role::KLIEN]);
+
+        $this->actingAs($client)
+            ->get(route('freelancer-profile.show', $freelancer))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/show')
+                ->where('keahlian', [['id' => $skill->id, 'nama' => 'Laravel']])
+                ->missing('cv')
+            );
     }
 }
