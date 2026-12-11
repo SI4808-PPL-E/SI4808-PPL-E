@@ -231,6 +231,58 @@ class PbiM401LamaranTest extends TestCase
             ->assertSessionHasErrors(['lowongan_id']);
     }
 
+    public function test_withdrawn_application_can_be_resubmitted_without_losing_history(): void
+    {
+        $lowonganId = $this->createLowongan();
+        $withdrawn = $this->createLamaran(
+            $this->freelancerProfile,
+            $lowonganId,
+            StatusLamaran::DITARIK
+        );
+
+        $this->actingAs($this->freelancerUser)
+            ->post(route('lamaran.store'), $this->validPayload(['lowongan_id' => $lowonganId]))
+            ->assertRedirect(route('lamaran.index'));
+
+        $this->assertDatabaseCount('lamaran', 2);
+        $this->assertDatabaseHas('lamaran', [
+            'id' => $withdrawn->id,
+            'status' => StatusLamaran::DITARIK->value,
+        ]);
+        $this->assertDatabaseHas('lamaran', [
+            'lowongan_id' => $lowonganId,
+            'freelancer_profile_id' => $this->freelancerProfile->id,
+            'status' => StatusLamaran::DIKIRIM->value,
+        ]);
+    }
+
+    public function test_resubmission_after_withdrawal_consumes_another_daily_quota_attempt(): void
+    {
+        $this->tingkat->update(['kuota_lamaran_harian' => 2]);
+
+        try {
+            Carbon::setTestNow('2026-10-31 16:00:00 UTC');
+            $lowonganId = $this->createLowongan();
+            $this->createLamaran($this->freelancerProfile, $lowonganId, StatusLamaran::DITARIK);
+
+            $this->actingAs($this->freelancerUser)
+                ->post(route('lamaran.store'), $this->validPayload(['lowongan_id' => $lowonganId]))
+                ->assertRedirect(route('lamaran.index'));
+
+            $this->assertSame(
+                2,
+                app(LamaranService::class)->ringkasanKuota($this->freelancerProfile)['terpakai']
+            );
+
+            $this->actingAs($this->freelancerUser)
+                ->from(route('lamaran.create'))
+                ->post(route('lamaran.store'), $this->validPayload())
+                ->assertSessionHasErrors(['kuota']);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_non_active_lowongan_cannot_receive_a_lamaran(): void
     {
         foreach (['draf', 'ditutup', 'dibatalkan'] as $status) {

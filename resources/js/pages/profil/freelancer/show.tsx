@@ -65,6 +65,7 @@ function formatPeriode(mulai: string, selesai: string | null): string {
 export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pengalaman = [], portofolio = [] }: Props) {
     const { auth } = usePage().props as { auth?: { user?: { id: number; role: string } } };
     const isOwner = auth?.user?.id === freelancer.id;
+    const isClient = auth?.user?.role === 'Klien';
 
     const isTerverifikasi =
         freelancer.status_verifikasi.toLowerCase().includes('terverifikasi') && !freelancer.status_verifikasi.toLowerCase().includes('belum');
@@ -145,6 +146,14 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                         </div>
 
                         <div className="flex items-center gap-3 self-start sm:self-auto">
+                            {isClient && isTerverifikasi && (
+                                <Link
+                                    href={route('lamaran.undangan.buat', freelancer.id)}
+                                    className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#06494a] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0b5b5c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#75e5d9] motion-reduce:transition-none"
+                                >
+                                    Undang ke Lowongan
+                                </Link>
+                            )}
                             <div className="rounded-xl bg-[#F9F9FB] px-4 py-2.5 text-center">
                                 <p className="text-[11px] text-[#5A6270]">Tingkat</p>
                                 <p className="text-sm font-bold text-[#0F1115]">{tingkatLabel}</p>
