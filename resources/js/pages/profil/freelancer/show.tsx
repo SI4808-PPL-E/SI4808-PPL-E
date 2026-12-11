@@ -177,9 +177,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                     </span>
                                 </div>
 
-                                <p className="text-xs text-[#52525B] sm:text-sm">
-                                    Freelancer · Tingkat {tingkatLabel}
-                                </p>
+                                <p className="text-xs text-[#52525B] sm:text-sm">Freelancer · Tingkat {tingkatLabel}</p>
                             </div>
                         </div>
 
@@ -350,7 +348,8 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                             <section className="flex flex-col gap-4 p-6 sm:p-8">
                                 <div className="flex items-center justify-between gap-2">
                                     <h2 className="text-lg font-bold text-[#0F1115]">
-                                        Ulasan Klien <span className="text-sm font-normal text-[#52525B]">({freelancer.rating_count ?? reviews.length})</span>
+                                        Ulasan Klien{' '}
+                                        <span className="text-sm font-normal text-[#52525B]">({freelancer.rating_count ?? reviews.length})</span>
                                     </h2>
                                 </div>
 

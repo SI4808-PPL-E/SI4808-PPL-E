@@ -1190,25 +1190,40 @@ function AdminDashboardView({
                         >
                             Dashboard
                         </Link>
-                        <Link href="/admin/verifikasi" className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                        <Link
+                            href="/admin/verifikasi"
+                            className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                        >
                             Verifikasi
                         </Link>
-                        <Link href="/admin/pengguna" className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                        <Link
+                            href="/admin/pengguna"
+                            className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                        >
                             Pengguna
                         </Link>
-                        <Link href="/admin/pengumuman" className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                        <Link
+                            href="/admin/pengumuman"
+                            className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                        >
                             Pengumuman
                         </Link>
-                        <Link href="/admin/konfigurasi" className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                        <Link
+                            href="/admin/konfigurasi"
+                            className="inline-flex min-h-[44px] items-center px-1 text-sm font-medium text-[#52525B] hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                        >
                             Konfigurasi
                         </Link>
                     </nav>
 
                     <Link
                         href="/settings/profile"
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E4E4E7] bg-white py-1 pl-1 pr-3 text-xs font-semibold text-[#0F1115] hover:bg-[#F6F6F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#E4E4E7] bg-white py-1 pr-3 pl-1 text-xs font-semibold text-[#0F1115] hover:bg-[#F6F6F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
                     >
-                        <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3EEFF] text-xs font-bold text-[#6D28D9]">
+                        <span
+                            aria-hidden="true"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F3EEFF] text-xs font-bold text-[#6D28D9]"
+                        >
                             {userInitials || 'A'}
                         </span>
                         <span className="hidden max-w-40 truncate sm:inline">{userName}</span>
@@ -1227,10 +1242,16 @@ function AdminDashboardView({
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Link href="/admin/verifikasi" className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7C3AED] px-4 text-sm font-semibold text-white hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                        <Link
+                            href="/admin/verifikasi"
+                            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7C3AED] px-4 text-sm font-semibold text-white hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                        >
                             Tinjau Verifikasi
                         </Link>
-                        <Link href="/admin/pengumuman" className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D4D4D8] bg-white px-4 text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                        <Link
+                            href="/admin/pengumuman"
+                            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#D4D4D8] bg-white px-4 text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                        >
                             Kelola Pengumuman
                         </Link>
                     </div>
@@ -1239,7 +1260,7 @@ function AdminDashboardView({
                 <section aria-label="Metrik platform" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <article className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
                         <p className="text-sm font-semibold text-[#52525B]">Total pengguna</p>
-                        <p className="mt-2 text-3xl font-extrabold tabular-nums text-[#0F1115]">{totalUsers.toLocaleString('id-ID')}</p>
+                        <p className="mt-2 text-3xl font-extrabold text-[#0F1115] tabular-nums">{totalUsers.toLocaleString('id-ID')}</p>
                         <p className="mt-2 text-xs leading-relaxed text-[#52525B]">
                             {totalFreelancer.toLocaleString('id-ID')} Freelancer · {totalKlien.toLocaleString('id-ID')} Klien
                         </p>
@@ -1248,7 +1269,7 @@ function AdminDashboardView({
 
                     <article className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
                         <p className="text-sm font-semibold text-[#52525B]">Antrean verifikasi</p>
-                        <p className="mt-2 text-3xl font-extrabold tabular-nums text-[#0F1115]">{verifikasiPending.toLocaleString('id-ID')}</p>
+                        <p className="mt-2 text-3xl font-extrabold text-[#0F1115] tabular-nums">{verifikasiPending.toLocaleString('id-ID')}</p>
                         <p className="mt-2 text-xs leading-relaxed text-[#52525B]">
                             {verifikasiAkademik} akademik · {verifikasiProfesional} profesional
                         </p>
@@ -1257,18 +1278,21 @@ function AdminDashboardView({
 
                     <article className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
                         <p className="text-sm font-semibold text-[#52525B]">Proyek berjalan</p>
-                        <p className="mt-2 text-3xl font-extrabold tabular-nums text-[#0F1115]">{proyekBerjalan.toLocaleString('id-ID')}</p>
+                        <p className="mt-2 text-3xl font-extrabold text-[#0F1115] tabular-nums">{proyekBerjalan.toLocaleString('id-ID')}</p>
                         <p className="mt-2 text-xs leading-relaxed text-[#52525B]">Perputaran escrow simulasi</p>
-                        <p className="mt-1 text-xs font-semibold tabular-nums text-[#6D28D9]">{formatRupiahRingkas(escrowTotal)}</p>
+                        <p className="mt-1 text-xs font-semibold text-[#6D28D9] tabular-nums">{formatRupiahRingkas(escrowTotal)}</p>
                     </article>
 
                     <article className="rounded-2xl border border-[#E4E4E7] bg-white p-5">
                         <p className="text-sm font-semibold text-[#52525B]">Laporan kendala terbuka</p>
-                        <p className="mt-2 text-3xl font-extrabold tabular-nums text-[#0F1115]">{kendalaTerbuka.toLocaleString('id-ID')}</p>
+                        <p className="mt-2 text-3xl font-extrabold text-[#0F1115] tabular-nums">{kendalaTerbuka.toLocaleString('id-ID')}</p>
                         <p className="mt-2 text-xs leading-relaxed text-[#52525B]">
                             {kendalaTerbuka > 0 ? 'Perlu ditinjau oleh Admin.' : 'Tidak ada laporan terbuka.'}
                         </p>
-                        <Link href="/admin/laporan" className="mt-3 inline-flex min-h-[40px] items-center text-sm font-semibold text-[#6D28D9] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                        <Link
+                            href="/admin/laporan"
+                            className="mt-3 inline-flex min-h-[40px] items-center text-sm font-semibold text-[#6D28D9] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                        >
                             Buka daftar laporan
                         </Link>
                     </article>
@@ -1281,7 +1305,10 @@ function AdminDashboardView({
                                 <h2 className="text-lg font-bold text-[#0F1115]">Pengajuan verifikasi terbaru</h2>
                                 <p className="mt-1 text-sm text-[#52525B]">Pengajuan Pending yang menunggu pemeriksaan.</p>
                             </div>
-                            <Link href="/admin/verifikasi" className="inline-flex min-h-[44px] items-center rounded-full px-3 text-sm font-semibold text-[#6D28D9] hover:bg-[#F3EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                            <Link
+                                href="/admin/verifikasi"
+                                className="inline-flex min-h-[44px] items-center rounded-full px-3 text-sm font-semibold text-[#6D28D9] hover:bg-[#F3EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                            >
                                 Lihat semua
                             </Link>
                         </div>
@@ -1295,11 +1322,21 @@ function AdminDashboardView({
                                 <table className="w-full min-w-[650px] text-left text-sm">
                                     <thead>
                                         <tr className="border-b border-[#E4E4E7] text-xs font-semibold text-[#52525B]">
-                                            <th scope="col" className="px-3 py-3">Freelancer</th>
-                                            <th scope="col" className="px-3 py-3">Jalur</th>
-                                            <th scope="col" className="px-3 py-3">Berkas</th>
-                                            <th scope="col" className="px-3 py-3">Masuk</th>
-                                            <th scope="col" className="px-3 py-3 text-right">Aksi</th>
+                                            <th scope="col" className="px-3 py-3">
+                                                Freelancer
+                                            </th>
+                                            <th scope="col" className="px-3 py-3">
+                                                Jalur
+                                            </th>
+                                            <th scope="col" className="px-3 py-3">
+                                                Berkas
+                                            </th>
+                                            <th scope="col" className="px-3 py-3">
+                                                Masuk
+                                            </th>
+                                            <th scope="col" className="px-3 py-3 text-right">
+                                                Aksi
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-[#E4E4E7]">
@@ -1309,8 +1346,8 @@ function AdminDashboardView({
                                                     <p className="font-semibold text-[#0F1115]">{item.nama}</p>
                                                     <p className="mt-0.5 text-xs text-[#52525B]">{item.tingkat}</p>
                                                 </td>
-                                                <td className="px-3 py-3 capitalize text-[#52525B]">{item.jalur}</td>
-                                                <td className="px-3 py-3 tabular-nums text-[#52525B]">{item.dokumen_count}</td>
+                                                <td className="px-3 py-3 text-[#52525B] capitalize">{item.jalur}</td>
+                                                <td className="px-3 py-3 text-[#52525B] tabular-nums">{item.dokumen_count}</td>
                                                 <td className="px-3 py-3 text-[#52525B]">{item.waktu_masuk}</td>
                                                 <td className="px-3 py-3 text-right">
                                                     <Link
@@ -1345,8 +1382,13 @@ function AdminDashboardView({
                                         <h3 className="text-sm font-semibold text-[#0F1115]">{kendalaTerbaru.kategori}</h3>
                                         <span className="text-xs font-semibold text-[#7C4A03]">{kendalaTerbaru.status}</span>
                                     </div>
-                                    {kendalaTerbaru.deskripsi && <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#52525B]">{kendalaTerbaru.deskripsi}</p>}
-                                    <Link href="/admin/laporan" className="mt-3 inline-flex min-h-[40px] items-center text-sm font-semibold text-[#6D28D9] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                                    {kendalaTerbaru.deskripsi && (
+                                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#52525B]">{kendalaTerbaru.deskripsi}</p>
+                                    )}
+                                    <Link
+                                        href="/admin/laporan"
+                                        className="mt-3 inline-flex min-h-[40px] items-center text-sm font-semibold text-[#6D28D9] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                                    >
                                         Lihat laporan #{kendalaTerbaru.id}
                                     </Link>
                                 </div>
@@ -1363,7 +1405,10 @@ function AdminDashboardView({
                                     <h2 className="text-lg font-bold text-[#0F1115]">Pengumuman aktif</h2>
                                     <p className="mt-1 text-sm text-[#52525B]">Pengumuman yang sedang tayang.</p>
                                 </div>
-                                <Link href="/admin/pengumuman" className="inline-flex min-h-[40px] items-center rounded-full px-3 text-sm font-semibold text-[#6D28D9] hover:bg-[#F3EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                                <Link
+                                    href="/admin/pengumuman"
+                                    className="inline-flex min-h-[40px] items-center rounded-full px-3 text-sm font-semibold text-[#6D28D9] hover:bg-[#F3EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                                >
                                     Kelola
                                 </Link>
                             </div>
@@ -1377,7 +1422,9 @@ function AdminDashboardView({
                                         <li key={item.id} className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] p-4">
                                             <p className="text-xs font-semibold text-[#6D28D9]">{item.target}</p>
                                             <h3 className="mt-1 text-sm font-semibold text-[#0F1115]">{item.judul}</h3>
-                                            <p className="mt-1 text-xs text-[#52525B]">{item.tanggal_mulai} s.d. {item.tanggal_selesai}</p>
+                                            <p className="mt-1 text-xs text-[#52525B]">
+                                                {item.tanggal_mulai} s.d. {item.tanggal_selesai}
+                                            </p>
                                         </li>
                                     ))}
                                 </ul>
@@ -1389,19 +1436,28 @@ function AdminDashboardView({
                             <dl className="mt-4 flex flex-col divide-y divide-[#E4E4E7] text-sm">
                                 <div className="flex items-start justify-between gap-3 py-3 first:pt-0">
                                     <dt className="text-[#52525B]">Retensi dokumen</dt>
-                                    <dd className="text-right font-semibold text-[#0F1115]">{retensiHari !== null && retensiHari !== undefined ? `${retensiHari} hari` : 'Belum dikonfigurasi'}</dd>
+                                    <dd className="text-right font-semibold text-[#0F1115]">
+                                        {retensiHari !== null && retensiHari !== undefined ? `${retensiHari} hari` : 'Belum dikonfigurasi'}
+                                    </dd>
                                 </div>
                                 <div className="flex items-start justify-between gap-3 py-3">
                                     <dt className="text-[#52525B]">Batas setoran escrow</dt>
-                                    <dd className="text-right font-semibold text-[#0F1115]">{batasSetoranJam !== null && batasSetoranJam !== undefined ? `${batasSetoranJam} jam` : 'Belum dikonfigurasi'}</dd>
+                                    <dd className="text-right font-semibold text-[#0F1115]">
+                                        {batasSetoranJam !== null && batasSetoranJam !== undefined ? `${batasSetoranJam} jam` : 'Belum dikonfigurasi'}
+                                    </dd>
                                 </div>
                                 <div className="flex flex-col gap-1 py-3 last:pb-0">
                                     <dt className="text-[#52525B]">Aktivitas terakhir</dt>
-                                    <dd className="font-semibold text-[#0F1115]">{auditTerakhir ? `${auditTerakhir.aksi} · ${auditTerakhir.waktu}` : 'Belum ada catatan'}</dd>
+                                    <dd className="font-semibold text-[#0F1115]">
+                                        {auditTerakhir ? `${auditTerakhir.aksi} · ${auditTerakhir.waktu}` : 'Belum ada catatan'}
+                                    </dd>
                                     {auditTerakhir && <dd className="text-xs text-[#52525B]">Oleh {auditTerakhir.aktor}</dd>}
                                 </div>
                             </dl>
-                            <Link href="/admin/konfigurasi" className="mt-3 inline-flex min-h-[40px] items-center text-sm font-semibold text-[#6D28D9] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]">
+                            <Link
+                                href="/admin/konfigurasi"
+                                className="mt-3 inline-flex min-h-[40px] items-center text-sm font-semibold text-[#6D28D9] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                            >
                                 Buka konfigurasi
                             </Link>
                         </section>

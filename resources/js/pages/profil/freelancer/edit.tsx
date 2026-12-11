@@ -1,6 +1,6 @@
-import ProfilSubnav from '@/components/profil/profil-subnav';
 import DynamicIslandNav from '@/components/dynamic-island-nav';
 import InputError from '@/components/input-error';
+import ProfilSubnav from '@/components/profil/profil-subnav';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -735,11 +735,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                 <div className="flex flex-col gap-2.5">
                                                     {item.is_image && item.file_url && (
                                                         <div className="h-32 w-full overflow-hidden rounded-lg border border-[#E5E7EB] bg-white">
-                                                            <img
-                                                                src={item.file_url}
-                                                                alt={item.judul}
-                                                                className="h-full w-full object-cover"
-                                                            />
+                                                            <img src={item.file_url} alt={item.judul} className="h-full w-full object-cover" />
                                                         </div>
                                                     )}
                                                     <div className="flex items-start justify-between gap-2">
