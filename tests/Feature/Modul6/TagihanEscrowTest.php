@@ -566,10 +566,11 @@ class TagihanEscrowTest extends TestCase
 
     public function test_command_pembatalan_terdaftar_di_scheduler_setiap_menit(): void
     {
-        $event = collect(app(Schedule::class)->events())
-            ->first(fn (Event $e) => str_contains((string) $e->command, 'tagihan:batalkan-kedaluwarsa'));
+        $events = collect(app(Schedule::class)->events())
+            ->filter(fn (Event $e) => str_contains((string) $e->command, 'tagihan:batalkan-kedaluwarsa'));
 
-        $this->assertNotNull($event, 'Command tagihan:batalkan-kedaluwarsa belum dijadwalkan.');
+        $this->assertCount(1, $events, 'Command tagihan harus dijadwalkan tepat sekali.');
+        $event = $events->first();
         $this->assertSame('* * * * *', $event->expression);
         $this->assertTrue($event->withoutOverlapping);
     }

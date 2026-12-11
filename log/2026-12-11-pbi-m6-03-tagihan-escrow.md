@@ -124,6 +124,7 @@ Semua perintah di bawah dijalankan pada 2026-12-11 di mesin pengembang. PostgreS
   - Skrip uji sementara berada di scratchpad dan sudah dihapus; tidak masuk repo.
 - `tagihan:batalkan-kedaluwarsa` di PostgreSQL: pertama `dibatalkan: 1.` (invoice #3 dan proyeknya Dibatalkan), kedua `dibatalkan: 0.`
 - `php artisan schedule:list`: `* * * * *  php artisan tagihan:batalkan-kedaluwarsa`.
+- Kandidat perbaikan PR #45 memindahkan handler kedaluwarsa ke command Artisan yang ditemukan otomatis. `routes/console.php` hanya menjadwalkannya; service pembayaran tetap mengatur transaksi dan status. Preview tiga arah terhadap `develop` `4635056` dan PR `826a2d4` tidak berkonflik dan memuat keempat jadwal tepat sekali. Pada worktree kandidat, migrasi PostgreSQL disposable selesai, `schedule:list` menampilkan jadwal tagihan tiap menit, `TagihanEscrowTest` menghasilkan 26 tes dan 229 asersi tanpa skip, serta Pint lulus. Preview bukan merge PR.
 - Halaman React belum diperiksa visual di browser; render props diuji lewat Inertia assertion di feature test.
 - UAT oleh anggota kedua: belum dilakukan.
 
