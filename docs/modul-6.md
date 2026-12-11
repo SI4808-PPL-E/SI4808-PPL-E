@@ -175,10 +175,12 @@ Status: Partial CRUD (C, R, U)
 |---|---|
 | `ulasan` | id, proyek_id (FK), pemberi_id (FK users), penerima_id (FK users), rating (integer 1-5), komentar, timestamps, deleted_at |
 | `laporan_kendala` | id, proyek_id (FK), pelapor_id (FK users), kategori, deskripsi, tanggapan_admin, keputusan (`Kembalikan Dana`/`Lanjutkan Proyek`), status (`Dilaporkan`/`Diproses`/`Selesai`), timestamps |
-| `invoice` | id, proyek_id (FK unik, 1:1), nominal_proyek (`NUMERIC`), biaya_klien (`NUMERIC`), biaya_freelancer (`NUMERIC`), total (`NUMERIC`), jatuh_tempo, waktu_bayar, waktu_lepas, waktu_kembali, status (`Belum Dibayar`/`Dana Ditahan`/`Dilepas`/`Dikembalikan`/`Dibatalkan`), timestamps |
+| `invoice` | id, proyek_id (FK unik, 1:1, RESTRICT), nominal_proyek (`NUMERIC`), persen_biaya_klien (`NUMERIC(5,2)`, snapshot), biaya_klien (`NUMERIC`), persen_biaya_freelancer (`NUMERIC(5,2)`, snapshot), biaya_freelancer (`NUMERIC`), total (`NUMERIC`), jatuh_tempo, waktu_bayar, waktu_lepas, waktu_kembali, waktu_batal, status (`Belum Dibayar`/`Dana Ditahan`/`Dilepas`/`Dikembalikan`/`Dibatalkan`), timestamps |
 | `dompet` | id, freelancer_profile_id (FK unik, 1:1), saldo (`NUMERIC`), timestamps |
 | `mutasi_dompet` | id, dompet_id (FK), invoice_id (FK nullable), tipe (`kredit`/`debit`), nominal (`NUMERIC`), saldo_sesudah (`NUMERIC`), keterangan, timestamps |
 | `pengumuman` | id, admin_id (FK users), judul, isi, banner_path, target (`Semua`/`Klien`/`Freelancer`), tanggal_mulai, tanggal_selesai, status (aktif/nonaktif), timestamps |
+
+> **Catatan PBI-M6-03 (11 Desember 2026)**: kolom `persen_biaya_klien`, `persen_biaya_freelancer`, dan `waktu_batal` ditambahkan agar rincian tagihan (UC-28) menampilkan persentase yang berlaku saat tagihan terbit, walaupun Admin kemudian mengubah konfigurasi. Aturan hapus RESTRICT pada `proyek_id` mengikuti usulan `00-integrasi.md` §2 dan masih menunggu review PIC.
 
 ---
 

@@ -53,3 +53,7 @@ Artisan::command('lamaran:tutup-konfirmasi-kedaluwarsa', function (KonfirmasiLam
 Schedule::command('lamaran:tutup-konfirmasi-kedaluwarsa')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('tagihan:batalkan-kedaluwarsa')
+    ->everyMinute()
+    ->withoutOverlapping();
