@@ -6,12 +6,16 @@ namespace App\Modules\Konfigurasi\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Konfigurasi\Models\JenisDokumen;
+use App\Modules\Konfigurasi\Models\Keahlian;
 use App\Modules\Konfigurasi\Models\PengaturanSistem;
 use App\Modules\Konfigurasi\Requests\SimpanJenisDokumenRequest;
 use App\Modules\Konfigurasi\Requests\SimpanKategoriKeahlianRequest;
+use App\Modules\Konfigurasi\Requests\SimpanKeahlianRequest;
 use App\Modules\Konfigurasi\Requests\UpdatePengaturanSistemRequest;
+use App\Modules\Konfigurasi\Requests\UpdateTingkatPengalamanRequest;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Lowongan\Models\KategoriKeahlian;
+use App\Modules\Profil\Models\TingkatPengalaman;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -33,8 +37,10 @@ class PengaturanSistemController extends Controller
                     'deskripsi' => $item->deskripsi,
                 ])
                 ->all(),
+            'tingkatPengalaman' => $this->configurationService->daftarTingkatUntukKonfigurasi(),
             'jenisDokumen' => $this->configurationService->daftarJenisDokumen(),
             'kategoriKeahlian' => $this->configurationService->daftarKategoriKeahlian(),
+            'keahlian' => $this->configurationService->daftarKeahlian(),
         ]);
     }
 
@@ -47,6 +53,19 @@ class PengaturanSistemController extends Controller
         );
 
         return back()->with('success', 'Pengaturan berhasil diperbarui.');
+    }
+
+    public function updateTingkat(
+        UpdateTingkatPengalamanRequest $request,
+        TingkatPengalaman $tingkat
+    ): RedirectResponse {
+        $this->configurationService->perbaruiTingkat(
+            $request->user(),
+            $tingkat->id,
+            $request->validated()
+        );
+
+        return back()->with('success', 'Tingkat pengalaman berhasil diperbarui.');
     }
 
     public function storeJenisDokumen(SimpanJenisDokumenRequest $request): RedirectResponse
@@ -101,5 +120,30 @@ class PengaturanSistemController extends Controller
         $this->configurationService->hapusKategoriKeahlian(request()->user(), $kategoriKeahlian);
 
         return back()->with('success', 'Kategori keahlian berhasil dihapus.');
+    }
+
+    public function storeKeahlian(SimpanKeahlianRequest $request): RedirectResponse
+    {
+        $this->configurationService->buatKeahlian($request->user(), $request->validated());
+
+        return back()->with('success', 'Keahlian berhasil ditambahkan.');
+    }
+
+    public function updateKeahlian(SimpanKeahlianRequest $request, Keahlian $keahlian): RedirectResponse
+    {
+        $this->configurationService->perbaruiKeahlian(
+            $request->user(),
+            $keahlian,
+            $request->validated()
+        );
+
+        return back()->with('success', 'Keahlian berhasil diperbarui.');
+    }
+
+    public function destroyKeahlian(Keahlian $keahlian): RedirectResponse
+    {
+        $this->configurationService->hapusKeahlian(request()->user(), $keahlian);
+
+        return back()->with('success', 'Keahlian berhasil dihapus.');
     }
 }

@@ -22,6 +22,8 @@ class TingkatPengalaman extends Model
         'rentang_bulan_min',
         'rentang_bulan_max',
         'kuota_lamaran_harian',
+        'kuota_berikutnya',
+        'berlaku_mulai',
     ];
 
     /**
@@ -33,6 +35,8 @@ class TingkatPengalaman extends Model
             'rentang_bulan_min' => 'integer',
             'rentang_bulan_max' => 'integer',
             'kuota_lamaran_harian' => 'integer',
+            'kuota_berikutnya' => 'integer',
+            'berlaku_mulai' => 'immutable_datetime',
         ];
     }
 

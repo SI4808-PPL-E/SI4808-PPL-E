@@ -8,7 +8,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
-import { type FormEventHandler, useState } from 'react';
+import { type FormEventHandler, useEffect, useState } from 'react';
 
 type Pengaturan = {
     kunci: string;
@@ -34,10 +34,35 @@ type KategoriKeahlian = {
     terpakai: boolean;
 };
 
+type Keahlian = {
+    id: number;
+    nama: string;
+    aktif: boolean;
+    terpakai: boolean;
+};
+
 type Props = {
     pengaturan: Pengaturan[];
+    tingkatPengalaman: TingkatPengalaman[];
     jenisDokumen: JenisDokumen[];
     kategoriKeahlian: KategoriKeahlian[];
+    keahlian: Keahlian[];
+};
+
+type TingkatPengalaman = {
+    id: number;
+    nama: string;
+    rentang_bulan_min: number;
+    rentang_bulan_max: number | null;
+    kuota_lamaran_harian: number;
+    kuota_berikutnya: number | null;
+    berlaku_mulai: string | null;
+};
+
+type FormTingkatPengalaman = {
+    rentang_bulan_min: string;
+    rentang_bulan_max: string;
+    kuota_lamaran_harian: string;
 };
 
 type FormJenisDokumen = {
@@ -53,6 +78,11 @@ type FormKategoriKeahlian = {
     aktif: boolean;
 };
 
+type FormKeahlian = {
+    nama: string;
+    aktif: boolean;
+};
+
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Konfigurasi Platform', href: '/admin/konfigurasi' }];
 
 const jenisDokumenKosong: FormJenisDokumen = {
@@ -64,6 +94,11 @@ const jenisDokumenKosong: FormJenisDokumen = {
 };
 
 const kategoriKosong: FormKategoriKeahlian = {
+    nama: '',
+    aktif: true,
+};
+
+const keahlianKosong: FormKeahlian = {
     nama: '',
     aktif: true,
 };
@@ -111,15 +146,107 @@ function EditorPengaturan({ item }: { item: Pengaturan }) {
     );
 }
 
-export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKeahlian }: Props) {
+function EditorTingkatPengalaman({ tingkat }: { tingkat: TingkatPengalaman }) {
+    const form = useForm<FormTingkatPengalaman>({
+        rentang_bulan_min: String(tingkat.rentang_bulan_min),
+        rentang_bulan_max: tingkat.rentang_bulan_max === null ? '' : String(tingkat.rentang_bulan_max),
+        kuota_lamaran_harian: String(tingkat.kuota_berikutnya ?? tingkat.kuota_lamaran_harian),
+    });
+    const { setData } = form;
+
+    useEffect(() => {
+        setData({
+            rentang_bulan_min: String(tingkat.rentang_bulan_min),
+            rentang_bulan_max: tingkat.rentang_bulan_max === null ? '' : String(tingkat.rentang_bulan_max),
+            kuota_lamaran_harian: String(tingkat.kuota_berikutnya ?? tingkat.kuota_lamaran_harian),
+        });
+    }, [setData, tingkat.rentang_bulan_min, tingkat.rentang_bulan_max, tingkat.kuota_lamaran_harian, tingkat.kuota_berikutnya]);
+
+    const simpan: FormEventHandler = (event) => {
+        event.preventDefault();
+        form.put(route('admin.konfigurasi.tingkat.update', tingkat.id), { preserveScroll: true });
+    };
+
+    const waktuEfektif = tingkat.berlaku_mulai
+        ? new Intl.DateTimeFormat('id-ID', {
+              dateStyle: 'long',
+              timeStyle: 'short',
+              timeZone: 'Asia/Jakarta',
+          }).format(new Date(tingkat.berlaku_mulai))
+        : null;
+
+    return (
+        <form onSubmit={simpan} className="grid gap-4 rounded-lg border p-4">
+            <header>
+                <h3 className="font-semibold">{tingkat.nama}</h3>
+                <p className="text-muted-foreground text-sm">
+                    Kuota aktif: {tingkat.kuota_lamaran_harian} lamaran per hari.
+                    {waktuEfektif && ` Kuota terjadwal ${tingkat.kuota_berikutnya} mulai ${waktuEfektif} WIB.`}
+                </p>
+            </header>
+            <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-1">
+                    <Label htmlFor={`tingkat-min-${tingkat.id}`}>Pengalaman minimum (bulan)</Label>
+                    <Input
+                        id={`tingkat-min-${tingkat.id}`}
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={form.data.rentang_bulan_min}
+                        onChange={(event) => form.setData('rentang_bulan_min', event.target.value)}
+                    />
+                    <InputError message={form.errors.rentang_bulan_min} />
+                </div>
+                <div className="grid gap-1">
+                    <Label htmlFor={`tingkat-max-${tingkat.id}`}>Pengalaman maksimum (bulan)</Label>
+                    <Input
+                        id={`tingkat-max-${tingkat.id}`}
+                        type="number"
+                        min={form.data.rentang_bulan_min || '0'}
+                        step="1"
+                        placeholder="Tanpa batas"
+                        value={form.data.rentang_bulan_max}
+                        onChange={(event) => form.setData('rentang_bulan_max', event.target.value)}
+                    />
+                    <InputError message={form.errors.rentang_bulan_max} />
+                </div>
+                <div className="grid gap-1">
+                    <Label htmlFor={`tingkat-kuota-${tingkat.id}`}>Kuota baru per hari</Label>
+                    <Input
+                        id={`tingkat-kuota-${tingkat.id}`}
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={form.data.kuota_lamaran_harian}
+                        onChange={(event) => form.setData('kuota_lamaran_harian', event.target.value)}
+                    />
+                    <InputError message={form.errors.kuota_lamaran_harian} />
+                </div>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-muted-foreground text-sm">
+                    Rentang berlaku setelah disimpan. Perubahan kuota mulai pukul 00.00 WIB hari berikutnya.
+                </p>
+                <Button type="submit" className="min-h-11" disabled={form.processing}>
+                    {form.processing ? 'Menyimpan...' : 'Simpan tingkat'}
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisDokumen, kategoriKeahlian, keahlian }: Props) {
     const { props } = usePage<SharedData & { errors?: Record<string, string> }>();
     const errors = props.errors ?? {};
     const [dialogJenis, setDialogJenis] = useState(false);
     const [jenisTerpilih, setJenisTerpilih] = useState<JenisDokumen | null>(null);
     const [dialogKategori, setDialogKategori] = useState(false);
     const [kategoriTerpilih, setKategoriTerpilih] = useState<KategoriKeahlian | null>(null);
+    const [dialogKeahlian, setDialogKeahlian] = useState(false);
+    const [keahlianTerpilih, setKeahlianTerpilih] = useState<Keahlian | null>(null);
     const formJenis = useForm<FormJenisDokumen>(jenisDokumenKosong);
     const formKategori = useForm<FormKategoriKeahlian>(kategoriKosong);
+    const formKeahlian = useForm<FormKeahlian>(keahlianKosong);
 
     const bukaJenis = (jenis?: JenisDokumen) => {
         setJenisTerpilih(jenis ?? null);
@@ -150,9 +277,17 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
         };
 
         if (jenisTerpilih) {
-            formJenis.transform(() => data).put(route('admin.konfigurasi.jenis-dokumen.update', jenisTerpilih.id), opsi);
+            formJenis.transform(() => data);
+            formJenis.put(route('admin.konfigurasi.jenis-dokumen.update', jenisTerpilih.id), {
+                ...opsi,
+                onFinish: () => formJenis.transform((current) => current),
+            });
         } else {
-            formJenis.transform(() => data).post(route('admin.konfigurasi.jenis-dokumen.store'), opsi);
+            formJenis.transform(() => data);
+            formJenis.post(route('admin.konfigurasi.jenis-dokumen.store'), {
+                ...opsi,
+                onFinish: () => formJenis.transform((current) => current),
+            });
         }
     };
 
@@ -177,6 +312,27 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
         }
     };
 
+    const bukaKeahlian = (item?: Keahlian) => {
+        setKeahlianTerpilih(item ?? null);
+        formKeahlian.clearErrors();
+        formKeahlian.setData(item ? { nama: item.nama, aktif: item.aktif } : keahlianKosong);
+        setDialogKeahlian(true);
+    };
+
+    const simpanKeahlian: FormEventHandler = (event) => {
+        event.preventDefault();
+        const opsi = {
+            preserveScroll: true,
+            onSuccess: () => setDialogKeahlian(false),
+        };
+
+        if (keahlianTerpilih) {
+            formKeahlian.put(route('admin.konfigurasi.keahlian.update', keahlianTerpilih.id), opsi);
+        } else {
+            formKeahlian.post(route('admin.konfigurasi.keahlian.store'), opsi);
+        }
+    };
+
     const ubahStatusJenis = (jenis: JenisDokumen) => {
         router.put(route('admin.konfigurasi.jenis-dokumen.update', jenis.id), { ...jenis, aktif: !jenis.aktif }, { preserveScroll: true });
     };
@@ -185,6 +341,14 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
         router.put(
             route('admin.konfigurasi.kategori-keahlian.update', kategori.id),
             { nama: kategori.nama, aktif: !kategori.aktif },
+            { preserveScroll: true },
+        );
+    };
+
+    const ubahStatusKeahlian = (item: Keahlian) => {
+        router.put(
+            route('admin.konfigurasi.keahlian.update', item.id),
+            { nama: item.nama, aktif: !item.aktif },
             { preserveScroll: true },
         );
     };
@@ -198,6 +362,12 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
     const hapusKategori = (kategori: KategoriKeahlian) => {
         if (window.confirm(`Hapus kategori "${kategori.nama}"?`)) {
             router.delete(route('admin.konfigurasi.kategori-keahlian.destroy', kategori.id), { preserveScroll: true });
+        }
+    };
+
+    const hapusKeahlian = (item: Keahlian) => {
+        if (window.confirm(`Hapus keahlian "${item.nama}"?`)) {
+            router.delete(route('admin.konfigurasi.keahlian.destroy', item.id), { preserveScroll: true });
         }
     };
 
@@ -221,6 +391,21 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
                         ))}
                     </div>
                 )}
+
+                <section className="grid gap-4">
+                    <div>
+                        <h2 className="text-lg font-semibold">Tingkat pengalaman dan kuota</h2>
+                        <p className="text-muted-foreground text-sm">
+                            Rentang bulan diperbarui langsung. Kuota mengikuti konfigurasi yang berlaku dan perubahan baru dijadwalkan untuk
+                            tengah malam WIB berikutnya. Jika ada jadwal tertunda, menyimpan kuota aktif akan membatalkannya.
+                        </p>
+                    </div>
+                    {tingkatPengalaman.length > 0 ? (
+                        tingkatPengalaman.map((tingkat) => <EditorTingkatPengalaman key={tingkat.id} tingkat={tingkat} />)
+                    ) : (
+                        <p className="text-muted-foreground rounded-lg border p-6 text-center">Belum ada tingkat pengalaman.</p>
+                    )}
+                </section>
 
                 <section className="grid gap-4">
                     <div>
@@ -359,6 +544,64 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
                     </div>
                 </section>
 
+                <section className="grid gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-lg font-semibold">Skill tags</h2>
+                            <p className="text-muted-foreground text-sm">Skill yang sudah digunakan pada profil hanya dapat dinonaktifkan.</p>
+                        </div>
+                        <Button onClick={() => bukaKeahlian()}>
+                            <Plus className="mr-1 size-4" /> Tambah skill
+                        </Button>
+                    </div>
+
+                    <div className="overflow-x-auto rounded-xl border">
+                        <table className="w-full min-w-[600px] text-left text-sm">
+                            <thead className="bg-muted/50">
+                                <tr>
+                                    <th className="p-3">Nama</th>
+                                    <th className="p-3">Status</th>
+                                    <th className="p-3">Pemakaian</th>
+                                    <th className="p-3">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {keahlian.map((item) => (
+                                    <tr key={item.id} className="border-t">
+                                        <td className="p-3 font-medium">{item.nama}</td>
+                                        <td className="p-3">
+                                            <Badge variant={item.aktif ? 'default' : 'secondary'}>{item.aktif ? 'Aktif' : 'Nonaktif'}</Badge>
+                                        </td>
+                                        <td className="p-3">{item.terpakai ? 'Sudah dipakai' : 'Belum dipakai'}</td>
+                                        <td className="p-3">
+                                            <div className="flex flex-wrap gap-2">
+                                                <Button size="sm" variant="outline" className="min-h-11" onClick={() => bukaKeahlian(item)}>
+                                                    <Pencil className="size-4" /> Edit
+                                                </Button>
+                                                <Button size="sm" variant="outline" className="min-h-11" onClick={() => ubahStatusKeahlian(item)}>
+                                                    {item.aktif ? 'Nonaktifkan' : 'Aktifkan'}
+                                                </Button>
+                                                {!item.terpakai && (
+                                                    <Button size="sm" variant="destructive" className="min-h-11" onClick={() => hapusKeahlian(item)}>
+                                                        <Trash2 className="size-4" /> Hapus
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                                {keahlian.length === 0 && (
+                                    <tr>
+                                        <td colSpan={4} className="text-muted-foreground p-6 text-center">
+                                            Belum ada skill tag.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
                 <Dialog open={dialogJenis} onOpenChange={setDialogJenis}>
                     <DialogContent className="sm:max-w-lg">
                         <DialogHeader>
@@ -462,6 +705,42 @@ export default function KonfigurasiIndex({ pengaturan, jenisDokumen, kategoriKea
                                 </Button>
                                 <Button type="submit" disabled={formKategori.processing}>
                                     {formKategori.processing ? 'Menyimpan...' : 'Simpan'}
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog open={dialogKeahlian} onOpenChange={setDialogKeahlian}>
+                    <DialogContent className="sm:max-w-lg">
+                        <DialogHeader>
+                            <DialogTitle>{keahlianTerpilih ? 'Edit skill tag' : 'Tambah skill tag'}</DialogTitle>
+                            <DialogDescription>Kelola master skill yang tersedia untuk profil Freelancer.</DialogDescription>
+                        </DialogHeader>
+                        <form onSubmit={simpanKeahlian} className="grid gap-4">
+                            <div className="grid gap-2">
+                                <Label htmlFor="keahlian-nama">Nama</Label>
+                                <Input
+                                    id="keahlian-nama"
+                                    value={formKeahlian.data.nama}
+                                    onChange={(event) => formKeahlian.setData('nama', event.target.value)}
+                                />
+                                <InputError message={formKeahlian.errors.nama} />
+                            </div>
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={formKeahlian.data.aktif}
+                                    onChange={(event) => formKeahlian.setData('aktif', event.target.checked)}
+                                />
+                                Aktif
+                            </label>
+                            <DialogFooter>
+                                <Button type="button" variant="outline" onClick={() => setDialogKeahlian(false)}>
+                                    Batal
+                                </Button>
+                                <Button type="submit" disabled={formKeahlian.processing}>
+                                    {formKeahlian.processing ? 'Menyimpan...' : 'Simpan'}
                                 </Button>
                             </DialogFooter>
                         </form>
