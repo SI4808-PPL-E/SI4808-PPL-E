@@ -1,5 +1,5 @@
 import { type NavItem } from '@/types';
-import { FileText } from 'lucide-react';
+import { FileText, Mail } from 'lucide-react';
 
 /**
  * Navigasi Modul 4 — Mode Freelance: Proyek & Lamaran.
@@ -14,6 +14,18 @@ const navItems: NavItem[] = [
         url: '/lamaran',
         icon: FileText,
         roles: ['Freelancer'],
+    },
+    {
+        title: 'Undangan',
+        url: '/undangan',
+        icon: Mail,
+        roles: ['Freelancer'],
+    },
+    {
+        title: 'Undangan Terkirim',
+        url: '/undangan-lowongan',
+        icon: Mail,
+        roles: ['Klien'],
     },
 ];
 

@@ -81,6 +81,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
     const { auth } = usePage().props as { auth?: { user?: { id: number; role: string } } };
     const isOwner = auth?.user?.id === freelancer.id;
     const [copyStatus, setCopyStatus] = useState<'idle' | 'success' | 'error'>('idle');
+    const isClient = auth?.user?.role === 'Klien';
 
     const isTerverifikasi =
         freelancer.status_verifikasi.toLowerCase().includes('terverifikasi') && !freelancer.status_verifikasi.toLowerCase().includes('belum');
@@ -121,6 +122,14 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                     </Link>
 
                     <div className="flex flex-wrap items-center gap-2 text-xs">
+                        {isClient && isTerverifikasi && (
+                            <Link
+                                href={route('lamaran.undangan.buat', freelancer.id)}
+                                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#06494a] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0b5b5c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#75e5d9] motion-reduce:transition-none"
+                            >
+                                Undang ke Lowongan
+                            </Link>
+                        )}
                         <button
                             type="button"
                             onClick={handleCopyLink}

@@ -70,11 +70,12 @@ class LamaranService
                 $sudahMelamar = Lamaran::query()
                     ->where('lowongan_id', $data['lowongan_id'])
                     ->where('freelancer_profile_id', $lockedProfile->getKey())
+                    ->where('status', '!=', StatusLamaran::DITARIK->value)
                     ->exists();
 
                 if ($sudahMelamar) {
                     throw ValidationException::withMessages([
-                        'lowongan_id' => 'Anda sudah pernah mengirim lamaran untuk lowongan ini.',
+                        'lowongan_id' => 'Anda masih memiliki lamaran aktif untuk lowongan ini.',
                     ]);
                 }
 
@@ -109,7 +110,7 @@ class LamaranService
             });
         } catch (UniqueConstraintViolationException $exception) {
             throw ValidationException::withMessages([
-                'lowongan_id' => 'Anda sudah pernah mengirim lamaran untuk lowongan ini.',
+                'lowongan_id' => 'Anda masih memiliki lamaran aktif untuk lowongan ini.',
             ]);
         }
     }
