@@ -9,15 +9,22 @@ use App\Modules\Proyek\Models\Milestone;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Proyek\Models\Submission;
 use App\Modules\Shared\Services\LogAktivitasService;
+use App\Modules\Shared\Services\PrivateFileCleanupService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Throwable;
 
 class SubmissionService
 {
-    public function __construct(private LogAktivitasService $audit) {}
+    public function __construct(
+        private LogAktivitasService $audit,
+        private PrivateFileCleanupService $cleanup,
+    ) {}
 
     /**
      * @param  array{berkas?: UploadedFile|null, tautan?: string|null, catatan_freelancer?: string|null}  $data
@@ -26,21 +33,17 @@ class SubmissionService
     {
         $this->pastikanBerjalan($proyek);
 
-        $disk = Storage::disk('local');
         $berkas = $data['berkas'] ?? null;
         $path = null;
 
-        if ($berkas !== null) {
-            $path = $disk->putFile('bukti-kerja', $berkas);
-
-            if ($path === false) {
-                throw ValidationException::withMessages([
-                    'berkas' => 'Berkas belum tersimpan. Silakan coba unggah lagi.',
-                ]);
-            }
-        }
-
         try {
+            if ($berkas !== null) {
+                // Tentukan jalur sebelum menulis agar kegagalan parsial dapat dibersihkan.
+                $nama = Str::uuid().'.'.$berkas->extension();
+                $path = 'bukti-kerja/'.$nama;
+                $this->simpanBerkas($berkas, $nama);
+            }
+
             DB::transaction(function () use ($proyek, $milestone, $data, $userId, $path): void {
                 $task = $this->kunciTask($proyek, $milestone);
                 $submission = $task->submissions()->create([
@@ -57,10 +60,34 @@ class SubmissionService
             });
         } catch (Throwable $error) {
             if ($path !== null) {
-                $disk->delete($path);
+                try {
+                    $this->cleanup->process($this->cleanup->enqueue($path));
+                } catch (Throwable $cleanupError) {
+                    Log::error('Cleanup berkas bukti kerja gagal.', [
+                        'proyek_id' => $proyek->getKey(),
+                        'milestone_id' => $milestone->getKey(),
+                        'file_path' => $path,
+                        'exception' => $cleanupError,
+                    ]);
+                }
             }
 
             throw $error;
+        }
+    }
+
+    private function simpanBerkas(UploadedFile $berkas, string $nama): void
+    {
+        try {
+            if (Storage::disk('local')->putFileAs('bukti-kerja', $berkas, $nama) === false) {
+                throw new RuntimeException('Storage menolak penulisan berkas bukti kerja.');
+            }
+        } catch (Throwable $error) {
+            report($error);
+
+            throw ValidationException::withMessages([
+                'berkas' => 'Bukti kerja belum tersimpan. Silakan coba unggah lagi.',
+            ]);
         }
     }
 
