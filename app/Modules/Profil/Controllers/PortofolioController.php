@@ -49,7 +49,7 @@ class PortofolioController extends Controller
                 'total_bulan_pengalaman' => $profile->total_bulan_pengalaman,
                 'tingkat_pengalaman' => $profile->tingkatPengalaman?->nama ?? null,
             ],
-            'portofolio' => $profile->portofolio,
+            'portofolio' => $profile->portofolio->map(fn ($item) => $this->portofolioService->serializeItem($item))->values(),
         ]);
     }
 

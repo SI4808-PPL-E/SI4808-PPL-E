@@ -87,6 +87,28 @@ class AjukanVerifikasiTest extends TestCase
         $this->assertSame('akademik', $profil->refresh()->jalur_verifikasi);
     }
 
+    public function test_pengajuan_jalur_profesional_dapat_memakai_portofolio_awal_saja(): void
+    {
+        [$user, $profil] = $this->freelancer();
+        $portofolioAwal = JenisDokumen::query()->where('nama', 'Portofolio awal')->firstOrFail();
+
+        $this->actingAs($user)
+            ->post(route('verifikasi.store'), [
+                'jalur' => 'profesional',
+                'dokumen' => [
+                    (string) $portofolioAwal->id => UploadedFile::fake()->create('karya-awal.pdf', 150, 'application/pdf'),
+                ],
+            ])
+            ->assertRedirect(route('verifikasi.index'));
+
+        $pengajuan = PengajuanVerifikasi::query()->sole();
+
+        $this->assertSame(JalurVerifikasi::PROFESIONAL, $pengajuan->jalur);
+        $this->assertSame(StatusPengajuan::PENDING, $pengajuan->status);
+        $this->assertSame($profil->id, $pengajuan->freelancer_profile_id);
+        $this->assertSame($portofolioAwal->id, DokumenVerifikasi::query()->sole()->jenis_dokumen_id);
+    }
+
     public function test_pengajuan_kedua_ditolak_selama_pending(): void
     {
         [$user, $profil] = $this->freelancer();
@@ -115,13 +137,74 @@ class AjukanVerifikasiTest extends TestCase
         $this->actingAs($user)
             ->post(route('verifikasi.store'), [
                 'jalur' => 'profesional',
-                'dokumen' => [
-                    '999999' => UploadedFile::fake()->create('asing.pdf', 100, 'application/pdf'),
-                ],
+                'dokumen' => [],
             ])
             ->assertSessionHasErrors(['dokumen']);
 
         $this->assertSame(0, PengajuanVerifikasi::query()->count());
+    }
+
+    public function test_pengajuan_menolak_dokumen_nonaktif_dan_dari_jalur_lain(): void
+    {
+        [$user] = $this->freelancer();
+        $ktm = JenisDokumen::query()->where('nama', 'KTM')->firstOrFail();
+        $sertifikatBootcamp = JenisDokumen::query()->where('nama', 'Sertifikat bootcamp')->firstOrFail();
+
+        $this->actingAs($user)
+            ->post(route('verifikasi.store'), [
+                'jalur' => 'akademik',
+                'dokumen' => [
+                    (string) $sertifikatBootcamp->id => UploadedFile::fake()->create('bootcamp.pdf', 150, 'application/pdf'),
+                ],
+            ])
+            ->assertSessionHasErrors('dokumen');
+
+        $ktm->update(['aktif' => false]);
+
+        $this->actingAs($user)
+            ->post(route('verifikasi.store'), [
+                'jalur' => 'akademik',
+                'dokumen' => [
+                    (string) $ktm->id => UploadedFile::fake()->create('ktm.pdf', 150, 'application/pdf'),
+                ],
+            ])
+            ->assertSessionHasErrors('dokumen');
+
+        $this->assertSame(0, PengajuanVerifikasi::query()->count());
+    }
+
+    public function test_dokumen_wajib_individual_tetap_dipersyaratkan_bersama_kelompok_alternatif(): void
+    {
+        [$user] = $this->freelancer();
+        $ktm = JenisDokumen::query()->where('nama', 'KTM')->firstOrFail();
+        $suratPernyataan = JenisDokumen::query()->create([
+            'nama' => 'Surat pernyataan',
+            'jalur' => 'akademik',
+            'wajib' => true,
+            'kelompok_alternatif' => null,
+            'aktif' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('verifikasi.store'), [
+                'jalur' => 'akademik',
+                'dokumen' => [
+                    (string) $ktm->id => UploadedFile::fake()->create('ktm.pdf', 150, 'application/pdf'),
+                ],
+            ])
+            ->assertSessionHasErrors(["dokumen.{$suratPernyataan->id}"]);
+
+        $this->actingAs($user)
+            ->post(route('verifikasi.store'), [
+                'jalur' => 'akademik',
+                'dokumen' => [
+                    (string) $ktm->id => UploadedFile::fake()->create('ktm.pdf', 150, 'application/pdf'),
+                    (string) $suratPernyataan->id => UploadedFile::fake()->create('pernyataan.pdf', 150, 'application/pdf'),
+                ],
+            ])
+            ->assertRedirect(route('verifikasi.index'));
+
+        $this->assertSame(2, DokumenVerifikasi::query()->count());
     }
 
     public function test_berkas_dengan_format_salah_ditolak(): void
@@ -137,6 +220,23 @@ class AjukanVerifikasiTest extends TestCase
                 ],
             ])
             ->assertSessionHasErrors(["dokumen.{$ktm->id}"]);
+    }
+
+    public function test_berkas_lebih_dari_lima_megabyte_ditolak(): void
+    {
+        [$user] = $this->freelancer();
+        $ktm = JenisDokumen::query()->where('nama', 'KTM')->firstOrFail();
+
+        $this->actingAs($user)
+            ->post(route('verifikasi.store'), [
+                'jalur' => 'akademik',
+                'dokumen' => [
+                    (string) $ktm->id => UploadedFile::fake()->create('ktm.pdf', 5121, 'application/pdf'),
+                ],
+            ])
+            ->assertSessionHasErrors(["dokumen.{$ktm->id}"]);
+
+        $this->assertSame(0, PengajuanVerifikasi::query()->count());
     }
 
     public function test_pembatalan_pengajuan_pending(): void
