@@ -6,6 +6,7 @@ namespace App\Modules\Profil\Models;
 
 use App\Models\User;
 use App\Modules\Konfigurasi\Models\Keahlian;
+use App\Modules\Lowongan\Models\TalentaTersimpan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -76,6 +77,14 @@ class FreelancerProfile extends Model
     public function portofolio(): HasMany
     {
         return $this->hasMany(Portofolio::class, 'freelancer_profile_id');
+    }
+
+    /**
+     * Relasi ke daftar shortlist klien yang menyimpan profil ini.
+     */
+    public function talentaTersimpan(): HasMany
+    {
+        return $this->hasMany(TalentaTersimpan::class, 'freelancer_profile_id');
     }
 
     /**

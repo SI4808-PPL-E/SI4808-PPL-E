@@ -196,9 +196,9 @@ export default function DynamicIslandNav({ userName, hasFoto, bookmarkCount, lam
               {
                   id: 'pelamar-group',
                   label: 'Pelamar',
-                  sublabel: resolvedPelamarCount > 0 ? `${resolvedPelamarCount} masuk` : '3 menu',
+                  sublabel: resolvedPelamarCount > 0 ? `${resolvedPelamarCount} masuk` : '5 menu',
                   icon: 'groups',
-                  match: (p) => p.startsWith('/pelamar') || p.startsWith('/lamaran') || p.startsWith('/lowongan'),
+                  match: (p) => p.startsWith('/pelamar') || p.startsWith('/lamaran') || p.startsWith('/lowongan') || p.startsWith('/talenta'),
                   children: [
                       {
                           id: 'pelamar',
@@ -215,6 +215,20 @@ export default function DynamicIslandNav({ userName, hasFoto, bookmarkCount, lam
                           href: '/lowongan/kelola',
                           icon: 'work_history',
                           match: (p) => p.startsWith('/lowongan/kelola') || /^\/lowongan\/\d+\/edit/.test(p),
+                      },
+                      {
+                          id: 'cari-talenta',
+                          label: 'Cari Talenta',
+                          href: '/talenta',
+                          icon: 'person_search',
+                          match: (p) => p === '/talenta',
+                      },
+                      {
+                          id: 'talenta-tersimpan',
+                          label: 'Shortlist',
+                          href: '/talenta/tersimpan',
+                          icon: 'bookmark',
+                          match: (p) => p.startsWith('/talenta/tersimpan'),
                       },
                       {
                           id: 'lowongan-buat',
