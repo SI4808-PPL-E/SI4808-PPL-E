@@ -200,9 +200,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
         if (!itemToDelete) return;
 
         const url =
-            itemToDelete.type === 'exp'
-                ? route('pengalaman-kerja.destroy', itemToDelete.id)
-                : route('riwayat-pendidikan.destroy', itemToDelete.id);
+            itemToDelete.type === 'exp' ? route('pengalaman-kerja.destroy', itemToDelete.id) : route('riwayat-pendidikan.destroy', itemToDelete.id);
 
         router.delete(url, {
             preserveScroll: true,
@@ -213,7 +211,8 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
     const totalMonths = profile.total_bulan_pengalaman;
     const tingkatLabel = profile.tingkat_pengalaman ?? 'Belum Ditetapkan';
     const nextTier = daftar_tingkat.find((tier) => tier.rentang_bulan_min > totalMonths) ?? null;
-    const progressPercent = nextTier && nextTier.rentang_bulan_min > 0 ? Math.min(100, Math.round((totalMonths / nextTier.rentang_bulan_min) * 100)) : 100;
+    const progressPercent =
+        nextTier && nextTier.rentang_bulan_min > 0 ? Math.min(100, Math.round((totalMonths / nextTier.rentang_bulan_min) * 100)) : 100;
 
     return (
         <JobMateProyekShell activeNav="profil">
@@ -255,7 +254,9 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                             </>
                         ) : (
                             <p className="text-[11px] text-[#52525B]">
-                                {daftar_tingkat.length > 0 ? 'Sudah memenuhi ambang tingkat tertinggi.' : 'Data ambang tingkat dibaca dari master admin.'}
+                                {daftar_tingkat.length > 0
+                                    ? 'Sudah memenuhi ambang tingkat tertinggi.'
+                                    : 'Data ambang tingkat dibaca dari master admin.'}
                             </p>
                         )}
                     </div>
@@ -532,7 +533,12 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                         </label>
 
                         <DialogFooter className="gap-2 pt-2">
-                            <Button type="button" variant="outline" onClick={() => setShowExpModal(false)} className="min-h-[44px] rounded-full text-xs">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowExpModal(false)}
+                                className="min-h-[44px] rounded-full text-xs"
+                            >
                                 Batal
                             </Button>
                             <Button
@@ -632,7 +638,12 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                         </div>
 
                         <DialogFooter className="gap-2 pt-2">
-                            <Button type="button" variant="outline" onClick={() => setShowEduModal(false)} className="min-h-[44px] rounded-full text-xs">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowEduModal(false)}
+                                className="min-h-[44px] rounded-full text-xs"
+                            >
                                 Batal
                             </Button>
                             <Button
