@@ -6,10 +6,10 @@ dompet virtual) dan Mode Karier (lowongan, lamaran). Tim 6 orang, Scrum, 2 sprin
 Spesifikasi lengkap ada di docs/. Jika kode dan docs berbeda, perbarui docs lebih dulu.
 
 Acuan utama pembagian modul, PIC, scope PBI, dan sprint adalah
-`Proposal_Jobmate/Kelompok B_B Proposal PPL_V01.md` sesuai arahan PM (Galih).
+`Proposal_Jobmate/Kelompok B_B Proposal PPL_V02.md` sesuai arahan PM (Galih).
 Nomor tiket Jira mengikuti `docs/00-aturan-pengembangan.md` yang diperbarui PM.
 Hanya ada **2 sprint pengembangan**; Sprint 0 adalah persiapan dan tidak dihitung.
-Autentikasi dan dashboard merupakan fitur wajib, di luar 21 PBI (14 + 7).
+Autentikasi dan dashboard merupakan fitur wajib, di luar 24 PBI (14 + 10).
 
 Standar lingkungan dan keputusan lintas PIC: `docs/00-keputusan-pm.md`. Gunakan Node.js 22.x, `composer install`, dan `npm ci`; jangan menjadikan batas luas PHP ^8.2 pada composer.json sebagai bukti kompatibilitas lockfile dengan PHP 8.2/8.3.
 
@@ -87,7 +87,7 @@ Aturan ini berlaku untuk setiap agen yang bekerja di repo ini, siapa pun anggota
    mengikuti docs/00-aturan-pengembangan.md.
 5. DILARANG memakai `--no-verify` atau cara lain melewati hook. Jika commit
    ditolak, perbaiki pesannya.
-6. DILARANG `git push`. Yang push adalah anggota tim.
+6. Agen hanya boleh menjalankan `git push` dengan izin eksplisit dari anggota tim, ke branch tetap anggota yang bersangkutan. Jangan push langsung ke `develop` atau `main`; ajukan perubahan lewat PR.
 7. DILARANG rebase, amend, reset, atau force push pada commit yang sudah ada
    di origin. Koreksi dilakukan lewat commit baru.
 8. Hanya `git add` berkas yang termasuk tugas. Jangan memakai `git add .` atau

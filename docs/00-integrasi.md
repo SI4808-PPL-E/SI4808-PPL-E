@@ -1,6 +1,6 @@
 # Kontrak Integrasi Teknis JobMate
 
-Draf review PIC, 4 November 2026. Acuan: Proposal V01, docs/00-keputusan-pm.md, migrasi dan service pada develop serta perubahan dokumentasi lokal. Bukan persetujuan PIC atau bukti integrasi selesai. Status **aktual** berarti ditemukan di kode, bukan sudah diuji bersama; **usulan** memerlukan review penyedia/pemakai. Tidak menambah PBI.
+Draf review PIC, 4 November 2026. Acuan awal: Proposal V01; acuan terkini: Proposal V02, docs/00-keputusan-pm.md, migrasi dan service pada develop serta perubahan dokumentasi lokal. Bukan persetujuan PIC atau bukti integrasi selesai. Status **aktual** berarti ditemukan di kode, bukan sudah diuji bersama; **usulan** memerlukan review penyedia/pemakai. Tidak menambah PBI di luar pemetaan resmi.
 
 ## 1. Peta Seluruh PBI
 
@@ -22,11 +22,11 @@ Draf review PIC, 4 November 2026. Acuan: Proposal V01, docs/00-keputusan-pm.md, 
 | PBI-M5-01 | KE-11 | Galih Hirpana | 1 | Proyek dari M4; pendanaan M6; penyelesaian memanggil pelepasan M6 |
 | PBI-M5-03 | KE-21 | Galih Hirpana | 1 | Proyek dari M4; pendanaan M6; penyelesaian memanggil pelepasan M6 |
 | PBI-M5-02 | KE-20 | Galih Hirpana | 2 | Proyek dari M4; pendanaan M6; penyelesaian memanggil pelepasan M6 |
-| PBI-M6-01 | KE-9 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Galih |
-| PBI-M6-02 | KE-22 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Galih |
-| PBI-M6-03 | KE-23 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Galih |
-| PBI-M6-04 | KE-27 | I Gede Satriya Pradnya Wiguna | 2 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Galih |
-| PBI-M6-05 | KE-26 | Galih Hirpana | 2 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Galih |
+| PBI-M6-01 | KE-9 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
+| PBI-M6-02 | KE-22 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
+| PBI-M6-03 | KE-23 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
+| PBI-M6-04 | KE-27 | I Gede Satriya Pradnya Wiguna | 2 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
+| PBI-M6-05 | KE-28 | I Gede Satriya Pradnya Wiguna | 2 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
 
 Autentikasi/dashboard milik Rafsan adalah fondasi, bukan PBI. Dependensi penggunaan tidak selalu menghambat pengembangan: ulasan dapat diuji dengan fixture proyek Selesai yang valid.
 

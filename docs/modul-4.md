@@ -4,14 +4,14 @@
 
 ## PBI
 
-> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+> **Acuan PBI**: [Proposal JobMate V02](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V02.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
 
 | Kode | Jira | Judul | PIC | Sprint | Referensi |
 |---|---|---|---|---|---|
 | PBI-M4-01 | KE-7 | Pengiriman, Pemantauan, dan Penarikan Lamaran Freelancer | Dimas Chairul Anam | 1 | FR-M4-01, FR-M4-02; UC-15, UC-16, UC-17 |
 | PBI-M4-03 | KE-18 | Seleksi Pelamar dan Catatan Seleksi oleh Klien | Dimas Chairul Anam | 1 | FR-M4-03; UC-18; UC-35 (baru) |
 | PBI-M4-04 | KE-19 | Konfirmasi Lamaran dan Pembentukan Proyek | Dimas Chairul Anam | 2 | FR-M4-03; UC-19; NFR-15 |
-| PBI-M4-02 | TBD | Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer | Dimas Chairul Anam | 2 | Perluasan Sprint 2 (disetujui Dosen PPL 21 Nov 2026; wajib update proposal) |
+| PBI-M4-02 | KE-31 | Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer | Dimas Chairul Anam | 2 | FR-M4-04 (baru); UC-39 (baru); NFR-04, NFR-12, NFR-14 |
 
 ---
 
@@ -52,7 +52,7 @@ Status: Partial CRUD (C, R, U)
 
 ### PBI-M4-02 - Pengelolaan Undangan Lowongan (*Invite to Job*) oleh Klien ke Freelancer *(Perluasan Sprint 2)*
 
-> **Konteks Perluasan**: Fitur ini ditambahkan pada Sprint 2 berdasarkan persetujuan Dosen Pengampu PPL (Pak Rizqi, 21 November 2026: *"boleh dengan catatan proposal di update jg"*). Sebelum perluasan, Klien tidak dapat mengundang talenta secara langsung ke lowongan miliknya, padahal `PBI-M3-04` (Cari Talenta & Shortlist milik Dawai) sudah menyediakan pencarian kandidat. Penugasan ini juga mengisi slot kosong `PBI-M4-02` dan menyeimbangkan beban PBI seluruh anggota non-PM menjadi minimal 4 PBI (Dimas naik dari 3 menjadi 4 PBI). Nomor tiket Jira akan diisi PM setelah tiket dibuat (`TBD`; dilarang mengarang nomor `KE-XX`).
+> **Konteks Perluasan**: Fitur ini ditambahkan pada Sprint 2 berdasarkan persetujuan Dosen Pengampu PPL (Pak Rizqi, 21 November 2026: *"boleh dengan catatan proposal di update jg"*). Sebelum perluasan, Klien tidak dapat mengundang talenta secara langsung ke lowongan miliknya, padahal `PBI-M3-04` (Cari Talenta & Shortlist milik Dawai) sudah menyediakan pencarian kandidat. Penugasan ini juga mengisi slot kosong `PBI-M4-02` dan menyeimbangkan beban PBI seluruh anggota non-PM menjadi minimal 4 PBI (Dimas naik dari 3 menjadi 4 PBI). Nomor tiket Jira resmi: `KE-31`; gunakan nomor ini untuk commit dan judul PR.
 
 Sebagai Klien, saya ingin mengundang Freelancer terverifikasi secara langsung ke salah satu lowongan aktif milik saya agar dapat merekrut kandidat pilihan secara proaktif; dan sebagai Freelancer, saya ingin melihat serta merespons undangan lowongan yang masuk agar dapat memutuskan untuk melamar atau menolaknya.
 
@@ -129,7 +129,7 @@ Status: Full CRUD
 
 ---
 
-## PBI-M4-02 Pengelolaan Undangan Lowongan (*Invite to Job*) - Aktor: Klien & Freelancer *(Perluasan Sprint 2)*
+## PBI-M4-02 Pengelolaan Undangan Lowongan (*Invite to Job*) (UC-39) - Aktor: Klien & Freelancer *(Perluasan Sprint 2)*
 
 ### Alur Klien — Kirim, Pantau, Ubah, dan Batalkan Undangan (`/undangan-lowongan` atau tab di `/pelamar`):
 - **Prakondisi**: Pengguna berperan **Klien** dan memiliki minimal satu lowongan berstatus `aktif`. Target adalah Freelancer dengan `users.status = Aktif` dan `freelancer_profiles.status_verifikasi` terverifikasi.
@@ -218,7 +218,7 @@ Keputusan di atas menambah klarifikasi terhadap proposal, bukan klaim implementa
   - Tambahkan rute di `routes/modul4.php` (dilarang menyentuh `routes/web.php` tanpa koordinasi PM).
   - Seluruh logika bisnis berada di `app/Modules/Lamaran/` (Controller tipis, validasi via Form Request, bisnis via `UndanganLowonganService`, hak akses via `UndanganLowonganPolicy`).
   - Wajib menambahkan index pada semua kolom FK (`lowongan_id`, `klien_profile_id`, `freelancer_profile_id`) dan composite index `(freelancer_profile_id, status)` di migrasi PostgreSQL.
-  - Tunggu nomor tiket Jira dari PM sebelum membuat commit `PBI-M4-02` (jangan mengarang nomor `KE-XX`).
+  - Gunakan prefix `KE-31` untuk commit dan judul PR `PBI-M4-02`.
 
 ## Kontrak Integrasi Modul 4
 

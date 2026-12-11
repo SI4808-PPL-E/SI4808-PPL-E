@@ -3,13 +3,13 @@
 ## Peran dan Hak Akses (ringkas)
 | Peran | Inti hak akses |
 |---|---|
-| Admin | Verifikasi dan klasifikasi Freelancer, kelola akun, konfigurasi platform, master data, analitik, pengumuman, moderasi ulasan, tangani laporan kendala dan pengembalian dana |
-| Klien | Kelola lowongan dan draf, gandakan lowongan, seleksi pelamar + catatan privat, danai dan pantau proyek, konfirmasi penyelesaian |
-| Freelancer | Kelola profil, pendidikan/pengalaman, portofolio, ajukan verifikasi, melamar, kerjakan milestone, kirim bukti, dompet |
+| Admin | Verifikasi dan klasifikasi Freelancer, kelola akun, konfigurasi platform, master data dan skill tags, analitik, pengumuman, moderasi ulasan, tangani laporan kendala dan pengembalian dana |
+| Klien | Kelola lowongan dan draf, gandakan lowongan, telusuri dan simpan shortlist talenta, kirim undangan lowongan, seleksi pelamar + catatan privat, danai dan pantau proyek, konfirmasi penyelesaian |
+| Freelancer | Kelola profil, skill tags, CV PDF privat, pendidikan/pengalaman, portofolio, ajukan verifikasi, respons undangan, melamar, kerjakan milestone, kirim bukti, dompet |
 
 ## Enam Modul
 
-> **Acuan PBI**: [Proposal JobMate V01](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V01.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
+> **Acuan PBI**: [Proposal JobMate V02](../Proposal_Jobmate/Kelompok%20B_B%20Proposal%20PPL_V02.md), bagian Jadwal Pengembangan dan Pembagian Tugas. Nomor Jira mengikuti arahan PM pada `00-aturan-pengembangan.md`. Pengembangan terdiri dari **2 sprint**; Sprint 0 hanya persiapan dan tidak dihitung sebagai sprint pengembangan.
 
 - **M1**: Profil Freelancer
 - **M2**: Verifikasi dan Tata Kelola Admin
@@ -61,30 +61,30 @@ Peramban -> Nginx + PHP-FPM -> Middleware (sesi, peran, CSRF) -> Form Request ->
 Hanya **2 sprint pengembangan** (masing-masing 4 minggu). **Sprint 0 (5-18 Okt 2026)** adalah persiapan: proposal, analisis, rancangan sistem, repositori, migrasi, dan seeder data uji; tidak dihitung sebagai sprint pengembangan. Autentikasi dan dashboard dikerjakan pada pekan pertama Sprint 1. Integrasi, UAT, perbaikan bug, dan dokumentasi akhir dilakukan pada pekan terakhir Sprint 2.
 
 - **Sprint 1 (19 Okt - 15 Nov 2026)**: M1-01, M1-02, M2-01..03, M3-01, M3-03, M4-01, M4-03, M5-01, M5-03, M6-01..03 (14 PBI)
-- **Sprint 2 (16 Nov - 13 Des 2026)**: M1-03, M2-04, M3-02, M4-04, M5-02, M6-04, M6-05 (7 PBI)
-- **Total**: 21 PBI
+- **Sprint 2 (16 Nov - 13 Des 2026)**: M1-03, M2-04, M2-05, M3-02, M3-04, M4-02, M4-04, M5-02, M6-04, M6-05 (10 PBI)
+- **Total**: 24 PBI
 
 ## Pembagian Tim & Branch Tetap (6 Orang)
 > **Aturan Dosen**: Setiap anggota tim memiliki **1 branch tetap** (bukan per PBI). Semua PBI anggota dikerjakan di branch tetap masing-masing, kemudian di-Pull Request ke `develop`.
 
 | Anggota | Branch Tetap | Peran / PIC Modul | PBI Tanggung Jawab |
 |---|---|---|---|
-| **Galih** | `feat/galih` | PM / Scrum Master | M5-01..03, M6-05 |
-| **Dawai** | `feat/dawai` | Developer | M3-01..03 |
-| **I Gede Satriya** | `feat/satriya` | Developer | M6-01..04 |
+| **Galih** | `feat/galih` | PM / Scrum Master | M5-01..03 |
+| **Dawai** | `feat/dawai` | Developer | M3-01..04 |
+| **I Gede Satriya** | `feat/satriya` | Developer | M6-01..05 |
 | **M. Rafsanzani** | `feat/rafsan` | Developer | M1-01..03, M2-01 + Autentikasi dan Dashboard |
-| **Noval** | `feat/noval` | Developer | M2-02..04 |
-| **Dimas** | `feat/dimas` | Developer | M4-01, M4-03, M4-04 |
+| **Noval** | `feat/noval` | Developer | M2-02..05 |
+| **Dimas** | `feat/dimas` | Developer | M4-01..04 |
 
 ## Pembagian PBI per Anggota dan Sprint
 
 | Anggota | Sprint 1 | Sprint 2 | Total PBI |
 |---|---|---|---|
-| Galih Hirpana | PBI-M5-01, PBI-M5-03 | PBI-M5-02, PBI-M6-05 | 4 |
-| Ardhyarino Dawai Farabi | PBI-M3-01, PBI-M3-03 | PBI-M3-02 | 3 |
-| I Gede Satriya Pradnya Wiguna | PBI-M6-01, PBI-M6-02, PBI-M6-03 | PBI-M6-04 | 4 |
+| Galih Hirpana | PBI-M5-01, PBI-M5-03 | PBI-M5-02 | 3 |
+| Ardhyarino Dawai Farabi | PBI-M3-01, PBI-M3-03 | PBI-M3-02, PBI-M3-04 | 4 |
+| I Gede Satriya Pradnya Wiguna | PBI-M6-01, PBI-M6-02, PBI-M6-03 | PBI-M6-04, PBI-M6-05 | 5 |
 | M. Rafsanzani | PBI-M1-01, PBI-M1-02, PBI-M2-01 | PBI-M1-03 | 4 |
-| Noval Ariadi | PBI-M2-02, PBI-M2-03 | PBI-M2-04 | 3 |
-| Dimas Chairul Anam | PBI-M4-01, PBI-M4-03 | PBI-M4-04 | 3 |
+| Noval Ariadi | PBI-M2-02, PBI-M2-03 | PBI-M2-04, PBI-M2-05 | 4 |
+| Dimas Chairul Anam | PBI-M4-01, PBI-M4-03 | PBI-M4-02, PBI-M4-04 | 4 |
 
-M2-01 tetap bagian Modul 2 dan dikerjakan Rafsanzani; M6-05 tetap bagian Modul 6 dan dikerjakan Galih. Penanggung jawab lintas modul tidak mengubah kode atau kepemilikan domain PBI. Autentikasi dan dashboard adalah fitur wajib Rafsanzani, tidak termasuk 21 PBI.
+M2-01 tetap bagian Modul 2 dan dikerjakan Rafsanzani; M6-05 (KE-28) bagian Modul 6 dan dikerjakan I Gede Satriya Pradnya Wiguna. Penanggung jawab lintas modul tidak mengubah kode atau kepemilikan domain PBI. Autentikasi dan dashboard adalah fitur wajib Rafsanzani, tidak termasuk 24 PBI.
