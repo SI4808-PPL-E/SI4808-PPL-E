@@ -1,0 +1,544 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Kendala\Services;
+
+use App\Models\User;
+use App\Modules\Kendala\Enums\KategoriKendala;
+use App\Modules\Kendala\Enums\KeputusanKendala;
+use App\Modules\Kendala\Enums\StatusLaporanKendala;
+use App\Modules\Kendala\Models\LaporanKendala;
+use App\Modules\Pembayaran\Enums\StatusInvoice;
+use App\Modules\Pembayaran\Models\Invoice;
+use App\Modules\Pembayaran\Services\TagihanEscrowService;
+use App\Modules\Proyek\Enums\StatusProyek;
+use App\Modules\Proyek\Enums\StatusTask;
+use App\Modules\Proyek\Models\DiskusiProyek;
+use App\Modules\Proyek\Models\Milestone;
+use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Proyek\Services\ProyekService;
+use App\Modules\Shared\Models\LogAktivitas;
+use App\Modules\Shared\Services\LogAktivitasService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * PBI-M6-05 (KE-28) — Laporan kendala (UC-31) dan penanganan oleh Admin (UC-32).
+ *
+ * Aturan transaksi (docs/modul-6.md, 00-integrasi.md §4):
+ * - Setiap perubahan laporan berada dalam DB::transaction dengan lockForUpdate.
+ * - Urutan lock: proyek -> invoice -> laporan, sama dengan alur escrow.
+ * - Status proyek hanya diubah lewat ProyekService, status tagihan lewat TagihanEscrowService.
+ * - Keputusan hanya dapat diambil sekali (laporan Selesai tidak diproses ulang).
+ * - Tidak ada notifikasi: perubahan status terlihat di halaman laporan.
+ */
+class LaporanKendalaService
+{
+    /**
+     * Panjang minimal tanggapan keputusan Admin (UC-32 4a). Dipakai juga oleh Form Request.
+     */
+    public const MIN_PANJANG_TANGGAPAN = 10;
+
+    /**
+     * Label peristiwa timeline per aksi log_aktivitas.
+     */
+    private const LABEL_PERISTIWA = [
+        'TERBITKAN_TAGIHAN' => 'Tagihan terbit',
+        'SETOR_ESCROW' => 'Dana disetor ke escrow',
+        'BATALKAN_TAGIHAN' => 'Tagihan dibatalkan Klien',
+        'BATALKAN_TAGIHAN_OTOMATIS' => 'Tagihan dibatalkan otomatis',
+        'LEPAS_DANA_ESCROW' => 'Dana dilepas ke Freelancer',
+        'KEMBALIKAN_DANA_ESCROW' => 'Dana dikembalikan ke Klien',
+        'TRANSISI_STATUS_PROYEK' => 'Status proyek berubah',
+        'BUAT_LAPORAN_KENDALA' => 'Kendala dilaporkan',
+        'PROSES_LAPORAN_KENDALA' => 'Laporan mulai diproses',
+        'PUTUSKAN_LAPORAN_KENDALA' => 'Laporan diputuskan',
+    ];
+
+    public function __construct(
+        private readonly ProyekService $proyekService,
+        private readonly TagihanEscrowService $tagihanEscrowService,
+        private readonly LogAktivitasService $logAktivitasService
+    ) {}
+
+    /**
+     * Klien pemilik melaporkan kendala pada proyek Berjalan (UC-31).
+     * Satu proyek hanya boleh memiliki satu laporan aktif (Dilaporkan/Diproses).
+     *
+     * @throws AuthorizationException|ValidationException
+     */
+    public function buat(User $klien, int $proyekId, KategoriKendala $kategori, string $deskripsi): LaporanKendala
+    {
+        $deskripsi = trim($deskripsi);
+
+        if ($deskripsi === '') {
+            throw ValidationException::withMessages([
+                'deskripsi' => 'Deskripsi kendala wajib diisi.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($klien, $proyekId, $kategori, $deskripsi): LaporanKendala {
+            $proyek = Proyek::query()->whereKey($proyekId)->lockForUpdate()->first();
+
+            if (! $proyek) {
+                throw ValidationException::withMessages([
+                    'proyek_id' => 'Proyek yang dilaporkan tidak ditemukan.',
+                ]);
+            }
+
+            if (! $klien->isKlien() || $klien->klienProfile?->id !== $proyek->klien_profile_id) {
+                throw new AuthorizationException('Hanya Klien pemilik proyek yang dapat melaporkan kendala.');
+            }
+
+            if ($proyek->status !== StatusProyek::BERJALAN) {
+                throw ValidationException::withMessages([
+                    'proyek_id' => 'Kendala hanya dapat dilaporkan pada proyek berstatus Berjalan.',
+                ]);
+            }
+
+            if ($this->adaLaporanAktif($proyek->id)) {
+                throw ValidationException::withMessages([
+                    'proyek_id' => 'Proyek ini masih memiliki laporan kendala yang belum diputuskan Admin.',
+                ]);
+            }
+
+            $laporan = LaporanKendala::create([
+                'proyek_id' => $proyek->id,
+                'pelapor_id' => $klien->id,
+                'kategori' => $kategori,
+                'deskripsi' => $deskripsi,
+                'status' => StatusLaporanKendala::DILAPORKAN,
+            ]);
+
+            $this->logAktivitasService->catat(
+                userId: $klien->id,
+                aksi: 'BUAT_LAPORAN_KENDALA',
+                entitas: $laporan,
+                dataLama: null,
+                dataBaru: $this->dataAudit($laporan)
+            );
+
+            return $laporan;
+        });
+    }
+
+    /**
+     * Admin mulai meninjau laporan: Dilaporkan -> Diproses.
+     * Idempoten: laporan yang sudah Diproses dikembalikan dengan sudahDiproses = true.
+     *
+     * @return array{laporan: LaporanKendala, sudahDiproses: bool}
+     *
+     * @throws AuthorizationException|ValidationException
+     */
+    public function proses(User $admin, LaporanKendala $laporan): array
+    {
+        $this->pastikanAdmin($admin);
+
+        return DB::transaction(function () use ($admin, $laporan): array {
+            Proyek::query()->whereKey($laporan->proyek_id)->lockForUpdate()->firstOrFail();
+            $terkunci = $this->kunciLaporan($laporan);
+
+            if ($terkunci->status === StatusLaporanKendala::DIPROSES) {
+                return ['laporan' => $terkunci, 'sudahDiproses' => true];
+            }
+
+            if ($terkunci->status === StatusLaporanKendala::SELESAI) {
+                throw ValidationException::withMessages([
+                    'laporan' => 'Laporan sudah diputuskan sehingga tidak dapat diproses ulang.',
+                ]);
+            }
+
+            $dataLama = $this->dataAudit($terkunci);
+            $terkunci->update(['status' => StatusLaporanKendala::DIPROSES]);
+
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: 'PROSES_LAPORAN_KENDALA',
+                entitas: $terkunci,
+                dataLama: $dataLama,
+                dataBaru: $this->dataAudit($terkunci)
+            );
+
+            return ['laporan' => $terkunci, 'sudahDiproses' => false];
+        });
+    }
+
+    /**
+     * Admin memutuskan laporan yang sedang Diproses (UC-32). Tanggapan wajib.
+     *
+     * - Kembalikan Dana: proyek Berjalan -> Dihentikan (ProyekService), tagihan
+     *   Dana Ditahan -> Dikembalikan (TagihanEscrowService), dalam satu transaksi.
+     * - Lanjutkan Proyek: proyek dan tagihan tidak berubah.
+     *
+     * Kegagalan apa pun me-rollback seluruh perubahan. Laporan Selesai tidak dapat diputuskan ulang.
+     *
+     * @throws AuthorizationException|ValidationException
+     */
+    public function putuskan(
+        User $admin,
+        LaporanKendala $laporan,
+        KeputusanKendala $keputusan,
+        string $tanggapan
+    ): LaporanKendala {
+        $this->pastikanAdmin($admin);
+
+        $tanggapan = trim($tanggapan);
+
+        if (mb_strlen($tanggapan) < self::MIN_PANJANG_TANGGAPAN) {
+            throw ValidationException::withMessages([
+                'tanggapan_admin' => 'Tanggapan keputusan wajib diisi minimal '.self::MIN_PANJANG_TANGGAPAN.' karakter.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($admin, $laporan, $keputusan, $tanggapan): LaporanKendala {
+            $proyek = Proyek::query()->whereKey($laporan->proyek_id)->lockForUpdate()->firstOrFail();
+            $invoice = Invoice::query()->where('proyek_id', $proyek->id)->lockForUpdate()->first();
+            $terkunci = $this->kunciLaporan($laporan);
+
+            if ($terkunci->status === StatusLaporanKendala::SELESAI) {
+                throw ValidationException::withMessages([
+                    'laporan' => 'Laporan sudah diputuskan. Keputusan tidak dapat diproses dua kali.',
+                ]);
+            }
+
+            if ($terkunci->status !== StatusLaporanKendala::DIPROSES) {
+                throw ValidationException::withMessages([
+                    'laporan' => 'Proses laporan terlebih dahulu sebelum memberi keputusan.',
+                ]);
+            }
+
+            if ($proyek->status !== StatusProyek::BERJALAN) {
+                throw ValidationException::withMessages([
+                    'laporan' => "Proyek berstatus {$proyek->status->value}; keputusan hanya dapat diambil untuk proyek Berjalan.",
+                ]);
+            }
+
+            if ($keputusan === KeputusanKendala::KEMBALIKAN_DANA) {
+                if ($invoice?->status !== StatusInvoice::DANA_DITAHAN) {
+                    throw ValidationException::withMessages([
+                        'keputusan' => 'Dana hanya dapat dikembalikan bila tagihan proyek berstatus Dana Ditahan.',
+                    ]);
+                }
+
+                $this->proyekService->hentikan($proyek);
+                $this->tagihanEscrowService->kembalikanDana($proyek->id, $admin->id);
+            }
+
+            $dataLama = $this->dataAudit($terkunci);
+
+            $terkunci->update([
+                'status' => StatusLaporanKendala::SELESAI,
+                'keputusan' => $keputusan,
+                'tanggapan_admin' => $tanggapan,
+            ]);
+
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: 'PUTUSKAN_LAPORAN_KENDALA',
+                entitas: $terkunci,
+                dataLama: $dataLama,
+                dataBaru: $this->dataAudit($terkunci)
+            );
+
+            return $terkunci;
+        });
+    }
+
+    /**
+     * Laporan yang terlihat oleh Klien (proyek miliknya) atau Freelancer (proyek yang dikerjakannya).
+     */
+    public function daftarUntuk(User $user, int $perPage = 10): LengthAwarePaginator
+    {
+        [$kolom, $profileId] = match (true) {
+            $user->isKlien() => ['klien_profile_id', $user->klienProfile?->id],
+            $user->isFreelancer() => ['freelancer_profile_id', $user->freelancerProfile?->id],
+            default => [null, null],
+        };
+
+        return $this->queryDenganRelasi()
+            ->whereHas('proyek', function (Builder $query) use ($kolom, $profileId): void {
+                if ($kolom === null || $profileId === null) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $query->where($kolom, $profileId);
+            })
+            ->latest('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /**
+     * Antrean kasus Admin: Dilaporkan paling atas, lalu Diproses, lalu Selesai;
+     * di dalam status yang sama, laporan terlama lebih dulu (FIFO).
+     */
+    public function daftarAdmin(?StatusLaporanKendala $status = null, int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->queryDenganRelasi()
+            ->when($status, fn (Builder $query) => $query->where('status', $status))
+            ->orderByRaw(
+                'CASE status WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END',
+                [StatusLaporanKendala::DILAPORKAN->value, StatusLaporanKendala::DIPROSES->value]
+            )
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /**
+     * Jumlah laporan per status untuk ringkasan antrean Admin.
+     *
+     * @return list<array{status: string, jumlah: int}>
+     */
+    public function ringkasanStatus(): array
+    {
+        $jumlah = LaporanKendala::query()
+            ->select('status')
+            ->selectRaw('COUNT(*) AS jumlah')
+            ->groupBy('status')
+            ->toBase()
+            ->pluck('jumlah', 'status');
+
+        return array_map(fn (StatusLaporanKendala $status): array => [
+            'status' => $status->value,
+            'jumlah' => (int) ($jumlah[$status->value] ?? 0),
+        ], StatusLaporanKendala::cases());
+    }
+
+    /**
+     * Proyek Berjalan milik Klien yang belum memiliki laporan aktif (pilihan formulir lapor).
+     *
+     * @return list<array{id: int, freelancer: string, harga: string}>
+     */
+    public function proyekDapatDilaporkan(User $klien): array
+    {
+        $klienProfileId = $klien->isKlien() ? $klien->klienProfile?->id : null;
+
+        if ($klienProfileId === null) {
+            return [];
+        }
+
+        return Proyek::query()
+            ->with('freelancerProfile.user:id,name')
+            ->where('klien_profile_id', $klienProfileId)
+            ->where('status', StatusProyek::BERJALAN)
+            ->whereNotIn('id', LaporanKendala::query()
+                ->select('proyek_id')
+                ->whereIn('status', StatusLaporanKendala::aktif()))
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Proyek $proyek): array => [
+                'id' => $proyek->id,
+                'freelancer' => $proyek->freelancerProfile?->user?->name ?? 'Freelancer',
+                'harga' => (string) $proyek->harga_disepakati,
+            ])
+            ->all();
+    }
+
+    /**
+     * Ringkasan tinjauan kasus untuk Admin, read-only.
+     *
+     * Hanya data aman: isi, catatan, tautan, dan berkas bukti kerja serta isi diskusi tetap
+     * khusus partisipan proyek (PBI-M5-02, PBI-M5-03). Admin menerima jumlah saja.
+     *
+     * @return array{
+     *     proyek: array{id: int, status: ?string, harga: string, tgl_mulai: ?string, klien: string, freelancer: string},
+     *     tagihan: ?array{id: int, status: string, total: string, waktu_bayar: ?string, waktu_lepas: ?string, waktu_kembali: ?string},
+     *     milestone: array{per_status: list<array{status: string, jumlah: int}>, daftar: list<array{urutan: int, status: ?string, jumlah_bukti: int}>},
+     *     jumlah_diskusi: int
+     * }
+     */
+    public function rincianTinjauan(LaporanKendala $laporan): array
+    {
+        $proyek = Proyek::query()
+            ->with([
+                'klienProfile:id,user_id,nama_organisasi',
+                'klienProfile.user:id,name',
+                'freelancerProfile:id,user_id',
+                'freelancerProfile.user:id,name',
+            ])
+            ->findOrFail($laporan->proyek_id);
+
+        $invoice = Invoice::query()->where('proyek_id', $proyek->id)->first();
+
+        $milestones = Milestone::query()
+            ->where('proyek_id', $proyek->id)
+            ->withCount('submissions')
+            ->orderBy('id')
+            ->get();
+
+        return [
+            'proyek' => [
+                'id' => $proyek->id,
+                'status' => $proyek->status?->value,
+                'harga' => (string) $proyek->harga_disepakati,
+                'tgl_mulai' => $proyek->tgl_mulai?->toISOString(),
+                'klien' => $proyek->klienProfile?->nama_organisasi ?? $proyek->klienProfile?->user?->name ?? 'Klien',
+                'freelancer' => $proyek->freelancerProfile?->user?->name ?? 'Freelancer',
+            ],
+            'tagihan' => $invoice ? [
+                'id' => $invoice->id,
+                'status' => $invoice->status->value,
+                'total' => (string) $invoice->total,
+                'waktu_bayar' => $invoice->waktu_bayar?->toISOString(),
+                'waktu_lepas' => $invoice->waktu_lepas?->toISOString(),
+                'waktu_kembali' => $invoice->waktu_kembali?->toISOString(),
+            ] : null,
+            'milestone' => [
+                'per_status' => array_map(fn (StatusTask $status): array => [
+                    'status' => $status->value,
+                    'jumlah' => $milestones->where('status', $status)->count(),
+                ], StatusTask::cases()),
+                'daftar' => $milestones->values()->map(fn (Milestone $milestone, int $indeks): array => [
+                    'urutan' => $indeks + 1,
+                    'status' => $milestone->status?->value,
+                    'jumlah_bukti' => (int) $milestone->submissions_count,
+                ])->all(),
+            ],
+            // SoftDeletes: pesan yang dihapus tidak dihitung.
+            'jumlah_diskusi' => DiskusiProyek::query()->where('proyek_id', $proyek->id)->count(),
+        ];
+    }
+
+    /**
+     * Timeline transaksi kasus, dibaca read-only dari log_aktivitas: peristiwa tagihan,
+     * proyek, dan seluruh laporan kendala pada proyek yang sama, berurutan menurut waktu.
+     * Isi data_lama/data_baru tidak dikirim; hanya status (dan keputusan) yang dipetakan.
+     *
+     * @return list<array{id: int, waktu: ?string, peristiwa: string, entitas: string, status_lama: ?string, status_baru: ?string, keputusan: ?string, pelaku: string}>
+     */
+    public function timeline(LaporanKendala $laporan): array
+    {
+        $proyekId = $laporan->proyek_id;
+        $invoiceId = Invoice::query()->where('proyek_id', $proyekId)->value('id');
+        $laporanIds = LaporanKendala::query()->where('proyek_id', $proyekId)->pluck('id');
+
+        return LogAktivitas::query()
+            ->with('user:id,name')
+            ->where(function (Builder $query) use ($proyekId, $invoiceId, $laporanIds): void {
+                $query->where(fn (Builder $q) => $q
+                    ->where('entitas_tipe', Proyek::class)
+                    ->where('entitas_id', $proyekId))
+                    ->orWhere(fn (Builder $q) => $q
+                        ->where('entitas_tipe', LaporanKendala::class)
+                        ->whereIn('entitas_id', $laporanIds));
+
+                if ($invoiceId !== null) {
+                    $query->orWhere(fn (Builder $q) => $q
+                        ->where('entitas_tipe', Invoice::class)
+                        ->where('entitas_id', $invoiceId));
+                }
+            })
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (LogAktivitas $log): array => [
+                'id' => $log->id,
+                'waktu' => $log->created_at?->toISOString(),
+                'peristiwa' => self::LABEL_PERISTIWA[$log->aksi] ?? $log->aksi,
+                'entitas' => match ($log->entitas_tipe) {
+                    Proyek::class => 'Proyek',
+                    Invoice::class => 'Tagihan',
+                    default => 'Laporan Kendala',
+                },
+                'status_lama' => $this->nilaiString($log->data_lama, 'status'),
+                'status_baru' => $this->nilaiString($log->data_baru, 'status'),
+                'keputusan' => $log->aksi === 'PUTUSKAN_LAPORAN_KENDALA'
+                    ? $this->nilaiString($log->data_baru, 'keputusan')
+                    : null,
+                'pelaku' => $log->user?->name ?? 'Sistem',
+            ])
+            ->all();
+    }
+
+    /**
+     * Pengguna adalah Klien yang membuat laporan.
+     */
+    public function adalahPelapor(User $user, LaporanKendala $laporan): bool
+    {
+        return $user->isKlien() && $user->id === $laporan->pelapor_id;
+    }
+
+    /**
+     * Pengguna adalah Freelancer yang mengerjakan proyek yang dilaporkan.
+     */
+    public function adalahFreelancerProyek(User $user, LaporanKendala $laporan): bool
+    {
+        $freelancerProfileId = $user->isFreelancer() ? $user->freelancerProfile?->id : null;
+
+        return $freelancerProfileId !== null && $laporan->proyek?->freelancer_profile_id === $freelancerProfileId;
+    }
+
+    private function adaLaporanAktif(int $proyekId): bool
+    {
+        return LaporanKendala::query()
+            ->where('proyek_id', $proyekId)
+            ->whereIn('status', StatusLaporanKendala::aktif())
+            ->exists();
+    }
+
+    private function kunciLaporan(LaporanKendala $laporan): LaporanKendala
+    {
+        return LaporanKendala::query()->whereKey($laporan->getKey())->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Pertahanan berlapis di samping Policy: keputusan laporan hanya oleh Admin.
+     *
+     * @throws AuthorizationException
+     */
+    private function pastikanAdmin(User $admin): void
+    {
+        if (! $admin->isAdmin()) {
+            throw new AuthorizationException('Hanya Admin yang dapat menangani laporan kendala.');
+        }
+    }
+
+    /**
+     * @return Builder<LaporanKendala>
+     */
+    private function queryDenganRelasi(): Builder
+    {
+        return LaporanKendala::query()->with([
+            'pelapor:id,name',
+            'proyek:id,klien_profile_id,freelancer_profile_id,status',
+            'proyek.klienProfile:id,user_id,nama_organisasi',
+            'proyek.klienProfile.user:id,name',
+            'proyek.freelancerProfile:id,user_id',
+            'proyek.freelancerProfile.user:id,name',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $data
+     */
+    private function nilaiString(?array $data, string $kunci): ?string
+    {
+        $nilai = $data[$kunci] ?? null;
+
+        return is_string($nilai) ? $nilai : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function dataAudit(LaporanKendala $laporan): array
+    {
+        return [
+            'proyek_id' => $laporan->proyek_id,
+            'pelapor_id' => $laporan->pelapor_id,
+            'kategori' => $laporan->kategori?->value,
+            'deskripsi' => $laporan->deskripsi,
+            'status' => $laporan->status?->value,
+            'keputusan' => $laporan->keputusan?->value,
+            'tanggapan_admin' => $laporan->tanggapan_admin,
+        ];
+    }
+}
