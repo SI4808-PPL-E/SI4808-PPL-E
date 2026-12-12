@@ -1,9 +1,9 @@
 import { type NavItem } from '@/types';
-import { Landmark, Megaphone, MessageSquareWarning, PiggyBank, Receipt, Star, Wallet } from 'lucide-react';
+import { Landmark, Megaphone, MessageSquareWarning, PiggyBank, Receipt, ShieldAlert, Star, TriangleAlert, Wallet } from 'lucide-react';
 
 /**
  * Navigasi Modul 6 — Pengumuman, Reputasi, Escrow, dan Dompet.
- * PIC: I Gede Satriya (M6-01..04), Galih Hirpana (M6-05)
+ * PIC: I Gede Satriya Pradnya Wiguna (M6-01..05)
  *
  * Tambahkan item menu di array ini.
  * JANGAN mengubah app-sidebar.tsx.
@@ -56,6 +56,20 @@ const navItems: NavItem[] = [
         title: 'Pantau Dompet',
         url: '/admin/dompet',
         icon: PiggyBank,
+        roles: ['Admin'],
+    },
+    // PBI-M6-05 — Laporan kendala (Klien melapor, Freelancer melihat)
+    {
+        title: 'Laporan Kendala',
+        url: '/kendala',
+        icon: TriangleAlert,
+        roles: ['Klien', 'Freelancer'],
+    },
+    // PBI-M6-05 — Antrean dan keputusan laporan kendala (khusus Admin)
+    {
+        title: 'Tangani Kendala',
+        url: '/admin/kendala',
+        icon: ShieldAlert,
         roles: ['Admin'],
     },
 ];

@@ -86,6 +86,7 @@ class AdminLaporanKendalaController extends Controller
                 'putuskan' => $laporan->status === StatusLaporanKendala::DIPROSES,
             ],
             'opsiKeputusan' => KeputusanKendala::nilai(),
+            'minTanggapan' => LaporanKendalaService::MIN_PANJANG_TANGGAPAN,
         ]);
     }
 
