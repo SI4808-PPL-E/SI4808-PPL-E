@@ -189,6 +189,17 @@ Status: Partial CRUD (C, R, U)
 > - Tidak ada batas minimal tarik saldo karena UC-30 tidak menyebutnya. Penarikan harus > 0, maksimal 2 desimal, dan tidak melebihi saldo. Usulan kunci konfigurasi `minimal_tarik_saldo` menunggu Noval/PM.
 > - Kontrak untuk M5-02 (usulan, menunggu review Galih): `TagihanEscrowService::lepasDana(int $proyekId, ?int $aktorUserId = null): array{invoice: Invoice, mutasi: ?MutasiDompet, sudahDiproses: bool}`. Prasyarat: proyek sudah `Selesai` (ditransisikan M5-02 lewat ProyekService pada transaksi yang sama) dan invoice `Dana Ditahan`. Nominal bersih = `nominal_proyek - biaya_freelancer` (snapshot invoice). Urutan lock proyek → invoice → dompet. Panggilan ulang pada invoice `Dilepas` tidak memproses ulang (`sudahDiproses = true`). Kondisi lain melempar `ValidationException` sehingga transaksi pemanggil di-rollback. `lepasDana` tidak mengubah status proyek.
 
+> **Catatan PBI-M6-05 (12 Desember 2026)**:
+> - Kolom `laporan_kendala` tetap seperti tabel di atas. Kode berada di `app/Modules/Kendala/`.
+> - Pelapor hanya Klien pemilik proyek `Berjalan` (UC-31). Freelancer proyek hanya dapat melihat laporan, status, dan tanggapan.
+> - `kategori` (enum aplikasi, belum master data): `Kualitas Hasil Kerja`, `Keterlambatan Pengerjaan`, `Komunikasi`, `Ketidaksesuaian Lingkup`, `Lainnya`. Usulan master data lewat ConfigurationService menunggu Noval/PM.
+> - Alur status `Dilaporkan` → `Diproses` (Admin mulai meninjau) → `Selesai` (Admin memutuskan). `keputusan` dan `tanggapan_admin` hanya terisi saat `Selesai`. Tanggapan wajib diisi, minimal 10 karakter. Opsi B UC-32 ("Ditolak/Selesai") dipetakan ke status `Selesai` dengan keputusan `Lanjutkan Proyek`.
+> - Satu proyek hanya boleh punya satu laporan aktif (`Dilaporkan`/`Diproses`), dijaga oleh indeks unik parsial `laporan_kendala_satu_aktif_per_proyek`.
+> - FK `proyek_id` RESTRICT (jejak sengketa). FK `pelapor_id` CASCADE mengikuti preseden `dompet` (menunggu keputusan PM).
+> - PostgreSQL: CHECK untuk status, keputusan, dan kategori, serta konsistensi `status = 'Selesai'` ⇔ keputusan dan tanggapan terisi.
+> - Kembalikan Dana dijalankan dalam satu transaksi dengan urutan lock proyek → invoice → laporan. Prosesnya: `ProyekService::hentikan()` (Berjalan → Dihentikan), lalu `TagihanEscrowService::kembalikanDana()` (Dana Ditahan → Dikembalikan, mengisi `waktu_kembali`, tanpa mutasi dompet karena refund ke Klien bersifat simulasi), lalu laporan menjadi `Selesai`. Tagihan yang sudah `Dilepas` tidak dapat dikembalikan.
+> - Rincian kasus Admin hanya memuat ringkasan aman: jumlah milestone per status, jumlah bukti per milestone, dan jumlah pesan diskusi. Isi bukti dan diskusi tetap khusus partisipan (mengikuti PBI-M5-02 dan M5-03). Akses penuh Admin untuk sengketa menunggu keputusan PM. Timeline transaksi dibaca read-only dari `log_aktivitas`.
+
 ---
 
 ## Ketergantungan Lintas Modul

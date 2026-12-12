@@ -23,12 +23,13 @@ use Illuminate\Validation\ValidationException;
 /**
  * PBI-M6-03 (KE-23) — Tagihan dan setoran dana escrow (simulasi).
  * PBI-M6-04 (KE-27) — Pelepasan dana escrow ke dompet Freelancer (UC-24).
+ * PBI-M6-05 (KE-28) — Pengembalian dana escrow ke Klien atas keputusan kendala (UC-32).
  *
  * Aturan transaksi (docs/modul-6.md, 00-integrasi.md §4):
  * - Setiap operasi uang berada dalam DB::transaction dengan lockForUpdate.
  * - Urutan lock: proyek -> invoice -> dompet. Jangan dibalik.
  * - Nominal dihitung di server dengan bcmath dari harga proyek dan konfigurasi.
- * - Status proyek hanya diubah lewat ProyekService (aktifkan/batalkan).
+ * - Status proyek hanya diubah lewat ProyekService (aktifkan/batalkan/hentikan).
  */
 class TagihanEscrowService
 {
@@ -291,6 +292,76 @@ class TagihanEscrowService
     }
 
     /**
+     * Pengembalian dana escrow ke Klien (UC-32 Opsi A), dipanggil LaporanKendalaService (PBI-M6-05).
+     *
+     * Prasyarat: proyek sudah Dihentikan (ditransisikan pemanggil lewat ProyekService pada
+     * transaksi yang sama) dan tagihan berstatus Dana Ditahan. Method ini tidak mengubah
+     * status proyek. Kunci proyek -> invoice, ubah tagihan menjadi Dikembalikan dan isi
+     * waktu_kembali, lalu catat audit. Refund ke Klien bersifat simulasi: tidak ada mutasi dompet.
+     *
+     * Idempoten: tagihan yang sudah Dikembalikan tidak diproses ulang (sudahDiproses = true).
+     * Tagihan Dilepas, Belum Dibayar, atau Dibatalkan ditolak dengan ValidationException
+     * sehingga transaksi pemanggil di-rollback.
+     *
+     * @return array{invoice: Invoice, sudahDiproses: bool}
+     *
+     * @throws ValidationException
+     */
+    public function kembalikanDana(int $proyekId, ?int $aktorId = null): array
+    {
+        return DB::transaction(function () use ($proyekId, $aktorId): array {
+            $proyek = Proyek::query()->whereKey($proyekId)->lockForUpdate()->first();
+
+            if (! $proyek) {
+                throw ValidationException::withMessages([
+                    'proyek' => 'Proyek untuk pengembalian dana tidak ditemukan.',
+                ]);
+            }
+
+            $invoice = Invoice::query()->where('proyek_id', $proyek->id)->lockForUpdate()->first();
+
+            if (! $invoice) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Proyek ini belum memiliki tagihan escrow.',
+                ]);
+            }
+
+            if ($invoice->status === StatusInvoice::DIKEMBALIKAN) {
+                return ['invoice' => $invoice, 'sudahDiproses' => true];
+            }
+
+            if ($invoice->status !== StatusInvoice::DANA_DITAHAN) {
+                throw ValidationException::withMessages([
+                    'tagihan' => "Dana tagihan berstatus {$invoice->status->value} tidak dapat dikembalikan.",
+                ]);
+            }
+
+            if ($proyek->status !== StatusProyek::DIHENTIKAN) {
+                throw ValidationException::withMessages([
+                    'proyek' => 'Dana hanya dapat dikembalikan setelah proyek dihentikan.',
+                ]);
+            }
+
+            $dataLama = $this->dataAudit($invoice);
+
+            $invoice->update([
+                'status' => StatusInvoice::DIKEMBALIKAN,
+                'waktu_kembali' => now(),
+            ]);
+
+            $this->logAktivitasService->catat(
+                userId: $aktorId,
+                aksi: 'KEMBALIKAN_DANA_ESCROW',
+                entitas: $invoice,
+                dataLama: $dataLama,
+                dataBaru: $this->dataAudit($invoice)
+            );
+
+            return ['invoice' => $invoice, 'sudahDiproses' => false];
+        });
+    }
+
+    /**
      * Dipanggil scheduler: membatalkan tagihan Belum Dibayar yang lewat jatuh tempo (UC-29 6a).
      * Setiap tagihan diproses dalam transaksi sendiri agar satu kegagalan tidak menahan yang lain.
      */
@@ -505,6 +576,7 @@ class TagihanEscrowService
             'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
             'waktu_bayar' => $invoice->waktu_bayar?->toISOString(),
             'waktu_lepas' => $invoice->waktu_lepas?->toISOString(),
+            'waktu_kembali' => $invoice->waktu_kembali?->toISOString(),
             'waktu_batal' => $invoice->waktu_batal?->toISOString(),
         ];
     }

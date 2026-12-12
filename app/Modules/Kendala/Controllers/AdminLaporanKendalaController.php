@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Kendala\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Kendala\Enums\KeputusanKendala;
+use App\Modules\Kendala\Enums\StatusLaporanKendala;
+use App\Modules\Kendala\Models\LaporanKendala;
+use App\Modules\Kendala\Requests\ProsesLaporanKendalaRequest;
+use App\Modules\Kendala\Requests\PutuskanLaporanKendalaRequest;
+use App\Modules\Kendala\Services\LaporanKendalaService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * PBI-M6-05 — Antrean dan penanganan laporan kendala oleh Admin (UC-32).
+ */
+class AdminLaporanKendalaController extends Controller
+{
+    public function __construct(
+        protected LaporanKendalaService $laporanKendalaService
+    ) {}
+
+    /**
+     * Antrean kasus: Dilaporkan paling atas, dengan filter status opsional.
+     */
+    public function index(Request $request): Response
+    {
+        Gate::authorize('kelola', LaporanKendala::class);
+
+        // Nilai filter di luar enum diabaikan (tampilkan semua), bukan error.
+        $status = StatusLaporanKendala::tryFrom((string) $request->query('status', ''));
+
+        $laporan = $this->laporanKendalaService
+            ->daftarAdmin($status)
+            ->through(fn (LaporanKendala $item) => [
+                'id' => $item->id,
+                'proyek_id' => $item->proyek_id,
+                'pelapor' => $item->pelapor?->name ?? 'Klien',
+                'freelancer' => $item->proyek?->freelancerProfile?->user?->name ?? 'Freelancer',
+                'kategori' => $item->kategori->value,
+                'status' => $item->status->value,
+                'keputusan' => $item->keputusan?->value,
+                'dibuat' => $item->created_at?->toISOString(),
+            ]);
+
+        return Inertia::render('admin/kendala/index', [
+            'laporan' => $laporan,
+            'ringkasan' => $this->laporanKendalaService->ringkasanStatus(),
+            'filter' => ['status' => $status?->value],
+            'daftarStatus' => StatusLaporanKendala::nilai(),
+        ]);
+    }
+
+    /**
+     * Rincian kasus: laporan, ringkasan tinjauan aman, dan timeline transaksi.
+     */
+    public function show(LaporanKendala $laporan): Response
+    {
+        Gate::authorize('kelola', LaporanKendala::class);
+
+        $laporan->load('pelapor:id,name');
+
+        return Inertia::render('admin/kendala/show', [
+            'laporan' => [
+                'id' => $laporan->id,
+                'pelapor' => $laporan->pelapor?->name ?? 'Klien',
+                'kategori' => $laporan->kategori->value,
+                'deskripsi' => $laporan->deskripsi,
+                'status' => $laporan->status->value,
+                'keputusan' => $laporan->keputusan?->value,
+                'tanggapan_admin' => $laporan->tanggapan_admin,
+                'dibuat' => $laporan->created_at?->toISOString(),
+                'diperbarui' => $laporan->updated_at?->toISOString(),
+            ],
+            'tinjauan' => $this->laporanKendalaService->rincianTinjauan($laporan),
+            'timeline' => $this->laporanKendalaService->timeline($laporan),
+            'izin' => [
+                'proses' => $laporan->status === StatusLaporanKendala::DILAPORKAN,
+                'putuskan' => $laporan->status === StatusLaporanKendala::DIPROSES,
+            ],
+            'opsiKeputusan' => KeputusanKendala::nilai(),
+            'minTanggapan' => LaporanKendalaService::MIN_PANJANG_TANGGAPAN,
+        ]);
+    }
+
+    /**
+     * Admin mulai meninjau laporan (Dilaporkan -> Diproses).
+     */
+    public function proses(ProsesLaporanKendalaRequest $request, LaporanKendala $laporan): RedirectResponse
+    {
+        /** @var User $admin */
+        $admin = $request->user();
+        $hasil = $this->laporanKendalaService->proses($admin, $laporan);
+
+        return to_route('admin.kendala.show', $laporan)->with(
+            'success',
+            $hasil['sudahDiproses']
+                ? 'Laporan ini sudah dalam proses peninjauan.'
+                : 'Laporan ditandai Diproses. Silakan tinjau lalu beri keputusan.'
+        );
+    }
+
+    /**
+     * Admin memutuskan laporan: Kembalikan Dana atau Lanjutkan Proyek, dengan tanggapan wajib.
+     */
+    public function putuskan(PutuskanLaporanKendalaRequest $request, LaporanKendala $laporan): RedirectResponse
+    {
+        /** @var User $admin */
+        $admin = $request->user();
+        $keputusan = KeputusanKendala::from($request->string('keputusan')->toString());
+
+        $this->laporanKendalaService->putuskan(
+            $admin,
+            $laporan,
+            $keputusan,
+            $request->string('tanggapan_admin')->toString()
+        );
+
+        return to_route('admin.kendala.show', $laporan)->with(
+            'success',
+            $keputusan === KeputusanKendala::KEMBALIKAN_DANA
+                ? 'Keputusan tersimpan. Proyek dihentikan dan dana escrow dikembalikan ke Klien (simulasi).'
+                : 'Keputusan tersimpan. Proyek dilanjutkan dan dana tetap ditahan di escrow.'
+        );
+    }
+}
