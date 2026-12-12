@@ -84,6 +84,7 @@ class TagihanController extends Controller
                 'status' => $invoice->status->value,
                 'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
                 'waktu_bayar' => $invoice->waktu_bayar?->toISOString(),
+                'waktu_lepas' => $invoice->waktu_lepas?->toISOString(),
                 'waktu_batal' => $invoice->waktu_batal?->toISOString(),
                 'lewat_jatuh_tempo' => $this->menungguSetoranLewat($invoice),
             ],

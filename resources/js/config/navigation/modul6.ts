@@ -1,5 +1,5 @@
 import { type NavItem } from '@/types';
-import { Landmark, Megaphone, MessageSquareWarning, Receipt, Star } from 'lucide-react';
+import { Landmark, Megaphone, MessageSquareWarning, PiggyBank, Receipt, Star, Wallet } from 'lucide-react';
 
 /**
  * Navigasi Modul 6 — Pengumuman, Reputasi, Escrow, dan Dompet.
@@ -42,6 +42,20 @@ const navItems: NavItem[] = [
         title: 'Pantau Escrow',
         url: '/admin/escrow',
         icon: Landmark,
+        roles: ['Admin'],
+    },
+    // PBI-M6-04 — Dompet virtual (saldo, mutasi, tarik saldo simulasi)
+    {
+        title: 'Dompet',
+        url: '/dompet',
+        icon: Wallet,
+        roles: ['Freelancer'],
+    },
+    // PBI-M6-04 — Pemantauan dompet dan pelepasan dana (khusus Admin)
+    {
+        title: 'Pantau Dompet',
+        url: '/admin/dompet',
+        icon: PiggyBank,
         roles: ['Admin'],
     },
 ];
