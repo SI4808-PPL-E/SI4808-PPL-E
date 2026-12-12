@@ -12,6 +12,8 @@ declare(strict_types=1);
 // =============================================================================
 // Tambahkan rute modul ini di bawah. JANGAN mengubah routes/web.php.
 
+use App\Modules\Kendala\Controllers\AdminLaporanKendalaController;
+use App\Modules\Kendala\Controllers\LaporanKendalaController;
 use App\Modules\Pembayaran\Controllers\AdminDompetController;
 use App\Modules\Pembayaran\Controllers\AdminEscrowController;
 use App\Modules\Pembayaran\Controllers\DompetController;
@@ -86,5 +88,27 @@ Route::middleware(['auth'])->group(function () {
         ->group(function () {
             Route::get('/', [AdminDompetController::class, 'index'])->name('index');
             Route::get('/{dompet}', [AdminDompetController::class, 'show'])->whereNumber('dompet')->name('show');
+        });
+
+    // PBI-M6-05 — Laporan kendala: Klien pelapor dan Freelancer proyek melihat (UC-31)
+    Route::middleware(['role:Klien,Freelancer'])->group(function () {
+        Route::get('/kendala', [LaporanKendalaController::class, 'index'])->name('kendala.index');
+        Route::get('/kendala/{laporan}', [LaporanKendalaController::class, 'show'])->whereNumber('laporan')->name('kendala.show');
+    });
+
+    // PBI-M6-05 — Membuat laporan kendala, khusus Klien (UC-31)
+    Route::middleware(['role:Klien'])->group(function () {
+        Route::post('/kendala', [LaporanKendalaController::class, 'store'])->name('kendala.store');
+    });
+
+    // PBI-M6-05 — Antrean, proses, dan keputusan laporan kendala (khusus Admin, UC-32)
+    Route::middleware(['role:Admin'])
+        ->prefix('admin/kendala')
+        ->name('admin.kendala.')
+        ->group(function () {
+            Route::get('/', [AdminLaporanKendalaController::class, 'index'])->name('index');
+            Route::get('/{laporan}', [AdminLaporanKendalaController::class, 'show'])->whereNumber('laporan')->name('show');
+            Route::patch('/{laporan}/proses', [AdminLaporanKendalaController::class, 'proses'])->whereNumber('laporan')->name('proses');
+            Route::patch('/{laporan}/putuskan', [AdminLaporanKendalaController::class, 'putuskan'])->whereNumber('laporan')->name('putuskan');
         });
 });
