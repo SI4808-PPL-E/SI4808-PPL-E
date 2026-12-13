@@ -189,6 +189,22 @@ Status: Partial CRUD (C, R, U)
 > - Tidak ada batas minimal tarik saldo karena UC-30 tidak menyebutnya. Penarikan harus > 0, maksimal 2 desimal, dan tidak melebihi saldo. Usulan kunci konfigurasi `minimal_tarik_saldo` menunggu Noval/PM.
 > - Kontrak untuk M5-02 (usulan, menunggu review Galih): `TagihanEscrowService::lepasDana(int $proyekId, ?int $aktorUserId = null): array{invoice: Invoice, mutasi: ?MutasiDompet, sudahDiproses: bool}`. Prasyarat: proyek sudah `Selesai` (ditransisikan M5-02 lewat ProyekService pada transaksi yang sama) dan invoice `Dana Ditahan`. Nominal bersih = `nominal_proyek - biaya_freelancer` (snapshot invoice). Urutan lock proyek → invoice → dompet. Panggilan ulang pada invoice `Dilepas` tidak memproses ulang (`sudahDiproses = true`). Kondisi lain melempar `ValidationException` sehingga transaksi pemanggil di-rollback. `lepasDana` tidak mengubah status proyek.
 
+> **Catatan PBI-M6-05 (12 Desember 2026)**:
+> - Kolom `laporan_kendala` tetap seperti tabel di atas. Kode berada di `app/Modules/Kendala/`.
+> - Pelapor hanya Klien pemilik proyek `Berjalan` (UC-31). Freelancer proyek hanya dapat melihat laporan, status, dan tanggapan.
+> - `kategori` (enum aplikasi, belum master data): `Kualitas Hasil Kerja`, `Keterlambatan Pengerjaan`, `Komunikasi`, `Ketidaksesuaian Lingkup`, `Lainnya`. Usulan master data lewat ConfigurationService menunggu Noval/PM.
+> - Alur status `Dilaporkan` → `Diproses` (Admin mulai meninjau) → `Selesai` (Admin memutuskan). `keputusan` dan `tanggapan_admin` hanya terisi saat `Selesai`. Tanggapan wajib diisi, minimal 10 karakter. Opsi B UC-32 ("Ditolak/Selesai") dipetakan ke status `Selesai` dengan keputusan `Lanjutkan Proyek`.
+> - Satu proyek hanya boleh punya satu laporan aktif (`Dilaporkan`/`Diproses`), dijaga oleh indeks unik parsial `laporan_kendala_satu_aktif_per_proyek`.
+> - FK `proyek_id` RESTRICT (jejak sengketa). FK `pelapor_id` CASCADE mengikuti preseden `dompet` (menunggu keputusan PM).
+> - PostgreSQL: CHECK untuk status, keputusan, dan kategori, serta konsistensi `status = 'Selesai'` ⇔ keputusan dan tanggapan terisi.
+> - Kembalikan Dana dijalankan dalam satu transaksi dengan urutan lock proyek → invoice → laporan. Prosesnya: `ProyekService::hentikan()` (Berjalan → Dihentikan), lalu `TagihanEscrowService::kembalikanDana()` (Dana Ditahan → Dikembalikan, mengisi `waktu_kembali`, tanpa mutasi dompet karena refund ke Klien bersifat simulasi), lalu laporan menjadi `Selesai`. Tagihan yang sudah `Dilepas` tidak dapat dikembalikan.
+> - **Kontrak akses Admin UC-32 (disetujui PM/PIC M5 Galih, 13 Desember 2026)**: Admin membaca bukti kerja dan diskusi proyek **hanya untuk proyek laporan yang dibuka**, read-only.
+>   - Berlaku untuk laporan `Dilaporkan`, `Diproses`, dan `Selesai`. Laporan `Selesai` tetap dapat dibaca untuk audit, tetapi keputusannya tidak dapat diubah. Tidak ada perpanjangan retensi, pemulihan data terhapus, maupun snapshot historis.
+>   - Model M5 hanya dibaca dari `LaporanKendalaService`; file dan policy M5 tidak diubah. Otorisasi: middleware `role:Admin` + `LaporanKendalaPolicy::kelola`. Workspace M5 (`/proyek/{proyek}`) tetap tidak menampilkan bukti/diskusi untuk Admin, dan endpoint tulis M5 tetap menolak Admin.
+>   - Unduh bukti: `GET /admin/kendala/{laporan}/bukti/{bukti}`. Bukti dicari lewat rantai laporan → proyek → milestone → submission. Bukti proyek lain atau berkas tidak ada → 404, non-Admin → 403, tamu → login. Berkas dikirim sebagai attachment dari disk privat dengan `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`, nama unduhan `bukti-kerja-{id}.{ext}`.
+>   - Payload halaman hanya field terpilih; `file_path` dan URL storage tidak dikirim. Tautan hanya ditampilkan bila skemanya HTTP(S) dan tidak di-fetch server. Diskusi read-only (tanpa form kirim); pesan terhapus hanya tampil sebagai penanda tanpa isi.
+>   - Timeline transaksi dibaca read-only dari `log_aktivitas`.
+
 ---
 
 ## Ketergantungan Lintas Modul
