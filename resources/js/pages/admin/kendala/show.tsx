@@ -34,9 +34,28 @@ type Tinjauan = {
     } | null;
     milestone: {
         per_status: { status: string; jumlah: number }[];
-        daftar: { urutan: number; status: string | null; jumlah_bukti: number }[];
+        daftar: { urutan: number; judul: string; status: string | null; jumlah_bukti: number; bukti: Bukti[] }[];
     };
-    jumlah_diskusi: number;
+    diskusi: (Pesan & { balasan: Pesan[] })[];
+};
+
+type Bukti = {
+    id: number;
+    catatan_freelancer: string | null;
+    umpan_balik_klien: string | null;
+    tautan: string | null;
+    dikirim_pada: string | null;
+    nama_unduhan: string | null;
+    unduh_url: string | null;
+};
+
+type Pesan = {
+    id: number;
+    user: string;
+    created_at: string | null;
+    is_deleted: boolean;
+    pesan?: string;
+    diubah?: boolean;
 };
 
 type Peristiwa = {
@@ -66,6 +85,33 @@ function Baris({ label, nilai }: { label: string; nilai: ReactNode }) {
         <div className="flex items-center justify-between gap-4 py-2">
             <dt className="text-muted-foreground text-sm">{label}</dt>
             <dd className="text-right text-sm tabular-nums">{nilai}</dd>
+        </div>
+    );
+}
+
+// Lapis kedua di samping server: hanya tautan HTTP(S) yang dijadikan link.
+function tautanAman(tautan: string | null): string | null {
+    if (!tautan) return null;
+
+    try {
+        return ['http:', 'https:'].includes(new URL(tautan).protocol) ? tautan : null;
+    } catch {
+        return null;
+    }
+}
+
+function ItemPesan({ pesan }: { pesan: Pesan }) {
+    return (
+        <div className="text-sm">
+            <div className="text-muted-foreground text-xs">
+                {pesan.user} · {formatWaktu(pesan.created_at)}
+                {pesan.diubah ? ' · diubah' : ''}
+            </div>
+            {pesan.is_deleted ? (
+                <p className="text-muted-foreground mt-1 italic">Pesan ini telah dihapus.</p>
+            ) : (
+                <p className="mt-1 whitespace-pre-line">{pesan.pesan}</p>
+            )}
         </div>
     );
 }
@@ -164,22 +210,18 @@ export default function TinjauKendala({ laporan, tinjauan, timeline, izin, opsiK
                 </div>
 
                 <section className="rounded-xl border p-5">
-                    <h2 className="text-sm font-semibold">Ringkasan pengerjaan</h2>
+                    <h2 className="text-sm font-semibold">Bukti kerja & timeline pengerjaan</h2>
                     <p className="text-muted-foreground mt-1 text-xs">
-                        Isi bukti kerja dan percakapan diskusi hanya dapat dibaca partisipan proyek. Admin melihat ringkasan jumlah.
+                        Read-only, terbatas pada proyek kasus ini. Data ditampilkan sesuai kondisi saat ini; data yang sudah dihapus tidak dipulihkan.
                     </p>
 
-                    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-6">
+                    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
                         {tinjauan.milestone.per_status.map((s) => (
                             <div key={s.status} className="rounded-lg border p-3">
                                 <div className="text-muted-foreground text-xs">{s.status}</div>
                                 <div className="text-lg font-semibold tabular-nums">{s.jumlah}</div>
                             </div>
                         ))}
-                        <div className="rounded-lg border p-3">
-                            <div className="text-muted-foreground text-xs">Pesan diskusi</div>
-                            <div className="text-lg font-semibold tabular-nums">{tinjauan.jumlah_diskusi}</div>
-                        </div>
                     </div>
 
                     {tinjauan.milestone.daftar.length === 0 ? (
@@ -187,24 +229,87 @@ export default function TinjauKendala({ laporan, tinjauan, timeline, izin, opsiK
                             Proyek ini belum memiliki milestone.
                         </div>
                     ) : (
-                        <table className="mt-4 w-full text-left text-sm">
-                            <thead className="text-muted-foreground text-xs">
-                                <tr>
-                                    <th className="py-2 font-semibold">Milestone</th>
-                                    <th className="py-2 font-semibold">Status</th>
-                                    <th className="py-2 text-right font-semibold">Jumlah bukti</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                {tinjauan.milestone.daftar.map((m) => (
-                                    <tr key={m.urutan}>
-                                        <td className="py-2">Milestone {m.urutan}</td>
-                                        <td className="py-2">{m.status ?? '-'}</td>
-                                        <td className="py-2 text-right tabular-nums">{m.jumlah_bukti}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                        <ol className="mt-4 flex flex-col gap-4">
+                            {tinjauan.milestone.daftar.map((m) => (
+                                <li key={m.urutan} className="rounded-lg border p-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="text-sm font-medium">
+                                            {m.urutan}. {m.judul}
+                                        </span>
+                                        <span className="text-muted-foreground text-xs">
+                                            {m.status ?? '-'} · {m.jumlah_bukti} bukti
+                                        </span>
+                                    </div>
+
+                                    {m.bukti.length === 0 ? (
+                                        <p className="text-muted-foreground mt-2 text-xs">Belum ada bukti kerja.</p>
+                                    ) : (
+                                        <ul className="mt-3 divide-y border-t">
+                                            {m.bukti.map((b) => {
+                                                const tautan = tautanAman(b.tautan);
+
+                                                return (
+                                                    <li key={b.id} className="flex flex-col gap-1 py-3 text-sm">
+                                                        <span className="text-muted-foreground text-xs">Dikirim {formatWaktu(b.dikirim_pada)}</span>
+                                                        {b.catatan_freelancer && <p className="whitespace-pre-line">{b.catatan_freelancer}</p>}
+                                                        {b.umpan_balik_klien && (
+                                                            <p className="text-muted-foreground whitespace-pre-line">
+                                                                Umpan balik Klien: {b.umpan_balik_klien}
+                                                            </p>
+                                                        )}
+                                                        <div className="flex flex-wrap gap-4">
+                                                            {b.unduh_url && (
+                                                                <a href={b.unduh_url} className="text-primary hover:underline">
+                                                                    Unduh {b.nama_unduhan}
+                                                                </a>
+                                                            )}
+                                                            {tautan && (
+                                                                <a
+                                                                    href={tautan}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer nofollow"
+                                                                    className="text-primary break-all hover:underline"
+                                                                >
+                                                                    {tautan}
+                                                                </a>
+                                                            )}
+                                                        </div>
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
+                    )}
+                </section>
+
+                <section className="rounded-xl border p-5">
+                    <h2 className="text-sm font-semibold">Diskusi proyek</h2>
+                    <p className="text-muted-foreground mt-1 text-xs">Read-only. Admin tidak dapat mengirim pesan di diskusi proyek.</p>
+
+                    {tinjauan.diskusi.length === 0 ? (
+                        <div className="text-muted-foreground mt-4 rounded-lg border border-dashed p-6 text-center text-sm">
+                            Belum ada pesan diskusi pada proyek ini.
+                        </div>
+                    ) : (
+                        <ul className="mt-4 divide-y">
+                            {tinjauan.diskusi.map((p) => (
+                                <li key={p.id} className="py-3">
+                                    <ItemPesan pesan={p} />
+                                    {p.balasan.length > 0 && (
+                                        <ul className="mt-3 flex flex-col gap-3 border-l pl-4">
+                                            {p.balasan.map((b) => (
+                                                <li key={b.id}>
+                                                    <ItemPesan pesan={b} />
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
                     )}
                 </section>
 
