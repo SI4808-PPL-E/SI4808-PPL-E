@@ -44,7 +44,9 @@ class LaporanKendalaPolicy
     }
 
     /**
-     * Antrean, tinjauan, proses, dan keputusan laporan hanya Admin (UC-32).
+     * Antrean, tinjauan, proses, dan keputusan laporan hanya Admin (UC-32). Termasuk membaca
+     * bukti kerja dan diskusi proyek laporan (read-only) serta mengunduh bukti, untuk laporan
+     * Dilaporkan, Diproses, maupun Selesai. Cakupan proyek dijaga LaporanKendalaService.
      */
     public function kelola(User $user): bool
     {

@@ -108,6 +108,9 @@ Route::middleware(['auth'])->group(function () {
         ->group(function () {
             Route::get('/', [AdminLaporanKendalaController::class, 'index'])->name('index');
             Route::get('/{laporan}', [AdminLaporanKendalaController::class, 'show'])->whereNumber('laporan')->name('show');
+            Route::get('/{laporan}/bukti/{bukti}', [AdminLaporanKendalaController::class, 'unduhBukti'])
+                ->whereNumber(['laporan', 'bukti'])
+                ->name('bukti.unduh');
             Route::patch('/{laporan}/proses', [AdminLaporanKendalaController::class, 'proses'])->whereNumber('laporan')->name('proses');
             Route::patch('/{laporan}/putuskan', [AdminLaporanKendalaController::class, 'putuskan'])->whereNumber('laporan')->name('putuskan');
         });

@@ -15,8 +15,10 @@ use App\Modules\Kendala\Services\LaporanKendalaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * PBI-M6-05 — Antrean dan penanganan laporan kendala oleh Admin (UC-32).
@@ -59,7 +61,8 @@ class AdminLaporanKendalaController extends Controller
     }
 
     /**
-     * Rincian kasus: laporan, ringkasan tinjauan aman, dan timeline transaksi.
+     * Rincian kasus: laporan, bukti kerja dan diskusi proyek (read-only), serta timeline transaksi.
+     * Laporan Selesai tetap dapat dibaca untuk audit; keputusannya tidak dapat diubah.
      */
     public function show(LaporanKendala $laporan): Response
     {
@@ -87,6 +90,26 @@ class AdminLaporanKendalaController extends Controller
             ],
             'opsiKeputusan' => KeputusanKendala::nilai(),
             'minTanggapan' => LaporanKendalaService::MIN_PANJANG_TANGGAPAN,
+        ]);
+    }
+
+    /**
+     * Unduh berkas bukti kerja kasus dari disk privat (kontrak UC-32).
+     * Bukti di luar proyek laporan atau berkas yang tidak ada menghasilkan 404.
+     */
+    public function unduhBukti(LaporanKendala $laporan, string $bukti): StreamedResponse
+    {
+        Gate::authorize('kelola', LaporanKendala::class);
+
+        $submission = $this->laporanKendalaService->buktiKasus($laporan, (int) $bukti);
+        $disk = Storage::disk('local');
+        $path = $submission?->file_path;
+
+        abort_unless($submission !== null && $path !== null && $disk->exists($path), 404);
+
+        return $disk->download($path, $this->laporanKendalaService->namaUnduhanBukti($submission), [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

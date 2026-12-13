@@ -17,12 +17,14 @@ use App\Modules\Proyek\Enums\StatusTask;
 use App\Modules\Proyek\Models\DiskusiProyek;
 use App\Modules\Proyek\Models\Milestone;
 use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Proyek\Models\Submission;
 use App\Modules\Proyek\Services\ProyekService;
 use App\Modules\Shared\Models\LogAktivitas;
 use App\Modules\Shared\Services\LogAktivitasService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -35,6 +37,8 @@ use Illuminate\Validation\ValidationException;
  * - Status proyek hanya diubah lewat ProyekService, status tagihan lewat TagihanEscrowService.
  * - Keputusan hanya dapat diambil sekali (laporan Selesai tidak diproses ulang).
  * - Tidak ada notifikasi: perubahan status terlihat di halaman laporan.
+ * - Admin membaca bukti kerja dan diskusi proyek laporan secara read-only (kontrak UC-32);
+ *   model M5 hanya dibaca dari service ini, file/policy M5 tidak diubah.
  */
 class LaporanKendalaService
 {
@@ -343,16 +347,18 @@ class LaporanKendalaService
     }
 
     /**
-     * Ringkasan tinjauan kasus untuk Admin, read-only.
+     * Rincian tinjauan kasus untuk Admin, read-only (kontrak UC-32, ACC PM 13 Desember 2026).
      *
-     * Hanya data aman: isi, catatan, tautan, dan berkas bukti kerja serta isi diskusi tetap
-     * khusus partisipan proyek (PBI-M5-02, PBI-M5-03). Admin menerima jumlah saja.
+     * Akses terbatas pada proyek laporan ini dan berlaku untuk laporan Dilaporkan, Diproses,
+     * dan Selesai. Data dibaca apa adanya saat ini (tanpa snapshot, tanpa memulihkan data
+     * terhapus). Model M5 hanya dibaca di sini; berkas bukti tidak pernah dikirim sebagai
+     * file_path atau URL storage, hanya nama unduhan aman dan rute unduh Admin.
      *
      * @return array{
      *     proyek: array{id: int, status: ?string, harga: string, tgl_mulai: ?string, klien: string, freelancer: string},
      *     tagihan: ?array{id: int, status: string, total: string, waktu_bayar: ?string, waktu_lepas: ?string, waktu_kembali: ?string},
-     *     milestone: array{per_status: list<array{status: string, jumlah: int}>, daftar: list<array{urutan: int, status: ?string, jumlah_bukti: int}>},
-     *     jumlah_diskusi: int
+     *     milestone: array{per_status: list<array{status: string, jumlah: int}>, daftar: list<array<string, mixed>>},
+     *     diskusi: list<array<string, mixed>>
      * }
      */
     public function rincianTinjauan(LaporanKendala $laporan): array
@@ -370,7 +376,7 @@ class LaporanKendalaService
 
         $milestones = Milestone::query()
             ->where('proyek_id', $proyek->id)
-            ->withCount('submissions')
+            ->with(['submissions' => fn (HasMany $query) => $query->latest('id')])
             ->orderBy('id')
             ->get();
 
@@ -398,13 +404,116 @@ class LaporanKendalaService
                 ], StatusTask::cases()),
                 'daftar' => $milestones->values()->map(fn (Milestone $milestone, int $indeks): array => [
                     'urutan' => $indeks + 1,
+                    'judul' => $milestone->judul,
                     'status' => $milestone->status?->value,
-                    'jumlah_bukti' => (int) $milestone->submissions_count,
+                    'jumlah_bukti' => $milestone->submissions->count(),
+                    'bukti' => $milestone->submissions
+                        ->map(fn (Submission $bukti): array => $this->serialisasiBukti($laporan, $bukti))
+                        ->all(),
                 ])->all(),
             ],
-            // SoftDeletes: pesan yang dihapus tidak dihitung.
-            'jumlah_diskusi' => DiskusiProyek::query()->where('proyek_id', $proyek->id)->count(),
+            'diskusi' => $this->diskusiKasus($proyek->id),
         ];
+    }
+
+    /**
+     * Bukti kerja yang termasuk kasus: dicari lewat rantai laporan -> proyek -> milestone -> submission.
+     * Bukti dari proyek lain menghasilkan null (dipetakan ke 404 oleh controller).
+     */
+    public function buktiKasus(LaporanKendala $laporan, int $buktiId): ?Submission
+    {
+        return Submission::query()
+            ->whereKey($buktiId)
+            ->whereHas('milestone', fn (Builder $query) => $query->where('proyek_id', $laporan->proyek_id))
+            ->first();
+    }
+
+    /**
+     * Nama berkas unduhan yang aman (tanpa nama asli maupun jalur penyimpanan).
+     */
+    public function namaUnduhanBukti(Submission $bukti): ?string
+    {
+        if ($bukti->file_path === null) {
+            return null;
+        }
+
+        $ekstensi = preg_replace('/[^a-z0-9]/', '', strtolower(pathinfo($bukti->file_path, PATHINFO_EXTENSION)));
+
+        return 'bukti-kerja-'.$bukti->id.($ekstensi !== '' ? '.'.$ekstensi : '');
+    }
+
+    /**
+     * Field terpilih bukti kerja. file_path tidak dikirim; tautan hanya bila skemanya HTTP(S)
+     * dan tidak pernah di-fetch oleh server.
+     *
+     * @return array{id: int, catatan_freelancer: ?string, umpan_balik_klien: ?string, tautan: ?string, dikirim_pada: ?string, nama_unduhan: ?string, unduh_url: ?string}
+     */
+    private function serialisasiBukti(LaporanKendala $laporan, Submission $bukti): array
+    {
+        $namaUnduhan = $this->namaUnduhanBukti($bukti);
+        $skema = is_string($bukti->tautan) ? strtolower((string) parse_url($bukti->tautan, PHP_URL_SCHEME)) : '';
+
+        return [
+            'id' => $bukti->id,
+            'catatan_freelancer' => $bukti->catatan_freelancer,
+            'umpan_balik_klien' => $bukti->umpan_balik_klien,
+            'tautan' => in_array($skema, ['http', 'https'], true) ? $bukti->tautan : null,
+            'dikirim_pada' => $bukti->created_at?->toISOString(),
+            'nama_unduhan' => $namaUnduhan,
+            'unduh_url' => $namaUnduhan !== null
+                ? route('admin.kendala.bukti.unduh', ['laporan' => $laporan->id, 'bukti' => $bukti->id])
+                : null,
+        ];
+    }
+
+    /**
+     * Diskusi proyek berulir (satu tingkat balasan), read-only untuk Admin.
+     * Pesan terhapus hanya dikirim sebagai penanda tanpa isi agar utas tetap utuh.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function diskusiKasus(int $proyekId): array
+    {
+        return DiskusiProyek::query()
+            ->withTrashed()
+            ->where('proyek_id', $proyekId)
+            ->whereNull('parent_id')
+            ->with([
+                'user:id,name',
+                'replies' => fn (HasMany $query) => $query
+                    ->withTrashed()
+                    ->with('user:id,name')
+                    ->orderBy('created_at')
+                    ->orderBy('id'),
+            ])
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (DiskusiProyek $pesan): array => [
+                ...$this->serialisasiPesan($pesan),
+                'balasan' => $pesan->replies
+                    ->map(fn (DiskusiProyek $balasan): array => $this->serialisasiPesan($balasan))
+                    ->all(),
+            ])
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serialisasiPesan(DiskusiProyek $pesan): array
+    {
+        $dasar = [
+            'id' => $pesan->id,
+            'user' => $pesan->user?->name ?? 'Pengguna',
+            'created_at' => $pesan->created_at?->toISOString(),
+        ];
+
+        if ($pesan->trashed()) {
+            return [...$dasar, 'is_deleted' => true];
+        }
+
+        return [...$dasar, 'is_deleted' => false, 'pesan' => $pesan->pesan, 'diubah' => $pesan->isDiubah()];
     }
 
     /**
