@@ -20,13 +20,16 @@ use App\Modules\Profil\Models\KlienProfile;
 use App\Modules\Proyek\Enums\StatusProyek;
 use App\Modules\Proyek\Enums\StatusTask;
 use App\Modules\Proyek\Models\DiskusiProyek;
+use App\Modules\Proyek\Models\Milestone;
 use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Proyek\Models\Submission;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\LogAktivitas;
 use Database\Seeders\PengaturanSistemSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
@@ -59,6 +62,7 @@ class LaporanKendalaTest extends TestCase
         parent::setUp();
 
         $this->seed(PengaturanSistemSeeder::class);
+        Storage::fake('local');
         $this->tagihan = app(TagihanEscrowService::class);
         $this->service = app(LaporanKendalaService::class);
         $this->admin = User::factory()->create(['role' => Role::ADMIN, 'name' => 'Admin Kendala']);
@@ -136,6 +140,40 @@ class LaporanKendalaTest extends TestCase
     private function isianKeputusan(KeputusanKendala $keputusan, string $tanggapan = self::TANGGAPAN): array
     {
         return ['keputusan' => $keputusan->value, 'tanggapan_admin' => $tanggapan, 'konfirmasi' => true];
+    }
+
+    /**
+     * Milestone dengan satu bukti berkas (disk privat palsu) dan satu bukti tautan non-HTTP(S).
+     *
+     * @param  array{proyek: Proyek}  $data
+     * @return array{milestone: Milestone, berkas: Submission, tautan: Submission, path: string}
+     */
+    private function buktiKerja(array $data, string $judul = 'Desain halaman utama'): array
+    {
+        $milestone = $data['proyek']->milestones()->create([
+            'judul' => $judul,
+            'bobot_nominal' => '400000.00',
+            'deadline' => now()->addWeek(),
+            'status' => StatusTask::DONE,
+        ]);
+
+        $path = 'bukti-kerja/'.$data['proyek']->id.'/hasil-asli-rahasia.pdf';
+        Storage::disk('local')->put($path, '%PDF-1.4 isi bukti kerja');
+
+        $berkas = $milestone->submissions()->create([
+            'file_path' => $path,
+            'tautan' => 'https://contoh.test/hasil-desain',
+            'catatan_freelancer' => 'Catatan bukti dari Freelancer',
+            'umpan_balik_klien' => 'Umpan balik dari Klien',
+        ]);
+        $tautan = $milestone->submissions()->create(['tautan' => 'javascript:alert(1)']);
+
+        return ['milestone' => $milestone, 'berkas' => $berkas, 'tautan' => $tautan, 'path' => $path];
+    }
+
+    private function urlUnduh(LaporanKendala $laporan, Submission $bukti): string
+    {
+        return route('admin.kendala.bukti.unduh', ['laporan' => $laporan->id, 'bukti' => $bukti->id]);
     }
 
     private function jumlahLog(string $aksi): int
@@ -520,10 +558,12 @@ class LaporanKendalaTest extends TestCase
     {
         $data = $this->proyekDidanai();
         $laporan = $this->laporDiproses($data);
+        $bukti = $this->buktiKerja($data)['berkas'];
 
         foreach ([$data['klien'], $data['freelancer']] as $user) {
             $this->actingAs($user)->get(route('admin.kendala.index'))->assertForbidden();
             $this->actingAs($user)->get(route('admin.kendala.show', $laporan))->assertForbidden();
+            $this->actingAs($user)->get($this->urlUnduh($laporan, $bukti))->assertForbidden();
             $this->actingAs($user)->patch(route('admin.kendala.proses', $laporan), ['konfirmasi' => true])->assertForbidden();
             $this->actingAs($user)
                 ->patch(route('admin.kendala.putuskan', $laporan), $this->isianKeputusan(KeputusanKendala::KEMBALIKAN_DANA))
@@ -544,10 +584,13 @@ class LaporanKendalaTest extends TestCase
 
     public function test_tamu_diarahkan_ke_login(): void
     {
-        $laporan = $this->lapor($this->proyekDidanai());
+        $data = $this->proyekDidanai();
+        $laporan = $this->lapor($data);
+        $bukti = $this->buktiKerja($data)['berkas'];
 
         $this->get(route('kendala.index'))->assertRedirect(route('login'));
         $this->get(route('admin.kendala.show', $laporan))->assertRedirect(route('login'));
+        $this->get($this->urlUnduh($laporan, $bukti))->assertRedirect(route('login'));
         $this->patch(route('admin.kendala.proses', $laporan), ['konfirmasi' => true])->assertRedirect(route('login'));
     }
 
@@ -710,55 +753,172 @@ class LaporanKendalaTest extends TestCase
     }
 
     // ---------------------------------------------------------------------
-    // Batas data Admin (PBI-M5-02 & M5-03: isi bukti dan diskusi khusus partisipan)
+    // Kontrak UC-32 (ACC PM 13 Des): Admin membaca bukti & diskusi kasus, read-only
     // ---------------------------------------------------------------------
 
-    public function test_rincian_admin_hanya_memuat_jumlah_tanpa_isi_bukti_dan_diskusi(): void
+    public function test_rincian_admin_memuat_isi_bukti_dan_diskusi_tanpa_file_path(): void
     {
         $data = $this->proyekDidanai();
         $proyek = $data['proyek'];
-        $milestoneSelesai = $proyek->milestones()->create([
-            'judul' => 'Judul milestone rahasia',
-            'bobot_nominal' => '400000.00',
-            'deadline' => now()->addWeek(),
-            'status' => StatusTask::DONE,
-        ]);
+        $bukti = $this->buktiKerja($data);
         $proyek->milestones()->create([
             'judul' => 'Milestone kedua',
             'bobot_nominal' => '600000.00',
             'deadline' => now()->addWeeks(2),
             'status' => StatusTask::IN_PROGRESS,
         ]);
-        $milestoneSelesai->submissions()->create([
-            'file_path' => 'bukti-kerja/rahasia-berkas.pdf',
-            'tautan' => 'https://contoh.test/tautan-rahasia',
-            'catatan_freelancer' => 'Catatan bukti rahasia',
-        ]);
-        $milestoneSelesai->submissions()->create(['tautan' => 'https://contoh.test/bukti-kedua']);
-        DiskusiProyek::create(['proyek_id' => $proyek->id, 'user_id' => $data['freelancer']->id, 'pesan' => 'Isi diskusi rahasia partisipan']);
-        DiskusiProyek::create(['proyek_id' => $proyek->id, 'user_id' => $data['klien']->id, 'pesan' => 'Pesan kedua'])->delete();
+        $pesan = DiskusiProyek::create(['proyek_id' => $proyek->id, 'user_id' => $data['freelancer']->id, 'pesan' => 'Isi diskusi partisipan']);
+        DiskusiProyek::create(['proyek_id' => $proyek->id, 'user_id' => $data['klien']->id, 'parent_id' => $pesan->id, 'pesan' => 'Balasan dari Klien']);
+        DiskusiProyek::create(['proyek_id' => $proyek->id, 'user_id' => $data['klien']->id, 'pesan' => 'Pesan yang sudah dihapus'])->delete();
+        $laporan = $this->lapor($data);
 
         $props = $this->actingAs($this->admin)
-            ->get(route('admin.kendala.show', $this->lapor($data)))
+            ->get(route('admin.kendala.show', $laporan))
             ->assertOk()
             ->inertiaProps();
 
-        $json = (string) json_encode($props);
-        foreach (['Judul milestone rahasia', 'rahasia-berkas.pdf', 'tautan-rahasia', 'Catatan bukti rahasia', 'Isi diskusi rahasia partisipan', 'file_path'] as $rahasia) {
-            $this->assertStringNotContainsString($rahasia, $json);
+        $json = (string) json_encode($props, JSON_UNESCAPED_SLASHES);
+        foreach (['Desain halaman utama', 'Catatan bukti dari Freelancer', 'Umpan balik dari Klien', 'https://contoh.test/hasil-desain', 'Isi diskusi partisipan', 'Balasan dari Klien'] as $isi) {
+            $this->assertStringContainsString($isi, $json);
+        }
+        foreach (['file_path', $bukti['path'], 'hasil-asli-rahasia', '/storage/', 'javascript:', 'Pesan yang sudah dihapus'] as $terlarang) {
+            $this->assertStringNotContainsString($terlarang, $json);
         }
 
-        $this->assertSame(1, $props['tinjauan']['jumlah_diskusi']);
+        $daftar = $props['tinjauan']['milestone']['daftar'];
+        $this->assertSame(['Desain halaman utama', 'Milestone kedua'], array_column($daftar, 'judul'));
+        $this->assertSame([2, 0], array_column($daftar, 'jumlah_bukti'));
+
+        $perBukti = collect($daftar[0]['bukti'])->keyBy('id');
         $this->assertSame([
-            ['urutan' => 1, 'status' => 'Done', 'jumlah_bukti' => 2],
-            ['urutan' => 2, 'status' => 'In Progress', 'jumlah_bukti' => 0],
-        ], $props['tinjauan']['milestone']['daftar']);
+            'id' => $bukti['berkas']->id,
+            'catatan_freelancer' => 'Catatan bukti dari Freelancer',
+            'umpan_balik_klien' => 'Umpan balik dari Klien',
+            'tautan' => 'https://contoh.test/hasil-desain',
+            'dikirim_pada' => $bukti['berkas']->created_at?->toISOString(),
+            'nama_unduhan' => 'bukti-kerja-'.$bukti['berkas']->id.'.pdf',
+            'unduh_url' => $this->urlUnduh($laporan, $bukti['berkas']),
+        ], $perBukti[$bukti['berkas']->id]);
+        $this->assertNull($perBukti[$bukti['tautan']->id]['tautan']);
+        $this->assertNull($perBukti[$bukti['tautan']->id]['unduh_url']);
+
+        $diskusi = $props['tinjauan']['diskusi'];
+        $this->assertCount(2, $diskusi);
+        $this->assertSame('Isi diskusi partisipan', $diskusi[0]['pesan']);
+        $this->assertSame('Balasan dari Klien', $diskusi[0]['balasan'][0]['pesan']);
+        $this->assertTrue($diskusi[1]['is_deleted']);
+        $this->assertArrayNotHasKey('pesan', $diskusi[1]);
+
         $perStatus = collect($props['tinjauan']['milestone']['per_status'])->pluck('jumlah', 'status');
         $this->assertSame(1, $perStatus['Done']);
         $this->assertSame(1, $perStatus['In Progress']);
         $this->assertSame(0, $perStatus['To-Do']);
         $this->assertSame('Dana Ditahan', $props['tinjauan']['tagihan']['status']);
         $this->assertSame(['proses' => true, 'putuskan' => false], $props['izin']);
+    }
+
+    public function test_admin_mengunduh_bukti_kasus_dengan_header_aman(): void
+    {
+        $data = $this->proyekDidanai();
+        $bukti = $this->buktiKerja($data)['berkas'];
+        $laporan = $this->lapor($data);
+
+        $respons = $this->actingAs($this->admin)->get($this->urlUnduh($laporan, $bukti));
+
+        $respons->assertOk()
+            ->assertDownload('bukti-kerja-'.$bukti->id.'.pdf')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $cacheControl = (string) $respons->headers->get('Cache-Control');
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertSame('%PDF-1.4 isi bukti kerja', $respons->streamedContent());
+    }
+
+    public function test_unduh_bukti_proyek_lain_atau_berkas_tidak_ada_menghasilkan_404(): void
+    {
+        $data = $this->proyekDidanai();
+        $bukti = $this->buktiKerja($data);
+        $laporan = $this->lapor($data);
+        $buktiLain = $this->buktiKerja($this->proyekDidanai('2000000.00'), 'Milestone proyek lain')['berkas'];
+
+        $this->actingAs($this->admin)->get($this->urlUnduh($laporan, $buktiLain))->assertNotFound();
+        $this->actingAs($this->admin)->get($this->urlUnduh($laporan, $bukti['tautan']))->assertNotFound();
+        $this->actingAs($this->admin)
+            ->get(route('admin.kendala.bukti.unduh', ['laporan' => $laporan->id, 'bukti' => 999999]))
+            ->assertNotFound();
+
+        Storage::disk('local')->delete($bukti['path']);
+        $this->actingAs($this->admin)->get($this->urlUnduh($laporan, $bukti['berkas']))->assertNotFound();
+    }
+
+    public function test_laporan_selesai_tetap_dapat_dibaca_tetapi_keputusan_tidak_dapat_diubah(): void
+    {
+        $data = $this->proyekDidanai();
+        $bukti = $this->buktiKerja($data)['berkas'];
+        $laporan = $this->laporDiproses($data);
+        $this->service->putuskan($this->admin, $laporan, KeputusanKendala::LANJUTKAN_PROYEK, self::TANGGAPAN);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.kendala.show', $laporan))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('laporan.status', 'Selesai')
+                // Bukti terbaru lebih dulu: indeks 1 adalah bukti berkas.
+                ->where('tinjauan.milestone.daftar.0.bukti.1.catatan_freelancer', 'Catatan bukti dari Freelancer')
+                ->where('izin', ['proses' => false, 'putuskan' => false]));
+        $this->actingAs($this->admin)->get($this->urlUnduh($laporan, $bukti))->assertOk();
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.kendala.proses', $laporan), ['konfirmasi' => true])
+            ->assertSessionHasErrors('laporan');
+        $this->actingAs($this->admin)
+            ->patch(route('admin.kendala.putuskan', $laporan), $this->isianKeputusan(KeputusanKendala::KEMBALIKAN_DANA))
+            ->assertSessionHasErrors(['laporan' => 'Laporan sudah diputuskan. Keputusan tidak dapat diproses dua kali.']);
+
+        $laporan->refresh();
+        $this->assertSame(StatusLaporanKendala::SELESAI, $laporan->status);
+        $this->assertSame(KeputusanKendala::LANJUTKAN_PROYEK, $laporan->keputusan);
+        $this->assertSame(StatusProyek::BERJALAN, $data['proyek']->refresh()->status);
+        $this->assertSame(StatusInvoice::DANA_DITAHAN, $data['invoice']->refresh()->status);
+    }
+
+    public function test_admin_tetap_ditolak_di_workspace_dan_endpoint_tulis_m5(): void
+    {
+        $data = $this->proyekDidanai();
+        $proyek = $data['proyek'];
+        $bukti = $this->buktiKerja($data);
+        $milestone = $bukti['milestone'];
+        $pesan = DiskusiProyek::create(['proyek_id' => $proyek->id, 'user_id' => $data['freelancer']->id, 'pesan' => 'Isi diskusi partisipan']);
+        $this->lapor($data);
+
+        // Workspace M5 tetap tanpa isi bukti dan diskusi untuk Admin (ProyekPolicy::view tidak diubah).
+        $this->actingAs($this->admin)
+            ->get(route('proyek.show', $proyek))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('can.lihat_bukti', false)
+                ->where('proyek.milestones.0.bukti', [])
+                ->where('diskusi.data', [])
+                ->where('diskusi.can.kirim', false));
+
+        $this->actingAs($this->admin)->get(route('proyek.bukti.download', [$proyek, $milestone, $bukti['berkas']]))->assertForbidden();
+        $this->actingAs($this->admin)->post(route('proyek.bukti.store', [$proyek, $milestone]), ['tautan' => 'https://contoh.test/admin'])->assertForbidden();
+        $this->actingAs($this->admin)
+            ->post(route('proyek.bukti.perbaikan', [$proyek, $milestone, $bukti['tautan']]), ['umpan_balik_klien' => 'Perbaikan dari Admin'])
+            ->assertForbidden();
+        $this->actingAs($this->admin)->post(route('proyek.diskusi.kirim', $proyek), ['pesan' => 'Pesan Admin'])->assertForbidden();
+        $this->actingAs($this->admin)->post(route('proyek.diskusi.balas', [$proyek, $pesan]), ['pesan' => 'Balasan Admin'])->assertForbidden();
+        $this->actingAs($this->admin)->patch(route('proyek.diskusi.sunting', [$proyek, $pesan]), ['pesan' => 'Sunting Admin'])->assertForbidden();
+        $this->actingAs($this->admin)->delete(route('proyek.diskusi.hapus', [$proyek, $pesan]))->assertForbidden();
+        $this->actingAs($this->admin)
+            ->post(route('proyek.milestone.store', $proyek), ['judul' => 'Milestone Admin', 'bobot_nominal' => '1000', 'deadline' => now()->addWeek()->toDateString()])
+            ->assertForbidden();
+
+        $this->assertSame(2, Submission::query()->count());
+        $this->assertSame(1, DiskusiProyek::query()->count());
+        $this->assertSame('Isi diskusi partisipan', $pesan->refresh()->pesan);
+        $this->assertSame(1, Milestone::query()->where('proyek_id', $proyek->id)->count());
+        $this->assertNull($bukti['tautan']->refresh()->umpan_balik_klien);
     }
 
     // ---------------------------------------------------------------------
