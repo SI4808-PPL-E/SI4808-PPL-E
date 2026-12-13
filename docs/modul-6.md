@@ -198,7 +198,12 @@ Status: Partial CRUD (C, R, U)
 > - FK `proyek_id` RESTRICT (jejak sengketa). FK `pelapor_id` CASCADE mengikuti preseden `dompet` (menunggu keputusan PM).
 > - PostgreSQL: CHECK untuk status, keputusan, dan kategori, serta konsistensi `status = 'Selesai'` ⇔ keputusan dan tanggapan terisi.
 > - Kembalikan Dana dijalankan dalam satu transaksi dengan urutan lock proyek → invoice → laporan. Prosesnya: `ProyekService::hentikan()` (Berjalan → Dihentikan), lalu `TagihanEscrowService::kembalikanDana()` (Dana Ditahan → Dikembalikan, mengisi `waktu_kembali`, tanpa mutasi dompet karena refund ke Klien bersifat simulasi), lalu laporan menjadi `Selesai`. Tagihan yang sudah `Dilepas` tidak dapat dikembalikan.
-> - Rincian kasus Admin hanya memuat ringkasan aman: jumlah milestone per status, jumlah bukti per milestone, dan jumlah pesan diskusi. Isi bukti dan diskusi tetap khusus partisipan (mengikuti PBI-M5-02 dan M5-03). Akses penuh Admin untuk sengketa menunggu keputusan PM. Timeline transaksi dibaca read-only dari `log_aktivitas`.
+> - **Kontrak akses Admin UC-32 (disetujui PM/PIC M5 Galih, 13 Desember 2026)**: Admin membaca bukti kerja dan diskusi proyek **hanya untuk proyek laporan yang dibuka**, read-only.
+>   - Berlaku untuk laporan `Dilaporkan`, `Diproses`, dan `Selesai`. Laporan `Selesai` tetap dapat dibaca untuk audit, tetapi keputusannya tidak dapat diubah. Tidak ada perpanjangan retensi, pemulihan data terhapus, maupun snapshot historis.
+>   - Model M5 hanya dibaca dari `LaporanKendalaService`; file dan policy M5 tidak diubah. Otorisasi: middleware `role:Admin` + `LaporanKendalaPolicy::kelola`. Workspace M5 (`/proyek/{proyek}`) tetap tidak menampilkan bukti/diskusi untuk Admin, dan endpoint tulis M5 tetap menolak Admin.
+>   - Unduh bukti: `GET /admin/kendala/{laporan}/bukti/{bukti}`. Bukti dicari lewat rantai laporan → proyek → milestone → submission. Bukti proyek lain atau berkas tidak ada → 404, non-Admin → 403, tamu → login. Berkas dikirim sebagai attachment dari disk privat dengan `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`, nama unduhan `bukti-kerja-{id}.{ext}`.
+>   - Payload halaman hanya field terpilih; `file_path` dan URL storage tidak dikirim. Tautan hanya ditampilkan bila skemanya HTTP(S) dan tidak di-fetch server. Diskusi read-only (tanpa form kirim); pesan terhapus hanya tampil sebagai penanda tanpa isi.
+>   - Timeline transaksi dibaca read-only dari `log_aktivitas`.
 
 ---
 
