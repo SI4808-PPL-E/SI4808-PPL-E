@@ -126,6 +126,7 @@ Status: Partial CRUD (C, R, U)
 - Klien dapat membatalkan tagihan yang berstatus `Belum Dibayar`.
 - **3a Sudah disetor**: pembatalan ditolak sistem.
 - **3b Dibatalkan**: status proyek ikut berubah menjadi `Dibatalkan` dan terlihat oleh Freelancer di daftar proyeknya.
+- **Arsip tagihan (revisi 14 Desember 2026, masukan dosen, diajukan ke PM Galih)**: Klien mengarsipkan tagihan `Dibatalkan` miliknya dan Admin mengarsipkan tagihan `Dibatalkan` mana pun (alasan wajib, minimal 10 karakter). Tagihan yang diarsipkan disembunyikan dari daftar Klien dan daftar default Admin. Admin melihatnya lewat filter **Diarsipkan** dan dapat memulihkannya. Tidak ada penghapusan data. Detail di catatan revisi di bawah tabel skema.
 
 ### UC-29 Setor Dana Escrow (Simulasi oleh Klien):
 - Tagihan berstatus `Belum Dibayar` dan masih berada dalam rentang batas waktu setoran (dari konfigurasi sistem, usulan awal: 2 hari).
@@ -175,7 +176,7 @@ Status: Partial CRUD (C, R, U)
 |---|---|
 | `ulasan` | id, proyek_id (FK), pemberi_id (FK users), penerima_id (FK users), rating (integer 1-5), komentar, timestamps, deleted_at |
 | `laporan_kendala` | id, proyek_id (FK), pelapor_id (FK users), kategori, deskripsi, tanggapan_admin, keputusan (`Kembalikan Dana`/`Lanjutkan Proyek`), status (`Dilaporkan`/`Diproses`/`Selesai`), timestamps |
-| `invoice` | id, proyek_id (FK unik, 1:1, RESTRICT), nominal_proyek (`NUMERIC`), persen_biaya_klien (`NUMERIC(5,2)`, snapshot), biaya_klien (`NUMERIC`), persen_biaya_freelancer (`NUMERIC(5,2)`, snapshot), biaya_freelancer (`NUMERIC`), total (`NUMERIC`), jatuh_tempo, waktu_bayar, waktu_lepas, waktu_kembali, waktu_batal, status (`Belum Dibayar`/`Dana Ditahan`/`Dilepas`/`Dikembalikan`/`Dibatalkan`), timestamps |
+| `invoice` | id, proyek_id (FK unik, 1:1, RESTRICT), nominal_proyek (`NUMERIC`), persen_biaya_klien (`NUMERIC(5,2)`, snapshot), biaya_klien (`NUMERIC`), persen_biaya_freelancer (`NUMERIC(5,2)`, snapshot), biaya_freelancer (`NUMERIC`), total (`NUMERIC`), jatuh_tempo, waktu_bayar, waktu_lepas, waktu_kembali, waktu_batal, diarsipkan_pada (nullable), status (`Belum Dibayar`/`Dana Ditahan`/`Dilepas`/`Dikembalikan`/`Dibatalkan`), timestamps |
 | `dompet` | id, freelancer_profile_id (FK unik, 1:1, CASCADE), saldo (`NUMERIC(15,2)`, default 0, CHECK `saldo >= 0`), timestamps |
 | `mutasi_dompet` | id, dompet_id (FK, CASCADE), invoice_id (FK nullable, **unik**, RESTRICT), tipe (`kredit`/`debit`), nominal (`NUMERIC(15,2)`, CHECK `> 0`), saldo_sesudah (`NUMERIC(15,2)`, CHECK `>= 0`), keterangan, timestamps |
 | `pengumuman` | id, admin_id (FK users), judul, isi, banner_path, target (`Semua`/`Klien`/`Freelancer`), tanggal_mulai, tanggal_selesai, status (aktif/nonaktif), timestamps |
@@ -204,6 +205,14 @@ Status: Partial CRUD (C, R, U)
 >   - Unduh bukti: `GET /admin/kendala/{laporan}/bukti/{bukti}`. Bukti dicari lewat rantai laporan → proyek → milestone → submission. Bukti proyek lain atau berkas tidak ada → 404, non-Admin → 403, tamu → login. Berkas dikirim sebagai attachment dari disk privat dengan `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`, nama unduhan `bukti-kerja-{id}.{ext}`.
 >   - Payload halaman hanya field terpilih; `file_path` dan URL storage tidak dikirim. Tautan hanya ditampilkan bila skemanya HTTP(S) dan tidak di-fetch server. Diskusi read-only (tanpa form kirim); pesan terhapus hanya tampil sebagai penanda tanpa isi.
 >   - Timeline transaksi dibaca read-only dari `log_aktivitas`.
+
+> **Catatan Revisi PBI-M6-03 — Arsip Tagihan (14 Desember 2026)**: revisi berdasarkan masukan dosen, sudah diajukan ke PM (Galih).
+> - **Kolom `invoice.diarsipkan_pada`** (timestamp nullable, migrasi `2026_12_14_100001_add_diarsipkan_pada_to_invoice_table`), bukan SoftDeletes. Alasannya, global scope SoftDeletes akan (a) membuat rincian tagihan 404 lewat route model binding, (b) ikut menyaring query lain yang membaca `invoice`, misalnya `LaporanKendalaService`, `lepasDana`, dan `kembalikanDana`, dan (c) membuka jalan `forceDelete()`. Kolom eksplisit hanya disaring oleh daftar Klien dan daftar Admin. Tidak ada hard delete dalam kondisi apa pun.
+> - **Status yang dapat diarsipkan: hanya `Dibatalkan`.** Enum `StatusInvoice` tidak memiliki status `Kedaluwarsa`. Tagihan yang lewat batas setoran diubah scheduler menjadi `Dibatalkan` (aksi log `BATALKAN_TAGIHAN_OTOMATIS`), sehingga tagihan kedaluwarsa sudah tercakup. Enum, CHECK PostgreSQL, dan scheduler tidak berubah. Status lain ditolak sebagai pesan validasi (`tagihan`).
+> - **Ditolak juga** bila tagihan memiliki baris `mutasi_dompet` (`invoice_id`) atau proyeknya memiliki `laporan_kendala` (status apa pun). Model `LaporanKendala` hanya dibaca.
+> - **Hak akses**: `InvoicePolicy::arsipkan` (Admin, atau Klien pemilik) dan `InvoicePolicy::pulihkan` (Admin). Rute `PATCH /tagihan/{invoice}/arsip` (`role:Klien`), `PATCH /admin/escrow/{invoice}/arsip`, dan `PATCH /admin/escrow/{invoice}/pulihkan` (`role:Admin`). Freelancer → 403, tamu → login. Form Request: `ArsipkanTagihanRequest` (alasan wajib untuk Admin, opsional untuk Klien, 10–500 karakter) dan `PulihkanTagihanRequest`.
+> - **Cakupan penyembunyian**: tagihan yang diarsipkan (oleh Klien maupun Admin) hilang dari daftar tagihan Klien dan daftar default Pantau Escrow, lalu tampil di filter `?arsip=1`. Daftar tagihan Freelancer, halaman rincian, dan ringkasan escrow per status tidak berubah. Hanya Admin yang dapat memulihkan.
+> - **Transaksi dan audit**: `TagihanEscrowService::arsipkan()` / `pulihkan()` berjalan dalam `DB::transaction` dengan urutan lock proyek → invoice. Log `ARSIPKAN_TAGIHAN` (data lama/baru, peran, alasan) dan `PULIHKAN_TAGIHAN` (data lama/baru). Idempoten: arsip atau pulihkan berulang tidak error dan tidak menambah log.
 
 ---
 
