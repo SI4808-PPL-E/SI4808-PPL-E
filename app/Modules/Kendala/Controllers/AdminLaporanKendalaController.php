@@ -79,10 +79,12 @@ class AdminLaporanKendalaController extends Controller
                 'status' => $laporan->status->value,
                 'keputusan' => $laporan->keputusan?->value,
                 'tanggapan_admin' => $laporan->tanggapan_admin,
+                'bagi_dana' => $this->laporanKendalaService->serialisasiBagiDana($laporan),
                 'dibuat' => $laporan->created_at?->toISOString(),
                 'diperbarui' => $laporan->updated_at?->toISOString(),
             ],
             'tinjauan' => $this->laporanKendalaService->rincianTinjauan($laporan),
+            'pratinjauBagiDana' => $this->laporanKendalaService->pratinjauBagiDana($laporan),
             'timeline' => $this->laporanKendalaService->timeline($laporan),
             'izin' => [
                 'proses' => $laporan->status === StatusLaporanKendala::DILAPORKAN,
@@ -131,7 +133,7 @@ class AdminLaporanKendalaController extends Controller
     }
 
     /**
-     * Admin memutuskan laporan: Kembalikan Dana atau Lanjutkan Proyek, dengan tanggapan wajib.
+     * Admin memutuskan laporan: Kembalikan Dana, Lanjutkan Proyek, atau Bagi Dana, dengan tanggapan wajib.
      */
     public function putuskan(PutuskanLaporanKendalaRequest $request, LaporanKendala $laporan): RedirectResponse
     {
@@ -148,9 +150,11 @@ class AdminLaporanKendalaController extends Controller
 
         return to_route('admin.kendala.show', $laporan)->with(
             'success',
-            $keputusan === KeputusanKendala::KEMBALIKAN_DANA
-                ? 'Keputusan tersimpan. Proyek dihentikan dan dana escrow dikembalikan ke Klien (simulasi).'
-                : 'Keputusan tersimpan. Proyek dilanjutkan dan dana tetap ditahan di escrow.'
+            match ($keputusan) {
+                KeputusanKendala::KEMBALIKAN_DANA => 'Keputusan tersimpan. Proyek dihentikan dan dana escrow dikembalikan ke Klien (simulasi).',
+                KeputusanKendala::LANJUTKAN_PROYEK => 'Keputusan tersimpan. Proyek dilanjutkan dan dana tetap ditahan di escrow.',
+                KeputusanKendala::BAGI_DANA => 'Keputusan tersimpan. Proyek dihentikan; porsi Freelancer masuk dompet dan sisanya dikembalikan ke Klien (simulasi).',
+            }
         );
     }
 }

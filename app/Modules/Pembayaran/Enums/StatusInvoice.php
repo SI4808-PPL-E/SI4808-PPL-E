@@ -14,4 +14,6 @@ enum StatusInvoice: string
     case DILEPAS = 'Dilepas';
     case DIKEMBALIKAN = 'Dikembalikan';
     case DIBATALKAN = 'Dibatalkan';
+    // Revisi KE-28: dana dibagi atas keputusan kendala Bagi Dana (Freelancer dan Klien).
+    case DIBAGI = 'Dibagi';
 }

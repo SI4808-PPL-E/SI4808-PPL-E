@@ -24,7 +24,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * PBI-M6-03 (KE-23) — Tagihan dan setoran dana escrow (simulasi).
  * PBI-M6-04 (KE-27) — Pelepasan dana escrow ke dompet Freelancer (UC-24).
- * PBI-M6-05 (KE-28) — Pengembalian dana escrow ke Klien atas keputusan kendala (UC-32).
+ * PBI-M6-05 (KE-28) — Pengembalian dana escrow ke Klien atas keputusan kendala (UC-32),
+ * serta pembagian dana Freelancer/Klien (revisi Bagi Dana).
  *
  * Aturan transaksi (docs/modul-6.md, 00-integrasi.md §4):
  * - Setiap operasi uang berada dalam DB::transaction dengan lockForUpdate.
@@ -455,6 +456,95 @@ class TagihanEscrowService
             );
 
             return ['invoice' => $invoice, 'sudahDiproses' => false];
+        });
+    }
+
+    /**
+     * Rumus tunggal pembagian dana (revisi KE-28), dipakai pratinjau dan eksekusi.
+     * Porsi Freelancer = jumlah bobot milestone Done (kotor); biaya Freelancer dipotong
+     * seperti pelepasan dana; Klien menerima total tagihan dikurangi porsi Freelancer kotor.
+     *
+     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, porsi_klien: string}
+     */
+    public function rincianBagiDana(Invoice $invoice, string $porsiFreelancer): array
+    {
+        $porsi = bcadd($porsiFreelancer, '0', 2);
+        $biaya = $this->hitungBiaya($porsi, (string) $invoice->persen_biaya_freelancer);
+
+        return [
+            'porsi_freelancer' => $porsi,
+            'biaya_freelancer' => $biaya,
+            'diterima_freelancer' => bcsub($porsi, $biaya, 2),
+            'porsi_klien' => bcsub((string) $invoice->total, $porsi, 2),
+        ];
+    }
+
+    /**
+     * Pembagian dana escrow (revisi KE-28), dipanggil LaporanKendalaService untuk keputusan Bagi Dana.
+     *
+     * Prasyarat: proyek sudah Dihentikan (ditransisikan pemanggil lewat ProyekService pada
+     * transaksi yang sama), tagihan Dana Ditahan, dan 0 < porsi Freelancer < nominal proyek.
+     * Kunci proyek -> invoice -> dompet. Tagihan menjadi Dibagi dengan waktu_kembali (refund
+     * Klien bersifat simulasi), dompet Freelancer dikredit porsi bersih, lalu audit dicatat.
+     * Tagihan selain Dana Ditahan (termasuk yang sudah Dibagi) ditolak sehingga tidak ada mutasi dobel.
+     *
+     * @return array{invoice: Invoice, mutasi: ?MutasiDompet, rincian: array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, porsi_klien: string}}
+     *
+     * @throws ValidationException
+     */
+    public function bagiDana(int $proyekId, string $porsiFreelancer, ?int $aktorId = null): array
+    {
+        return DB::transaction(function () use ($proyekId, $porsiFreelancer, $aktorId): array {
+            $proyek = Proyek::query()->whereKey($proyekId)->lockForUpdate()->firstOrFail();
+            $invoice = Invoice::query()->where('proyek_id', $proyek->id)->lockForUpdate()->first();
+
+            if ($invoice?->status !== StatusInvoice::DANA_DITAHAN) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Dana hanya dapat dibagi bila tagihan proyek berstatus Dana Ditahan.',
+                ]);
+            }
+
+            if ($proyek->status !== StatusProyek::DIHENTIKAN) {
+                throw ValidationException::withMessages([
+                    'proyek' => 'Dana hanya dapat dibagi setelah proyek dihentikan.',
+                ]);
+            }
+
+            $rincian = $this->rincianBagiDana($invoice, $porsiFreelancer);
+
+            if (bccomp($rincian['porsi_freelancer'], '0', 2) <= 0
+                || bccomp($rincian['porsi_freelancer'], (string) $invoice->nominal_proyek, 2) >= 0) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Porsi Freelancer harus lebih dari nol dan kurang dari nominal proyek.',
+                ]);
+            }
+
+            $dataLama = $this->dataAudit($invoice);
+
+            $invoice->update([
+                'status' => StatusInvoice::DIBAGI,
+                'waktu_kembali' => now(),
+            ]);
+
+            $mutasi = bccomp($rincian['diterima_freelancer'], '0', 2) > 0
+                ? $this->dompetService->kredit(
+                    $proyek->freelancer_profile_id,
+                    $rincian['diterima_freelancer'],
+                    "Bagi dana kendala proyek #{$proyek->id} (tagihan #{$invoice->id})",
+                    $invoice->id,
+                    $aktorId
+                )
+                : null;
+
+            $this->logAktivitasService->catat(
+                userId: $aktorId,
+                aksi: 'BAGI_DANA_ESCROW',
+                entitas: $invoice,
+                dataLama: $dataLama,
+                dataBaru: $this->dataAudit($invoice) + ['bagi_dana' => $rincian, 'mutasi_id' => $mutasi?->id]
+            );
+
+            return ['invoice' => $invoice, 'mutasi' => $mutasi, 'rincian' => $rincian];
         });
     }
 

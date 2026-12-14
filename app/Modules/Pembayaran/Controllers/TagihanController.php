@@ -6,6 +6,7 @@ namespace App\Modules\Pembayaran\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Kendala\Services\LaporanKendalaService;
 use App\Modules\Pembayaran\Enums\StatusInvoice;
 use App\Modules\Pembayaran\Models\Invoice;
 use App\Modules\Pembayaran\Requests\ArsipkanTagihanRequest;
@@ -24,7 +25,8 @@ use Inertia\Response;
 class TagihanController extends Controller
 {
     public function __construct(
-        protected TagihanEscrowService $tagihanEscrowService
+        protected TagihanEscrowService $tagihanEscrowService,
+        protected LaporanKendalaService $laporanKendalaService
     ) {}
 
     public function index(Request $request): Response
@@ -92,6 +94,10 @@ class TagihanController extends Controller
                 'waktu_batal' => $invoice->waktu_batal?->toISOString(),
                 'diarsipkan_pada' => $invoice->diarsipkan_pada?->toISOString(),
                 'lewat_jatuh_tempo' => $this->menungguSetoranLewat($invoice),
+                // Revisi KE-28: rincian pembagian dana dari keputusan kendala Bagi Dana.
+                'bagi_dana' => $invoice->status === StatusInvoice::DIBAGI
+                    ? $this->laporanKendalaService->bagiDanaUntukProyek($invoice->proyek_id)
+                    : null,
             ],
             'izin' => [
                 'setor' => $dapatDiproses && $user->can('setor', $invoice),

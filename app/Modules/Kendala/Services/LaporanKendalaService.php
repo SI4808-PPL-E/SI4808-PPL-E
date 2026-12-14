@@ -61,6 +61,7 @@ class LaporanKendalaService
         'BUAT_LAPORAN_KENDALA' => 'Kendala dilaporkan',
         'PROSES_LAPORAN_KENDALA' => 'Laporan mulai diproses',
         'PUTUSKAN_LAPORAN_KENDALA' => 'Laporan diputuskan',
+        'BAGI_DANA_ESCROW' => 'Dana dibagi ke Freelancer dan Klien',
     ];
 
     public function __construct(
@@ -177,6 +178,10 @@ class LaporanKendalaService
      * - Kembalikan Dana: proyek Berjalan -> Dihentikan (ProyekService), tagihan
      *   Dana Ditahan -> Dikembalikan (TagihanEscrowService), dalam satu transaksi.
      * - Lanjutkan Proyek: proyek dan tagihan tidak berubah.
+     * - Bagi Dana (revisi): porsi Freelancer = jumlah bobot milestone Done (M5, read-only),
+     *   harus > 0 dan < nominal proyek. Proyek Berjalan -> Dihentikan (ProyekService), tagihan
+     *   Dana Ditahan -> Dibagi dan dompet Freelancer dikredit (TagihanEscrowService), rincian
+     *   pembagian disimpan di laporan. Urutan lock: proyek -> invoice -> laporan -> milestone -> dompet.
      *
      * Kegagalan apa pun me-rollback seluruh perubahan. Laporan Selesai tidak dapat diputuskan ulang.
      *
@@ -232,12 +237,40 @@ class LaporanKendalaService
                 $this->tagihanEscrowService->kembalikanDana($proyek->id, $admin->id);
             }
 
+            $rincianBagi = [];
+
+            if ($keputusan === KeputusanKendala::BAGI_DANA) {
+                if ($invoice?->status !== StatusInvoice::DANA_DITAHAN) {
+                    throw ValidationException::withMessages([
+                        'keputusan' => 'Dana hanya dapat dibagi bila tagihan proyek berstatus Dana Ditahan.',
+                    ]);
+                }
+
+                $pratinjau = $this->hitungBagiDana($proyek, $invoice, kunci: true);
+
+                if ($pratinjau['alasan_tolak'] !== null) {
+                    throw ValidationException::withMessages(['keputusan' => $pratinjau['alasan_tolak']]);
+                }
+
+                $this->proyekService->hentikan($proyek);
+                $rincian = $this->tagihanEscrowService
+                    ->bagiDana($proyek->id, $pratinjau['porsi_freelancer'], $admin->id)['rincian'];
+
+                $rincianBagi = [
+                    'bagi_porsi_freelancer' => $rincian['porsi_freelancer'],
+                    'bagi_biaya_freelancer' => $rincian['biaya_freelancer'],
+                    'bagi_porsi_klien' => $rincian['porsi_klien'],
+                    'bagi_milestone' => $pratinjau['milestone'],
+                ];
+            }
+
             $dataLama = $this->dataAudit($terkunci);
 
             $terkunci->update([
                 'status' => StatusLaporanKendala::SELESAI,
                 'keputusan' => $keputusan,
                 'tanggapan_admin' => $tanggapan,
+                ...$rincianBagi,
             ]);
 
             $this->logAktivitasService->catat(
@@ -413,6 +446,103 @@ class LaporanKendalaService
                 ])->all(),
             ],
             'diskusi' => $this->diskusiKasus($proyek->id),
+        ];
+    }
+
+    /**
+     * Pratinjau Bagi Dana untuk Admin sebelum konfirmasi. Null bila keputusan belum dapat
+     * diambil (laporan bukan Diproses, proyek bukan Berjalan, atau tagihan bukan Dana Ditahan).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function pratinjauBagiDana(LaporanKendala $laporan): ?array
+    {
+        if ($laporan->status !== StatusLaporanKendala::DIPROSES) {
+            return null;
+        }
+
+        $proyek = Proyek::query()->find($laporan->proyek_id);
+        $invoice = Invoice::query()->where('proyek_id', $laporan->proyek_id)->first();
+
+        if ($proyek?->status !== StatusProyek::BERJALAN || $invoice?->status !== StatusInvoice::DANA_DITAHAN) {
+            return null;
+        }
+
+        return $this->hitungBagiDana($proyek, $invoice);
+    }
+
+    /**
+     * Rincian Bagi Dana yang tersimpan pada laporan (snapshot saat keputusan), atau null.
+     *
+     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, porsi_klien: string, milestone: list<array{id: int, judul: string, bobot_nominal: string}>}|null
+     */
+    public function serialisasiBagiDana(LaporanKendala $laporan): ?array
+    {
+        if ($laporan->keputusan !== KeputusanKendala::BAGI_DANA) {
+            return null;
+        }
+
+        return [
+            'porsi_freelancer' => (string) $laporan->bagi_porsi_freelancer,
+            'biaya_freelancer' => (string) $laporan->bagi_biaya_freelancer,
+            'diterima_freelancer' => bcsub((string) $laporan->bagi_porsi_freelancer, (string) $laporan->bagi_biaya_freelancer, 2),
+            'porsi_klien' => (string) $laporan->bagi_porsi_klien,
+            'milestone' => $laporan->bagi_milestone ?? [],
+        ];
+    }
+
+    /**
+     * Rincian Bagi Dana untuk halaman tagihan, beserta ID laporan sumber keputusannya.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function bagiDanaUntukProyek(int $proyekId): ?array
+    {
+        $laporan = LaporanKendala::query()
+            ->where('proyek_id', $proyekId)
+            ->where('keputusan', KeputusanKendala::BAGI_DANA)
+            ->latest('id')
+            ->first();
+
+        return $laporan ? ['laporan_id' => $laporan->id, ...$this->serialisasiBagiDana($laporan)] : null;
+    }
+
+    /**
+     * Menghitung Bagi Dana dari milestone Done (model M5 hanya dibaca). Saat eksekusi ($kunci),
+     * seluruh milestone proyek dikunci agar status Done tidak berubah di tengah keputusan.
+     *
+     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, porsi_klien: string, total: string, milestone: list<array{id: int, judul: string, bobot_nominal: string}>, alasan_tolak: ?string}
+     */
+    private function hitungBagiDana(Proyek $proyek, Invoice $invoice, bool $kunci = false): array
+    {
+        $done = Milestone::query()
+            ->where('proyek_id', $proyek->id)
+            ->when($kunci, fn (Builder $query) => $query->lockForUpdate())
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Milestone $milestone): bool => $milestone->isDone())
+            ->values();
+
+        $porsi = $done->reduce(
+            fn (string $jumlah, Milestone $milestone): string => bcadd($jumlah, (string) $milestone->bobot_nominal, 2),
+            '0.00'
+        );
+
+        $alasanTolak = match (true) {
+            bccomp($porsi, '0', 2) <= 0 => 'Belum ada milestone berstatus Done sehingga tidak ada porsi untuk Freelancer. Gunakan keputusan Kembalikan Dana.',
+            bccomp($porsi, (string) $invoice->nominal_proyek, 2) >= 0 => 'Milestone Done sudah mencakup seluruh nilai proyek. Gunakan keputusan Lanjutkan Proyek.',
+            default => null,
+        };
+
+        return [
+            ...$this->tagihanEscrowService->rincianBagiDana($invoice, $porsi),
+            'total' => (string) $invoice->total,
+            'milestone' => $done->map(fn (Milestone $milestone): array => [
+                'id' => $milestone->id,
+                'judul' => $milestone->judul,
+                'bobot_nominal' => (string) $milestone->bobot_nominal,
+            ])->all(),
+            'alasan_tolak' => $alasanTolak,
         ];
     }
 
@@ -648,6 +778,10 @@ class LaporanKendalaService
             'status' => $laporan->status?->value,
             'keputusan' => $laporan->keputusan?->value,
             'tanggapan_admin' => $laporan->tanggapan_admin,
+            'bagi_porsi_freelancer' => $laporan->bagi_porsi_freelancer,
+            'bagi_biaya_freelancer' => $laporan->bagi_biaya_freelancer,
+            'bagi_porsi_klien' => $laporan->bagi_porsi_klien,
+            'bagi_milestone' => $laporan->bagi_milestone,
         ];
     }
 }

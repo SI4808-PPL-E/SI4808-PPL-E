@@ -36,6 +36,10 @@ class LaporanKendala extends Model
         'tanggapan_admin',
         'keputusan',
         'status',
+        'bagi_porsi_freelancer',
+        'bagi_biaya_freelancer',
+        'bagi_porsi_klien',
+        'bagi_milestone',
     ];
 
     /**
@@ -47,6 +51,10 @@ class LaporanKendala extends Model
             'kategori' => KategoriKendala::class,
             'keputusan' => KeputusanKendala::class,
             'status' => StatusLaporanKendala::class,
+            'bagi_porsi_freelancer' => 'decimal:2',
+            'bagi_biaya_freelancer' => 'decimal:2',
+            'bagi_porsi_klien' => 'decimal:2',
+            'bagi_milestone' => 'array',
         ];
     }
 
