@@ -492,7 +492,7 @@ class TagihanEscrowTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/escrow/index')
                 ->has('tagihan.data', 2)
-                ->has('ringkasan', 5)
+                ->has('ringkasan', 6)
                 ->where('ringkasan.0', ['status' => 'Belum Dibayar', 'jumlah' => 1, 'total' => '1575000.00'])
                 ->where('ringkasan.1', ['status' => 'Dana Ditahan', 'jumlah' => 1, 'total' => '1575000.00']));
 
