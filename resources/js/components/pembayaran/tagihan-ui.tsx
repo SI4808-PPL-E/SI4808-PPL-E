@@ -5,7 +5,7 @@
 
 import { Link } from '@inertiajs/react';
 
-export type StatusTagihan = 'Belum Dibayar' | 'Dana Ditahan' | 'Dilepas' | 'Dikembalikan' | 'Dibatalkan';
+export type StatusTagihan = 'Belum Dibayar' | 'Dana Ditahan' | 'Dilepas' | 'Dikembalikan' | 'Dibatalkan' | 'Dibagi';
 
 export type Paginated<T> = {
     data: T[];
@@ -41,6 +41,7 @@ const warnaStatus: Record<StatusTagihan, string> = {
     Dilepas: 'bg-emerald-100 text-emerald-800 border-emerald-200',
     Dikembalikan: 'bg-violet-100 text-violet-800 border-violet-200',
     Dibatalkan: 'bg-gray-100 text-gray-700 border-gray-200',
+    Dibagi: 'bg-teal-100 text-teal-800 border-teal-200',
 };
 
 export function StatusTagihanBadge({ status, lewatJatuhTempo = false }: { status: string; lewatJatuhTempo?: boolean }) {

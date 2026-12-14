@@ -1,3 +1,4 @@
+import { type RincianBagiDana, RincianBagiDanaTabel } from '@/components/kendala/rincian-bagi-dana';
 import { ArsipTagihanDialog } from '@/components/pembayaran/arsip-tagihan-dialog';
 import { formatPersen, formatRupiah, formatWaktu, StatusTagihanBadge } from '@/components/pembayaran/tagihan-ui';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
@@ -26,6 +27,7 @@ type Tagihan = {
     waktu_batal: string | null;
     diarsipkan_pada: string | null;
     lewat_jatuh_tempo: boolean;
+    bagi_dana: (RincianBagiDana & { laporan_id: number }) | null;
 };
 
 type Props = {
@@ -119,13 +121,31 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
                         </p>
                     </section>
 
+                    {tagihan.bagi_dana && (
+                        <section className="rounded-xl border border-[#E5E7EB] p-5">
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                <h2 className="text-sm font-semibold text-[#0F1115]">Rincian Bagi Dana</h2>
+                                <Link href={route('kendala.show', tagihan.bagi_dana.laporan_id)} className="text-xs text-[#5A6270] underline">
+                                    Lihat laporan LK-{tagihan.bagi_dana.laporan_id}
+                                </Link>
+                            </div>
+                            <p className="mb-3 text-xs text-[#5A6270]">Dana escrow dibagi atas keputusan Admin pada laporan kendala.</p>
+                            <RincianBagiDanaTabel rincian={tagihan.bagi_dana} />
+                        </section>
+                    )}
+
                     <section className="rounded-xl border border-[#E5E7EB] p-5">
                         <h2 className="mb-2 text-sm font-semibold text-[#0F1115]">Waktu</h2>
                         <dl className="divide-y divide-[#E5E7EB]">
                             <Baris label="Batas setoran" nilai={formatWaktu(tagihan.jatuh_tempo)} />
                             {tagihan.waktu_bayar && <Baris label="Disetor" nilai={formatWaktu(tagihan.waktu_bayar)} />}
                             {tagihan.waktu_lepas && <Baris label="Dana dilepas" nilai={formatWaktu(tagihan.waktu_lepas)} />}
-                            {tagihan.waktu_kembali && <Baris label="Dana dikembalikan" nilai={formatWaktu(tagihan.waktu_kembali)} />}
+                            {tagihan.waktu_kembali && (
+                                <Baris
+                                    label={tagihan.status === 'Dibagi' ? 'Dana dibagi' : 'Dana dikembalikan'}
+                                    nilai={formatWaktu(tagihan.waktu_kembali)}
+                                />
+                            )}
                             {tagihan.waktu_batal && <Baris label="Dibatalkan" nilai={formatWaktu(tagihan.waktu_batal)} />}
                             {tagihan.diarsipkan_pada && <Baris label="Diarsipkan" nilai={formatWaktu(tagihan.diarsipkan_pada)} />}
                         </dl>

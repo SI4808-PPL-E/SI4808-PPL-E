@@ -3,7 +3,7 @@
  * Nominal datang dari server sebagai string desimal; di sini hanya diformat untuk tampilan.
  */
 
-import { formatRupiah, formatWaktu, Paginasi, type Paginated } from '@/components/pembayaran/tagihan-ui';
+import { formatRupiah, formatWaktu, Paginasi, type Paginated, StatusTagihanBadge } from '@/components/pembayaran/tagihan-ui';
 import { Link } from '@inertiajs/react';
 
 export type MutasiDompet = {
@@ -14,6 +14,7 @@ export type MutasiDompet = {
     keterangan: string;
     invoice_id: number | null;
     proyek_id: number | null;
+    status_tagihan: string | null;
     waktu: string | null;
 };
 
@@ -76,7 +77,10 @@ export function MutasiDompetTabel({ mutasi, tautanTagihan = false, pesanKosong }
                                 <tr key={m.id}>
                                     <td className="px-4 py-3 whitespace-nowrap text-[#5A6270]">{formatWaktu(m.waktu)}</td>
                                     <td className="px-4 py-3">
-                                        <div className="text-[#0F1115]">{m.keterangan}</div>
+                                        <div className="flex flex-wrap items-center gap-2 text-[#0F1115]">
+                                            {m.keterangan}
+                                            {m.status_tagihan === 'Dibagi' && <StatusTagihanBadge status="Dibagi" />}
+                                        </div>
                                         {m.invoice_id !== null &&
                                             (tautanTagihan ? (
                                                 <Link href={route('tagihan.show', m.invoice_id)} className="text-xs text-[#5A6270] underline">

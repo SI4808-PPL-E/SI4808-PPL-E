@@ -1,3 +1,4 @@
+import { type RincianBagiDana, RincianBagiDanaTabel } from '@/components/kendala/rincian-bagi-dana';
 import { StatusLaporanBadge } from '@/components/kendala/status-laporan-badge';
 import { formatWaktu } from '@/components/pembayaran/tagihan-ui';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
@@ -13,6 +14,7 @@ type Laporan = {
     status: string;
     keputusan: string | null;
     tanggapan_admin: string | null;
+    bagi_dana: RincianBagiDana | null;
     dibuat: string | null;
     diperbarui: string | null;
 };
@@ -25,6 +27,8 @@ type Props = {
 const keteranganKeputusan: Record<string, string> = {
     'Kembalikan Dana': 'Proyek dihentikan dan dana escrow dikembalikan ke Klien (simulasi).',
     'Lanjutkan Proyek': 'Proyek dilanjutkan seperti biasa dan dana tetap ditahan di escrow.',
+    'Bagi Dana':
+        'Proyek dihentikan. Freelancer menerima nilai milestone yang sudah Done (dipotong biaya layanan), sisanya dikembalikan ke Klien (simulasi).',
 };
 
 export default function RincianLaporanKendala({ laporan, peran }: Props) {
@@ -62,6 +66,12 @@ export default function RincianLaporanKendala({ laporan, peran }: Props) {
                                 <p className="text-xs text-[#5A6270]">{keteranganKeputusan[laporan.keputusan]}</p>
                                 <p className="text-sm whitespace-pre-line text-[#0F1115]">{laporan.tanggapan_admin}</p>
                                 <p className="text-xs text-[#5A6270]">Diputuskan {formatWaktu(laporan.diperbarui)}</p>
+                                {laporan.bagi_dana && (
+                                    <div className="mt-2 border-t border-[#E5E7EB] pt-4">
+                                        <h3 className="mb-2 text-sm font-semibold text-[#0F1115]">Rincian Bagi Dana</h3>
+                                        <RincianBagiDanaTabel rincian={laporan.bagi_dana} />
+                                    </div>
+                                )}
                             </div>
                         ) : (
                             <div className="rounded-lg border border-dashed border-[#E5E7EB] p-6 text-center text-sm text-[#5A6270]">

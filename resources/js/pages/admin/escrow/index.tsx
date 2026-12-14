@@ -51,7 +51,7 @@ export default function PantauEscrow({ tagihan, ringkasan, filter, daftarStatus 
                     </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
                     {ringkasan.map((r) => (
                         <div key={r.status} className="rounded-xl border p-4">
                             <StatusTagihanBadge status={r.status} />
