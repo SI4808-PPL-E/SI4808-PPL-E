@@ -1,3 +1,4 @@
+import { ArsipTagihanDialog } from '@/components/pembayaran/arsip-tagihan-dialog';
 import { formatPersen, formatRupiah, formatWaktu, StatusTagihanBadge } from '@/components/pembayaran/tagihan-ui';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Button } from '@/components/ui/button';
@@ -23,12 +24,13 @@ type Tagihan = {
     waktu_lepas: string | null;
     waktu_kembali: string | null;
     waktu_batal: string | null;
+    diarsipkan_pada: string | null;
     lewat_jatuh_tempo: boolean;
 };
 
 type Props = {
     tagihan: Tagihan;
-    izin: { setor: boolean; batal: boolean };
+    izin: { setor: boolean; batal: boolean; arsip: boolean };
 };
 
 type Aksi = 'setor' | 'batal' | null;
@@ -46,6 +48,7 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [aksi, setAksi] = useState<Aksi>(null);
     const [memproses, setMemproses] = useState(false);
+    const [arsipDibuka, setArsipDibuka] = useState(false);
 
     const jalankan = () => {
         if (!aksi) return;
@@ -80,6 +83,11 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
                         <div className="flex flex-wrap items-center gap-3">
                             <h1 className="text-2xl font-bold tracking-tight text-[#0F1115]">Tagihan INV-{tagihan.id}</h1>
                             <StatusTagihanBadge status={tagihan.status} lewatJatuhTempo={tagihan.lewat_jatuh_tempo} />
+                            {tagihan.diarsipkan_pada && (
+                                <span className="inline-flex items-center rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-gray-600">
+                                    Diarsipkan
+                                </span>
+                            )}
                         </div>
                         <p className="text-sm text-[#5A6270]">
                             Proyek #{tagihan.proyek_id} · {tagihan.klien} dan {tagihan.freelancer}
@@ -119,11 +127,17 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
                             {tagihan.waktu_lepas && <Baris label="Dana dilepas" nilai={formatWaktu(tagihan.waktu_lepas)} />}
                             {tagihan.waktu_kembali && <Baris label="Dana dikembalikan" nilai={formatWaktu(tagihan.waktu_kembali)} />}
                             {tagihan.waktu_batal && <Baris label="Dibatalkan" nilai={formatWaktu(tagihan.waktu_batal)} />}
+                            {tagihan.diarsipkan_pada && <Baris label="Diarsipkan" nilai={formatWaktu(tagihan.diarsipkan_pada)} />}
                         </dl>
                     </section>
 
-                    {(izin.setor || izin.batal) && (
+                    {(izin.setor || izin.batal || izin.arsip) && (
                         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                            {izin.arsip && (
+                                <Button variant="outline" onClick={() => setArsipDibuka(true)}>
+                                    Arsipkan Tagihan
+                                </Button>
+                            )}
                             {izin.batal && (
                                 <Button variant="outline" onClick={() => setAksi('batal')}>
                                     Batalkan Tagihan
@@ -155,6 +169,14 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <ArsipTagihanDialog
+                url={arsipDibuka ? route('tagihan.arsip', tagihan.id) : null}
+                judul={`Arsipkan tagihan INV-${tagihan.id}?`}
+                deskripsi="Tagihan disembunyikan dari daftar tagihan Anda. Data tidak dihapus dan rincian tetap tersimpan."
+                labelAksi="Ya, arsipkan"
+                onClose={() => setArsipDibuka(false)}
+            />
         </JobMateProyekShell>
     );
 }
