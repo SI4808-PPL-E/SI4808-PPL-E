@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pembayaran\Services;
 
 use App\Models\User;
+use App\Modules\Kendala\Models\LaporanKendala;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Pembayaran\Enums\StatusInvoice;
 use App\Modules\Pembayaran\Models\Invoice;
@@ -200,6 +201,102 @@ class TagihanEscrowService
             $this->batalkan($terkunci, $proyek, 'Tagihan escrow dibatalkan Klien', $klien->id, 'BATALKAN_TAGIHAN');
 
             return $terkunci;
+        });
+    }
+
+    /**
+     * Revisi M6-03: arsipkan tagihan Dibatalkan (termasuk yang dibatalkan otomatis karena
+     * kedaluwarsa). Klien hanya miliknya; Admin semua (otorisasi utama di InvoicePolicy).
+     * Arsip hanya mengisi diarsipkan_pada; tidak ada penghapusan data.
+     * Idempoten: tagihan yang sudah diarsipkan tidak diproses ulang dan tidak dicatat ulang.
+     *
+     * @return array{invoice: Invoice, sudahDiproses: bool}
+     *
+     * @throws ValidationException|AuthorizationException
+     */
+    public function arsipkan(User $aktor, Invoice $invoice, ?string $alasan = null): array
+    {
+        return DB::transaction(function () use ($aktor, $invoice, $alasan): array {
+            [$proyek, $terkunci] = $this->kunci($invoice);
+
+            if (! $aktor->isAdmin()) {
+                $this->pastikanKlienPemilik($aktor, $proyek);
+            }
+
+            if ($terkunci->diarsipkan_pada !== null) {
+                return ['invoice' => $terkunci, 'sudahDiproses' => true];
+            }
+
+            if ($terkunci->status !== StatusInvoice::DIBATALKAN) {
+                throw ValidationException::withMessages([
+                    'tagihan' => "Tagihan berstatus {$terkunci->status->value} tidak dapat diarsipkan. Hanya tagihan Dibatalkan yang dapat diarsipkan.",
+                ]);
+            }
+
+            if (MutasiDompet::query()->where('invoice_id', $terkunci->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Tagihan yang memiliki mutasi dompet tidak dapat diarsipkan.',
+                ]);
+            }
+
+            if (LaporanKendala::query()->where('proyek_id', $proyek->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Tagihan yang proyeknya memiliki laporan kendala tidak dapat diarsipkan.',
+                ]);
+            }
+
+            $terkunci->update(['diarsipkan_pada' => now()]);
+
+            $this->logAktivitasService->catat(
+                userId: $aktor->id,
+                aksi: 'ARSIPKAN_TAGIHAN',
+                entitas: $terkunci,
+                dataLama: ['status' => $terkunci->status->value, 'diarsipkan_pada' => null],
+                dataBaru: [
+                    'status' => $terkunci->status->value,
+                    'diarsipkan_pada' => $terkunci->diarsipkan_pada->toISOString(),
+                    'peran' => $aktor->role->value,
+                    'alasan' => $alasan,
+                ]
+            );
+
+            return ['invoice' => $terkunci, 'sudahDiproses' => false];
+        });
+    }
+
+    /**
+     * Revisi M6-03: Admin memulihkan tagihan yang diarsipkan. Idempoten: tagihan yang
+     * tidak sedang diarsipkan tidak diproses dan tidak dicatat.
+     *
+     * @return array{invoice: Invoice, sudahDiproses: bool}
+     *
+     * @throws AuthorizationException
+     */
+    public function pulihkan(User $admin, Invoice $invoice): array
+    {
+        return DB::transaction(function () use ($admin, $invoice): array {
+            if (! $admin->isAdmin()) {
+                throw new AuthorizationException('Hanya Admin yang dapat memulihkan tagihan.');
+            }
+
+            [, $terkunci] = $this->kunci($invoice);
+
+            if ($terkunci->diarsipkan_pada === null) {
+                return ['invoice' => $terkunci, 'sudahDiproses' => true];
+            }
+
+            $diarsipkanPada = $terkunci->diarsipkan_pada->toISOString();
+            $terkunci->update(['diarsipkan_pada' => null]);
+
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: 'PULIHKAN_TAGIHAN',
+                entitas: $terkunci,
+                dataLama: ['status' => $terkunci->status->value, 'diarsipkan_pada' => $diarsipkanPada],
+                dataBaru: ['status' => $terkunci->status->value, 'diarsipkan_pada' => null]
+            );
+
+            return ['invoice' => $terkunci, 'sudahDiproses' => false];
         });
     }
 
@@ -409,15 +506,25 @@ class TagihanEscrowService
 
                 $query->where($kolom, $profileId);
             })
+            // Revisi M6-03: arsip hanya menyembunyikan dari daftar Klien.
+            ->when($user->isKlien(), fn ($query) => $query->whereNull('diarsipkan_pada'))
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString();
     }
 
-    public function daftarAdmin(?StatusInvoice $status = null, int $perPage = 15): LengthAwarePaginator
+    /**
+     * Daftar default Admin tanpa tagihan diarsipkan; $diarsipkan = true hanya yang diarsipkan.
+     */
+    public function daftarAdmin(?StatusInvoice $status = null, bool $diarsipkan = false, int $perPage = 15): LengthAwarePaginator
     {
         return $this->queryDenganRelasi()
             ->when($status, fn ($query) => $query->where('status', $status))
+            ->when(
+                $diarsipkan,
+                fn ($query) => $query->whereNotNull('diarsipkan_pada'),
+                fn ($query) => $query->whereNull('diarsipkan_pada')
+            )
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString();

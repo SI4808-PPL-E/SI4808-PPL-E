@@ -50,6 +50,23 @@ class InvoicePolicy
     }
 
     /**
+     * Revisi M6-03: Admin mengarsipkan tagihan mana pun, Klien hanya miliknya.
+     * Penolakan karena status/mutasi/laporan kendala diberikan service sebagai pesan validasi.
+     */
+    public function arsipkan(User $user, Invoice $invoice): bool
+    {
+        return $user->isAdmin() || $this->tagihanEscrowService->adalahKlienPemilik($user, $invoice);
+    }
+
+    /**
+     * Revisi M6-03: hanya Admin yang memulihkan tagihan diarsipkan.
+     */
+    public function pulihkan(User $user, Invoice $invoice): bool
+    {
+        return $user->isAdmin();
+    }
+
+    /**
      * Pemantauan escrow seluruh sistem (Admin).
      */
     public function pantau(User $user): bool
