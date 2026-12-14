@@ -20,6 +20,8 @@ type Tagihan = {
     status: string;
     jatuh_tempo: string | null;
     waktu_bayar: string | null;
+    waktu_lepas: string | null;
+    waktu_kembali: string | null;
     waktu_batal: string | null;
     lewat_jatuh_tempo: boolean;
 };
@@ -114,6 +116,8 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
                         <dl className="divide-y divide-[#E5E7EB]">
                             <Baris label="Batas setoran" nilai={formatWaktu(tagihan.jatuh_tempo)} />
                             {tagihan.waktu_bayar && <Baris label="Disetor" nilai={formatWaktu(tagihan.waktu_bayar)} />}
+                            {tagihan.waktu_lepas && <Baris label="Dana dilepas" nilai={formatWaktu(tagihan.waktu_lepas)} />}
+                            {tagihan.waktu_kembali && <Baris label="Dana dikembalikan" nilai={formatWaktu(tagihan.waktu_kembali)} />}
                             {tagihan.waktu_batal && <Baris label="Dibatalkan" nilai={formatWaktu(tagihan.waktu_batal)} />}
                         </dl>
                     </section>
