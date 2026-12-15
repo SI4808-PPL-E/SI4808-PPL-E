@@ -3,6 +3,7 @@
  * Nominal datang dari server sebagai string desimal; di sini hanya diformat untuk tampilan.
  */
 
+import { badge, paginasiAktif, paginasiNonaktif, paginasiTautan, warnaBadge } from '@/components/modul6/theme';
 import { Link } from '@inertiajs/react';
 
 export type StatusTagihan = 'Belum Dibayar' | 'Dana Ditahan' | 'Dilepas' | 'Dikembalikan' | 'Dibatalkan' | 'Dibagi';
@@ -36,25 +37,21 @@ export function formatWaktu(iso: string | null | undefined): string {
 }
 
 const warnaStatus: Record<StatusTagihan, string> = {
-    'Belum Dibayar': 'bg-amber-100 text-amber-800 border-amber-200',
-    'Dana Ditahan': 'bg-sky-100 text-sky-800 border-sky-200',
-    Dilepas: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    Dikembalikan: 'bg-violet-100 text-violet-800 border-violet-200',
-    Dibatalkan: 'bg-gray-100 text-gray-700 border-gray-200',
-    Dibagi: 'bg-teal-100 text-teal-800 border-teal-200',
+    'Belum Dibayar': warnaBadge.kuning,
+    'Dana Ditahan': warnaBadge.biru,
+    Dilepas: warnaBadge.hijau,
+    Dikembalikan: warnaBadge.ungu,
+    Dibatalkan: warnaBadge.abu,
+    Dibagi: warnaBadge.toska,
 };
 
 export function StatusTagihanBadge({ status, lewatJatuhTempo = false }: { status: string; lewatJatuhTempo?: boolean }) {
-    const warna = warnaStatus[status as StatusTagihan] ?? 'bg-gray-100 text-gray-700 border-gray-200';
+    const warna = warnaStatus[status as StatusTagihan] ?? warnaBadge.abu;
 
     return (
         <span className="inline-flex flex-wrap items-center gap-1.5">
-            <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${warna}`}>{status}</span>
-            {lewatJatuhTempo && (
-                <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
-                    Lewat batas setoran
-                </span>
-            )}
+            <span className={`${badge} ${warna}`}>{status}</span>
+            {lewatJatuhTempo && <span className={`${badge} ${warnaBadge.merah}`}>Lewat batas setoran</span>}
         </span>
     );
 }
@@ -63,22 +60,18 @@ export function Paginasi<T>({ data }: { data: Paginated<T> }) {
     if (data.last_page <= 1) return null;
 
     return (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1.5">
             {data.links.map((l, i) =>
                 l.url ? (
                     <Link
                         key={i}
                         href={l.url}
                         preserveScroll
-                        className={`rounded-md border px-3 py-1 text-sm ${l.active ? 'bg-primary text-primary-foreground' : ''}`}
+                        className={l.active ? paginasiAktif : paginasiTautan}
                         dangerouslySetInnerHTML={{ __html: l.label }}
                     />
                 ) : (
-                    <span
-                        key={i}
-                        className="text-muted-foreground rounded-md border px-3 py-1 text-sm"
-                        dangerouslySetInnerHTML={{ __html: l.label }}
-                    />
+                    <span key={i} className={paginasiNonaktif} dangerouslySetInnerHTML={{ __html: l.label }} />
                 ),
             )}
         </div>

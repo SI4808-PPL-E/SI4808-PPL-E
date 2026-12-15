@@ -4,6 +4,7 @@
  * Dialog tetap terbuka saat server menolak agar pesan galat terlihat.
  */
 
+import { dialog, inputan, kotakGalat, teksGalat, teksSekunder, tombolGaris, tombolUtama } from '@/components/modul6/theme';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -49,10 +50,10 @@ export function ArsipTagihanDialog({ url, judul, deskripsi, labelAksi, wajibAlas
 
     return (
         <Dialog open={url !== null} onOpenChange={(buka) => !buka && !memproses && tutup()}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className={`${dialog} sm:max-w-md`}>
                 <DialogHeader>
                     <DialogTitle>{judul}</DialogTitle>
-                    <DialogDescription>{deskripsi}</DialogDescription>
+                    <DialogDescription className={teksSekunder}>{deskripsi}</DialogDescription>
                 </DialogHeader>
 
                 {wajibAlasan && (
@@ -60,23 +61,24 @@ export function ArsipTagihanDialog({ url, judul, deskripsi, labelAksi, wajibAlas
                         <Label htmlFor="alasan-arsip">Alasan</Label>
                         <Textarea
                             id="alasan-arsip"
+                            className={inputan}
                             value={alasan}
                             maxLength={500}
                             onChange={(e) => setAlasan(e.target.value)}
                             aria-invalid={galat.alasan !== undefined}
                             placeholder={`Minimal ${MIN_ALASAN} karakter`}
                         />
-                        {galat.alasan && <p className="text-sm text-red-600">{galat.alasan}</p>}
+                        {galat.alasan && <p className={`text-sm ${teksGalat}`}>{galat.alasan}</p>}
                     </div>
                 )}
 
-                {galat.tagihan && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{galat.tagihan}</p>}
+                {galat.tagihan && <p className={kotakGalat}>{galat.tagihan}</p>}
 
-                <DialogFooter>
-                    <Button variant="outline" disabled={memproses} onClick={tutup}>
+                <DialogFooter className="gap-2 sm:gap-0">
+                    <Button variant="outline" className={tombolGaris} disabled={memproses} onClick={tutup}>
                         Kembali
                     </Button>
-                    <Button disabled={memproses || alasanKurang} onClick={kirim}>
+                    <Button className={tombolUtama} disabled={memproses || alasanKurang} onClick={kirim}>
                         {memproses ? 'Memproses...' : labelAksi}
                     </Button>
                 </DialogFooter>
