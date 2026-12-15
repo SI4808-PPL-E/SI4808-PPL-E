@@ -9,7 +9,8 @@ namespace App\Modules\Kendala\Enums;
  * Kembalikan Dana: proyek Dihentikan, tagihan Dikembalikan.
  * Lanjutkan Proyek: proyek dan tagihan tidak berubah.
  * Bagi Dana (revisi KE-28): proyek Dihentikan, tagihan Dibagi; Freelancer menerima nilai
- * milestone Done (dipotong biaya Freelancer), sisanya dikembalikan ke Klien.
+ * milestone Done (dipotong biaya Freelancer); biaya Klien atas bagian selesai ditahan platform,
+ * sisa harga beserta biaya Klien atas bagian yang belum dikerjakan dikembalikan ke Klien.
  */
 enum KeputusanKendala: string
 {

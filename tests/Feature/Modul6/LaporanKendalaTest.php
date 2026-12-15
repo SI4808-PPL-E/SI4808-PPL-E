@@ -1107,6 +1107,18 @@ class LaporanKendalaTest extends TestCase
         $this->assertSame(0, $this->jumlahLog('BAGI_DANA_ESCROW'));
     }
 
+    /**
+     * Dompet + biaya Freelancer + biaya Klien ditahan + refund Klien, dari nilai tersimpan.
+     */
+    private function jumlahBagiDana(Dompet $dompet, LaporanKendala $laporan): string
+    {
+        return array_reduce(
+            [$laporan->bagi_biaya_freelancer, $laporan->bagi_biaya_klien, $laporan->bagi_porsi_klien],
+            fn (string $jumlah, string $nilai): string => bcadd($jumlah, $nilai, 2),
+            $dompet->saldo
+        );
+    }
+
     public function test_bagi_dana_membagi_escrow_sesuai_milestone_done_sampai_sen(): void
     {
         $data = $this->kasusBagiDana();
@@ -1126,7 +1138,9 @@ class LaporanKendalaTest extends TestCase
         $this->assertSame(self::TANGGAPAN, $laporan->tanggapan_admin);
         $this->assertSame('333333.33', $laporan->bagi_porsi_freelancer);
         $this->assertSame('16666.67', $laporan->bagi_biaya_freelancer);
-        $this->assertSame('716666.67', $laporan->bagi_porsi_klien);
+        // Biaya Klien 5% atas porsi selesai ditahan platform; refund = 1.050.000 - 333.333,33 - 16.666,67.
+        $this->assertSame('16666.67', $laporan->bagi_biaya_klien);
+        $this->assertSame('700000.00', $laporan->bagi_porsi_klien);
         $this->assertSame(
             [['id' => $milestoneDone->id, 'judul' => 'Milestone 1', 'bobot_nominal' => '333333.33']],
             $laporan->bagi_milestone
@@ -1149,22 +1163,58 @@ class LaporanKendalaTest extends TestCase
         $this->assertSame('316666.66', $mutasi->saldo_sesudah);
         $this->assertSame($invoice->id, $mutasi->invoice_id);
 
-        // Diterima Freelancer + biaya platform + refund Klien = total escrow, tanpa selisih sen.
-        $this->assertSame('1050000.00', bcadd(bcadd('316666.66', '16666.67', 2), '716666.67', 2));
+        // Dompet + biaya Freelancer + biaya Klien ditahan + refund Klien = total escrow, tanpa selisih sen.
         $this->assertSame('1050000.00', $invoice->total);
+        $this->assertSame($invoice->total, $this->jumlahBagiDana($dompet, $laporan));
 
         $logBagi = LogAktivitas::query()->where('aksi', 'BAGI_DANA_ESCROW')->sole();
         $this->assertSame($this->admin->id, $logBagi->user_id);
         $this->assertSame('Dana Ditahan', $logBagi->data_lama['status']);
         $this->assertSame('Dibagi', $logBagi->data_baru['status']);
         $this->assertSame('316666.66', $logBagi->data_baru['bagi_dana']['diterima_freelancer']);
-        $this->assertSame('716666.67', $logBagi->data_baru['bagi_dana']['porsi_klien']);
+        $this->assertSame('16666.67', $logBagi->data_baru['bagi_dana']['biaya_klien_ditahan']);
+        $this->assertSame('700000.00', $logBagi->data_baru['bagi_dana']['porsi_klien']);
+        $this->assertSame(TagihanEscrowService::KEBIJAKAN_BIAYA_KLIEN, $logBagi->data_baru['kebijakan_biaya_klien']);
         $this->assertSame($mutasi->id, $logBagi->data_baru['mutasi_id']);
 
         $logPutus = LogAktivitas::query()->where('aksi', 'PUTUSKAN_LAPORAN_KENDALA')->sole();
         $this->assertSame('Bagi Dana', $logPutus->data_baru['keputusan']);
         $this->assertSame('333333.33', $logPutus->data_baru['bagi_porsi_freelancer']);
+        $this->assertSame('16666.67', $logPutus->data_baru['bagi_biaya_klien']);
+        $this->assertSame('700000.00', $logPutus->data_baru['bagi_porsi_klien']);
+        $this->assertSame(TagihanEscrowService::KEBIJAKAN_BIAYA_KLIEN, $logPutus->data_baru['kebijakan_biaya_klien']);
         $this->assertNull($logPutus->data_lama['bagi_porsi_freelancer']);
+        $this->assertNull($logPutus->data_lama['bagi_biaya_klien']);
+    }
+
+    public function test_bagi_dana_biaya_klien_atas_bagian_selesai_ditahan_platform(): void
+    {
+        // Contoh acuan ACC Galih: harga 1.000.000, total 1.050.000, milestone Done 300.000.
+        $data = $this->kasusBagiDana([['300000.00', StatusTask::DONE], ['700000.00', StatusTask::TODO]]);
+
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+
+        $laporan = $data['laporan']->refresh();
+        $dompet = Dompet::query()->sole();
+        $this->assertSame('300000.00', $laporan->bagi_porsi_freelancer);
+        $this->assertSame('285000.00', $dompet->saldo);
+        $this->assertSame('15000.00', $laporan->bagi_biaya_freelancer);
+        $this->assertSame('15000.00', $laporan->bagi_biaya_klien);
+        $this->assertSame('735000.00', $laporan->bagi_porsi_klien);
+
+        // Pembeda kebijakan: 750.000 = seluruh biaya Klien direfund (kebijakan lama),
+        // 700.000 = seluruh biaya Klien (50.000) ditahan.
+        $this->assertNotSame('750000.00', $laporan->bagi_porsi_klien);
+        $this->assertNotSame('700000.00', $laporan->bagi_porsi_klien);
+
+        // Pendapatan platform = biaya Freelancer + biaya Klien ditahan.
+        $this->assertSame('30000.00', bcadd($laporan->bagi_biaya_freelancer, $laporan->bagi_biaya_klien, 2));
+        $this->assertSame($data['invoice']->refresh()->total, $this->jumlahBagiDana($dompet, $laporan));
+
+        $logBagi = LogAktivitas::query()->where('aksi', 'BAGI_DANA_ESCROW')->sole();
+        $this->assertSame('15000.00', $logBagi->data_baru['bagi_dana']['biaya_klien_ditahan']);
+        $this->assertSame('735000.00', $logBagi->data_baru['bagi_dana']['porsi_klien']);
+        $this->assertSame('15000.00', LogAktivitas::query()->where('aksi', 'PUTUSKAN_LAPORAN_KENDALA')->sole()->data_baru['bagi_biaya_klien']);
     }
 
     public function test_bagi_dana_tanpa_milestone_done_ditolak_dan_diarahkan_ke_kembalikan_dana(): void
@@ -1193,16 +1243,20 @@ class LaporanKendalaTest extends TestCase
 
     public function test_bagi_dana_semua_milestone_done_dengan_anggaran_belum_teralokasi_diizinkan(): void
     {
-        // Bobot teralokasi 600.000 dari harga 1.000.000: sisa anggaran kembali ke Klien.
+        // Bobot teralokasi 600.000 dari harga 1.000.000: sisa anggaran kembali ke Klien,
+        // biaya Klien atas 600.000 (30.000) ditahan platform.
         $data = $this->kasusBagiDana([['600000.00', StatusTask::DONE]]);
 
         $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
 
         $laporan = $data['laporan']->refresh();
+        $dompet = Dompet::query()->sole();
         $this->assertSame('600000.00', $laporan->bagi_porsi_freelancer);
         $this->assertSame('30000.00', $laporan->bagi_biaya_freelancer);
-        $this->assertSame('450000.00', $laporan->bagi_porsi_klien);
-        $this->assertSame('570000.00', Dompet::query()->sole()->saldo);
+        $this->assertSame('30000.00', $laporan->bagi_biaya_klien);
+        $this->assertSame('420000.00', $laporan->bagi_porsi_klien);
+        $this->assertSame('570000.00', $dompet->saldo);
+        $this->assertSame('1050000.00', $this->jumlahBagiDana($dompet, $laporan));
     }
 
     public function test_bagi_dana_kedua_kali_ditolak_tanpa_mutasi_dobel(): void
@@ -1280,7 +1334,8 @@ class LaporanKendalaTest extends TestCase
                 ->where('pratinjauBagiDana.porsi_freelancer', '333333.33')
                 ->where('pratinjauBagiDana.biaya_freelancer', '16666.67')
                 ->where('pratinjauBagiDana.diterima_freelancer', '316666.66')
-                ->where('pratinjauBagiDana.porsi_klien', '716666.67')
+                ->where('pratinjauBagiDana.biaya_klien_ditahan', '16666.67')
+                ->where('pratinjauBagiDana.porsi_klien', '700000.00')
                 ->where('pratinjauBagiDana.total', '1050000.00')
                 ->has('pratinjauBagiDana.milestone', 1)
                 ->where('pratinjauBagiDana.alasan_tolak', null)
@@ -1307,6 +1362,9 @@ class LaporanKendalaTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('pratinjauBagiDana', null)
                 ->where('laporan.bagi_dana.diterima_freelancer', '316666.66')
+                ->where('laporan.bagi_dana.biaya_klien_ditahan', '16666.67')
+                ->where('laporan.bagi_dana.porsi_klien', '700000.00')
+                ->where('laporan.bagi_dana.total', '1050000.00')
                 ->where('timeline', fn ($timeline) => collect($timeline)->contains('peristiwa', 'Dana dibagi ke Freelancer dan Klien')));
     }
 
@@ -1323,7 +1381,9 @@ class LaporanKendalaTest extends TestCase
                     ->where('laporan.keputusan', 'Bagi Dana')
                     ->where('laporan.bagi_dana.porsi_freelancer', '333333.33')
                     ->where('laporan.bagi_dana.diterima_freelancer', '316666.66')
-                    ->where('laporan.bagi_dana.porsi_klien', '716666.67')
+                    ->where('laporan.bagi_dana.biaya_klien_ditahan', '16666.67')
+                    ->where('laporan.bagi_dana.porsi_klien', '700000.00')
+                    ->where('laporan.bagi_dana.total', '1050000.00')
                     ->has('laporan.bagi_dana.milestone', 1));
 
             $this->actingAs($user)
@@ -1332,7 +1392,9 @@ class LaporanKendalaTest extends TestCase
                 ->assertInertia(fn (Assert $page) => $page
                     ->where('tagihan.status', 'Dibagi')
                     ->where('tagihan.bagi_dana.laporan_id', $data['laporan']->id)
-                    ->where('tagihan.bagi_dana.porsi_klien', '716666.67')
+                    ->where('tagihan.bagi_dana.biaya_klien_ditahan', '16666.67')
+                    ->where('tagihan.bagi_dana.porsi_klien', '700000.00')
+                    ->where('tagihan.bagi_dana.total', '1050000.00')
                     ->where('izin.arsip', false));
         }
 
@@ -1386,9 +1448,12 @@ class LaporanKendalaTest extends TestCase
             'keputusan tidak dikenal' => fn () => DB::table('laporan_kendala')->where('id', $data['laporan']->id)->update(['keputusan' => 'Bagi Rata']),
             'Bagi Dana tanpa rincian' => fn () => DB::table('laporan_kendala')->where('id', $data['laporan']->id)->update(['bagi_porsi_freelancer' => null]),
             'Bagi Dana dengan porsi nol' => fn () => DB::table('laporan_kendala')->where('id', $data['laporan']->id)->update(['bagi_porsi_freelancer' => '0.00']),
+            'Bagi Dana tanpa biaya Klien' => fn () => DB::table('laporan_kendala')->where('id', $data['laporan']->id)->update(['bagi_biaya_klien' => null]),
+            'Bagi Dana dengan biaya Klien negatif' => fn () => DB::table('laporan_kendala')->where('id', $data['laporan']->id)->update(['bagi_biaya_klien' => '-1.00']),
             'rincian pada keputusan lain' => fn () => DB::table('laporan_kendala')->where('id', $laporanLanjutkan->id)->update([
                 'bagi_porsi_freelancer' => '1.00',
                 'bagi_biaya_freelancer' => '0.05',
+                'bagi_biaya_klien' => '0.05',
                 'bagi_porsi_klien' => '1.00',
                 'bagi_milestone' => '[]',
             ]),

@@ -153,7 +153,7 @@ class AdminLaporanKendalaController extends Controller
             match ($keputusan) {
                 KeputusanKendala::KEMBALIKAN_DANA => 'Keputusan tersimpan. Proyek dihentikan dan dana escrow dikembalikan ke Klien (simulasi).',
                 KeputusanKendala::LANJUTKAN_PROYEK => 'Keputusan tersimpan. Proyek dilanjutkan dan dana tetap ditahan di escrow.',
-                KeputusanKendala::BAGI_DANA => 'Keputusan tersimpan. Proyek dihentikan; porsi Freelancer masuk dompet dan sisanya dikembalikan ke Klien (simulasi).',
+                KeputusanKendala::BAGI_DANA => 'Keputusan tersimpan. Proyek dihentikan; porsi Freelancer (dipotong biaya layanan Freelancer) masuk dompet, biaya layanan Klien atas bagian yang sudah selesai ditahan platform, dan sisa harga beserta biaya Klien atas bagian yang belum dikerjakan dikembalikan ke Klien (simulasi).',
             }
         );
     }

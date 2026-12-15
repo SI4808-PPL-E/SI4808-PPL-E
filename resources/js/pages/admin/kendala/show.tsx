@@ -24,7 +24,7 @@ type Laporan = {
     diperbarui: string | null;
 };
 
-type PratinjauBagiDana = RincianBagiDana & { total: string; alasan_tolak: string | null };
+type PratinjauBagiDana = RincianBagiDana & { alasan_tolak: string | null };
 
 type Tinjauan = {
     proyek: { id: number; status: string | null; harga: string; tgl_mulai: string | null; klien: string; freelancer: string };
@@ -88,7 +88,8 @@ type Dialogku = 'proses' | 'putuskan' | null;
 const keteranganOpsi: Record<string, string> = {
     'Kembalikan Dana': 'Proyek dihentikan dan dana escrow dikembalikan ke Klien.',
     'Lanjutkan Proyek': 'Laporan ditutup, proyek berlanjut, dana tetap ditahan.',
-    'Bagi Dana': 'Proyek dihentikan; Freelancer menerima nilai milestone Done, sisanya dikembalikan ke Klien.',
+    'Bagi Dana':
+        'Proyek dihentikan; Freelancer menerima nilai milestone Done, biaya layanan Klien atas bagian selesai ditahan platform, sisa harga dan biaya Klien atas bagian yang belum dikerjakan dikembalikan ke Klien.',
 };
 
 function Baris({ label, nilai }: { label: string; nilai: ReactNode }) {
@@ -449,7 +450,7 @@ export default function TinjauKendala({ laporan, tinjauan, pratinjauBagiDana, ti
                                 : refund
                                   ? `Proyek #${tinjauan.proyek.id} akan dihentikan dan dana escrow ${formatRupiah(tinjauan.tagihan?.total)} dikembalikan ke Klien (simulasi). Keputusan tidak dapat diubah.`
                                   : bagiDana
-                                    ? `Proyek #${tinjauan.proyek.id} akan dihentikan. Freelancer menerima ${formatRupiah(pratinjauBagiDana?.diterima_freelancer)} ke dompet (setelah biaya layanan) dan ${formatRupiah(pratinjauBagiDana?.porsi_klien)} dikembalikan ke Klien (simulasi). Keputusan tidak dapat diubah.`
+                                    ? `Proyek #${tinjauan.proyek.id} akan dihentikan. Freelancer menerima ${formatRupiah(pratinjauBagiDana?.diterima_freelancer)} ke dompet (setelah biaya layanan), biaya layanan Klien ${formatRupiah(pratinjauBagiDana?.biaya_klien_ditahan)} atas bagian selesai ditahan platform, dan ${formatRupiah(pratinjauBagiDana?.porsi_klien)} dikembalikan ke Klien (simulasi). Keputusan tidak dapat diubah.`
                                     : 'Laporan ditutup dan proyek berlanjut. Dana tetap ditahan di escrow. Keputusan tidak dapat diubah.'}
                         </DialogDescription>
                     </DialogHeader>

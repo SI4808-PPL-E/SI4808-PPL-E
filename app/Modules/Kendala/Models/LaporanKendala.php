@@ -38,6 +38,7 @@ class LaporanKendala extends Model
         'status',
         'bagi_porsi_freelancer',
         'bagi_biaya_freelancer',
+        'bagi_biaya_klien',
         'bagi_porsi_klien',
         'bagi_milestone',
     ];
@@ -53,6 +54,7 @@ class LaporanKendala extends Model
             'status' => StatusLaporanKendala::class,
             'bagi_porsi_freelancer' => 'decimal:2',
             'bagi_biaya_freelancer' => 'decimal:2',
+            'bagi_biaya_klien' => 'decimal:2',
             'bagi_porsi_klien' => 'decimal:2',
             'bagi_milestone' => 'array',
         ];

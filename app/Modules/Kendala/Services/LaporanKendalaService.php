@@ -181,7 +181,8 @@ class LaporanKendalaService
      * - Bagi Dana (revisi): porsi Freelancer = jumlah bobot milestone Done (M5, read-only),
      *   harus > 0 dan < nominal proyek. Proyek Berjalan -> Dihentikan (ProyekService), tagihan
      *   Dana Ditahan -> Dibagi dan dompet Freelancer dikredit (TagihanEscrowService), rincian
-     *   pembagian disimpan di laporan. Urutan lock: proyek -> invoice -> laporan -> milestone -> dompet.
+     *   pembagian disimpan di laporan. Biaya Klien atas porsi Freelancer ditahan platform
+     *   (TagihanEscrowService::KEBIJAKAN_BIAYA_KLIEN). Urutan lock: proyek -> invoice -> laporan -> milestone -> dompet.
      *
      * Kegagalan apa pun me-rollback seluruh perubahan. Laporan Selesai tidak dapat diputuskan ulang.
      *
@@ -259,6 +260,7 @@ class LaporanKendalaService
                 $rincianBagi = [
                     'bagi_porsi_freelancer' => $rincian['porsi_freelancer'],
                     'bagi_biaya_freelancer' => $rincian['biaya_freelancer'],
+                    'bagi_biaya_klien' => $rincian['biaya_klien_ditahan'],
                     'bagi_porsi_klien' => $rincian['porsi_klien'],
                     'bagi_milestone' => $pratinjau['milestone'],
                 ];
@@ -278,7 +280,9 @@ class LaporanKendalaService
                 aksi: 'PUTUSKAN_LAPORAN_KENDALA',
                 entitas: $terkunci,
                 dataLama: $dataLama,
-                dataBaru: $this->dataAudit($terkunci)
+                dataBaru: $this->dataAudit($terkunci) + ($rincianBagi !== []
+                    ? ['kebijakan_biaya_klien' => TagihanEscrowService::KEBIJAKAN_BIAYA_KLIEN]
+                    : [])
             );
 
             return $terkunci;
@@ -474,7 +478,9 @@ class LaporanKendalaService
     /**
      * Rincian Bagi Dana yang tersimpan pada laporan (snapshot saat keputusan), atau null.
      *
-     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, porsi_klien: string, milestone: list<array{id: int, judul: string, bobot_nominal: string}>}|null
+     * Total = porsi Freelancer + biaya Klien ditahan + refund Klien (sama dengan total tagihan).
+     *
+     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, biaya_klien_ditahan: string, porsi_klien: string, total: string, milestone: list<array{id: int, judul: string, bobot_nominal: string}>}|null
      */
     public function serialisasiBagiDana(LaporanKendala $laporan): ?array
     {
@@ -486,7 +492,13 @@ class LaporanKendalaService
             'porsi_freelancer' => (string) $laporan->bagi_porsi_freelancer,
             'biaya_freelancer' => (string) $laporan->bagi_biaya_freelancer,
             'diterima_freelancer' => bcsub((string) $laporan->bagi_porsi_freelancer, (string) $laporan->bagi_biaya_freelancer, 2),
+            'biaya_klien_ditahan' => (string) $laporan->bagi_biaya_klien,
             'porsi_klien' => (string) $laporan->bagi_porsi_klien,
+            'total' => bcadd(
+                bcadd((string) $laporan->bagi_porsi_freelancer, (string) $laporan->bagi_biaya_klien, 2),
+                (string) $laporan->bagi_porsi_klien,
+                2
+            ),
             'milestone' => $laporan->bagi_milestone ?? [],
         ];
     }
@@ -511,7 +523,7 @@ class LaporanKendalaService
      * Menghitung Bagi Dana dari milestone Done (model M5 hanya dibaca). Saat eksekusi ($kunci),
      * seluruh milestone proyek dikunci agar status Done tidak berubah di tengah keputusan.
      *
-     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, porsi_klien: string, total: string, milestone: list<array{id: int, judul: string, bobot_nominal: string}>, alasan_tolak: ?string}
+     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, biaya_klien_ditahan: string, porsi_klien: string, total: string, milestone: list<array{id: int, judul: string, bobot_nominal: string}>, alasan_tolak: ?string}
      */
     private function hitungBagiDana(Proyek $proyek, Invoice $invoice, bool $kunci = false): array
     {
@@ -780,6 +792,7 @@ class LaporanKendalaService
             'tanggapan_admin' => $laporan->tanggapan_admin,
             'bagi_porsi_freelancer' => $laporan->bagi_porsi_freelancer,
             'bagi_biaya_freelancer' => $laporan->bagi_biaya_freelancer,
+            'bagi_biaya_klien' => $laporan->bagi_biaya_klien,
             'bagi_porsi_klien' => $laporan->bagi_porsi_klien,
             'bagi_milestone' => $laporan->bagi_milestone,
         ];

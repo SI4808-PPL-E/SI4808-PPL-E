@@ -37,6 +37,11 @@ class TagihanEscrowService
 {
     private const SKALA_HITUNG = 6;
 
+    /**
+     * Kebijakan biaya Klien pada Bagi Dana (ACC PM Galih, 15 Desember 2026). Dicatat di audit.
+     */
+    public const KEBIJAKAN_BIAYA_KLIEN = 'Biaya layanan Klien atas bagian pekerjaan yang sudah selesai tetap ditahan platform karena layanan sudah diberikan. Biaya layanan Klien atas bagian yang belum dikerjakan dikembalikan bersama sisa harga.';
+
     public function __construct(
         private readonly ConfigurationService $configurationService,
         private readonly ProyekService $proyekService,
@@ -461,22 +466,28 @@ class TagihanEscrowService
     }
 
     /**
-     * Rumus tunggal pembagian dana (revisi KE-28), dipakai pratinjau dan eksekusi.
-     * Porsi Freelancer = jumlah bobot milestone Done (kotor); biaya Freelancer dipotong
-     * seperti pelepasan dana; Klien menerima total tagihan dikurangi porsi Freelancer kotor.
+     * Rumus tunggal pembagian dana (revisi KE-28, ACC PM Galih 15 Desember 2026), dipakai
+     * pratinjau dan eksekusi. Persen biaya memakai snapshot invoice.
+     * - porsi_freelancer = jumlah bobot milestone Done (kotor).
+     * - biaya_freelancer = hitungBiaya(porsi, persen_biaya_freelancer), dipotong seperti pelepasan dana.
+     * - biaya_klien_ditahan = hitungBiaya(porsi, persen_biaya_klien), ditahan platform (lihat KEBIJAKAN_BIAYA_KLIEN).
+     * - porsi_klien (refund) = total - porsi - biaya_klien_ditahan.
+     * Diterima Freelancer + biaya Freelancer + biaya Klien ditahan + refund = total.
      *
-     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, porsi_klien: string}
+     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, biaya_klien_ditahan: string, porsi_klien: string}
      */
     public function rincianBagiDana(Invoice $invoice, string $porsiFreelancer): array
     {
         $porsi = bcadd($porsiFreelancer, '0', 2);
-        $biaya = $this->hitungBiaya($porsi, (string) $invoice->persen_biaya_freelancer);
+        $biayaFreelancer = $this->hitungBiaya($porsi, (string) $invoice->persen_biaya_freelancer);
+        $biayaKlien = $this->hitungBiaya($porsi, (string) $invoice->persen_biaya_klien);
 
         return [
             'porsi_freelancer' => $porsi,
-            'biaya_freelancer' => $biaya,
-            'diterima_freelancer' => bcsub($porsi, $biaya, 2),
-            'porsi_klien' => bcsub((string) $invoice->total, $porsi, 2),
+            'biaya_freelancer' => $biayaFreelancer,
+            'diterima_freelancer' => bcsub($porsi, $biayaFreelancer, 2),
+            'biaya_klien_ditahan' => $biayaKlien,
+            'porsi_klien' => bcsub(bcsub((string) $invoice->total, $porsi, 2), $biayaKlien, 2),
         ];
     }
 
@@ -486,10 +497,11 @@ class TagihanEscrowService
      * Prasyarat: proyek sudah Dihentikan (ditransisikan pemanggil lewat ProyekService pada
      * transaksi yang sama), tagihan Dana Ditahan, dan 0 < porsi Freelancer < nominal proyek.
      * Kunci proyek -> invoice -> dompet. Tagihan menjadi Dibagi dengan waktu_kembali (refund
-     * Klien bersifat simulasi), dompet Freelancer dikredit porsi bersih, lalu audit dicatat.
+     * Klien bersifat simulasi), dompet Freelancer dikredit porsi bersih, biaya Klien atas porsi
+     * Freelancer ditahan platform (tidak ikut direfund), lalu audit dicatat.
      * Tagihan selain Dana Ditahan (termasuk yang sudah Dibagi) ditolak sehingga tidak ada mutasi dobel.
      *
-     * @return array{invoice: Invoice, mutasi: ?MutasiDompet, rincian: array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, porsi_klien: string}}
+     * @return array{invoice: Invoice, mutasi: ?MutasiDompet, rincian: array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, biaya_klien_ditahan: string, porsi_klien: string}}
      *
      * @throws ValidationException
      */
@@ -542,7 +554,11 @@ class TagihanEscrowService
                 aksi: 'BAGI_DANA_ESCROW',
                 entitas: $invoice,
                 dataLama: $dataLama,
-                dataBaru: $this->dataAudit($invoice) + ['bagi_dana' => $rincian, 'mutasi_id' => $mutasi?->id]
+                dataBaru: $this->dataAudit($invoice) + [
+                    'bagi_dana' => $rincian,
+                    'kebijakan_biaya_klien' => self::KEBIJAKAN_BIAYA_KLIEN,
+                    'mutasi_id' => $mutasi?->id,
+                ]
             );
 
             return ['invoice' => $invoice, 'mutasi' => $mutasi, 'rincian' => $rincian];

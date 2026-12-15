@@ -28,7 +28,7 @@ const keteranganKeputusan: Record<string, string> = {
     'Kembalikan Dana': 'Proyek dihentikan dan dana escrow dikembalikan ke Klien (simulasi).',
     'Lanjutkan Proyek': 'Proyek dilanjutkan seperti biasa dan dana tetap ditahan di escrow.',
     'Bagi Dana':
-        'Proyek dihentikan. Freelancer menerima nilai milestone yang sudah Done (dipotong biaya layanan), sisanya dikembalikan ke Klien (simulasi).',
+        'Proyek dihentikan. Freelancer menerima nilai milestone yang sudah Done (dipotong biaya layanan Freelancer). Biaya layanan Klien atas bagian yang sudah selesai ditahan platform; sisa harga beserta biaya Klien atas bagian yang belum dikerjakan dikembalikan ke Klien (simulasi).',
 };
 
 export default function RincianLaporanKendala({ laporan, peran }: Props) {
