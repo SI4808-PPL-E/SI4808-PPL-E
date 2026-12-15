@@ -29,9 +29,11 @@ use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\LogAktivitas;
 use Database\Seeders\PengaturanSistemSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -1468,5 +1470,79 @@ class LaporanKendalaTest extends TestCase
                 $this->assertStringContainsString('check', strtolower($e->getMessage()), $kasus);
             }
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // Urutan lock dan guard rollback migrasi (review PM Galih, 15 Desember 2026)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Tabel yang dikunci (SELECT ... FOR UPDATE) selama $aksi, berdasarkan kemunculan pertama.
+     *
+     * @return list<string>
+     */
+    private function urutanLock(callable $aksi): array
+    {
+        $tabel = [];
+
+        DB::listen(function (QueryExecuted $query) use (&$tabel): void {
+            if (str_contains(strtolower($query->sql), 'for update')
+                && preg_match('/from "([a-z_]+)"/', $query->sql, $cocok) === 1) {
+                $tabel[] = $cocok[1];
+            }
+        });
+
+        $aksi();
+
+        return array_values(array_unique($tabel));
+    }
+
+    public function test_urutan_lock_postgresql_keputusan_bagi_dana_dan_kembalikan_dana(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('SQLite mengabaikan FOR UPDATE; urutan lock hanya teramati di PostgreSQL.');
+        }
+
+        $bagi = $this->kasusBagiDana();
+        $this->assertSame(
+            ['proyek', 'invoice', 'laporan_kendala', 'milestone', 'dompet'],
+            $this->urutanLock(fn () => $this->service->putuskan($this->admin, $bagi['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN))
+        );
+
+        $kembali = $this->kasusBagiDana();
+        $this->assertSame(
+            ['proyek', 'invoice', 'laporan_kendala'],
+            $this->urutanLock(fn () => $this->service->putuskan($this->admin, $kembali['laporan'], KeputusanKendala::KEMBALIKAN_DANA, self::TANGGAPAN))
+        );
+    }
+
+    public function test_rollback_migrasi_bagi_dana_ditolak_bila_masih_ada_data_bagi_dana(): void
+    {
+        $data = $this->kasusBagiDana();
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+
+        $migrasi = [
+            '2026_12_15_100001_add_bagi_biaya_klien_to_laporan_kendala_table' => '1 laporan kendala berkeputusan Bagi Dana',
+            '2026_12_14_200001_add_bagi_dana_to_laporan_kendala_table' => '1 invoice berstatus Dibagi dan 1 laporan',
+        ];
+
+        foreach ($migrasi as $berkas => $pesan) {
+            $migration = require database_path("migrations/{$berkas}.php");
+
+            try {
+                $migration->down();
+                $this->fail("Rollback {$berkas} seharusnya ditolak.");
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString("Rollback {$berkas} ditolak", $e->getMessage());
+                $this->assertStringContainsString($pesan, $e->getMessage());
+                $this->assertStringContainsString('Tidak ada data yang dihapus', $e->getMessage());
+            }
+        }
+
+        // Data dan kolom tetap utuh.
+        $this->assertTrue(Schema::hasColumns('laporan_kendala', ['bagi_porsi_freelancer', 'bagi_biaya_klien', 'bagi_porsi_klien']));
+        $this->assertSame('16666.67', $data['laporan']->refresh()->bagi_biaya_klien);
+        $this->assertSame(KeputusanKendala::BAGI_DANA, $data['laporan']->keputusan);
+        $this->assertSame(StatusInvoice::DIBAGI, $data['invoice']->refresh()->status);
     }
 }

@@ -37,8 +37,21 @@ return new class extends Migration
         }
     }
 
+    /**
+     * Ditolak bila masih ada data Bagi Dana: menghapus kolom rincian dan nilai CHECK akan
+     * menghilangkan jejak pembagian dana. Data tidak dihapus; pesan menyebut jumlahnya.
+     */
     public function down(): void
     {
+        $invoiceDibagi = DB::table('invoice')->where('status', 'Dibagi')->count();
+        $laporanBagiDana = DB::table('laporan_kendala')->where('keputusan', 'Bagi Dana')->count();
+
+        if ($invoiceDibagi > 0 || $laporanBagiDana > 0) {
+            throw new RuntimeException(
+                "Rollback 2026_12_14_200001_add_bagi_dana_to_laporan_kendala_table ditolak: masih ada {$invoiceDibagi} invoice berstatus Dibagi dan {$laporanBagiDana} laporan kendala berkeputusan Bagi Dana. Tidak ada data yang dihapus. Tangani data tersebut secara manual (dengan persetujuan PM) sebelum rollback."
+            );
+        }
+
         if (DB::getDriverName() === 'pgsql') {
             DB::statement('ALTER TABLE laporan_kendala DROP CONSTRAINT laporan_kendala_bagi_dana_check');
             DB::statement('ALTER TABLE laporan_kendala DROP CONSTRAINT laporan_kendala_keputusan_check');

@@ -33,7 +33,9 @@ use Illuminate\Validation\ValidationException;
  *
  * Aturan transaksi (docs/modul-6.md, 00-integrasi.md §4):
  * - Setiap perubahan laporan berada dalam DB::transaction dengan lockForUpdate.
- * - Urutan lock: proyek -> invoice -> laporan, sama dengan alur escrow.
+ * - Urutan lock: proyek -> invoice -> laporan (-> milestone -> dompet pada Bagi Dana), sama dengan
+ *   alur escrow. Milestone dikunci hitungBagiDana() sebelum bagiDana() mengunci dompet. Jalur M5
+ *   (MilestoneService, SubmissionService) juga mengunci proyek lebih dulu, sehingga tidak ada urutan terbalik.
  * - Status proyek hanya diubah lewat ProyekService, status tagihan lewat TagihanEscrowService.
  * - Keputusan hanya dapat diambil sekali (laporan Selesai tidak diproses ulang).
  * - Tidak ada notifikasi: perubahan status terlihat di halaman laporan.

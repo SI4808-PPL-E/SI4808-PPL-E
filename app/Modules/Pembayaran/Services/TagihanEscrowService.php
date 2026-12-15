@@ -29,7 +29,10 @@ use Illuminate\Validation\ValidationException;
  *
  * Aturan transaksi (docs/modul-6.md, 00-integrasi.md §4):
  * - Setiap operasi uang berada dalam DB::transaction dengan lockForUpdate.
- * - Urutan lock: proyek -> invoice -> dompet. Jangan dibalik.
+ * - Urutan lock global: proyek -> invoice -> laporan -> milestone -> dompet. Jangan dibalik.
+ *   Per jalur: lepasDana proyek -> invoice -> dompet; kembalikanDana (lewat putuskan) proyek ->
+ *   invoice -> laporan; bagiDana (lewat putuskan) proyek -> invoice -> laporan -> milestone -> dompet.
+ *   Lock laporan dan milestone diambil LaporanKendalaService sebelum method di sini dipanggil.
  * - Nominal dihitung di server dengan bcmath dari harga proyek dan konfigurasi.
  * - Status proyek hanya diubah lewat ProyekService (aktifkan/batalkan/hentikan).
  */

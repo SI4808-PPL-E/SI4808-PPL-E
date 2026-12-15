@@ -34,8 +34,20 @@ return new class extends Migration
         }
     }
 
+    /**
+     * Ditolak bila masih ada laporan Bagi Dana: menghapus bagi_biaya_klien menghilangkan
+     * catatan biaya Klien yang ditahan platform. Data tidak dihapus; pesan menyebut jumlahnya.
+     */
     public function down(): void
     {
+        $laporanBagiDana = DB::table('laporan_kendala')->where('keputusan', 'Bagi Dana')->count();
+
+        if ($laporanBagiDana > 0) {
+            throw new RuntimeException(
+                "Rollback 2026_12_15_100001_add_bagi_biaya_klien_to_laporan_kendala_table ditolak: masih ada {$laporanBagiDana} laporan kendala berkeputusan Bagi Dana dengan biaya Klien ditahan. Tidak ada data yang dihapus. Tangani data tersebut secara manual (dengan persetujuan PM) sebelum rollback."
+            );
+        }
+
         if (DB::getDriverName() === 'pgsql') {
             DB::statement('ALTER TABLE laporan_kendala DROP CONSTRAINT laporan_kendala_bagi_dana_check');
             DB::statement("ALTER TABLE laporan_kendala ADD CONSTRAINT laporan_kendala_bagi_dana_check CHECK (COALESCE(keputusan = 'Bagi Dana', false) = (bagi_porsi_freelancer IS NOT NULL AND bagi_biaya_freelancer IS NOT NULL AND bagi_porsi_klien IS NOT NULL AND bagi_milestone IS NOT NULL) AND (bagi_porsi_freelancer IS NULL OR (bagi_porsi_freelancer > 0 AND bagi_biaya_freelancer >= 0 AND bagi_porsi_klien > 0)))");
