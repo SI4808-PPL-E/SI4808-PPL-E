@@ -102,8 +102,9 @@ export default function DaftarTagihan({ tagihan, peran }: Props) {
             <ArsipTagihanDialog
                 url={akanDiarsipkan ? route('tagihan.arsip', akanDiarsipkan.id) : null}
                 judul={`Arsipkan tagihan INV-${akanDiarsipkan?.id ?? ''}?`}
-                deskripsi="Tagihan yang dibatalkan akan disembunyikan dari daftar Anda. Data tidak dihapus dan rincian tetap tersimpan."
+                deskripsi="Tagihan yang dibatalkan akan disembunyikan dari daftar Anda. Data tidak dihapus dan rincian tetap tersimpan. Alasan dicatat di log aktivitas."
                 labelAksi="Ya, arsipkan"
+                wajibAlasan
                 onClose={() => setAkanDiarsipkan(null)}
             />
         </JobMateProyekShell>

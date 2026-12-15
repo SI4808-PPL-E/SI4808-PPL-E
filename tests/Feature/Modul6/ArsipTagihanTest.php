@@ -117,7 +117,7 @@ class ArsipTagihanTest extends TestCase
         $klien = $this->klienDari($invoice);
 
         $this->actingAs($klien)
-            ->patch(route('tagihan.arsip', $invoice))
+            ->patch(route('tagihan.arsip', $invoice), ['alasan' => self::ALASAN])
             ->assertRedirect(route('tagihan.index'))
             ->assertSessionHasNoErrors();
 
@@ -131,11 +131,28 @@ class ArsipTagihanTest extends TestCase
         $this->assertNull($log->data_lama['diarsipkan_pada']);
         $this->assertNotNull($log->data_baru['diarsipkan_pada']);
         $this->assertSame('Klien', $log->data_baru['peran']);
-        $this->assertNull($log->data_baru['alasan']);
+        $this->assertSame(self::ALASAN, $log->data_baru['alasan']);
 
         $this->actingAs($klien)
             ->get(route('tagihan.index'))
             ->assertInertia(fn (Assert $page) => $page->has('tagihan.data', 0));
+    }
+
+    public function test_klien_wajib_mengisi_alasan_minimal_sepuluh_karakter(): void
+    {
+        $invoice = $this->dibatalkan();
+        $klien = $this->klienDari($invoice);
+
+        $this->actingAs($klien)
+            ->patch(route('tagihan.arsip', $invoice))
+            ->assertSessionHasErrors(['alasan' => 'Alasan pengarsipan wajib diisi.']);
+
+        $this->actingAs($klien)
+            ->patch(route('tagihan.arsip', $invoice), ['alasan' => 'pendek'])
+            ->assertSessionHasErrors(['alasan' => 'Alasan pengarsipan minimal 10 karakter.']);
+
+        $this->assertNull($invoice->fresh()->diarsipkan_pada);
+        $this->assertSame(0, $this->jumlahLog('ARSIPKAN_TAGIHAN'));
     }
 
     public function test_klien_mengarsipkan_tagihan_yang_dibatalkan_otomatis_karena_kedaluwarsa(): void
@@ -146,7 +163,7 @@ class ArsipTagihanTest extends TestCase
         $this->assertSame(StatusInvoice::DIBATALKAN, $invoice->fresh()->status);
 
         $this->actingAs($this->klienDari($invoice))
-            ->patch(route('tagihan.arsip', $invoice))
+            ->patch(route('tagihan.arsip', $invoice), ['alasan' => self::ALASAN])
             ->assertSessionHasNoErrors();
 
         $this->assertNotNull($invoice->fresh()->diarsipkan_pada);
@@ -157,7 +174,7 @@ class ArsipTagihanTest extends TestCase
         $invoice = $this->dibatalkan();
 
         $this->actingAs($this->klienLain())
-            ->patch(route('tagihan.arsip', $invoice))
+            ->patch(route('tagihan.arsip', $invoice), ['alasan' => self::ALASAN])
             ->assertForbidden();
 
         $this->assertNull($invoice->fresh()->diarsipkan_pada);
@@ -175,7 +192,7 @@ class ArsipTagihanTest extends TestCase
                 ->where('izin.arsip', true)
                 ->where('tagihan.diarsipkan_pada', null));
 
-        $this->service->arsipkan($klien, $invoice);
+        $this->service->arsipkan($klien, $invoice, self::ALASAN);
 
         $this->actingAs($klien)
             ->get(route('tagihan.show', $invoice))
@@ -198,7 +215,7 @@ class ArsipTagihanTest extends TestCase
             $invoice->update(['status' => $status]);
 
             $this->actingAs($this->klienDari($invoice))
-                ->patch(route('tagihan.arsip', $invoice))
+                ->patch(route('tagihan.arsip', $invoice), ['alasan' => self::ALASAN])
                 ->assertSessionHasErrors('tagihan');
 
             $this->actingAs($this->admin)
@@ -225,7 +242,7 @@ class ArsipTagihanTest extends TestCase
         ]);
 
         $this->actingAs($this->klienDari($invoice))
-            ->patch(route('tagihan.arsip', $invoice))
+            ->patch(route('tagihan.arsip', $invoice), ['alasan' => self::ALASAN])
             ->assertSessionHasErrors(['tagihan' => 'Tagihan yang memiliki mutasi dompet tidak dapat diarsipkan.']);
 
         $this->actingAs($this->admin)
@@ -248,7 +265,7 @@ class ArsipTagihanTest extends TestCase
         ]);
 
         $this->actingAs($klien)
-            ->patch(route('tagihan.arsip', $invoice))
+            ->patch(route('tagihan.arsip', $invoice), ['alasan' => self::ALASAN])
             ->assertSessionHasErrors(['tagihan' => 'Tagihan yang proyeknya memiliki laporan kendala tidak dapat diarsipkan.']);
 
         $this->actingAs($this->admin)
@@ -329,7 +346,7 @@ class ArsipTagihanTest extends TestCase
     {
         $invoice = $this->dibatalkan();
         $klien = $this->klienDari($invoice);
-        $this->service->arsipkan($klien, $invoice);
+        $this->service->arsipkan($klien, $invoice, self::ALASAN);
 
         $this->actingAs($this->admin)
             ->from(route('admin.escrow.index', ['arsip' => 1]))
@@ -359,7 +376,7 @@ class ArsipTagihanTest extends TestCase
     {
         $invoice = $this->dibatalkan();
         $klien = $this->klienDari($invoice);
-        $this->service->arsipkan($klien, $invoice);
+        $this->service->arsipkan($klien, $invoice, self::ALASAN);
 
         $this->actingAs($klien)->patch(route('admin.escrow.pulihkan', $invoice))->assertForbidden();
         $this->actingAs($klien)->patch(route('admin.escrow.arsip', $invoice), ['alasan' => self::ALASAN])->assertForbidden();
@@ -373,7 +390,7 @@ class ArsipTagihanTest extends TestCase
         $invoice = $this->dibatalkan();
         $freelancer = $this->freelancerDari($invoice);
 
-        $this->actingAs($freelancer)->patch(route('tagihan.arsip', $invoice))->assertForbidden();
+        $this->actingAs($freelancer)->patch(route('tagihan.arsip', $invoice), ['alasan' => self::ALASAN])->assertForbidden();
         $this->actingAs($freelancer)->patch(route('admin.escrow.arsip', $invoice), ['alasan' => self::ALASAN])->assertForbidden();
         $this->actingAs($freelancer)->patch(route('admin.escrow.pulihkan', $invoice))->assertForbidden();
 
@@ -384,7 +401,7 @@ class ArsipTagihanTest extends TestCase
     {
         $invoice = $this->dibatalkan();
 
-        $this->patch(route('tagihan.arsip', $invoice))->assertRedirect(route('login'));
+        $this->patch(route('tagihan.arsip', $invoice), ['alasan' => self::ALASAN])->assertRedirect(route('login'));
         $this->patch(route('admin.escrow.arsip', $invoice), ['alasan' => self::ALASAN])->assertRedirect(route('login'));
         $this->patch(route('admin.escrow.pulihkan', $invoice))->assertRedirect(route('login'));
 
@@ -400,10 +417,10 @@ class ArsipTagihanTest extends TestCase
         $invoice = $this->dibatalkan();
         $klien = $this->klienDari($invoice);
 
-        $this->actingAs($klien)->patch(route('tagihan.arsip', $invoice))->assertSessionHasNoErrors();
+        $this->actingAs($klien)->patch(route('tagihan.arsip', $invoice), ['alasan' => self::ALASAN])->assertSessionHasNoErrors();
         $waktuArsip = $invoice->fresh()->diarsipkan_pada;
         $this->travel(1)->minutes();
-        $this->actingAs($klien)->patch(route('tagihan.arsip', $invoice))->assertSessionHasNoErrors();
+        $this->actingAs($klien)->patch(route('tagihan.arsip', $invoice), ['alasan' => self::ALASAN])->assertSessionHasNoErrors();
         $this->actingAs($this->admin)
             ->patch(route('admin.escrow.arsip', $invoice), ['alasan' => self::ALASAN])
             ->assertSessionHasNoErrors();

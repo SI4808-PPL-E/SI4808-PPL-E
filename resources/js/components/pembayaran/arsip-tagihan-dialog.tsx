@@ -1,6 +1,6 @@
 /**
  * Dialog konfirmasi arsip/pulihkan tagihan (revisi PBI-M6-03).
- * Dipakai halaman tagihan Klien (tanpa alasan) dan pantau escrow Admin (alasan wajib).
+ * Arsip oleh Klien (halaman tagihan) maupun Admin (pantau escrow) wajib beralasan; pulihkan Admin tanpa alasan.
  * Dialog tetap terbuka saat server menolak agar pesan galat terlihat.
  */
 

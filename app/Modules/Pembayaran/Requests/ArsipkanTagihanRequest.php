@@ -8,7 +8,7 @@ use App\Modules\Pembayaran\Models\Invoice;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Revisi PBI-M6-03 — Arsip tagihan. Alasan wajib untuk Admin, opsional untuk Klien.
+ * Revisi PBI-M6-03 — Arsip tagihan. Alasan wajib (10–500 karakter) untuk Admin dan Klien.
  */
 class ArsipkanTagihanRequest extends FormRequest
 {
@@ -23,7 +23,7 @@ class ArsipkanTagihanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'alasan' => [$this->user()?->isAdmin() ? 'required' : 'nullable', 'string', 'min:10', 'max:500'],
+            'alasan' => ['required', 'string', 'min:10', 'max:500'],
         ];
     }
 

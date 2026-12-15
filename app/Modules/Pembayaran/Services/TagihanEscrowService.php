@@ -208,6 +208,7 @@ class TagihanEscrowService
     /**
      * Revisi M6-03: arsipkan tagihan Dibatalkan (termasuk yang dibatalkan otomatis karena
      * kedaluwarsa). Klien hanya miliknya; Admin semua (otorisasi utama di InvoicePolicy).
+     * Alasan wajib untuk kedua peran (divalidasi ArsipkanTagihanRequest) dan dicatat di audit.
      * Arsip hanya mengisi diarsipkan_pada; tidak ada penghapusan data.
      * Idempoten: tagihan yang sudah diarsipkan tidak diproses ulang dan tidak dicatat ulang.
      *
@@ -215,7 +216,7 @@ class TagihanEscrowService
      *
      * @throws ValidationException|AuthorizationException
      */
-    public function arsipkan(User $aktor, Invoice $invoice, ?string $alasan = null): array
+    public function arsipkan(User $aktor, Invoice $invoice, string $alasan): array
     {
         return DB::transaction(function () use ($aktor, $invoice, $alasan): array {
             [$proyek, $terkunci] = $this->kunci($invoice);

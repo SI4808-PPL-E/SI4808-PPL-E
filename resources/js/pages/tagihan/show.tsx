@@ -193,8 +193,9 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
             <ArsipTagihanDialog
                 url={arsipDibuka ? route('tagihan.arsip', tagihan.id) : null}
                 judul={`Arsipkan tagihan INV-${tagihan.id}?`}
-                deskripsi="Tagihan disembunyikan dari daftar tagihan Anda. Data tidak dihapus dan rincian tetap tersimpan."
+                deskripsi="Tagihan disembunyikan dari daftar tagihan Anda. Data tidak dihapus dan rincian tetap tersimpan. Alasan dicatat di log aktivitas."
                 labelAksi="Ya, arsipkan"
+                wajibAlasan
                 onClose={() => setArsipDibuka(false)}
             />
         </JobMateProyekShell>
