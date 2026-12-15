@@ -86,15 +86,15 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
     };
 
     return (
-        <JobMateProyekShell activeNav="lowongan">
+        <JobMateProyekShell activeNav="lowongan" themeVariant="arctic">
             <Head title={`Ubah Lowongan - ${lowongan.judul}`} />
 
             <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8 lg:pr-12 lg:pl-16">
                 {/* Back Link & Header */}
-                <div className="mb-6 border-b border-[#E4E4E7] pb-6">
+                <div className="mb-6 border-b border-[#D6E6F2] pb-6 dark:border-slate-800/80">
                     <Link
                         href="/lowongan/kelola"
-                        className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#006a62] transition-colors hover:text-[#005049]"
+                        className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0284C7] transition-colors hover:text-[#0369A1] dark:text-sky-400 dark:hover:text-sky-300"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         Kembali ke Manajemen Lowongan
@@ -103,27 +103,27 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                     <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                         <div>
                             <div className="mb-1 flex items-center gap-2">
-                                <span className="text-xs font-bold tracking-wider text-[#006a62] uppercase">PBI-M3-02 / UC-12</span>
-                                <span className="text-[#A1A1AA]">•</span>
-                                <span className="text-xs font-medium text-[#71717A]">
-                                    Status Asal: <strong className="capitalize">{lowongan.status}</strong>
+                                <span className="text-xs font-bold tracking-wider text-[#0284C7] uppercase dark:text-sky-400">PBI-M3-02 / UC-12</span>
+                                <span className="text-slate-400">•</span>
+                                <span className="text-xs font-medium text-[#475569] dark:text-slate-400">
+                                    Status Asal: <strong className="text-[#0F172A] capitalize dark:text-slate-100">{lowongan.status}</strong>
                                 </span>
                             </div>
-                            <h1 className="text-2xl font-extrabold tracking-tight text-[#0F1115]">Ubah Rincian Lowongan Kerja</h1>
-                            <p className="mt-0.5 text-xs text-[#52525B]">
+                            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-slate-100">Ubah Rincian Lowongan Kerja</h1>
+                            <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-400">
                                 Perbarui informasi deskripsi, rentang anggaran, dan tenggat waktu lamaran.
                             </p>
                         </div>
 
                         <div className="flex items-center gap-2">
                             {isLocked ? (
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
-                                    <Lock className="h-3.5 w-3.5 text-amber-600" />
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-300">
+                                    <Lock className="h-3.5 w-3.5" />
                                     Terkunci ({lowongan.pelamar_count} Pelamar)
                                 </span>
                             ) : (
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-                                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
                                     Dapat Diubah
                                 </span>
                             )}
@@ -133,11 +133,11 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
 
                 {/* Banner Peringatan Kunci Pelamar (Aturan 3a) */}
                 {isLocked && (
-                    <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                    <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800/50 dark:bg-amber-950/50">
+                        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                         <div>
-                            <h4 className="text-sm font-bold text-amber-900">Perubahan Detail Tidak Diizinkan (Aturan 3a)</h4>
-                            <p className="mt-0.5 text-xs leading-relaxed text-amber-800">
+                            <h4 className="text-sm font-bold text-amber-800 dark:text-amber-200">Perubahan Detail Tidak Diizinkan (Aturan 3a)</h4>
+                            <p className="mt-0.5 text-xs leading-relaxed text-amber-700 dark:text-amber-300">
                                 Lowongan ini telah memiliki <strong>{lowongan.pelamar_count} pelamar</strong> yang terdaftar. Sesuai ketentuan bisnis
                                 JobMate (UC-12), informasi lowongan yang telah memiliki pelamar terkunci permanen demi transparansi penawaran harga
                                 dan komitmen kontrak. Jika Anda ingin mengubah ketentuan pekerjaan, Anda dapat <strong>Menutup</strong> lowongan ini
@@ -149,23 +149,23 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
 
                 {/* Global Error Banner */}
                 {errors.lowongan && (
-                    <div className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4">
-                        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+                    <div className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800/50 dark:bg-rose-950/50">
+                        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
                         <div>
-                            <h4 className="text-sm font-bold text-rose-900">Validasi Gagal</h4>
-                            <p className="mt-0.5 text-xs text-rose-700">{errors.lowongan}</p>
+                            <h4 className="text-sm font-bold text-rose-800 dark:text-rose-200">Validasi Gagal</h4>
+                            <p className="mt-0.5 text-xs text-rose-700 dark:text-rose-300">{errors.lowongan}</p>
                         </div>
                     </div>
                 )}
 
                 {/* 2-Column Grid: Form & Live Preview */}
-                <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                     {/* Left Column: Form Edit */}
                     <div className="space-y-6 lg:col-span-7">
-                        <form className="space-y-6 rounded-2xl border border-[#E4E4E7] bg-white p-6 shadow-xs sm:p-8">
+                        <form className="space-y-6 rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] sm:p-6 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md">
                             {/* Mode Lowongan Switcher */}
                             <div>
-                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F1115] uppercase">
+                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F172A] uppercase dark:text-slate-100">
                                     Mode Pekerjaan <span className="text-rose-500">*</span>
                                 </label>
                                 <div className="grid grid-cols-2 gap-3">
@@ -175,15 +175,21 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                         onClick={() => setData('mode', 'Freelance')}
                                         className={`rounded-xl border p-4 text-left transition-all ${
                                             data.mode === 'Freelance'
-                                                ? 'border-[#006a62] bg-[#006a62]/5 ring-1 ring-[#006a62]'
-                                                : 'border-[#E4E4E7] bg-white hover:bg-neutral-50'
-                                        } ${isLocked ? 'cursor-not-allowed opacity-60' : ''}`}
+                                                ? 'border-[#0284C7] bg-[#E0F2FE]/50 ring-1 ring-[#0284C7] dark:border-[#38BDF8] dark:bg-sky-950/40 dark:ring-[#38BDF8]'
+                                                : 'border-[#DCE8F2] bg-white hover:bg-[#F5FAFD] dark:border-slate-800 dark:bg-[#080E1E]/60 dark:hover:bg-slate-900'
+                                        } ${isLocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                                     >
                                         <div className="mb-1 flex items-center gap-2">
-                                            <Briefcase className={`h-4 w-4 ${data.mode === 'Freelance' ? 'text-[#006a62]' : 'text-[#71717A]'}`} />
-                                            <span className="text-sm font-bold text-[#0F1115]">Mode Freelance</span>
+                                            <Briefcase
+                                                className={`h-4 w-4 ${
+                                                    data.mode === 'Freelance'
+                                                        ? 'text-[#0284C7] dark:text-[#38BDF8]'
+                                                        : 'text-[#475569] dark:text-slate-400'
+                                                }`}
+                                            />
+                                            <span className="text-sm font-bold text-[#0F172A] dark:text-slate-100">Mode Freelance</span>
                                         </div>
-                                        <p className="text-[11px] leading-relaxed text-[#52525B]">
+                                        <p className="text-[11px] leading-relaxed text-[#475569] dark:text-slate-400">
                                             Berbasis proyek &amp; milestone dengan perlindungan dana Escrow.
                                         </p>
                                     </button>
@@ -194,15 +200,21 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                         onClick={() => setData('mode', 'Karier')}
                                         className={`rounded-xl border p-4 text-left transition-all ${
                                             data.mode === 'Karier'
-                                                ? 'border-[#006a62] bg-[#006a62]/5 ring-1 ring-[#006a62]'
-                                                : 'border-[#E4E4E7] bg-white hover:bg-neutral-50'
-                                        } ${isLocked ? 'cursor-not-allowed opacity-60' : ''}`}
+                                                ? 'border-[#0284C7] bg-[#E0F2FE]/50 ring-1 ring-[#0284C7] dark:border-[#38BDF8] dark:bg-sky-950/40 dark:ring-[#38BDF8]'
+                                                : 'border-[#DCE8F2] bg-white hover:bg-[#F5FAFD] dark:border-slate-800 dark:bg-[#080E1E]/60 dark:hover:bg-slate-900'
+                                        } ${isLocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                                     >
                                         <div className="mb-1 flex items-center gap-2">
-                                            <Building2 className={`h-4 w-4 ${data.mode === 'Karier' ? 'text-[#006a62]' : 'text-[#71717A]'}`} />
-                                            <span className="text-sm font-bold text-[#0F1115]">Mode Karier</span>
+                                            <Building2
+                                                className={`h-4 w-4 ${
+                                                    data.mode === 'Karier'
+                                                        ? 'text-[#0284C7] dark:text-[#38BDF8]'
+                                                        : 'text-[#475569] dark:text-slate-400'
+                                                }`}
+                                            />
+                                            <span className="text-sm font-bold text-[#0F172A] dark:text-slate-100">Mode Karier</span>
                                         </div>
-                                        <p className="text-[11px] leading-relaxed text-[#52525B]">
+                                        <p className="text-[11px] leading-relaxed text-[#475569] dark:text-slate-400">
                                             Perekrutan magang atau kerja penuh untuk mahasiswa &amp; lulusan.
                                         </p>
                                     </button>
@@ -212,14 +224,14 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
 
                             {/* Kategori Keahlian */}
                             <div>
-                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F1115] uppercase">
+                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F172A] uppercase dark:text-slate-100">
                                     Kategori Keahlian <span className="text-rose-500">*</span>
                                 </label>
                                 <select
                                     disabled={isLocked}
                                     value={data.kategori_id}
                                     onChange={(e) => setData('kategori_id', e.target.value)}
-                                    className={`w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] px-4 py-2.5 text-sm text-[#0F1115] focus:bg-white focus:ring-2 focus:ring-[#006a62]/30 focus:outline-hidden ${
+                                    className={`w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-4 py-2.5 text-sm text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8] ${
                                         isLocked ? 'cursor-not-allowed opacity-60' : ''
                                     }`}
                                 >
@@ -235,7 +247,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
 
                             {/* Judul Lowongan */}
                             <div>
-                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F1115] uppercase">
+                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F172A] uppercase dark:text-slate-100">
                                     Judul Lowongan <span className="text-rose-500">*</span>
                                 </label>
                                 <input
@@ -244,7 +256,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                     value={data.judul}
                                     onChange={(e) => setData('judul', e.target.value)}
                                     placeholder="Contoh: Redesain Web UMKM Toko Baju &amp; Integrasi Checkout"
-                                    className={`w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] px-4 py-2.5 text-sm text-[#0F1115] focus:bg-white focus:ring-2 focus:ring-[#006a62]/30 focus:outline-hidden ${
+                                    className={`w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-4 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-[#38BDF8] ${
                                         isLocked ? 'cursor-not-allowed opacity-60' : ''
                                     }`}
                                 />
@@ -253,7 +265,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
 
                             {/* Deskripsi Lowongan */}
                             <div>
-                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F1115] uppercase">
+                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F172A] uppercase dark:text-slate-100">
                                     Deskripsi Pekerjaan &amp; Tanggung Jawab <span className="text-rose-500">*</span>
                                 </label>
                                 <textarea
@@ -262,7 +274,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                     value={data.deskripsi}
                                     onChange={(e) => setData('deskripsi', e.target.value)}
                                     placeholder="Jelaskan kebutuhan pekerjaan, kualifikasi yang dicari, dan ekspektasi hasil deliverable..."
-                                    className={`w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] px-4 py-2.5 text-sm leading-relaxed text-[#0F1115] focus:bg-white focus:ring-2 focus:ring-[#006a62]/30 focus:outline-hidden ${
+                                    className={`w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-4 py-2.5 text-sm leading-relaxed text-[#0F172A] placeholder-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-[#38BDF8] ${
                                         isLocked ? 'cursor-not-allowed opacity-60' : ''
                                     }`}
                                 />
@@ -271,14 +283,16 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
 
                             {/* Rentang Anggaran */}
                             <div>
-                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F1115] uppercase">
+                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F172A] uppercase dark:text-slate-100">
                                     Rentang Anggaran (IDR) <span className="text-rose-500">*</span>
                                 </label>
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div>
-                                        <span className="mb-1 block text-xs text-[#71717A]">Anggaran Minimum</span>
+                                        <span className="mb-1 block text-xs text-[#475569] dark:text-slate-400">Anggaran Minimum</span>
                                         <div className="relative">
-                                            <span className="absolute top-1/2 left-3.5 -translate-y-1/2 text-xs font-bold text-[#71717A]">Rp</span>
+                                            <span className="absolute top-1/2 left-3.5 -translate-y-1/2 text-xs font-bold text-[#475569] dark:text-slate-400">
+                                                Rp
+                                            </span>
                                             <input
                                                 type="number"
                                                 min="0"
@@ -286,7 +300,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                                 disabled={isLocked}
                                                 value={data.anggaran_min}
                                                 onChange={(e) => setData('anggaran_min', e.target.value)}
-                                                className={`w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] py-2.5 pr-4 pl-10 text-sm font-medium text-[#0F1115] focus:bg-white focus:ring-2 focus:ring-[#006a62]/30 focus:outline-hidden ${
+                                                className={`w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] py-2.5 pr-4 pl-10 text-sm font-medium text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8] ${
                                                     isLocked ? 'cursor-not-allowed opacity-60' : ''
                                                 }`}
                                             />
@@ -295,9 +309,11 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                     </div>
 
                                     <div>
-                                        <span className="mb-1 block text-xs text-[#71717A]">Anggaran Maksimum</span>
+                                        <span className="mb-1 block text-xs text-[#475569] dark:text-slate-400">Anggaran Maksimum</span>
                                         <div className="relative">
-                                            <span className="absolute top-1/2 left-3.5 -translate-y-1/2 text-xs font-bold text-[#71717A]">Rp</span>
+                                            <span className="absolute top-1/2 left-3.5 -translate-y-1/2 text-xs font-bold text-[#475569] dark:text-slate-400">
+                                                Rp
+                                            </span>
                                             <input
                                                 type="number"
                                                 min="0"
@@ -305,7 +321,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                                 disabled={isLocked}
                                                 value={data.anggaran_maks}
                                                 onChange={(e) => setData('anggaran_maks', e.target.value)}
-                                                className={`w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] py-2.5 pr-4 pl-10 text-sm font-medium text-[#0F1115] focus:bg-white focus:ring-2 focus:ring-[#006a62]/30 focus:outline-hidden ${
+                                                className={`w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] py-2.5 pr-4 pl-10 text-sm font-medium text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8] ${
                                                     isLocked ? 'cursor-not-allowed opacity-60' : ''
                                                 }`}
                                             />
@@ -314,7 +330,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                     </div>
                                 </div>
                                 {isBudgetConflict && (
-                                    <p className="mt-2 text-xs font-medium text-rose-500">
+                                    <p className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-400">
                                         Perhatian: Anggaran maksimum tidak boleh lebih kecil dari anggaran minimum.
                                     </p>
                                 )}
@@ -322,18 +338,18 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
 
                             {/* Tenggat Waktu Lamaran */}
                             <div>
-                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F1115] uppercase">
+                                <label className="mb-2 block text-xs font-bold tracking-wider text-[#0F172A] uppercase dark:text-slate-100">
                                     Tenggat Waktu Lamaran <span className="text-rose-500">*</span>
                                 </label>
                                 <div className="relative">
-                                    <Calendar className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
+                                    <Calendar className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#475569] dark:text-slate-400" />
                                     <input
                                         type="date"
                                         min={today}
                                         disabled={isLocked}
                                         value={data.tenggat}
                                         onChange={(e) => setData('tenggat', e.target.value)}
-                                        className={`w-full rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] py-2.5 pr-4 pl-10 text-sm text-[#0F1115] focus:bg-white focus:ring-2 focus:ring-[#006a62]/30 focus:outline-hidden ${
+                                        className={`w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] py-2.5 pr-4 pl-10 text-sm text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8] ${
                                             isLocked ? 'cursor-not-allowed opacity-60' : ''
                                         }`}
                                     />
@@ -343,10 +359,10 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
 
                             {/* Action Buttons */}
                             {!isLocked && (
-                                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#E4E4E7] pt-4">
+                                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#D6E6F2] pt-4 dark:border-slate-800/80">
                                     <Link
                                         href="/lowongan/kelola"
-                                        className="rounded-xl border border-[#E4E4E7] px-5 py-2.5 text-sm font-semibold text-[#0F1115] transition-colors hover:bg-neutral-50"
+                                        className="rounded-full border border-[#CBDCEB] bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
                                     >
                                         Batal
                                     </Link>
@@ -357,16 +373,16 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                                 type="button"
                                                 disabled={processing}
                                                 onClick={(e) => handleSubmit(e, 'draf')}
-                                                className="inline-flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-5 py-2.5 text-sm font-semibold text-[#0F1115] shadow-xs transition-colors hover:bg-neutral-50"
+                                                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#CBDCEB] bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
                                             >
-                                                <Save className="h-4 w-4 text-[#71717A]" />
+                                                <Save className="h-4 w-4 text-[#475569] dark:text-slate-400" />
                                                 Simpan Draf
                                             </button>
                                             <button
                                                 type="button"
                                                 disabled={processing}
                                                 onClick={(e) => handleSubmit(e, 'publish')}
-                                                className="inline-flex items-center gap-2 rounded-xl bg-[#006a62] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#005049]"
+                                                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
                                             >
                                                 <Send className="h-4 w-4" />
                                                 Terbitkan Sekarang
@@ -377,7 +393,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                             type="button"
                                             disabled={processing}
                                             onClick={(e) => handleSubmit(e, 'update')}
-                                            className="inline-flex items-center gap-2 rounded-xl bg-[#006a62] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#005049]"
+                                            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0284C7] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
                                         >
                                             <Save className="h-4 w-4" />
                                             Simpan Perubahan
@@ -390,44 +406,48 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
 
                     {/* Right Column: Live Pratinjau Kartu */}
                     <div className="space-y-6 lg:col-span-5">
-                        <div className="sticky top-24 space-y-4 rounded-2xl border border-[#E4E4E7] bg-white p-6 shadow-xs">
-                            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
+                        <div className="sticky top-24 space-y-4 rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md">
+                            <div className="flex items-center justify-between border-b border-[#D6E6F2] pb-3 dark:border-slate-800/80">
                                 <div className="flex items-center gap-2">
-                                    <Sparkles className="h-4 w-4 text-[#006a62]" />
-                                    <span className="text-xs font-bold tracking-wider text-[#0F1115] uppercase">Pratinjau Langsung</span>
+                                    <Sparkles className="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" />
+                                    <span className="text-xs font-bold tracking-wider text-[#0F172A] uppercase dark:text-slate-100">
+                                        Pratinjau Langsung
+                                    </span>
                                 </div>
-                                <span className="text-[11px] text-[#71717A]">{lowongan.status === 'draf' ? 'Status: Draf' : 'Status: Aktif'}</span>
+                                <span className="text-[11px] text-[#475569] dark:text-slate-400">
+                                    {lowongan.status === 'draf' ? 'Status: Draf' : 'Status: Aktif'}
+                                </span>
                             </div>
 
-                            <div className="space-y-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] p-4">
+                            <div className="space-y-3 rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] p-4 dark:border-slate-800 dark:bg-[#080E1E]/90">
                                 <div className="flex items-center gap-2">
-                                    <span className="rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[10px] font-bold text-cyan-800">
+                                    <span className="rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-2.5 py-0.5 text-[10px] font-bold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                         {data.mode === 'Freelance' ? 'Mode Freelance' : 'Mode Karier'}
                                     </span>
-                                    <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-medium text-[#52525B]">
+                                    <span className="rounded-full border border-[#DCE8F2] bg-white px-2.5 py-0.5 text-[10px] font-medium text-[#475569] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                                         {currentCategoryName}
                                     </span>
                                 </div>
 
-                                <h3 className="line-clamp-2 text-sm font-bold text-[#0F1115]">
+                                <h3 className="line-clamp-2 text-sm font-bold text-[#0F172A] dark:text-slate-100">
                                     {data.judul || 'Judul lowongan Anda akan tampil di sini'}
                                 </h3>
 
-                                <p className="line-clamp-3 text-xs leading-relaxed text-[#52525B]">
+                                <p className="line-clamp-3 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
                                     {data.deskripsi ||
                                         'Rincian deskripsi pekerjaan yang Anda masukkan di form kiri akan langsung terlihat oleh calon pelamar di sini.'}
                                 </p>
 
-                                <div className="flex items-center justify-between border-t border-[#E4E4E7] pt-2 text-xs">
+                                <div className="flex items-center justify-between border-t border-[#DCE8F2] pt-2 text-xs dark:border-slate-800">
                                     <div>
-                                        <span className="block text-[10px] text-[#71717A]">Anggaran Ditawarkan</span>
-                                        <strong className="text-[#0F1115]">
+                                        <span className="block text-[10px] text-[#475569] dark:text-slate-400">Anggaran Ditawarkan</span>
+                                        <strong className="text-[#0F172A] dark:text-slate-100">
                                             {formatRupiah(data.anggaran_min)} &ndash; {formatRupiah(data.anggaran_maks)}
                                         </strong>
                                     </div>
                                     <div className="text-right">
-                                        <span className="block text-[10px] text-[#71717A]">Sisa Waktu</span>
-                                        <span className="flex items-center justify-end gap-1 font-semibold text-[#006a62]">
+                                        <span className="block text-[10px] text-[#475569] dark:text-slate-400">Sisa Waktu</span>
+                                        <span className="flex items-center justify-end gap-1 font-semibold text-[#0284C7] dark:text-[#38BDF8]">
                                             <Clock className="h-3 w-3" />
                                             {daysRemaining !== null ? `${daysRemaining} hari lagi` : 'Belum ditentukan'}
                                         </span>
@@ -435,9 +455,9 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                 </div>
                             </div>
 
-                            <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-3 text-[11px] leading-relaxed text-[#71717A]">
-                                💡 <strong>Tips JobMate:</strong> Menentukan anggaran realistis dan tenggat waktu yang cukup dapat meningkatkan
-                                kualitas proposal dari talenta terverifikasi hingga 40%.
+                            <div className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] p-3 text-[11px] leading-relaxed text-[#475569] dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-400">
+                                💡 <strong className="text-[#0F172A] dark:text-slate-200">Tips JobMate:</strong> Menentukan anggaran realistis dan
+                                tenggat waktu yang cukup dapat meningkatkan kualitas proposal dari talenta terverifikasi hingga 40%.
                             </div>
                         </div>
                     </div>

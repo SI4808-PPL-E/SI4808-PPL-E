@@ -30,10 +30,41 @@ interface NavDestination {
 interface JobMateProyekShellProps {
     children: ReactNode;
     activeNav?: 'dashboard' | 'lowongan' | 'lamaran' | 'proyek' | 'ulasan' | 'profil' | 'akun';
+    themeVariant?: 'default' | 'arctic';
 }
 
-export default function JobMateProyekShell({ children, activeNav = 'proyek' }: JobMateProyekShellProps) {
+const M3_THEME_STORAGE_KEY = 'jobmate-m3-theme';
+
+export default function JobMateProyekShell({ children, activeNav = 'proyek', themeVariant = 'default' }: JobMateProyekShellProps) {
     const { auth, flash } = usePage<PageProps>().props;
+    const isArctic = themeVariant === 'arctic';
+
+    const [isDark, setIsDark] = useState<boolean>(() => {
+        if (!isArctic || typeof window === 'undefined') return false;
+        try {
+            return window.localStorage.getItem(M3_THEME_STORAGE_KEY) === 'dark';
+        } catch {
+            return false;
+        }
+    });
+
+    useEffect(() => {
+        if (!isArctic) return;
+        const root = document.documentElement;
+        root.classList.toggle('dark', isDark);
+        try {
+            window.localStorage.setItem(M3_THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+        } catch {
+            // ignore storage errors
+        }
+    }, [isArctic, isDark]);
+
+    useEffect(() => {
+        if (!isArctic) return;
+        return () => {
+            document.documentElement.classList.remove('dark');
+        };
+    }, [isArctic]);
     const user = auth?.user;
     const userName = user?.name ?? 'Pengguna';
     const userEmail = user?.email ?? '';
@@ -97,13 +128,34 @@ export default function JobMateProyekShell({ children, activeNav = 'proyek' }: J
         .join('');
 
     return (
-        <div className="flex min-h-screen flex-col bg-white font-sans text-[#0F1115] antialiased">
+        <div
+            className={`flex min-h-screen flex-col font-sans antialiased transition-colors duration-200 ${
+                isArctic
+                    ? 'bg-[#EBF4FA] text-[#0F172A] dark:bg-[#060B19] dark:bg-[radial-gradient(ellipse_80%_50%_at_15%_-10%,rgba(29,78,216,0.24),transparent)] dark:text-slate-100'
+                    : 'bg-white text-[#0F1115]'
+            }`}
+        >
             <a
                 href="#konten-utama"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#0F1115] focus:shadow-md"
             >
                 Lewati ke konten utama
             </a>
+
+            {isArctic && (
+                <button
+                    type="button"
+                    onClick={() => setIsDark((prev) => !prev)}
+                    aria-label={isDark ? 'Aktifkan Light Mode (Arctic Blue)' : 'Aktifkan Dark Mode (Graphite)'}
+                    title={isDark ? 'Mode Terang: Arctic Blue' : 'Mode Gelap: Graphite'}
+                    className="fixed top-5 right-5 z-40 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#CBDCEB] bg-white/95 px-3.5 text-xs font-semibold text-[#0F172A] shadow-sm backdrop-blur-md transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-[#0C1427]/90 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/60 dark:hover:text-sky-300"
+                >
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                        {isDark ? 'light_mode' : 'dark_mode'}
+                    </span>
+                    <span className="hidden sm:inline">{isDark ? 'Arctic Blue' : 'Graphite'}</span>
+                </button>
+            )}
 
             {useRadialNav ? (
                 <DynamicIslandNav
@@ -285,17 +337,27 @@ export default function JobMateProyekShell({ children, activeNav = 'proyek' }: J
                 {children}
             </main>
 
-            <footer className="mt-auto border-t border-[#E5E7EB] bg-white py-6">
-                <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-2 px-5 text-xs text-[#5A6270] sm:flex-row sm:px-8 lg:px-12">
+            <footer
+                className={`mt-auto border-t py-6 ${
+                    isArctic
+                        ? 'border-[#D6E6F2] bg-white/80 backdrop-blur-sm dark:border-slate-800/80 dark:bg-[#0C1427]/80'
+                        : 'border-[#E5E7EB] bg-white'
+                }`}
+            >
+                <div
+                    className={`mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-2 px-5 text-xs sm:flex-row sm:px-8 lg:px-12 ${
+                        isArctic ? 'text-[#475569] dark:text-slate-400' : 'text-[#5A6270]'
+                    }`}
+                >
                     <span>JobMate · Platform Karier &amp; Proyek Freelance</span>
                     <div className="flex items-center gap-4">
-                        <Link href="/lowongan" className="hover:text-[#0F1115]">
+                        <Link href="/lowongan" className={isArctic ? 'hover:text-[#0284C7] dark:hover:text-sky-300' : 'hover:text-[#0F1115]'}>
                             Lowongan
                         </Link>
-                        <Link href="/proyek" className="hover:text-[#0F1115]">
+                        <Link href="/proyek" className={isArctic ? 'hover:text-[#0284C7] dark:hover:text-sky-300' : 'hover:text-[#0F1115]'}>
                             Proyek
                         </Link>
-                        <Link href="/ulasan" className="hover:text-[#0F1115]">
+                        <Link href="/ulasan" className={isArctic ? 'hover:text-[#0284C7] dark:hover:text-sky-300' : 'hover:text-[#0F1115]'}>
                             Ulasan
                         </Link>
                     </div>
