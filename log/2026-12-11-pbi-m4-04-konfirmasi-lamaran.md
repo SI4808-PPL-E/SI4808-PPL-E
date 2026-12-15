@@ -106,3 +106,9 @@ Bagian backend yang independen dari provider M6 telah dibuat: waktu penerimaan d
 
 - **Batasan yang diketahui**: M4-04 belum lengkap; konfirmasi Freelance mengembalikan 503 sampai provider M6 tersedia. Tes rollback gateway dijalankan pada SQLite; uji transaksi/locking PostgreSQL dan UAT anggota kedua belum dilakukan. Commit `e054dc6` sudah di-push ke `feat/dimas`; PR belum dibuka karena browser GitHub belum terautentikasi dan perubahan belum di-merge.
 - **Tindak lanjut / PIC / target**: Dimas—integrasikan provider invoice setelah kontrak M6 tersedia dan selesaikan UI/UAT; Galih—setujui FK serta strategi data proyek lama; Satriya—sediakan provider invoice escrow; PM—review kontrak dan bukti DoD sebelum merge.
+
+### Pembaruan integrasi lokal (15 Desember 2026)
+
+Galih menyiapkan kandidat KE-19 di atas `develop` setelah PR #55. Adapter meneruskan ke provider escrow M6 yang sudah tersedia, menggantikan HTTP 503 pada catatan historis di atas. Setoran mengaktifkan workspace melalui kontrak M5 yang sudah ada. Kandidat tidak menyertakan penyelesaian KE-20, M5-04/M5-05, perubahan UI, atau migrasi FK proyek-lamaran. Review lintas PIC dan UAT masih terbuka.
+
+Verifikasi snapshot kandidat dari index Git: migrasi dan seed PostgreSQL disposable selesai; regresi konfirmasi dan escrow `37 passed (317 assertions)`. Suite SQLite `4 skipped, 497 passed (3918 assertions)`. Build dan lint Node `22.24.0`, Pint, dan `git diff --cached --check` lulus.
