@@ -15,6 +15,8 @@ export const kartuKosong =
     'rounded-2xl border border-dashed border-[#CBDCEB] bg-white/70 p-10 text-center text-sm text-[#475569] dark:border-slate-700/80 dark:bg-[#0C1427]/60 dark:text-slate-400';
 export const kotakGalat =
     'rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-800/50 dark:bg-rose-950/50 dark:text-rose-300';
+export const kotakPeringatan =
+    'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-300';
 
 export const garis = 'border-[#DCE8F2] dark:border-slate-800';
 export const pemisah = 'divide-y divide-[#DCE8F2] dark:divide-slate-800';
@@ -26,6 +28,7 @@ export const tabelBaris = 'transition-colors hover:bg-[#F0F8FF] dark:hover:bg-sk
 const fokusTombol = 'focus-visible:ring-[#0284C7] dark:focus-visible:ring-[#38BDF8]';
 export const tombolUtama = `rounded-full bg-[#0369A1] font-semibold text-white hover:bg-[#075985] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8] ${fokusTombol}`;
 export const tombolGaris = `rounded-full border-[#CBDCEB] bg-white font-semibold text-[#0F172A] hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0369A1] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300 ${fokusTombol}`;
+export const tombolBahaya = `rounded-full bg-rose-700 font-semibold text-white hover:bg-rose-800 ${fokusTombol}`;
 
 export const inputan =
     'rounded-xl border-[#CBDCEB] bg-[#F5FAFD] text-[#0F172A] placeholder:text-slate-500 focus-visible:border-[#0284C7] focus-visible:ring-[#0284C7]/30 dark:border-slate-700/80 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus-visible:border-[#38BDF8]';
