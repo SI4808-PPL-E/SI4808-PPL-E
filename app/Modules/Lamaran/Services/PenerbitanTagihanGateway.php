@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Lamaran\Services;
 
-use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
+use App\Modules\Pembayaran\Services\TagihanEscrowService;
 
 class PenerbitanTagihanGateway
 {
+    public function __construct(private readonly TagihanEscrowService $escrow) {}
+
     public function terbitkanUntukProyek(int $proyekId, int $aktorUserId): int
     {
-        throw new ServiceUnavailableHttpException(
-            null,
-            'Konfirmasi Freelance belum tersedia karena layanan tagihan escrow belum terintegrasi.'
-        );
+        return $this->escrow->terbitkanUntukProyek($proyekId, $aktorUserId);
     }
 }
