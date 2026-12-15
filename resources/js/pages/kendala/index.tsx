@@ -1,5 +1,18 @@
 import InputError from '@/components/input-error';
 import { StatusLaporanBadge } from '@/components/kendala/status-laporan-badge';
+import {
+    dialog,
+    inputan,
+    kartu,
+    kartuKosong,
+    pemisah,
+    tabelBaris,
+    tabelKepala,
+    tautan,
+    teksSekunder,
+    tombolGaris,
+    tombolUtama,
+} from '@/components/modul6/theme';
 import { formatRupiah, formatWaktu, Paginasi, type Paginated } from '@/components/pembayaran/tagihan-ui';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Button } from '@/components/ui/button';
@@ -31,8 +44,7 @@ type Props = {
 
 type Langkah = 'isi' | 'konfirmasi' | null;
 
-const kelasInput =
-    'border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]';
+const kelasInput = `h-10 w-full border px-3 text-sm outline-none focus-visible:ring-[3px] ${inputan}`;
 
 export default function DaftarLaporanKendala({ laporan, peran, izin, proyekTersedia, opsiKategori }: Props) {
     const isKlien = peran === 'Klien';
@@ -62,60 +74,61 @@ export default function DaftarLaporanKendala({ laporan, peran, izin, proyekTerse
     const isianLengkap = form.data.proyek_id !== '' && form.data.kategori !== '' && form.data.deskripsi.trim() !== '';
 
     return (
-        <JobMateProyekShell activeNav="proyek">
+        <JobMateProyekShell activeNav="proyek" themeVariant="arctic">
             <Head title="Laporan Kendala" />
 
             <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">Laporan Kendala</h1>
-                            <p className="mt-1 text-sm text-[#5A6270]">
+                            <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">Laporan Kendala</h1>
+                            <p className={`mt-1 text-sm ${teksSekunder}`}>
                                 {isKlien
                                     ? 'Laporkan kendala pada proyek yang sedang berjalan. Admin meninjau laporan dan memutuskan pengembalian dana atau kelanjutan proyek.'
                                     : 'Laporan kendala dari Klien pada proyek yang Anda kerjakan, beserta status dan tanggapan Admin.'}
                             </p>
                         </div>
-                        {izin.buat && <Button onClick={() => setLangkah('isi')}>Laporkan Kendala</Button>}
+                        {izin.buat && (
+                            <Button className={tombolUtama} onClick={() => setLangkah('isi')}>
+                                Laporkan Kendala
+                            </Button>
+                        )}
                     </div>
 
                     {laporan.data.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-[#E5E7EB] p-10 text-center text-sm text-[#5A6270]">
+                        <div className={kartuKosong}>
                             {isKlien
                                 ? 'Belum ada laporan kendala. Gunakan tombol Laporkan Kendala bila ada masalah pada proyek yang berjalan.'
                                 : 'Belum ada laporan kendala pada proyek Anda.'}
                         </div>
                     ) : (
-                        <div className="overflow-x-auto rounded-xl border border-[#E5E7EB]">
+                        <div className={`overflow-x-auto ${kartu}`}>
                             <table className="w-full min-w-[680px] text-left text-sm">
-                                <thead className="bg-[#F9F9FB] text-xs text-[#5A6270]">
+                                <thead className={tabelKepala}>
                                     <tr>
-                                        <th className="px-4 py-3 font-semibold">Laporan</th>
-                                        <th className="px-4 py-3 font-semibold">{isKlien ? 'Freelancer' : 'Klien'}</th>
-                                        <th className="px-4 py-3 font-semibold">Kategori</th>
-                                        <th className="px-4 py-3 font-semibold">Dilaporkan</th>
-                                        <th className="px-4 py-3 font-semibold">Status</th>
-                                        <th className="px-4 py-3" />
+                                        <th className="px-5 py-3.5 font-semibold">Laporan</th>
+                                        <th className="px-5 py-3.5 font-semibold">{isKlien ? 'Freelancer' : 'Klien'}</th>
+                                        <th className="px-5 py-3.5 font-semibold">Kategori</th>
+                                        <th className="px-5 py-3.5 font-semibold">Dilaporkan</th>
+                                        <th className="px-5 py-3.5 font-semibold">Status</th>
+                                        <th className="px-5 py-3.5" />
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#E5E7EB]">
+                                <tbody className={pemisah}>
                                     {laporan.data.map((l) => (
-                                        <tr key={l.id}>
-                                            <td className="px-4 py-3">
-                                                <div className="font-semibold text-[#0F1115]">LK-{l.id}</div>
-                                                <div className="text-xs text-[#5A6270]">Proyek #{l.proyek_id}</div>
+                                        <tr key={l.id} className={tabelBaris}>
+                                            <td className="px-5 py-4">
+                                                <div className="font-semibold">LK-{l.id}</div>
+                                                <div className={`text-xs ${teksSekunder}`}>Proyek #{l.proyek_id}</div>
                                             </td>
-                                            <td className="px-4 py-3 text-[#0F1115]">{l.mitra}</td>
-                                            <td className="px-4 py-3 text-[#0F1115]">{l.kategori}</td>
-                                            <td className="px-4 py-3 text-[#5A6270]">{formatWaktu(l.dibuat)}</td>
-                                            <td className="px-4 py-3">
+                                            <td className="px-5 py-4">{l.mitra}</td>
+                                            <td className="px-5 py-4">{l.kategori}</td>
+                                            <td className={`px-5 py-4 ${teksSekunder}`}>{formatWaktu(l.dibuat)}</td>
+                                            <td className="px-5 py-4">
                                                 <StatusLaporanBadge status={l.status} keputusan={l.keputusan} />
                                             </td>
-                                            <td className="px-4 py-3 text-right">
-                                                <Link
-                                                    href={route('kendala.show', l.id)}
-                                                    className="text-sm font-semibold text-[#003739] hover:underline"
-                                                >
+                                            <td className="px-5 py-4 text-right">
+                                                <Link href={route('kendala.show', l.id)} className={`text-sm ${tautan}`}>
                                                     Rincian
                                                 </Link>
                                             </td>
@@ -131,18 +144,18 @@ export default function DaftarLaporanKendala({ laporan, peran, izin, proyekTerse
             </div>
 
             <Dialog open={langkah !== null} onOpenChange={(buka) => !buka && tutup()}>
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent className={`${dialog} sm:max-w-lg`}>
                     {langkah === 'isi' && (
                         <>
                             <DialogHeader>
                                 <DialogTitle>Laporkan kendala</DialogTitle>
-                                <DialogDescription>Hanya proyek berstatus Berjalan tanpa laporan aktif yang dapat dilaporkan.</DialogDescription>
+                                <DialogDescription className={teksSekunder}>
+                                    Hanya proyek berstatus Berjalan tanpa laporan aktif yang dapat dilaporkan.
+                                </DialogDescription>
                             </DialogHeader>
 
                             {proyekTersedia.length === 0 ? (
-                                <div className="rounded-lg border border-dashed border-[#E5E7EB] p-6 text-center text-sm text-[#5A6270]">
-                                    Tidak ada proyek Berjalan yang dapat dilaporkan saat ini.
-                                </div>
+                                <div className={kartuKosong}>Tidak ada proyek Berjalan yang dapat dilaporkan saat ini.</div>
                             ) : (
                                 <div className="flex flex-col gap-4">
                                     <div className="grid gap-2">
@@ -185,6 +198,7 @@ export default function DaftarLaporanKendala({ laporan, peran, izin, proyekTerse
                                         <Label htmlFor="deskripsi">Deskripsi permasalahan</Label>
                                         <Textarea
                                             id="deskripsi"
+                                            className={inputan}
                                             rows={5}
                                             maxLength={2000}
                                             value={form.data.deskripsi}
@@ -196,11 +210,15 @@ export default function DaftarLaporanKendala({ laporan, peran, izin, proyekTerse
                                 </div>
                             )}
 
-                            <DialogFooter>
-                                <Button variant="outline" onClick={tutup}>
+                            <DialogFooter className="gap-2 sm:gap-0">
+                                <Button variant="outline" className={tombolGaris} onClick={tutup}>
                                     Batal
                                 </Button>
-                                <Button disabled={proyekTersedia.length === 0 || !isianLengkap} onClick={() => setLangkah('konfirmasi')}>
+                                <Button
+                                    className={tombolUtama}
+                                    disabled={proyekTersedia.length === 0 || !isianLengkap}
+                                    onClick={() => setLangkah('konfirmasi')}
+                                >
                                     Lanjut
                                 </Button>
                             </DialogFooter>
@@ -211,16 +229,16 @@ export default function DaftarLaporanKendala({ laporan, peran, izin, proyekTerse
                         <>
                             <DialogHeader>
                                 <DialogTitle>Kirim laporan kendala?</DialogTitle>
-                                <DialogDescription>
+                                <DialogDescription className={teksSekunder}>
                                     Laporan untuk Proyek #{proyekTerpilih?.id} ({form.data.kategori}) akan masuk antrean peninjauan Admin. Laporan
                                     yang sudah dikirim tidak dapat diubah.
                                 </DialogDescription>
                             </DialogHeader>
-                            <DialogFooter>
-                                <Button variant="outline" disabled={form.processing} onClick={() => setLangkah('isi')}>
+                            <DialogFooter className="gap-2 sm:gap-0">
+                                <Button variant="outline" className={tombolGaris} disabled={form.processing} onClick={() => setLangkah('isi')}>
                                     Kembali
                                 </Button>
-                                <Button disabled={form.processing} onClick={kirim}>
+                                <Button className={tombolUtama} disabled={form.processing} onClick={kirim}>
                                     {form.processing ? 'Mengirim...' : 'Ya, kirim laporan'}
                                 </Button>
                             </DialogFooter>
