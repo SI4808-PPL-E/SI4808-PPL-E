@@ -1,4 +1,21 @@
 import InputError from '@/components/input-error';
+import {
+    badge,
+    dialog,
+    inputan,
+    kartu,
+    kartuKosong,
+    latarAdmin,
+    paginasiAktif,
+    paginasiNonaktif,
+    paginasiTautan,
+    pilihan,
+    teksSekunder,
+    tombolBahaya,
+    tombolGaris,
+    tombolUtama,
+    warnaBadge,
+} from '@/components/modul6/theme';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -56,8 +73,7 @@ const kosong: FormPengumuman = {
     hapus_banner: false,
 };
 
-const kelasInput =
-    'border-input bg-transparent placeholder:text-muted-foreground focus-visible:ring-ring/50 w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]';
+const kelasInput = `w-full border px-3 py-2 text-sm outline-none focus-visible:ring-[3px] ${inputan}`;
 
 export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
     const [dialogTerbuka, setDialogTerbuka] = useState(false);
@@ -125,51 +141,59 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Kelola Pengumuman" />
 
-            <div className="flex flex-col gap-6 p-4">
+            <div className={latarAdmin}>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-xl font-semibold">Kelola Pengumuman</h1>
-                        <p className="text-muted-foreground text-sm">
+                        <h1 className="text-2xl font-bold tracking-tight">Kelola Pengumuman</h1>
+                        <p className={`mt-1 text-sm ${teksSekunder}`}>
                             Pengumuman aktif tampil di dashboard sesuai target pembaca dan periode tayang.
                         </p>
                     </div>
-                    <Button onClick={bukaTambah}>
+                    <Button className={tombolUtama} onClick={bukaTambah}>
                         <Plus className="mr-1 size-4" /> Tambah Pengumuman
                     </Button>
                 </div>
 
                 {pengumuman.data.length === 0 ? (
-                    <div className="text-muted-foreground flex flex-col items-center gap-2 rounded-xl border border-dashed p-10 text-center">
+                    <div className={`flex flex-col items-center gap-2 ${kartuKosong}`}>
                         <Megaphone className="size-8" />
                         <p>Belum ada pengumuman.</p>
                     </div>
                 ) : (
                     <div className="grid gap-4">
                         {pengumuman.data.map((p) => (
-                            <div key={p.id} className="flex flex-col gap-4 rounded-xl border p-4 md:flex-row">
+                            <div key={p.id} className={`flex flex-col gap-4 p-5 md:flex-row ${kartu}`}>
                                 {p.banner_url && (
-                                    <img src={p.banner_url} alt={`Banner ${p.judul}`} className="h-28 w-full rounded-lg object-cover md:w-48" />
+                                    <img src={p.banner_url} alt={`Banner ${p.judul}`} className="h-28 w-full rounded-xl object-cover md:w-48" />
                                 )}
                                 <div className="flex flex-1 flex-col gap-2">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <h2 className="font-semibold">{p.judul}</h2>
-                                        <Badge variant={p.status === 'Aktif' ? 'default' : 'secondary'}>{p.status}</Badge>
-                                        <Badge variant="outline">Target: {p.target}</Badge>
-                                        {p.sedang_tayang && <Badge variant="outline">Sedang tayang</Badge>}
+                                        <Badge variant="outline" className={`${badge} ${p.status === 'Aktif' ? warnaBadge.hijau : warnaBadge.abu}`}>
+                                            {p.status}
+                                        </Badge>
+                                        <Badge variant="outline" className={`${badge} ${warnaBadge.biru}`}>
+                                            Target: {p.target}
+                                        </Badge>
+                                        {p.sedang_tayang && (
+                                            <Badge variant="outline" className={`${badge} ${warnaBadge.toska}`}>
+                                                Sedang tayang
+                                            </Badge>
+                                        )}
                                     </div>
-                                    <p className="text-muted-foreground line-clamp-2 text-sm">{p.isi}</p>
-                                    <p className="text-muted-foreground text-xs">
+                                    <p className={`line-clamp-2 text-sm ${teksSekunder}`}>{p.isi}</p>
+                                    <p className={`text-xs ${teksSekunder}`}>
                                         Periode tayang: {p.tanggal_mulai} s.d. {p.tanggal_selesai}
                                     </p>
                                 </div>
-                                <div className="flex items-start gap-2">
-                                    <Button variant="outline" size="sm" onClick={() => bukaEdit(p)}>
+                                <div className="flex flex-wrap items-start gap-2">
+                                    <Button variant="outline" size="sm" className={tombolGaris} onClick={() => bukaEdit(p)}>
                                         <Pencil className="size-4" /> Edit
                                     </Button>
-                                    <Button variant="outline" size="sm" onClick={() => ubahStatus(p)}>
+                                    <Button variant="outline" size="sm" className={tombolGaris} onClick={() => ubahStatus(p)}>
                                         <Power className="size-4" /> {p.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}
                                     </Button>
-                                    <Button variant="destructive" size="sm" onClick={() => hapus(p)}>
+                                    <Button variant="destructive" size="sm" className={tombolBahaya} onClick={() => hapus(p)}>
                                         <Trash2 className="size-4" /> Hapus
                                     </Button>
                                 </div>
@@ -179,22 +203,18 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
                 )}
 
                 {pengumuman.last_page > 1 && (
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-1.5">
                         {pengumuman.links.map((l, i) =>
                             l.url ? (
                                 <Link
                                     key={i}
                                     href={l.url}
                                     preserveScroll
-                                    className={`rounded-md border px-3 py-1 text-sm ${l.active ? 'bg-primary text-primary-foreground' : ''}`}
+                                    className={l.active ? paginasiAktif : paginasiTautan}
                                     dangerouslySetInnerHTML={{ __html: l.label }}
                                 />
                             ) : (
-                                <span
-                                    key={i}
-                                    className="text-muted-foreground rounded-md border px-3 py-1 text-sm"
-                                    dangerouslySetInnerHTML={{ __html: l.label }}
-                                />
+                                <span key={i} className={paginasiNonaktif} dangerouslySetInnerHTML={{ __html: l.label }} />
                             ),
                         )}
                     </div>
@@ -202,16 +222,16 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
             </div>
 
             <Dialog open={dialogTerbuka} onOpenChange={(buka) => (buka ? setDialogTerbuka(true) : tutupDialog())}>
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent className={`${dialog} sm:max-w-lg`}>
                     <DialogHeader>
                         <DialogTitle>{sedangDiedit ? 'Edit Pengumuman' : 'Tambah Pengumuman'}</DialogTitle>
-                        <DialogDescription>Banner opsional, format JPG/PNG maksimal 2 MB.</DialogDescription>
+                        <DialogDescription className={teksSekunder}>Banner opsional, format JPG/PNG maksimal 2 MB.</DialogDescription>
                     </DialogHeader>
 
                     <form onSubmit={simpan} className="flex flex-col gap-4">
                         <div className="grid gap-2">
                             <Label htmlFor="judul">Judul</Label>
-                            <Input id="judul" value={form.data.judul} onChange={(e) => form.setData('judul', e.target.value)} />
+                            <Input id="judul" className={inputan} value={form.data.judul} onChange={(e) => form.setData('judul', e.target.value)} />
                             <InputError message={form.errors.judul} />
                         </div>
 
@@ -249,6 +269,7 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
                                 <Label htmlFor="tanggal_mulai">Mulai tayang</Label>
                                 <Input
                                     id="tanggal_mulai"
+                                    className={inputan}
                                     type="date"
                                     value={form.data.tanggal_mulai}
                                     onChange={(e) => form.setData('tanggal_mulai', e.target.value)}
@@ -259,6 +280,7 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
                                 <Label htmlFor="tanggal_selesai">Selesai tayang</Label>
                                 <Input
                                     id="tanggal_selesai"
+                                    className={inputan}
                                     type="date"
                                     value={form.data.tanggal_selesai}
                                     onChange={(e) => form.setData('tanggal_selesai', e.target.value)}
@@ -271,14 +293,16 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
                             <Label htmlFor="banner">Banner</Label>
                             <Input
                                 id="banner"
+                                className={inputan}
                                 type="file"
                                 accept="image/png,image/jpeg"
                                 onChange={(e) => form.setData('banner', e.target.files?.[0] ?? null)}
                             />
                             {sedangDiedit?.banner_url && !form.data.banner && (
-                                <label className="text-muted-foreground flex items-center gap-2 text-sm">
+                                <label className={`flex items-center gap-2 text-sm ${teksSekunder}`}>
                                     <input
                                         type="checkbox"
+                                        className={pilihan}
                                         checked={form.data.hapus_banner}
                                         onChange={(e) => form.setData('hapus_banner', e.target.checked)}
                                     />
@@ -288,11 +312,11 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
                             <InputError message={form.errors.banner} />
                         </div>
 
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={tutupDialog}>
+                        <DialogFooter className="gap-2 sm:gap-0">
+                            <Button type="button" variant="outline" className={tombolGaris} onClick={tutupDialog}>
                                 Batal
                             </Button>
-                            <Button type="submit" disabled={form.processing}>
+                            <Button type="submit" className={tombolUtama} disabled={form.processing}>
                                 {form.processing ? 'Menyimpan...' : 'Simpan'}
                             </Button>
                         </DialogFooter>
