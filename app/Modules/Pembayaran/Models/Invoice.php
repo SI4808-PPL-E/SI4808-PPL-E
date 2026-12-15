@@ -32,6 +32,7 @@ class Invoice extends Model
         'waktu_lepas',
         'waktu_kembali',
         'waktu_batal',
+        'diarsipkan_pada',
         'status',
     ];
 
@@ -52,6 +53,7 @@ class Invoice extends Model
             'waktu_lepas' => 'datetime',
             'waktu_kembali' => 'datetime',
             'waktu_batal' => 'datetime',
+            'diarsipkan_pada' => 'datetime',
             'status' => StatusInvoice::class,
         ];
     }

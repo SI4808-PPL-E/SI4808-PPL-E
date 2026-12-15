@@ -85,6 +85,7 @@ class LaporanKendalaController extends Controller
                 'status' => $laporan->status->value,
                 'keputusan' => $laporan->keputusan?->value,
                 'tanggapan_admin' => $laporan->tanggapan_admin,
+                'bagi_dana' => $this->laporanKendalaService->serialisasiBagiDana($laporan),
                 'dibuat' => $laporan->created_at?->toISOString(),
                 'diperbarui' => $laporan->updated_at?->toISOString(),
             ],

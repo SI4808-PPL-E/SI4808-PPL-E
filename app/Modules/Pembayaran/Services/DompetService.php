@@ -145,7 +145,7 @@ class DompetService
     {
         return MutasiDompet::query()
             ->where('dompet_id', $dompet->id)
-            ->with('invoice:id,proyek_id')
+            ->with('invoice:id,proyek_id,status')
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString()
@@ -157,6 +157,8 @@ class DompetService
                 'keterangan' => $mutasi->keterangan,
                 'invoice_id' => $mutasi->invoice_id,
                 'proyek_id' => $mutasi->invoice?->proyek_id,
+                // Revisi KE-28: membedakan kredit Bagi Dana dari pelepasan dana biasa.
+                'status_tagihan' => $mutasi->invoice?->status?->value,
                 'waktu' => $mutasi->created_at?->toISOString(),
             ]);
     }

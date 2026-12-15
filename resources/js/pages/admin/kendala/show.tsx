@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { type RincianBagiDana, RincianBagiDanaTabel } from '@/components/kendala/rincian-bagi-dana';
 import { StatusLaporanBadge } from '@/components/kendala/status-laporan-badge';
 import { formatRupiah, formatWaktu, StatusTagihanBadge } from '@/components/pembayaran/tagihan-ui';
 import { Button } from '@/components/ui/button';
@@ -18,9 +19,12 @@ type Laporan = {
     status: string;
     keputusan: string | null;
     tanggapan_admin: string | null;
+    bagi_dana: RincianBagiDana | null;
     dibuat: string | null;
     diperbarui: string | null;
 };
+
+type PratinjauBagiDana = RincianBagiDana & { alasan_tolak: string | null };
 
 type Tinjauan = {
     proyek: { id: number; status: string | null; harga: string; tgl_mulai: string | null; klien: string; freelancer: string };
@@ -72,6 +76,7 @@ type Peristiwa = {
 type Props = {
     laporan: Laporan;
     tinjauan: Tinjauan;
+    pratinjauBagiDana: PratinjauBagiDana | null;
     timeline: Peristiwa[];
     izin: { proses: boolean; putuskan: boolean };
     opsiKeputusan: string[];
@@ -79,6 +84,13 @@ type Props = {
 };
 
 type Dialogku = 'proses' | 'putuskan' | null;
+
+const keteranganOpsi: Record<string, string> = {
+    'Kembalikan Dana': 'Proyek dihentikan dan dana escrow dikembalikan ke Klien.',
+    'Lanjutkan Proyek': 'Laporan ditutup, proyek berlanjut, dana tetap ditahan.',
+    'Bagi Dana':
+        'Proyek dihentikan; Freelancer menerima nilai milestone Done, biaya layanan Klien atas bagian selesai ditahan platform, sisa harga dan biaya Klien atas bagian yang belum dikerjakan dikembalikan ke Klien.',
+};
 
 function Baris({ label, nilai }: { label: string; nilai: ReactNode }) {
     return (
@@ -116,7 +128,7 @@ function ItemPesan({ pesan }: { pesan: Pesan }) {
     );
 }
 
-export default function TinjauKendala({ laporan, tinjauan, timeline, izin, opsiKeputusan, minTanggapan }: Props) {
+export default function TinjauKendala({ laporan, tinjauan, pratinjauBagiDana, timeline, izin, opsiKeputusan, minTanggapan }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [dialog, setDialog] = useState<Dialogku>(null);
     const [memproses, setMemproses] = useState(false);
@@ -151,6 +163,9 @@ export default function TinjauKendala({ laporan, tinjauan, timeline, izin, opsiK
 
     const tanggapanCukup = form.data.tanggapan_admin.trim().length >= minTanggapan;
     const refund = form.data.keputusan === 'Kembalikan Dana';
+    const bagiDana = form.data.keputusan === 'Bagi Dana';
+    const bagiDanaValid = pratinjauBagiDana !== null && pratinjauBagiDana.alasan_tolak === null;
+    const alasanBagiDana = pratinjauBagiDana?.alasan_tolak ?? 'Bagi Dana hanya tersedia untuk proyek Berjalan dengan tagihan Dana Ditahan.';
     const pesanGalat = errors.laporan ?? errors.keputusan ?? errors.konfirmasi;
 
     return (
@@ -346,6 +361,12 @@ export default function TinjauKendala({ laporan, tinjauan, timeline, izin, opsiK
                         <h2 className="mb-2 text-sm font-semibold">Keputusan: {laporan.keputusan}</h2>
                         <p className="text-sm whitespace-pre-line">{laporan.tanggapan_admin}</p>
                         <p className="text-muted-foreground mt-2 text-xs">Diputuskan {formatWaktu(laporan.diperbarui)}</p>
+                        {laporan.bagi_dana && (
+                            <div className="mt-4 border-t pt-4">
+                                <h3 className="mb-2 text-sm font-semibold">Rincian Bagi Dana</h3>
+                                <RincianBagiDanaTabel rincian={laporan.bagi_dana} />
+                            </div>
+                        )}
                     </section>
                 ) : izin.proses ? (
                     <section className="flex flex-col gap-3 rounded-xl border p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -356,33 +377,45 @@ export default function TinjauKendala({ laporan, tinjauan, timeline, izin, opsiK
                     izin.putuskan && (
                         <section className="flex flex-col gap-4 rounded-xl border p-5">
                             <h2 className="text-sm font-semibold">Keputusan</h2>
-                            <div className="grid gap-2 sm:grid-cols-2">
-                                {opsiKeputusan.map((k) => (
-                                    <label
-                                        key={k}
-                                        className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm ${
-                                            form.data.keputusan === k ? 'border-primary ring-primary/30 ring-2' : ''
-                                        }`}
-                                    >
-                                        <span className="flex items-center gap-2 font-medium">
-                                            <input
-                                                type="radio"
-                                                name="keputusan"
-                                                value={k}
-                                                checked={form.data.keputusan === k}
-                                                onChange={() => form.setData('keputusan', k)}
-                                            />
-                                            {k}
-                                        </span>
-                                        <span className="text-muted-foreground text-xs">
-                                            {k === 'Kembalikan Dana'
-                                                ? 'Proyek dihentikan dan dana escrow dikembalikan ke Klien.'
-                                                : 'Laporan ditutup, proyek berlanjut, dana tetap ditahan.'}
-                                        </span>
-                                    </label>
-                                ))}
+                            <div className="grid gap-2 sm:grid-cols-3">
+                                {opsiKeputusan.map((k) => {
+                                    const nonaktif = k === 'Bagi Dana' && !bagiDanaValid;
+
+                                    return (
+                                        <label
+                                            key={k}
+                                            className={`flex flex-col gap-1 rounded-lg border p-3 text-sm ${
+                                                nonaktif ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                                            } ${form.data.keputusan === k ? 'border-primary ring-primary/30 ring-2' : ''}`}
+                                        >
+                                            <span className="flex items-center gap-2 font-medium">
+                                                <input
+                                                    type="radio"
+                                                    name="keputusan"
+                                                    value={k}
+                                                    disabled={nonaktif}
+                                                    checked={form.data.keputusan === k}
+                                                    onChange={() => form.setData('keputusan', k)}
+                                                />
+                                                {k}
+                                            </span>
+                                            <span className="text-muted-foreground text-xs">{nonaktif ? alasanBagiDana : keteranganOpsi[k]}</span>
+                                        </label>
+                                    );
+                                })}
                             </div>
                             <InputError message={form.errors.keputusan} />
+
+                            {bagiDana && bagiDanaValid && pratinjauBagiDana && (
+                                <div className="rounded-lg border p-4">
+                                    <h3 className="text-sm font-semibold">Pratinjau Bagi Dana</h3>
+                                    <p className="text-muted-foreground mt-1 mb-3 text-xs">
+                                        Dari total escrow {formatRupiah(pratinjauBagiDana.total)}. Dihitung dari status milestone saat ini dan
+                                        dihitung ulang oleh server saat keputusan disimpan.
+                                    </p>
+                                    <RincianBagiDanaTabel rincian={pratinjauBagiDana} />
+                                </div>
+                            )}
 
                             <div className="grid gap-2">
                                 <Label htmlFor="tanggapan_admin">Tanggapan keputusan</Label>
@@ -416,7 +449,9 @@ export default function TinjauKendala({ laporan, tinjauan, timeline, izin, opsiK
                                 ? 'Status laporan berubah menjadi Diproses dan terlihat oleh Klien serta Freelancer.'
                                 : refund
                                   ? `Proyek #${tinjauan.proyek.id} akan dihentikan dan dana escrow ${formatRupiah(tinjauan.tagihan?.total)} dikembalikan ke Klien (simulasi). Keputusan tidak dapat diubah.`
-                                  : 'Laporan ditutup dan proyek berlanjut. Dana tetap ditahan di escrow. Keputusan tidak dapat diubah.'}
+                                  : bagiDana
+                                    ? `Proyek #${tinjauan.proyek.id} akan dihentikan. Freelancer menerima ${formatRupiah(pratinjauBagiDana?.diterima_freelancer)} ke dompet (setelah biaya layanan), biaya layanan Klien ${formatRupiah(pratinjauBagiDana?.biaya_klien_ditahan)} atas bagian selesai ditahan platform, dan ${formatRupiah(pratinjauBagiDana?.porsi_klien)} dikembalikan ke Klien (simulasi). Keputusan tidak dapat diubah.`
+                                    : 'Laporan ditutup dan proyek berlanjut. Dana tetap ditahan di escrow. Keputusan tidak dapat diubah.'}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
@@ -424,7 +459,7 @@ export default function TinjauKendala({ laporan, tinjauan, timeline, izin, opsiK
                             Kembali
                         </Button>
                         <Button
-                            variant={dialog === 'putuskan' && refund ? 'destructive' : 'default'}
+                            variant={dialog === 'putuskan' && (refund || bagiDana) ? 'destructive' : 'default'}
                             disabled={memproses || form.processing}
                             onClick={dialog === 'proses' ? proses : putuskan}
                         >

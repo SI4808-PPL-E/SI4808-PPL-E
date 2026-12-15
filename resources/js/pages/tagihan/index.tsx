@@ -1,6 +1,8 @@
+import { ArsipTagihanDialog } from '@/components/pembayaran/arsip-tagihan-dialog';
 import { formatRupiah, formatWaktu, Paginasi, type Paginated, StatusTagihanBadge } from '@/components/pembayaran/tagihan-ui';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 
 type BarisTagihan = {
     id: number;
@@ -10,6 +12,7 @@ type BarisTagihan = {
     status: string;
     jatuh_tempo: string | null;
     lewat_jatuh_tempo: boolean;
+    dapat_diarsipkan: boolean;
 };
 
 type Props = {
@@ -19,6 +22,7 @@ type Props = {
 
 export default function DaftarTagihan({ tagihan, peran }: Props) {
     const isKlien = peran === 'Klien';
+    const [akanDiarsipkan, setAkanDiarsipkan] = useState<BarisTagihan | null>(null);
 
     return (
         <JobMateProyekShell activeNav="proyek">
@@ -67,7 +71,16 @@ export default function DaftarTagihan({ tagihan, peran }: Props) {
                                             <td className="px-4 py-3">
                                                 <StatusTagihanBadge status={t.status} lewatJatuhTempo={t.lewat_jatuh_tempo} />
                                             </td>
-                                            <td className="px-4 py-3 text-right">
+                                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                                                {t.dapat_diarsipkan && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setAkanDiarsipkan(t)}
+                                                        className="mr-4 text-sm font-semibold text-[#5A6270] hover:underline"
+                                                    >
+                                                        Arsipkan
+                                                    </button>
+                                                )}
                                                 <Link
                                                     href={route('tagihan.show', t.id)}
                                                     className="text-sm font-semibold text-[#003739] hover:underline"
@@ -85,6 +98,15 @@ export default function DaftarTagihan({ tagihan, peran }: Props) {
                     <Paginasi data={tagihan} />
                 </div>
             </div>
+
+            <ArsipTagihanDialog
+                url={akanDiarsipkan ? route('tagihan.arsip', akanDiarsipkan.id) : null}
+                judul={`Arsipkan tagihan INV-${akanDiarsipkan?.id ?? ''}?`}
+                deskripsi="Tagihan yang dibatalkan akan disembunyikan dari daftar Anda. Data tidak dihapus dan rincian tetap tersimpan. Alasan dicatat di log aktivitas."
+                labelAksi="Ya, arsipkan"
+                wajibAlasan
+                onClose={() => setAkanDiarsipkan(null)}
+            />
         </JobMateProyekShell>
     );
 }

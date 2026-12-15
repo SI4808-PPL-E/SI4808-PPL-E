@@ -9,7 +9,10 @@ use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Lamaran\Services\KonfirmasiLamaranService;
 use App\Modules\Lamaran\Services\PenerbitanTagihanGateway;
+use App\Modules\Pembayaran\Enums\StatusInvoice;
+use App\Modules\Pembayaran\Models\Invoice;
 use App\Modules\Profil\Models\FreelancerProfile;
+use App\Modules\Proyek\Enums\StatusProyek;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
 use Carbon\Carbon;
@@ -254,17 +257,42 @@ class PbiM404KonfirmasiLamaranTest extends TestCase
         }
     }
 
-    public function test_freelance_confirmation_fails_explicitly_until_invoice_provider_exists(): void
+    public function test_freelance_confirmation_issues_one_invoice_and_deposit_activates_workspace(): void
     {
         $lamaran = $this->createLamaran(mode: 'Freelance');
+        $this->aturEscrowUji();
 
         $this->actingAs($lamaran->freelancerProfile->user)
             ->post(route('lamaran.konfirmasi', $lamaran))
-            ->assertStatus(503);
+            ->assertRedirect(route('lamaran.index'))
+            ->assertSessionHasNoErrors();
+        $proyek = Proyek::query()->where('lamaran_id', $lamaran->id)->sole();
+        $invoice = Invoice::query()->where('proyek_id', $proyek->id)->sole();
+        $this->assertNotNull($lamaran->fresh()->waktu_konfirmasi);
+        $this->assertSame(StatusProyek::MENUNGGU_PENDANAAN, $proyek->status);
+        $this->assertSame(StatusInvoice::BELUM_DIBAYAR, $invoice->status);
+        $this->assertSame('268750.00', $invoice->total);
 
-        $this->assertSame(StatusLamaran::ACCEPTED, $lamaran->fresh()->status);
-        $this->assertNull($lamaran->fresh()->waktu_konfirmasi);
-        $this->assertSame(0, DB::table('proyek')->count());
+        $this->post(route('lamaran.konfirmasi', $lamaran))->assertSessionHasErrors('lamaran');
+        $this->assertDatabaseCount('proyek', 1);
+        $this->assertDatabaseCount('invoice', 1);
+
+        $this->actingAs($this->klienUser)->post(route('tagihan.setor', $invoice), ['konfirmasi' => true])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(StatusInvoice::DANA_DITAHAN, $invoice->fresh()->status);
+        $this->get(route('proyek.show', $proyek))
+            ->assertInertia(fn (Assert $page) => $page->where('proyek.is_berjalan', true));
+    }
+
+    private function aturEscrowUji(): void
+    {
+        foreach ([
+            'biaya_layanan_klien_persen' => ['7.50', 'persentase'],
+            'biaya_layanan_freelancer_persen' => ['6.00', 'persentase'],
+            'batas_setoran_escrow_hari' => ['3', 'hari'],
+        ] as $kunci => [$nilai, $tipe]) {
+            DB::table('pengaturan_sistem')->updateOrInsert(['kunci' => $kunci], ['nilai' => $nilai, 'tipe' => $tipe]);
+        }
     }
 
     public function test_invalid_confirmation_configuration_fails_without_closing_the_application(): void

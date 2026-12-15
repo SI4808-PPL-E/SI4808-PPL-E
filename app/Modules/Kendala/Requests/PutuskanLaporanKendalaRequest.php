@@ -11,8 +11,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * PBI-M6-05 — Admin memutuskan laporan (UC-32). Tanggapan wajib untuk kedua keputusan (4a);
- * LaporanKendalaService memeriksa ulang aturan yang sama.
+ * PBI-M6-05 — Admin memutuskan laporan (UC-32): Kembalikan Dana, Lanjutkan Proyek, atau
+ * Bagi Dana (revisi). Tanggapan wajib untuk semua keputusan (4a); LaporanKendalaService
+ * memeriksa ulang aturan yang sama beserta syarat porsi Bagi Dana.
  */
 class PutuskanLaporanKendalaRequest extends FormRequest
 {
