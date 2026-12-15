@@ -21,7 +21,9 @@ export function StatusLaporanBadge({ status, keputusan = null }: { status: strin
                     className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                         keputusan === 'Kembalikan Dana'
                             ? 'border-violet-200 bg-violet-50 text-violet-700'
-                            : 'border-gray-200 bg-gray-50 text-gray-700'
+                            : keputusan === 'Bagi Dana'
+                              ? 'border-teal-200 bg-teal-50 text-teal-700'
+                              : 'border-gray-200 bg-gray-50 text-gray-700'
                     }`}
                 >
                     {keputusan}

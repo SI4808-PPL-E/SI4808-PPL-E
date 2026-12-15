@@ -1,7 +1,10 @@
+import { ArsipTagihanDialog } from '@/components/pembayaran/arsip-tagihan-dialog';
 import { formatRupiah, formatWaktu, Paginasi, type Paginated, StatusTagihanBadge } from '@/components/pembayaran/tagihan-ui';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 
 type BarisTagihan = {
     id: number;
@@ -13,6 +16,8 @@ type BarisTagihan = {
     jatuh_tempo: string | null;
     waktu_bayar: string | null;
     lewat_jatuh_tempo: boolean;
+    diarsipkan_pada: string | null;
+    dapat_diarsipkan: boolean;
 };
 
 type Ringkasan = { status: string; jumlah: number; total: string };
@@ -20,14 +25,18 @@ type Ringkasan = { status: string; jumlah: number; total: string };
 type Props = {
     tagihan: Paginated<BarisTagihan>;
     ringkasan: Ringkasan[];
-    filter: { status: string | null };
+    filter: { status: string | null; arsip: boolean };
     daftarStatus: string[];
 };
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Pantau Escrow', href: '/admin/escrow' }];
 
+type Aksi = { jenis: 'arsip' | 'pulihkan'; tagihan: BarisTagihan } | null;
+
 export default function PantauEscrow({ tagihan, ringkasan, filter, daftarStatus }: Props) {
     const opsiFilter: (string | null)[] = [null, ...daftarStatus];
+    const [aksi, setAksi] = useState<Aksi>(null);
+    const kelasPil = (aktif: boolean) => `rounded-full border px-3 py-1 text-sm ${aktif ? 'bg-primary text-primary-foreground' : ''}`;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -37,11 +46,12 @@ export default function PantauEscrow({ tagihan, ringkasan, filter, daftarStatus 
                 <div>
                     <h1 className="text-xl font-semibold">Pantau Escrow</h1>
                     <p className="text-muted-foreground text-sm">
-                        Ringkasan dan daftar seluruh tagihan escrow (simulasi). Halaman ini hanya untuk pemantauan.
+                        Ringkasan dan daftar seluruh tagihan escrow (simulasi). Tagihan Dibatalkan dapat diarsipkan dan dipulihkan dari filter
+                        Diarsipkan.
                     </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
                     {ringkasan.map((r) => (
                         <div key={r.status} className="rounded-xl border p-4">
                             <StatusTagihanBadge status={r.status} />
@@ -53,18 +63,21 @@ export default function PantauEscrow({ tagihan, ringkasan, filter, daftarStatus 
 
                 <div className="flex flex-wrap gap-2">
                     {opsiFilter.map((s) => {
-                        const aktif = filter.status === s;
+                        const aktif = !filter.arsip && filter.status === s;
                         return (
                             <Link
                                 key={s ?? 'semua'}
                                 href={route('admin.escrow.index', s ? { status: s } : {})}
                                 preserveScroll
-                                className={`rounded-full border px-3 py-1 text-sm ${aktif ? 'bg-primary text-primary-foreground' : ''}`}
+                                className={kelasPil(aktif)}
                             >
                                 {s ?? 'Semua'}
                             </Link>
                         );
                     })}
+                    <Link href={route('admin.escrow.index', { arsip: 1 })} preserveScroll className={kelasPil(filter.arsip)}>
+                        Diarsipkan
+                    </Link>
                 </div>
 
                 {tagihan.data.length === 0 ? (
@@ -81,6 +94,7 @@ export default function PantauEscrow({ tagihan, ringkasan, filter, daftarStatus 
                                     <th className="px-4 py-3 font-semibold">Batas Setoran</th>
                                     <th className="px-4 py-3 font-semibold">Disetor</th>
                                     <th className="px-4 py-3 font-semibold">Status</th>
+                                    <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y">
@@ -97,6 +111,21 @@ export default function PantauEscrow({ tagihan, ringkasan, filter, daftarStatus 
                                         <td className="text-muted-foreground px-4 py-3">{formatWaktu(t.waktu_bayar)}</td>
                                         <td className="px-4 py-3">
                                             <StatusTagihanBadge status={t.status} lewatJatuhTempo={t.lewat_jatuh_tempo} />
+                                            {t.diarsipkan_pada && (
+                                                <div className="text-muted-foreground mt-1 text-xs">Diarsipkan {formatWaktu(t.diarsipkan_pada)}</div>
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3 text-right">
+                                            {t.dapat_diarsipkan && (
+                                                <Button size="sm" variant="outline" onClick={() => setAksi({ jenis: 'arsip', tagihan: t })}>
+                                                    Arsipkan
+                                                </Button>
+                                            )}
+                                            {t.diarsipkan_pada && (
+                                                <Button size="sm" variant="outline" onClick={() => setAksi({ jenis: 'pulihkan', tagihan: t })}>
+                                                    Pulihkan
+                                                </Button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -107,6 +136,19 @@ export default function PantauEscrow({ tagihan, ringkasan, filter, daftarStatus 
 
                 <Paginasi data={tagihan} />
             </div>
+
+            <ArsipTagihanDialog
+                url={aksi ? route(aksi.jenis === 'arsip' ? 'admin.escrow.arsip' : 'admin.escrow.pulihkan', aksi.tagihan.id) : null}
+                judul={aksi?.jenis === 'pulihkan' ? `Pulihkan tagihan INV-${aksi.tagihan.id}?` : `Arsipkan tagihan INV-${aksi?.tagihan.id ?? ''}?`}
+                deskripsi={
+                    aksi?.jenis === 'pulihkan'
+                        ? 'Tagihan kembali tampil di daftar Klien dan daftar default Admin.'
+                        : 'Tagihan disembunyikan dari daftar Klien dan daftar default Admin. Data tidak dihapus. Alasan dicatat di log aktivitas.'
+                }
+                labelAksi={aksi?.jenis === 'pulihkan' ? 'Ya, pulihkan' : 'Ya, arsipkan'}
+                wajibAlasan={aksi?.jenis === 'arsip'}
+                onClose={() => setAksi(null)}
+            />
         </AppLayout>
     );
 }
