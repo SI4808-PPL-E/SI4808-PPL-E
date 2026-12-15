@@ -1,3 +1,15 @@
+import {
+    dialog,
+    kartu,
+    kartuKosong,
+    latarAdmin,
+    paginasiAktif,
+    paginasiNonaktif,
+    paginasiTautan,
+    teksSekunder,
+    tombolBahaya,
+    tombolGaris,
+} from '@/components/modul6/theme';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
@@ -49,38 +61,38 @@ export default function ModerasiUlasan({ ulasan }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Moderasi Ulasan" />
 
-            <div className="flex flex-col gap-6 p-4">
+            <div className={latarAdmin}>
                 <div>
-                    <h1 className="text-xl font-semibold">Moderasi Ulasan</h1>
-                    <p className="text-muted-foreground text-sm">
+                    <h1 className="text-2xl font-bold tracking-tight">Moderasi Ulasan</h1>
+                    <p className={`mt-1 text-sm ${teksSekunder}`}>
                         Hapus ulasan yang melanggar ketentuan. Ulasan yang dihapus tidak lagi dihitung dalam rata-rata rating.
                     </p>
                 </div>
 
                 {ulasan.data.length === 0 ? (
-                    <div className="text-muted-foreground flex flex-col items-center gap-2 rounded-xl border border-dashed p-10 text-center">
+                    <div className={`flex flex-col items-center gap-2 ${kartuKosong}`}>
                         <MessageSquareWarning className="size-8" />
                         <p>Belum ada ulasan.</p>
                     </div>
                 ) : (
                     <div className="grid gap-4">
                         {ulasan.data.map((u) => (
-                            <div key={u.id} className="flex flex-col gap-3 rounded-xl border p-4 md:flex-row">
+                            <div key={u.id} className={`flex flex-col gap-3 p-5 md:flex-row ${kartu}`}>
                                 <div className="flex flex-1 flex-col gap-2">
                                     <div className="flex flex-wrap items-center gap-2 text-sm">
                                         <span className="font-semibold">{u.pemberi}</span>
-                                        <span className="text-muted-foreground">mengulas</span>
+                                        <span className={teksSekunder}>mengulas</span>
                                         <span className="font-semibold">{u.penerima}</span>
-                                        <span className="text-muted-foreground">· Proyek #{u.proyek_id}</span>
+                                        <span className={teksSekunder}>· Proyek #{u.proyek_id}</span>
                                     </div>
-                                    <div className="flex items-center gap-1 text-sm">
-                                        <Star className="size-4 fill-yellow-400 text-yellow-400" /> {u.rating} / 5
+                                    <div className="flex items-center gap-1 text-sm font-semibold tabular-nums">
+                                        <Star className="size-4 fill-amber-500 text-amber-500" /> {u.rating} / 5
                                     </div>
-                                    <p className="text-sm">{u.komentar}</p>
-                                    <p className="text-muted-foreground text-xs">Dikirim {u.dikirim}</p>
+                                    <p className="text-sm leading-relaxed">{u.komentar}</p>
+                                    <p className={`text-xs ${teksSekunder}`}>Dikirim {u.dikirim}</p>
                                 </div>
                                 <div className="flex items-start">
-                                    <Button variant="destructive" size="sm" onClick={() => setAkanDihapus(u)}>
+                                    <Button variant="destructive" size="sm" className={tombolBahaya} onClick={() => setAkanDihapus(u)}>
                                         <Trash2 className="size-4" /> Hapus
                                     </Button>
                                 </div>
@@ -90,22 +102,18 @@ export default function ModerasiUlasan({ ulasan }: Props) {
                 )}
 
                 {ulasan.last_page > 1 && (
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-1.5">
                         {ulasan.links.map((l, i) =>
                             l.url ? (
                                 <Link
                                     key={i}
                                     href={l.url}
                                     preserveScroll
-                                    className={`rounded-md border px-3 py-1 text-sm ${l.active ? 'bg-primary text-primary-foreground' : ''}`}
+                                    className={l.active ? paginasiAktif : paginasiTautan}
                                     dangerouslySetInnerHTML={{ __html: l.label }}
                                 />
                             ) : (
-                                <span
-                                    key={i}
-                                    className="text-muted-foreground rounded-md border px-3 py-1 text-sm"
-                                    dangerouslySetInnerHTML={{ __html: l.label }}
-                                />
+                                <span key={i} className={paginasiNonaktif} dangerouslySetInnerHTML={{ __html: l.label }} />
                             ),
                         )}
                     </div>
@@ -113,19 +121,19 @@ export default function ModerasiUlasan({ ulasan }: Props) {
             </div>
 
             <Dialog open={akanDihapus !== null} onOpenChange={(buka) => !buka && setAkanDihapus(null)}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className={`${dialog} sm:max-w-md`}>
                     <DialogHeader>
                         <DialogTitle>Hapus ulasan?</DialogTitle>
-                        <DialogDescription>
+                        <DialogDescription className={teksSekunder}>
                             Ulasan dari {akanDihapus?.pemberi} untuk {akanDihapus?.penerima} akan disembunyikan dan tidak dihitung dalam rating.
                             Pemberi tidak dapat mengirim ulasan baru untuk proyek ini.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setAkanDihapus(null)}>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button variant="outline" className={tombolGaris} onClick={() => setAkanDihapus(null)}>
                             Batal
                         </Button>
-                        <Button variant="destructive" disabled={memproses} onClick={hapus}>
+                        <Button variant="destructive" className={tombolBahaya} disabled={memproses} onClick={hapus}>
                             {memproses ? 'Menghapus...' : 'Hapus'}
                         </Button>
                     </DialogFooter>
