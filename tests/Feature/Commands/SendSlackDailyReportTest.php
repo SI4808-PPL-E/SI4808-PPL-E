@@ -43,4 +43,25 @@ class SendSlackDailyReportTest extends TestCase
             ->expectsOutputToContain('Kendala    : Belum dicantumkan.')
             ->assertExitCode(0);
     }
+
+    public function test_truncates_long_commit_log_to_slack_section_limit(): void
+    {
+        Http::fake();
+        config(['services.slack.webhook_url' => 'https://hooks.slack.test/daily']);
+        Process::fake([
+            'git branch --show-current' => Process::result(output: 'feat/noval'),
+            'git config user.name' => Process::result(output: 'Noval'),
+            'git log --since="24 hours ago" --pretty=format:"• %s (%h)"' => Process::result(
+                output: str_repeat(str_repeat('x', 100)."\n", 40),
+            ),
+        ]);
+
+        $this->artisan('report:slack')->assertExitCode(0);
+
+        Http::assertSent(function (Request $request): bool {
+            $text = $request->data()['blocks'][4]['text']['text'];
+
+            return mb_strlen($text) <= 3000 && str_contains($text, '…');
+        });
+    }
 }

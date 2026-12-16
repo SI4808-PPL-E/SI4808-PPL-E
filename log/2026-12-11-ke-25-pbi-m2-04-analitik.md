@@ -15,6 +15,7 @@ Riwayat percakapan sebelumnya tersedia sebagai ringkasan sesi, bukan transkrip b
 |---|---|---|---|---|---|
 | Tidak terdokumentasikan | Pengguna | Meminta KE-25 Modul 2 diselesaikan sampai DoD | PBI-M2-04 adalah bagian Sprint 2 Noval | Analitik dikerjakan sesuai scope; data escrow tidak direkayasa tanpa kontrak K07 | Halaman, service, penyimpanan laporan, ekspor CSV, dan tes ditambahkan |
 | Tidak terdokumentasikan | Pengguna | Meminta alur bisnis mengambil rekomendasi marketplace kerja seperti Upwork | Referensi untuk alur bisnis, bukan penyalinan produk | Implementasi tetap mengikuti PBI dan identitas JobMate | Filter, tren, laporan tersimpan, dan ekspor disediakan tanpa klaim data escrow |
+| 2026-12-16 17:19 WIB | Pengguna | Meminta commit dan push perubahan lokal pada laporan Slack | Perubahan membatasi panjang section log commit dan menambah tes | Commit hanya perubahan KE-25 yang relevan; branch tetap `feat/noval` digunakan | Tes terarah dan Pint dijalankan; perubahan kode, tes, dan log PBI disiapkan |
 
 ## 2. Konteks dan Kriteria Penerimaan
 
@@ -30,6 +31,8 @@ Design Read: layar analitik untuk Admin yang meninjau aktivitas dan memutuskan l
 
 Status: implementasi dan validasi lokal selesai, tetapi DoD keseluruhan belum terpenuhi karena angka escrow belum dapat diintegrasikan, keputusan dependensi grafik belum ada, dan UAT reviewer kedua/PR/demo belum tercatat.
 
+Pembaruan 16 Desember 2026: section log commit pada laporan Slack dibatasi maksimum 3.000 karakter. Jika isinya lebih panjang, teks dipotong dan diakhiri elipsis agar memenuhi batas section Slack.
+
 ## 4. Berkas & Tabel yang Berubah
 
 ### Tabel Database (Migrations / Seeders)
@@ -43,9 +46,9 @@ Status: implementasi dan validasi lokal selesai, tetapi DoD keseluruhan belum te
 - `app/Modules/Analitik/Services/AnalitikService.php`
 - `app/Modules/Analitik/Controllers/AnalitikController.php`
 - `routes/modul2.php`
-- `app/Console/Commands/SendSlackDailyReport.php`: menghapus ringkasan fitur, identitas PIC, jumlah tes, dan status blocker yang hardcoded; laporan kini memakai bukti yang diberikan pemanggil.
+- `app/Console/Commands/SendSlackDailyReport.php`: menghapus ringkasan fitur, identitas PIC, jumlah tes, dan status blocker yang hardcoded; laporan kini memakai bukti yang diberikan pemanggil. Section log commit dibatasi maksimum 3.000 karakter.
 - `config/services.php`: konfigurasi `SLACK_WEBHOOK_URL` melalui config, bukan pemanggilan `env()` di command.
-- `tests/Feature/Commands/SendSlackDailyReportTest.php`: menguji payload dinamis dan preview tanpa klaim hasil tes/kendala yang tidak tersedia.
+- `tests/Feature/Commands/SendSlackDailyReportTest.php`: menguji payload dinamis, preview tanpa klaim hasil tes/kendala yang tidak tersedia, serta batas panjang section log commit Slack.
 
 ### Frontend (Pages, Components, Types)
 - `resources/js/pages/admin/analitik/index.tsx`
@@ -104,6 +107,13 @@ Status: implementasi dan validasi lokal selesai, tetapi DoD keseluruhan belum te
 - SQLite: **328 passed (2168 assertions)**. PostgreSQL 18 sementara: migrasi dari kosong dan upgrade dari baseline `develop` dengan fixture berhasil; regresi lintas modul menghasilkan **183 tests, 1422 assertions, 1 failure, 1 skipped**. Tes H+1 dan hak akses CV lulus. Kegagalan `test_admin_terakhir_tidak_dapat_dinonaktifkan` direproduksi tanpa perubahan Noval pada tree baseline PR #41. Tidak mengubah perilaku penonaktifan akun dalam resolusi ini.
 - Node 22.24.0: Vite `built in 5.22s`, ESLint keluar 0. Pint melaporkan `passed`. `git diff --check` terhadap parent `develop` tidak melaporkan masalah baru.
 - Chromium 360/1280 px: skill, rating, salin tautan, undangan Klien, halaman Skill & CV, dan halaman analitik Admin. Uji browser ini bukan UAT anggota kedua.
+
+### Validasi batas panjang laporan Slack (16 Desember 2026)
+
+- `php artisan test tests\Feature\Commands\SendSlackDailyReportTest.php`: gagal dengan PHP 8.2.12 karena dependensi proyek memerlukan PHP >= 8.4.1.
+- `& 'C:\Users\afria\AppData\Local\Programs\php-8.4.27\php.exe' artisan test tests\Feature\Commands\SendSlackDailyReportTest.php`: **3 passed (7 assertions)**, durasi 3.47s.
+- `& 'C:\Users\afria\AppData\Local\Programs\php-8.4.27\php.exe' vendor\bin\pint --test app\Console\Commands\SendSlackDailyReport.php tests\Feature\Commands\SendSlackDailyReportTest.php`: `passed`.
+- `git diff --check`: exit code 0; tidak ada whitespace error.
 
 ## 7. Catatan Sisa / Ketergantungan ke Modul Lain
 

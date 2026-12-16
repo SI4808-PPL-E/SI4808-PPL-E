@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Process;
 
 class SendSlackDailyReport extends Command
 {
+    private const SLACK_SECTION_TEXT_LIMIT = 3000;
+
     /**
      * The name and signature of the console command.
      *
@@ -51,6 +53,15 @@ class SendSlackDailyReport extends Command
         if (empty($commits)) {
             $fallbackProcess = Process::run('git log -n 5 --pretty=format:"• %s (%h)"');
             $commits = trim($fallbackProcess->output()) ?: '• Belum ada commit baru hari ini.';
+        }
+
+        $commitSectionPrefix = "*2. Log Commit Git:*\n```\n";
+        $commitSectionSuffix = "\n```";
+        $availableCommitCharacters = self::SLACK_SECTION_TEXT_LIMIT
+            - mb_strlen($commitSectionPrefix.$commitSectionSuffix);
+
+        if (mb_strlen($commits) > $availableCommitCharacters) {
+            $commits = mb_substr($commits, 0, $availableCommitCharacters - 1).'…';
         }
 
         $completedFeatures = trim((string) $this->option('features')) ?: 'Tidak dicantumkan; lihat log commit.';
@@ -98,7 +109,7 @@ class SendSlackDailyReport extends Command
                     'type' => 'section',
                     'text' => [
                         'type' => 'mrkdwn',
-                        'text' => "*2. Log Commit Git:*\n```\n{$commits}\n```",
+                        'text' => $commitSectionPrefix.$commits.$commitSectionSuffix,
                     ],
                 ],
                 [
