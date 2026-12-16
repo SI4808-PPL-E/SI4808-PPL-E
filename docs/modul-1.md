@@ -131,6 +131,7 @@ Status: Full CRUD
 - Tingkat pengalaman dan total durasi bulan dibaca oleh **Modul 2** (Klasifikasi Admin) dan **Modul 4** (Pengecekan kuota harian pelamar).
 - Status verifikasi profil menentukan hak akses boleh/tidaknya melamar lowongan di **Modul 4**.
 - Rata-rata rating di profil publik dihitung dari ulasan pada **Modul 6**.
+- Skill tag pada profil publik berasal dari **PBI-M2-05 / KE-29**; jika migrasi tabel skill belum dijalankan, profil tetap dapat dibuka dan daftar skill ditampilkan kosong sampai skema tersedia.
 
 ---
 

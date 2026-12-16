@@ -116,12 +116,12 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
         <JobMateProyekShell activeNav="profil">
             <Head title={`Profil Publik ${freelancer.name} - JobMate`} />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-24 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="freelancer-arctic-content mx-auto w-full max-w-[1280px] flex-1 px-5 pt-24 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
                 {/* Top Contextual Bar */}
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <Link
                         href={isOwner ? '/profil/freelancer/edit' : '/dashboard'}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#52525B] hover:text-[#0F1115]"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[var(--fp-muted)] hover:text-[var(--fp-text)]"
                     >
                         <span className="material-symbols-outlined text-[16px]">arrow_back</span>
                         <span>{isOwner ? 'Kembali ke Sunting Profil' : 'Kembali ke Beranda'}</span>
@@ -140,7 +140,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                             type="button"
                             onClick={handleCopyLink}
                             aria-live="polite"
-                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#D4D4D8] bg-white px-4 font-semibold text-[#0F1115] transition-colors hover:bg-[#F6F6F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-4 font-semibold text-[var(--fp-text)] transition-colors hover:bg-[var(--fp-panel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)]"
                         >
                             <span aria-hidden="true" className="material-symbols-outlined text-[15px]">
                                 {copyStatus === 'success' ? 'check' : copyStatus === 'error' ? 'error' : 'share'}
@@ -151,7 +151,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                         {isOwner && (
                             <Link
                                 href="/profil/freelancer/edit"
-                                className="inline-flex min-h-[44px] items-center rounded-full bg-[#7C3AED] px-4 font-semibold text-white transition-colors hover:bg-[#6D28D9]"
+                                className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--fp-brand)] px-4 font-semibold text-white transition-colors hover:bg-[var(--fp-brand-hover)]"
                             >
                                 Sunting Profil
                             </Link>
@@ -160,8 +160,8 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                 </div>
 
                 {/* Unified 2-Column Upwork-Style Public Profile Card */}
-                <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
-                    <header className="flex flex-col justify-between gap-5 border-b border-[#E4E4E7] p-6 sm:p-8 lg:flex-row lg:items-center">
+                <div className="overflow-hidden rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)]">
+                    <header className="flex flex-col justify-between gap-5 border-b border-[var(--fp-line)] p-6 sm:p-8 lg:flex-row lg:items-center">
                         <div className="flex items-center gap-5">
                             {freelancer.has_photo && freelancer.photo_url ? (
                                 <img
@@ -169,24 +169,24 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                     alt={`Foto profil ${freelancer.name}`}
                                     width={80}
                                     height={80}
-                                    className="h-20 w-20 shrink-0 rounded-full border border-[#E4E4E7] object-cover"
+                                    className="h-20 w-20 shrink-0 rounded-full border border-[var(--fp-line)] object-cover"
                                 />
                             ) : (
-                                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#7C3AED] text-2xl font-bold text-white">
+                                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[var(--fp-brand)] text-2xl font-bold text-white">
                                     {userInitial}
                                 </div>
                             )}
 
                             <div className="flex min-w-0 flex-col gap-1">
                                 <div className="flex flex-wrap items-center gap-2.5">
-                                    <h1 className="text-2xl font-extrabold tracking-tight text-[#0F1115] sm:text-[26px]">{freelancer.name}</h1>
+                                    <h1 className="text-2xl font-extrabold tracking-tight text-[var(--fp-text)] sm:text-[26px]">{freelancer.name}</h1>
                                     <span
                                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                             isTerverifikasi
                                                 ? 'bg-[#DCFCE7] text-[#166534]'
                                                 : isMenunggu
                                                   ? 'bg-[#FEF3C7] text-[#7C4A03]'
-                                                  : 'bg-[#F6F6F9] text-[#52525B]'
+                                                  : 'bg-[var(--fp-panel)] text-[var(--fp-muted)]'
                                         }`}
                                     >
                                         <span className="material-symbols-outlined text-[14px]">{isTerverifikasi ? 'verified' : 'pending'}</span>
@@ -194,31 +194,31 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                     </span>
                                 </div>
 
-                                <p className="text-xs text-[#52525B] sm:text-sm">Freelancer · Tingkat {tingkatLabel}</p>
+                                <p className="text-xs text-[var(--fp-muted)] sm:text-sm">Freelancer · Tingkat {tingkatLabel}</p>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
-                            <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] px-4 py-2.5 text-center">
-                                <p className="text-[11px] font-semibold text-[#52525B]">Rating</p>
-                                <p className="inline-flex items-center justify-center gap-1 text-sm font-bold text-[#0F1115] tabular-nums">
+                            <div className="rounded-xl border border-[var(--fp-line)] bg-[var(--fp-base)] px-4 py-2.5 text-center">
+                                <p className="text-[11px] font-semibold text-[var(--fp-muted)]">Rating</p>
+                                <p className="inline-flex items-center justify-center gap-1 text-sm font-bold text-[var(--fp-text)] tabular-nums">
                                     <span className="material-symbols-outlined text-[15px] text-amber-500">star</span>
                                     {freelancer.rating_avg !== null && freelancer.rating_avg !== undefined
                                         ? `${freelancer.rating_avg.toFixed(1)} (${freelancer.rating_count ?? 0})`
                                         : 'Belum ada'}
                                 </p>
                             </div>
-                            <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] px-4 py-2.5 text-center">
-                                <p className="text-[11px] font-semibold text-[#52525B]">Proyek Selesai</p>
-                                <p className="text-sm font-bold text-[#0F1115] tabular-nums">{freelancer.proyek_selesai_count ?? 0}</p>
+                            <div className="rounded-xl border border-[var(--fp-line)] bg-[var(--fp-base)] px-4 py-2.5 text-center">
+                                <p className="text-[11px] font-semibold text-[var(--fp-muted)]">Proyek Selesai</p>
+                                <p className="text-sm font-bold text-[var(--fp-text)] tabular-nums">{freelancer.proyek_selesai_count ?? 0}</p>
                             </div>
-                            <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] px-4 py-2.5 text-center">
-                                <p className="text-[11px] font-semibold text-[#52525B]">Tingkat</p>
-                                <p className="text-sm font-bold text-[#0F1115]">{tingkatLabel}</p>
+                            <div className="rounded-xl border border-[var(--fp-line)] bg-[var(--fp-base)] px-4 py-2.5 text-center">
+                                <p className="text-[11px] font-semibold text-[var(--fp-muted)]">Tingkat</p>
+                                <p className="text-sm font-bold text-[var(--fp-text)]">{tingkatLabel}</p>
                             </div>
-                            <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFC] px-4 py-2.5 text-center">
-                                <p className="text-[11px] font-semibold text-[#52525B]">Pengalaman</p>
-                                <p className="text-sm font-bold text-[#0F1115] tabular-nums">
+                            <div className="rounded-xl border border-[var(--fp-line)] bg-[var(--fp-base)] px-4 py-2.5 text-center">
+                                <p className="text-[11px] font-semibold text-[var(--fp-muted)]">Pengalaman</p>
+                                <p className="text-sm font-bold text-[var(--fp-text)] tabular-nums">
                                     {formatBulanPengalaman(freelancer.total_bulan_pengalaman)}
                                 </p>
                             </div>
@@ -227,34 +227,34 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
 
                     <div className="grid grid-cols-1 lg:grid-cols-12">
                         {/* Left Rail: Verifikasi & Pendidikan */}
-                        <aside className="flex flex-col gap-6 border-b border-[#E4E4E7] p-6 sm:p-7 lg:col-span-4 lg:border-r lg:border-b-0">
+                        <aside className="flex flex-col gap-6 border-b border-[var(--fp-line)] p-6 sm:p-7 lg:col-span-4 lg:border-r lg:border-b-0">
                             <section className="flex flex-col gap-2">
-                                <h2 className="text-sm font-bold text-[#0F1115]">Status Verifikasi</h2>
-                                <p className="text-xs leading-relaxed text-[#52525B]">
+                                <h2 className="text-sm font-bold text-[var(--fp-text)]">Status Verifikasi</h2>
+                                <p className="text-xs leading-relaxed text-[var(--fp-muted)]">
                                     {isTerverifikasi
                                         ? 'Identitas dan dokumen talenta ini telah diverifikasi oleh Admin JobMate.'
                                         : `Status saat ini: ${freelancer.status_verifikasi}.`}
                                 </p>
                             </section>
 
-                            <div className="h-px bg-[#E4E4E7]" />
+                            <div className="h-px bg-[var(--fp-line)]" />
 
                             <section className="flex flex-col gap-3">
-                                <h2 className="text-sm font-bold text-[#0F1115]">
-                                    Pendidikan <span className="font-normal text-[#52525B]">({pendidikan.length})</span>
+                                <h2 className="text-sm font-bold text-[var(--fp-text)]">
+                                    Pendidikan <span className="font-normal text-[var(--fp-muted)]">({pendidikan.length})</span>
                                 </h2>
 
                                 {pendidikan.length === 0 ? (
-                                    <p className="text-xs text-[#52525B]">Belum ada riwayat pendidikan yang dicantumkan.</p>
+                                    <p className="text-xs text-[var(--fp-muted)]">Belum ada riwayat pendidikan yang dicantumkan.</p>
                                 ) : (
                                     <div className="flex flex-col gap-3.5">
                                         {pendidikan.map((edu) => (
                                             <div key={edu.id} className="flex flex-col gap-0.5">
-                                                <p className="text-sm font-semibold text-[#0F1115]">{edu.institusi}</p>
-                                                <p className="text-xs text-[#52525B]">
+                                                <p className="text-sm font-semibold text-[var(--fp-text)]">{edu.institusi}</p>
+                                                <p className="text-xs text-[var(--fp-muted)]">
                                                     {edu.jenis} · {edu.jurusan}
                                                 </p>
-                                                <p className="text-xs text-[#52525B]">Lulus {edu.tahun_lulus}</p>
+                                                <p className="text-xs text-[var(--fp-muted)]">Lulus {edu.tahun_lulus}</p>
                                             </div>
                                         ))}
                                     </div>
@@ -263,24 +263,24 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                         </aside>
 
                         {/* Right Main Column: Bio, Portofolio, Pengalaman, & Ulasan */}
-                        <div className="divide-y divide-[#E4E4E7] lg:col-span-8">
+                        <div className="divide-y divide-[var(--fp-line)] lg:col-span-8">
                             <section className="flex flex-col gap-3 p-6 sm:p-8">
-                                <h2 className="text-lg font-bold text-[#0F1115]">Tentang Talenta</h2>
-                                <p className="text-sm leading-relaxed whitespace-pre-line text-[#0F1115]">
+                                <h2 className="text-lg font-bold text-[var(--fp-text)]">Tentang Talenta</h2>
+                                <p className="text-sm leading-relaxed whitespace-pre-line text-[var(--fp-text)]">
                                     {freelancer.bio?.trim() || 'Talenta ini belum menambahkan deskripsi profil.'}
                                 </p>
                             </section>
 
                             <section className="flex flex-col gap-3 p-6 sm:p-8">
-                                <h2 className="text-lg font-bold text-[#0F1115]">Keahlian</h2>
+                                <h2 className="text-lg font-bold text-[var(--fp-text)]">Keahlian</h2>
                                 {keahlian.length === 0 ? (
-                                    <p className="text-sm text-[#5A6270]">Belum ada keahlian yang dicantumkan.</p>
+                                    <p className="text-sm text-[var(--fp-muted)]">Belum ada keahlian yang dicantumkan.</p>
                                 ) : (
                                     <ul className="flex flex-wrap gap-2" aria-label="Keahlian Freelancer">
                                         {keahlian.map((item) => (
                                             <li
                                                 key={item.id}
-                                                className="rounded-lg border border-[#E5E7EB] bg-[#F9F9FB] px-3 py-1.5 text-sm font-medium text-[#374151]"
+                                                className="rounded-lg border border-[var(--fp-line)] bg-[var(--fp-base)] px-3 py-1.5 text-sm font-medium text-[var(--fp-muted)]"
                                             >
                                                 {item.nama}
                                             </li>
@@ -290,48 +290,48 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                             </section>
 
                             <section className="flex flex-col gap-4 p-6 sm:p-8">
-                                <h2 className="text-lg font-bold text-[#0F1115]">
-                                    Portofolio <span className="text-sm font-normal text-[#52525B]">({portofolio.length})</span>
+                                <h2 className="text-lg font-bold text-[var(--fp-text)]">
+                                    Portofolio <span className="text-sm font-normal text-[var(--fp-muted)]">({portofolio.length})</span>
                                 </h2>
 
                                 {portofolio.length === 0 ? (
-                                    <p className="text-sm text-[#52525B]">Belum ada karya portofolio yang ditampilkan.</p>
+                                    <p className="text-sm text-[var(--fp-muted)]">Belum ada karya portofolio yang ditampilkan.</p>
                                 ) : (
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         {portofolio.map((item) => (
                                             <article
                                                 key={item.id}
-                                                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E4E7] bg-[#FAFAFC]"
+                                                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-base)]"
                                             >
                                                 <div>
                                                     {item.is_image && item.file_url && (
-                                                        <div className="h-40 w-full overflow-hidden border-b border-[#E4E4E7] bg-white">
+                                                        <div className="h-40 w-full overflow-hidden border-b border-[var(--fp-line)] bg-[var(--fp-panel)]">
                                                             <img src={item.file_url} alt={item.judul} className="h-full w-full object-cover" />
                                                         </div>
                                                     )}
                                                     <div className="p-4">
                                                         <div className="flex items-start justify-between gap-2">
-                                                            <h3 className="text-sm font-bold text-[#0F1115]">{item.judul}</h3>
+                                                            <h3 className="text-sm font-bold text-[var(--fp-text)]">{item.judul}</h3>
                                                             {!item.is_image && item.file_path && (
-                                                                <span className="shrink-0 rounded-full bg-[#F3EEFF] px-2 py-0.5 text-[10px] font-bold text-[#6D28D9] uppercase">
+                                                                <span className="shrink-0 rounded-full bg-[var(--fp-tint)] px-2 py-0.5 text-[10px] font-bold text-[var(--fp-link)] uppercase">
                                                                     {item.file_extension ?? 'PDF'}
                                                                 </span>
                                                             )}
                                                         </div>
                                                         {item.deskripsi && (
-                                                            <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#52525B]">
+                                                            <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[var(--fp-muted)]">
                                                                 {item.deskripsi}
                                                             </p>
                                                         )}
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center gap-4 border-t border-[#E4E4E7] bg-white px-4 py-2.5 text-xs font-semibold">
+                                                <div className="flex items-center gap-4 border-t border-[var(--fp-line)] bg-[var(--fp-panel)] px-4 py-2.5 text-xs font-semibold">
                                                     {item.tautan && (
                                                         <a
                                                             href={item.tautan}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className="inline-flex min-h-[36px] items-center gap-1 text-[#6D28D9] underline-offset-4 hover:underline"
+                                                            className="inline-flex min-h-[36px] items-center gap-1 text-[var(--fp-link)] underline-offset-4 hover:underline"
                                                         >
                                                             <span>Lihat Tautan</span>
                                                             <span className="material-symbols-outlined text-[14px]">open_in_new</span>
@@ -340,7 +340,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                                     {item.file_path && (
                                                         <a
                                                             href={item.file_url ?? `/portofolio/${item.id}/berkas`}
-                                                            className="inline-flex min-h-[36px] items-center gap-1 text-[#0F1115] underline-offset-4 hover:text-[#6D28D9] hover:underline"
+                                                            className="inline-flex min-h-[36px] items-center gap-1 text-[var(--fp-text)] underline-offset-4 hover:text-[var(--fp-link)] hover:underline"
                                                         >
                                                             <span className="material-symbols-outlined text-[14px]">download</span>
                                                             <span>Unduh Berkas</span>
@@ -354,26 +354,26 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                             </section>
 
                             <section className="flex flex-col gap-4 p-6 sm:p-8">
-                                <h2 className="text-lg font-bold text-[#0F1115]">
-                                    Pengalaman Kerja <span className="text-sm font-normal text-[#52525B]">({pengalaman.length})</span>
+                                <h2 className="text-lg font-bold text-[var(--fp-text)]">
+                                    Pengalaman Kerja <span className="text-sm font-normal text-[var(--fp-muted)]">({pengalaman.length})</span>
                                 </h2>
 
                                 {pengalaman.length === 0 ? (
-                                    <p className="text-sm text-[#52525B]">Belum ada riwayat pengalaman kerja yang dicantumkan.</p>
+                                    <p className="text-sm text-[var(--fp-muted)]">Belum ada riwayat pengalaman kerja yang dicantumkan.</p>
                                 ) : (
-                                    <div className="divide-y divide-[#E4E4E7]">
+                                    <div className="divide-y divide-[var(--fp-line)]">
                                         {pengalaman.map((exp) => (
                                             <div key={exp.id} className="flex flex-col gap-1 py-3.5 first:pt-0 last:pb-0">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <h3 className="text-sm font-bold text-[#0F1115]">{exp.posisi}</h3>
+                                                    <h3 className="text-sm font-bold text-[var(--fp-text)]">{exp.posisi}</h3>
                                                     {!exp.tanggal_selesai && (
                                                         <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-semibold text-[#166534]">
                                                             Aktif
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p className="text-xs font-medium text-[#0F1115]">{exp.instansi}</p>
-                                                <p className="text-xs text-[#52525B]">{formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}</p>
+                                                <p className="text-xs font-medium text-[var(--fp-text)]">{exp.instansi}</p>
+                                                <p className="text-xs text-[var(--fp-muted)]">{formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}</p>
                                             </div>
                                         ))}
                                     </div>
@@ -382,29 +382,29 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
 
                             <section className="flex flex-col gap-4 p-6 sm:p-8">
                                 <div className="flex items-center justify-between gap-2">
-                                    <h2 className="text-lg font-bold text-[#0F1115]">
+                                    <h2 className="text-lg font-bold text-[var(--fp-text)]">
                                         Ulasan Klien{' '}
-                                        <span className="text-sm font-normal text-[#52525B]">({freelancer.rating_count ?? reviews.length})</span>
+                                        <span className="text-sm font-normal text-[var(--fp-muted)]">({freelancer.rating_count ?? reviews.length})</span>
                                     </h2>
                                 </div>
 
                                 {reviews.length === 0 ? (
-                                    <p className="text-sm text-[#52525B]">Belum ada ulasan proyek selesai untuk talenta ini.</p>
+                                    <p className="text-sm text-[var(--fp-muted)]">Belum ada ulasan proyek selesai untuk talenta ini.</p>
                                 ) : (
                                     <div className="flex flex-col gap-3">
                                         {reviews.map((review) => (
-                                            <article key={review.id} className="rounded-2xl border border-[#E4E4E7] bg-[#FAFAFC] p-4">
+                                            <article key={review.id} className="rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-base)] p-4">
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <span className="text-sm font-bold text-[#0F1115]">{review.pemberi_nama}</span>
+                                                    <span className="text-sm font-bold text-[var(--fp-text)]">{review.pemberi_nama}</span>
                                                     <div className="flex items-center gap-2 text-xs">
                                                         <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 font-bold text-[#7C4A03]">
                                                             <span className="material-symbols-outlined text-[13px]">star</span>
                                                             {review.rating}.0
                                                         </span>
-                                                        {review.tanggal && <span className="text-[#52525B]">{review.tanggal}</span>}
+                                                        {review.tanggal && <span className="text-[var(--fp-muted)]">{review.tanggal}</span>}
                                                     </div>
                                                 </div>
-                                                <p className="mt-2 text-xs leading-relaxed text-[#52525B]">{review.komentar}</p>
+                                                <p className="mt-2 text-xs leading-relaxed text-[var(--fp-muted)]">{review.komentar}</p>
                                             </article>
                                         ))}
                                     </div>
