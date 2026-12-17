@@ -20,7 +20,7 @@ class UpdateFreelancerProfileRequest extends FormRequest
             'foto' => [
                 'nullable',
                 'image',
-                'mimes:jpg,jpeg,png,webp',
+                'mimes:jpg,jpeg,png',
                 'max:2048',
             ],
         ];
@@ -30,7 +30,7 @@ class UpdateFreelancerProfileRequest extends FormRequest
     {
         return [
             'foto.image' => 'Berkas harus berupa gambar.',
-            'foto.mimes' => 'Format foto harus berupa JPG, JPEG, PNG, atau WEBP.',
+            'foto.mimes' => 'Format foto harus berupa JPG, JPEG, atau PNG.',
             'foto.max' => 'Ukuran foto maksimal 2 MB (2048 KB).',
         ];
     }

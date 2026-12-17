@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './freelancer-pbi.css';
 
 @plugin 'tailwindcss-animate';
 

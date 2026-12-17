@@ -36,7 +36,7 @@ interface Props {
 }
 
 const inputCls =
-    'h-11 w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 text-sm text-[#0F1115] placeholder:text-[#A1A1AA] focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/15';
+    'h-11 w-full rounded-xl border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3.5 text-sm text-[var(--fp-text)] placeholder:text-[var(--fp-muted)] focus:border-[var(--fp-outline)] focus:outline-none focus:ring-2 focus:ring-[var(--fp-brand)]/15';
 
 export default function PortofolioPage({ profile, portofolio = [] }: Props) {
     const [activeFilter, setActiveFilter] = useState<'all' | 'tautan' | 'berkas'>('all');
@@ -123,31 +123,31 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
         <JobMateProyekShell activeNav="profil">
             <Head title="Portofolio & Karya Unggulan - JobMate" />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="freelancer-arctic-content mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
                 <ProfilSubnav active="portofolio" userId={profile.user_id} statusVerifikasi={profile.status_verifikasi} />
 
                 {/* Header Summary */}
-                <section className="mb-6 flex flex-col justify-between gap-6 rounded-2xl border border-[#E4E4E7] bg-white p-6 sm:p-8 lg:flex-row lg:items-center">
+                <section className="mb-6 flex flex-col justify-between gap-6 rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)] p-6 sm:p-8 lg:flex-row lg:items-center">
                     <div className="flex flex-col gap-1.5">
-                        <span className="inline-flex w-fit items-center rounded-full bg-[#F3EEFF] px-3 py-1 text-[11px] font-semibold text-[#6D28D9]">
+                        <span className="inline-flex w-fit items-center rounded-full bg-[var(--fp-tint)] px-3 py-1 text-[11px] font-semibold text-[var(--fp-link)]">
                             Etalase Karya Publik
                         </span>
-                        <h1 className="text-2xl font-extrabold tracking-tight text-[#0F1115]">Portofolio &amp; Karya Unggulan</h1>
-                        <p className="max-w-2xl text-sm text-[#52525B]">
+                        <h1 className="text-2xl font-extrabold tracking-tight text-[var(--fp-text)]">Portofolio &amp; Karya Unggulan</h1>
+                        <p className="max-w-2xl text-sm text-[var(--fp-muted)]">
                             Unggah karya terbaik Anda dalam bentuk tautan web/repositori atau berkas (PDF, JPG, PNG maks. 5 MB). Portofolio ini
                             terpisah dari dokumen pengajuan verifikasi.
                         </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
-                        <div className="rounded-2xl border border-[#E4E4E7] bg-[#F6F6F9] px-5 py-3 text-center">
-                            <p className="text-[11px] font-semibold text-[#52525B]">Total Karya</p>
-                            <p className="text-xl font-extrabold text-[#0F1115] tabular-nums">{portofolio.length}</p>
+                        <div className="rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)] px-5 py-3 text-center">
+                            <p className="text-[11px] font-semibold text-[var(--fp-muted)]">Total Karya</p>
+                            <p className="text-xl font-extrabold text-[var(--fp-text)] tabular-nums">{portofolio.length}</p>
                         </div>
                         <Button
                             type="button"
                             onClick={openAddModal}
-                            className="min-h-[44px] cursor-pointer rounded-full bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+                            className="min-h-[44px] cursor-pointer rounded-full bg-[var(--fp-brand)] px-5 text-xs font-semibold text-white hover:bg-[var(--fp-brand-hover)]"
                         >
                             <span className="material-symbols-outlined mr-1.5 text-[16px]">add</span>
                             Tambah Karya Baru
@@ -156,8 +156,8 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                 </section>
 
                 {/* Filter & Grid Card Container */}
-                <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
-                    <div className="flex flex-col justify-between gap-3 border-b border-[#E4E4E7] px-6 py-4 sm:flex-row sm:items-center">
+                <div className="overflow-hidden rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)]">
+                    <div className="flex flex-col justify-between gap-3 border-b border-[var(--fp-line)] px-6 py-4 sm:flex-row sm:items-center">
                         <div className="flex flex-wrap items-center gap-2">
                             {(
                                 [
@@ -170,8 +170,8 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                     key={chip.key}
                                     type="button"
                                     onClick={() => setActiveFilter(chip.key)}
-                                    className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] ${
-                                        activeFilter === chip.key ? 'bg-[#0F1115] text-white' : 'bg-[#F6F6F9] text-[#52525B] hover:text-[#0F1115]'
+                                    className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)] ${
+                                        activeFilter === chip.key ? 'bg-[var(--fp-brand)] text-white' : 'bg-[var(--fp-panel)] text-[var(--fp-muted)] hover:text-[var(--fp-text)]'
                                     }`}
                                 >
                                     {chip.label}
@@ -180,14 +180,14 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                         </div>
 
                         <div className="flex items-center gap-2">
-                            <label htmlFor="sort-portofolio" className="text-xs font-semibold text-[#52525B]">
+                            <label htmlFor="sort-portofolio" className="text-xs font-semibold text-[var(--fp-muted)]">
                                 Urutkan:
                             </label>
                             <select
                                 id="sort-portofolio"
                                 value={sortBy}
                                 onChange={(e) => setSortBy(e.target.value as 'newest' | 'alpha')}
-                                className="min-h-[44px] rounded-full border border-[#E4E4E7] bg-white px-4 text-xs font-semibold text-[#0F1115] focus:border-[#7C3AED] focus:outline-none"
+                                className="min-h-[44px] rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-4 text-xs font-semibold text-[var(--fp-text)] focus:border-[var(--fp-outline)] focus:outline-none"
                             >
                                 <option value="newest">Terbaru</option>
                                 <option value="alpha">Judul (A-Z)</option>
@@ -197,14 +197,14 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
 
                     <div className="p-6">
                         {filteredItems.length === 0 ? (
-                            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#D4D4D8] bg-[#FAFAFC] p-10 text-center">
-                                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F3EEFF] text-[#6D28D9]">
+                            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--fp-line)] bg-[var(--fp-base)] p-10 text-center">
+                                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--fp-tint)] text-[var(--fp-link)]">
                                     <span className="material-symbols-outlined text-2xl">folder_open</span>
                                 </div>
-                                <h2 className="text-base font-bold text-[#0F1115]">
+                                <h2 className="text-base font-bold text-[var(--fp-text)]">
                                     {portofolio.length === 0 ? 'Belum ada karya portofolio' : 'Tidak ada karya sesuai filter ini'}
                                 </h2>
-                                <p className="max-w-md text-xs leading-relaxed text-[#52525B]">
+                                <p className="max-w-md text-xs leading-relaxed text-[var(--fp-muted)]">
                                     {portofolio.length === 0
                                         ? 'Mulai unggah studi kasus, tangkapan layar aplikasi, atau tautan demo proyek terbaik Anda untuk ditinjau Klien.'
                                         : 'Ubah filter tampilan atau tambahkan karya baru ke etalase profil Anda.'}
@@ -212,7 +212,7 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                 <Button
                                     type="button"
                                     onClick={openAddModal}
-                                    className="mt-1 min-h-[44px] cursor-pointer rounded-full bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+                                    className="mt-1 min-h-[44px] cursor-pointer rounded-full bg-[var(--fp-brand)] px-5 text-xs font-semibold text-white hover:bg-[var(--fp-brand-hover)]"
                                 >
                                     Tambah Portofolio
                                 </Button>
@@ -222,43 +222,43 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                 {filteredItems.map((item) => (
                                     <article
                                         key={item.id}
-                                        className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E4E4E7] bg-[#FAFAFC]"
+                                        className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-base)]"
                                     >
                                         <div>
                                             {item.is_image && item.file_url ? (
-                                                <div className="h-44 w-full overflow-hidden border-b border-[#E4E4E7] bg-white">
+                                                <div className="h-44 w-full overflow-hidden border-b border-[var(--fp-line)] bg-[var(--fp-panel)]">
                                                     <img src={item.file_url} alt={item.judul} className="h-full w-full object-cover" />
                                                 </div>
                                             ) : item.file_path ? (
-                                                <div className="flex h-36 w-full flex-col items-center justify-center gap-2 border-b border-[#E4E4E7] bg-[#F3EEFF]/60 text-[#6D28D9]">
+                                                <div className="flex h-36 w-full flex-col items-center justify-center gap-2 border-b border-[var(--fp-line)] bg-[var(--fp-tint)]/60 text-[var(--fp-link)]">
                                                     <span className="material-symbols-outlined text-3xl">picture_as_pdf</span>
-                                                    <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-bold uppercase">
+                                                    <span className="rounded-full bg-[var(--fp-panel)] px-3 py-0.5 text-[11px] font-bold uppercase">
                                                         Berkas {item.file_extension ?? 'PDF'}
                                                     </span>
                                                 </div>
                                             ) : (
-                                                <div className="flex h-36 w-full flex-col items-center justify-center gap-2 border-b border-[#E4E4E7] bg-[#F6F6F9] text-[#52525B]">
+                                                <div className="flex h-36 w-full flex-col items-center justify-center gap-2 border-b border-[var(--fp-line)] bg-[var(--fp-panel)] text-[var(--fp-muted)]">
                                                     <span className="material-symbols-outlined text-3xl">language</span>
                                                     <span className="text-[11px] font-semibold">Tautan Demo Eksternal</span>
                                                 </div>
                                             )}
 
                                             <div className="flex flex-col gap-2 p-5">
-                                                <h2 className="line-clamp-2 text-base font-bold text-[#0F1115]">{item.judul}</h2>
+                                                <h2 className="line-clamp-2 text-base font-bold text-[var(--fp-text)]">{item.judul}</h2>
                                                 {item.deskripsi && (
-                                                    <p className="line-clamp-3 text-xs leading-relaxed text-[#52525B]">{item.deskripsi}</p>
+                                                    <p className="line-clamp-3 text-xs leading-relaxed text-[var(--fp-muted)]">{item.deskripsi}</p>
                                                 )}
                                             </div>
                                         </div>
 
-                                        <div className="flex items-center justify-between gap-2 border-t border-[#E4E4E7] bg-white px-5 py-3">
+                                        <div className="flex items-center justify-between gap-2 border-t border-[var(--fp-line)] bg-[var(--fp-panel)] px-5 py-3">
                                             <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
                                                 {item.tautan && (
                                                     <a
                                                         href={item.tautan}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="inline-flex min-h-[36px] items-center gap-1 text-[#6D28D9] hover:underline"
+                                                        className="inline-flex min-h-[36px] items-center gap-1 text-[var(--fp-link)] hover:underline"
                                                     >
                                                         <span>Tautan</span>
                                                         <span className="material-symbols-outlined text-[14px]">open_in_new</span>
@@ -267,7 +267,7 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                                 {item.file_path && (
                                                     <a
                                                         href={item.file_url ?? route('portofolio.file', item.id)}
-                                                        className="inline-flex min-h-[36px] items-center gap-1 text-[#0F1115] hover:text-[#6D28D9] hover:underline"
+                                                        className="inline-flex min-h-[36px] items-center gap-1 text-[var(--fp-text)] hover:text-[var(--fp-link)] hover:underline"
                                                     >
                                                         <span className="material-symbols-outlined text-[15px]">download</span>
                                                         <span>Unduh</span>
@@ -280,7 +280,7 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                                     type="button"
                                                     onClick={() => openEditModal(item)}
                                                     aria-label={`Sunting ${item.judul}`}
-                                                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-[#F6F6F9] hover:text-[#6D28D9]"
+                                                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] transition-colors hover:bg-[var(--fp-panel)] hover:text-[var(--fp-link)]"
                                                 >
                                                     <span className="material-symbols-outlined text-[17px]">edit</span>
                                                 </button>
@@ -288,7 +288,7 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                                     type="button"
                                                     onClick={() => setDeletingItem(item)}
                                                     aria-label={`Hapus ${item.judul}`}
-                                                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-[#FFDAD6]/40 hover:text-[#B91C1C]"
+                                                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] transition-colors hover:bg-[#FFDAD6]/40 hover:text-[#B91C1C]"
                                                 >
                                                     <span className="material-symbols-outlined text-[17px]">delete</span>
                                                 </button>
@@ -302,16 +302,16 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                 </div>
 
                 {/* Public Profile Callout */}
-                <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#E4E4E7] bg-white p-6 sm:flex-row">
+                <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)] p-6 sm:flex-row">
                     <div className="flex flex-col gap-1 text-center sm:text-left">
-                        <h3 className="text-sm font-bold text-[#0F1115]">Pratinjau Etalase Publik Anda</h3>
-                        <p className="text-xs text-[#52525B]">
+                        <h3 className="text-sm font-bold text-[var(--fp-text)]">Pratinjau Etalase Publik Anda</h3>
+                        <p className="text-xs text-[var(--fp-muted)]">
                             Pastikan karya, pengalaman, dan biodata terlihat meyakinkan di mata Klien UMKM sebelum melamar lowongan.
                         </p>
                     </div>
                     <Link
                         href={route('freelancer-profile.show', profile.user_id)}
-                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#0F1115] px-5 text-xs font-semibold text-[#0F1115] transition-colors hover:bg-[#F6F6F9]"
+                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[var(--fp-text)] px-5 text-xs font-semibold text-[var(--fp-text)] transition-colors hover:bg-[var(--fp-panel)]"
                     >
                         <span className="material-symbols-outlined text-[16px]">visibility</span>
                         <span>Lihat Sebagai Klien</span>
@@ -321,12 +321,12 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
 
             {/* Modal Tambah / Edit Portofolio */}
             <Dialog open={showModal} onOpenChange={setShowModal}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-lg">
+                <DialogContent className="freelancer-arctic-dialog max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#0F1115]">
+                        <DialogTitle className="text-base font-bold text-[var(--fp-text)]">
                             {editingItem ? 'Sunting Karya Portofolio' : 'Tambah Karya Portofolio'}
                         </DialogTitle>
-                        <DialogDescription className="text-xs text-[#52525B]">
+                        <DialogDescription className="text-xs text-[var(--fp-muted)]">
                             Sertakan minimal satu tautan URL (http/https) atau unggah berkas PDF/JPG/PNG (maks. 5 MB).
                         </DialogDescription>
                     </DialogHeader>
@@ -359,7 +359,7 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                 value={form.data.deskripsi}
                                 onChange={(e) => form.setData('deskripsi', e.target.value)}
                                 placeholder="Jelaskan peran Anda, proses pengerjaan, dan hasil yang dicapai..."
-                                className="w-full rounded-xl border border-[#E4E4E7] bg-white p-3 text-sm text-[#0F1115] placeholder:text-[#A1A1AA] focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                className="w-full rounded-xl border border-[var(--fp-line)] bg-[var(--fp-panel)] p-3 text-sm text-[var(--fp-text)] placeholder:text-[var(--fp-muted)] focus:border-[var(--fp-outline)] focus:ring-2 focus:ring-[var(--fp-brand)]/15 focus:outline-none"
                             />
                             <InputError message={form.errors.deskripsi} />
                         </div>
@@ -388,10 +388,10 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                 type="file"
                                 accept=".pdf,image/jpeg,image/png"
                                 onChange={(e) => form.setData('berkas', e.target.files?.[0] ?? null)}
-                                className="text-xs text-[#52525B] file:mr-3 file:rounded-full file:border-0 file:bg-[#F3EEFF] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#6D28D9] hover:file:bg-[#EDE9FE]"
+                                className="text-xs text-[var(--fp-muted)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--fp-tint)] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[var(--fp-link)] hover:file:bg-[var(--fp-tint)]"
                             />
                             {editingItem?.file_path && !form.data.berkas && (
-                                <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs text-[#52525B]">
+                                <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs text-[var(--fp-muted)]">
                                     <input
                                         type="checkbox"
                                         checked={form.data.remove_berkas}
@@ -411,7 +411,7 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                             <Button
                                 type="submit"
                                 disabled={form.processing}
-                                className="min-h-[44px] rounded-full bg-[#7C3AED] px-5 text-xs text-white hover:bg-[#6D28D9]"
+                                className="min-h-[44px] rounded-full bg-[var(--fp-brand)] px-5 text-xs text-white hover:bg-[var(--fp-brand-hover)]"
                             >
                                 {form.processing ? 'Menyimpan...' : 'Simpan Portofolio'}
                             </Button>
@@ -422,10 +422,10 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
 
             {/* Modal Konfirmasi Hapus Portofolio */}
             <Dialog open={Boolean(deletingItem)} onOpenChange={(open) => !open && setDeletingItem(null)}>
-                <DialogContent className="rounded-2xl sm:max-w-md">
+                <DialogContent className="freelancer-arctic-dialog rounded-2xl sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#0F1115]">Hapus Karya Portofolio?</DialogTitle>
-                        <DialogDescription className="text-xs leading-relaxed text-[#52525B]">
+                        <DialogTitle className="text-base font-bold text-[var(--fp-text)]">Hapus Karya Portofolio?</DialogTitle>
+                        <DialogDescription className="text-xs leading-relaxed text-[var(--fp-muted)]">
                             Karya <strong>{deletingItem?.judul}</strong> beserta berkas lampirannya di server akan dihapus permanen.
                         </DialogDescription>
                     </DialogHeader>
