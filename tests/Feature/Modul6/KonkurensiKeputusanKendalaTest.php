@@ -7,6 +7,7 @@ namespace Tests\Feature\Modul6;
 use App\Models\User;
 use App\Modules\Kendala\Enums\KategoriKendala;
 use App\Modules\Kendala\Enums\KeputusanKendala;
+use App\Modules\Kendala\Enums\StatusLaporanKendala;
 use App\Modules\Kendala\Models\LaporanKendala;
 use App\Modules\Kendala\Services\LaporanKendalaService;
 use App\Modules\Pembayaran\Enums\StatusInvoice;
@@ -18,6 +19,7 @@ use App\Modules\Profil\Models\KlienProfile;
 use App\Modules\Proyek\Enums\StatusProyek;
 use App\Modules\Proyek\Enums\StatusTask;
 use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Proyek\Services\PenyelesaianProyekService;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\LogAktivitas;
 use Closure;
@@ -28,15 +30,16 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Concurrency;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\PostgresConcurrencyTarget;
 use Tests\TestCase;
 
 /**
  * Revisi PBI-M6-05 (KE-28), review PM Galih 15 Desember 2026 — uji konkurensi nyata di PostgreSQL.
  *
- * Dua Admin memutuskan laporan yang sama dari proses PHP terpisah (Concurrency driver process,
- * masing-masing dengan koneksi PostgreSQL sendiri). Proses penahan mengunci baris proyek lebih
- * dulu agar kedua keputusan pasti antre lalu berebut saat lock dilepas.
+ * Proses PHP terpisah memakai koneksi PostgreSQL sendiri. Proses ketiga menahan
+ * lock proyek agar keputusan Admin dan konfirmasi Klien dapat diuji saat berbarengan.
  *
  * Gunakan database kosong yang terisolasi. Setiap skenario memakai fixture terpisah
  * tanpa transaksi induk agar proses lain bisa membacanya.
@@ -177,13 +180,17 @@ class KonkurensiKeputusanKendalaTest extends TestCase
      * Closure keputusan satu Admin untuk proses terpisah. Dibuat di method sendiri agar
      * SerializableClosure tidak tertukar dengan closure lain pada baris yang sama.
      */
-    private static function tugasPutuskan(int $adminId, int $laporanId, string $keputusan): Closure
+    private static function tugasPutuskan(int $adminId, int $laporanId, string $keputusan, ?string $penanda = null): Closure
     {
         $tunda = self::TUNDA_ADMIN_DETIK;
         $tanggapan = self::TANGGAPAN;
 
-        return static function () use ($adminId, $laporanId, $keputusan, $tunda, $tanggapan): array {
-            usleep($tunda * 1_000_000);
+        return static function () use ($adminId, $laporanId, $keputusan, $tunda, $tanggapan, $penanda): array {
+            if ($penanda === null) {
+                usleep($tunda * 1_000_000);
+            } else {
+                self::tungguPenahan($penanda, 'admin');
+            }
             $mulai = microtime(true);
 
             try {
@@ -199,6 +206,117 @@ class KonkurensiKeputusanKendalaTest extends TestCase
                 return ['hasil' => 'ditolak', 'pesan' => implode(' ', Arr::flatten($e->errors())), 'mulai' => $mulai, 'selesai' => microtime(true)];
             }
         };
+    }
+
+    public static function keputusanPenghentian(): array
+    {
+        return [
+            'bagi dana' => [KeputusanKendala::BAGI_DANA, StatusInvoice::DIBAGI, 1],
+            'refund' => [KeputusanKendala::KEMBALIKAN_DANA, StatusInvoice::DIKEMBALIKAN, 0],
+        ];
+    }
+
+    #[DataProvider('keputusanPenghentian')]
+    public function test_konfirmasi_akhir_bersamaan_dengan_keputusan_admin(
+        KeputusanKendala $keputusan,
+        StatusInvoice $statusInvoice,
+        int $jumlahMutasi,
+    ): void {
+        $proyek = $this->kasus['proyek'];
+        $laporan = $this->kasus['laporan'];
+        $invoice = $this->kasus['invoice'];
+        $proyek->milestones()->update(['status' => StatusTask::DONE->value]);
+
+        // Keep part of the contract unallocated so that a partial payout remains valid.
+        $proyek->milestones()->where('bobot_nominal', '700000.00')->update(['bobot_nominal' => '200000.00']);
+        foreach ($proyek->milestones()->get() as $milestone) {
+            $milestone->submissions()->create(['tautan' => 'https://example.test/hasil']);
+        }
+
+        $penanda = 'jobmate-race-'.$proyek->id;
+        $hasil = Concurrency::run([
+            'antrean' => self::tugasTahanSampaiKeduanyaMenunggu($proyek->id, $penanda),
+            'admin' => self::tugasPutuskan($this->kasus['admin_a']->id, $laporan->id, $keputusan->value, $penanda),
+            'klien' => self::tugasKonfirmasi($proyek->id, $penanda),
+        ]);
+
+        $this->assertSame(2, $hasil['antrean']);
+        $this->assertSame('berhasil', $hasil['admin']['hasil']);
+        $this->assertContains($hasil['klien'], [
+            'Selesaikan laporan kendala aktif melalui keputusan Admin sebelum mengonfirmasi proyek.',
+            'Proyek hanya dapat diselesaikan saat berstatus Berjalan.',
+        ]);
+        $this->assertSame(StatusLaporanKendala::SELESAI, $laporan->refresh()->status);
+        $this->assertSame($keputusan, $laporan->keputusan);
+        $this->assertSame(StatusProyek::DIHENTIKAN, $proyek->refresh()->status);
+        $this->assertNull($proyek->tgl_selesai);
+        $this->assertSame($statusInvoice, $invoice->refresh()->status);
+        $this->assertSame($jumlahMutasi, $this->mutasiKasus()->count());
+        if ($jumlahMutasi === 1) {
+            $this->assertSame('475000.00', $this->mutasiKasus()->sole()->dompet->saldo);
+        }
+        $this->assertSame(1, $this->logKasus('PUTUSKAN_LAPORAN_KENDALA', $laporan)->count());
+        $this->assertSame(0, $this->logKasus('KONFIRMASI_PENYELESAIAN_PROYEK', $proyek)->count());
+        $this->assertSame(0, $this->logKasus('LEPAS_DANA_ESCROW', $invoice)->count());
+    }
+
+    private static function tugasKonfirmasi(int $proyekId, string $penanda): Closure
+    {
+        return static function () use ($proyekId, $penanda): string {
+            self::tungguPenahan($penanda, 'klien');
+            $proyek = Proyek::query()->findOrFail($proyekId);
+
+            try {
+                app(PenyelesaianProyekService::class)->konfirmasiSelesai($proyek->klienProfile->user, $proyek);
+
+                return 'berhasil';
+            } catch (ValidationException $e) {
+                return $e->errors()['proyek'][0] ?? throw $e;
+            }
+        };
+    }
+
+    private static function tugasTahanSampaiKeduanyaMenunggu(int $proyekId, string $penanda): Closure
+    {
+        return static function () use ($proyekId, $penanda): int {
+            return DB::transaction(function () use ($proyekId, $penanda): int {
+                Proyek::query()->whereKey($proyekId)->lockForUpdate()->firstOrFail();
+                DB::selectOne("select set_config('application_name', ?, true)", [$penanda.'-penahan']);
+
+                $batas = microtime(true) + 15;
+                do {
+                    DB::statement('select pg_stat_clear_snapshot()');
+                    $antrean = DB::selectOne(
+                        'select count(*) as jumlah from pg_stat_activity where datname = current_database()
+                         and application_name in (?, ?) and cardinality(pg_blocking_pids(pid)) > 0',
+                        [$penanda.'-admin', $penanda.'-klien'],
+                    );
+                    if ((int) $antrean->jumlah === 2) {
+                        return 2;
+                    }
+                    usleep(50_000);
+                } while (microtime(true) < $batas);
+
+                throw new RuntimeException('Kedua proses tidak terpantau menunggu lock PostgreSQL.');
+            });
+        };
+    }
+
+    private static function tungguPenahan(string $penanda, string $peran): void
+    {
+        DB::selectOne("select set_config('application_name', ?, false)", [$penanda.'-'.$peran]);
+        $batas = microtime(true) + 15;
+        do {
+            if (DB::selectOne(
+                'select 1 from pg_stat_activity where datname = current_database() and application_name = ?',
+                [$penanda.'-penahan'],
+            )) {
+                return;
+            }
+            usleep(50_000);
+        } while (microtime(true) < $batas);
+
+        throw new RuntimeException('Proses penahan lock PostgreSQL tidak siap.');
     }
 
     /**
