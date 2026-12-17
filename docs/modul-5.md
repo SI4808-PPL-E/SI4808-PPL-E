@@ -140,6 +140,15 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 
 ---
 
+## PBI-M5-04 - Panduan Rencana Kerja dan Kriteria Penerimaan
+
+Perluasan PM di luar Proposal V02 untuk membantu Klien non-teknis menyusun milestone. Tiket Jira: `KE-32`.
+
+- Klien pemilik proyek `Berjalan` bisa memulai dari template Website atau Desain, lalu meninjau hasil, batas lingkup, acuan, bobot, tenggat, kriteria penerimaan, dan panduan bukti.
+- Draf hanya terlihat oleh Klien pemilik. Ringkasan menampilkan total bobot dan sisa anggaran. Penerapan memerlukan versi draf terbaru dan proyek tanpa milestone; penerapan ulang tidak menggandakan milestone.
+- Setelah diterapkan, peserta dapat melihat kriteria dan panduan bukti di workspace. Milestone dari rencana yang sudah memiliki bukti tidak bisa diedit. Tidak ada perubahan akses Admin.
+- Penerapan hanya membuat milestone `To-Do`; tidak menandai proyek selesai, mengubah saldo, atau melepas escrow. Penerimaan hasil per milestone di luar scope.
+
 ## Skema Data Modul 5
 | Tabel | Keterangan Kolom |
 |---|---|
