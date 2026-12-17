@@ -370,6 +370,40 @@ class LaporanKendalaTest extends TestCase
                 ->where('izin.setor', false));
     }
 
+    public function test_rincian_tagihan_menandai_kendala_aktif_sampai_diputuskan(): void
+    {
+        $data = $this->proyekDidanai();
+        $this->lapor($this->proyekDidanai()); // laporan proyek lain tidak boleh ikut terhitung
+
+        $this->assertKendalaAktifDiTagihan($data, false);
+
+        $laporan = $this->lapor($data);
+        $this->assertKendalaAktifDiTagihan($data, true);
+
+        $this->service->proses($this->admin, $laporan);
+        $this->assertKendalaAktifDiTagihan($data, true);
+
+        $this->service->putuskan($this->admin, $laporan->refresh(), KeputusanKendala::LANJUTKAN_PROYEK, self::TANGGAPAN);
+        $this->assertKendalaAktifDiTagihan($data, false);
+    }
+
+    /**
+     * Klien dan Freelancer melihat penanda yang sama; dana tetap ditahan selama peninjauan.
+     *
+     * @param  array{klien: User, freelancer: User, invoice: Invoice}  $data
+     */
+    private function assertKendalaAktifDiTagihan(array $data, bool $aktif): void
+    {
+        foreach ([$data['klien'], $data['freelancer']] as $user) {
+            $this->actingAs($user)
+                ->get(route('tagihan.show', $data['invoice']))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('tagihan.status', 'Dana Ditahan')
+                    ->where('tagihan.kendala_aktif', $aktif));
+        }
+    }
+
     // ---------------------------------------------------------------------
     // Alur gagal: validasi laporan (UC-31 4a)
     // ---------------------------------------------------------------------

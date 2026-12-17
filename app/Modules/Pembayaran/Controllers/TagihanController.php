@@ -87,6 +87,7 @@ class TagihanController extends Controller
                 'biaya_freelancer' => $invoice->biaya_freelancer,
                 'total' => $invoice->total,
                 'status' => $invoice->status->value,
+                'waktu_terbit' => $invoice->created_at?->toISOString(),
                 'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
                 'waktu_bayar' => $invoice->waktu_bayar?->toISOString(),
                 'waktu_lepas' => $invoice->waktu_lepas?->toISOString(),
@@ -94,6 +95,8 @@ class TagihanController extends Controller
                 'waktu_batal' => $invoice->waktu_batal?->toISOString(),
                 'diarsipkan_pada' => $invoice->diarsipkan_pada?->toISOString(),
                 'lewat_jatuh_tempo' => $this->menungguSetoranLewat($invoice),
+                'kendala_aktif' => $invoice->status === StatusInvoice::DANA_DITAHAN
+                    && $this->tagihanEscrowService->adaKendalaAktif($invoice),
                 // Revisi KE-28: rincian pembagian dana dari keputusan kendala Bagi Dana.
                 'bagi_dana' => $invoice->status === StatusInvoice::DIBAGI
                     ? $this->laporanKendalaService->bagiDanaUntukProyek($invoice->proyek_id)
