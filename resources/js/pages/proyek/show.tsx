@@ -1,6 +1,7 @@
 import BuktiKerja, { type BuktiKerjaData } from '@/components/proyek/bukti-kerja';
 import DiskusiProyek, { type DiskusiProyekProps } from '@/components/proyek/diskusi-proyek';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
+import KonfirmasiPenyelesaian from '@/components/proyek/konfirmasi-penyelesaian';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
@@ -37,6 +38,8 @@ interface ProyekDetail {
 }
 
 interface ShowProps {
+    escrow: string | null;
+    penghalangPenyelesaian: string | null;
     proyek: ProyekDetail;
     diskusi: DiskusiProyekProps['diskusi'];
     can: {
@@ -52,7 +55,7 @@ interface ShowProps {
 
 type WorkspaceTab = 'milestone' | 'diskusi';
 
-export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
+export default function ProyekShow({ proyek, diskusi, can, escrow, penghalangPenyelesaian }: ShowProps) {
     const initialTab: WorkspaceTab =
         typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('page') ? 'diskusi' : 'milestone';
 
@@ -434,11 +437,13 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                         </div>
                     </div>
                     {can.lihat_bukti && (proyek.is_berjalan || proyek.status === 'Selesai') && (
-                        <p className="text-sm text-[#5A6270]">
-                            {proyek.is_berjalan
-                                ? 'Task selesai tidak berarti proyek sudah disetujui. Konfirmasi akhir belum tersedia.'
-                                : 'Status proyek: Selesai. Workspace belum dapat menampilkan status pelepasan dana.'}
-                        </p>
+                        <KonfirmasiPenyelesaian
+                            proyekId={proyek.id}
+                            aktif={proyek.is_berjalan}
+                            dapatMengelola={can.manage_task}
+                            statusEscrow={escrow}
+                            penghalang={penghalangPenyelesaian}
+                        />
                     )}
 
                     {/* Baris 3: Local Workspace Tabs */}
