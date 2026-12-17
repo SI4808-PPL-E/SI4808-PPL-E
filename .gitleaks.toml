@@ -1,0 +1,19 @@
+title = "JobMate secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "jobmate-laravel-app-key"
+description = "Literal Laravel application key"
+regex = '''\bAPP_KEY\s*=\s*['"]?(base64:[A-Za-z0-9+/]{43}=)'''
+secretGroup = 1
+keywords = ["APP_KEY"]
+
+[[rules]]
+id = "jobmate-seeder-hash-literal"
+description = "Literal password hashed by a JobMate seeder"
+path = '''(?i)(^|[\\/])database[\\/](seeds|seeders)[\\/].*\.php$'''
+regex = '''(?i)Hash::make\(\s*['"]([^'"\r\n]+)['"]\s*\)'''
+secretGroup = 1
+keywords = ["Hash::make"]

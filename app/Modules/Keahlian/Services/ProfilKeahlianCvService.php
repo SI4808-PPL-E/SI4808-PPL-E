@@ -277,6 +277,7 @@ class ProfilKeahlianCvService
             $profile->cv_nama_asli ?? 'CV.pdf',
             [
                 'Content-Type' => 'application/pdf',
+                'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff',
             ]
         );
