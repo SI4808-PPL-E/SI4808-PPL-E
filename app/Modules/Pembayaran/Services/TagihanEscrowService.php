@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Pembayaran\Services;
 
 use App\Models\User;
+use App\Modules\Kendala\Enums\StatusLaporanKendala;
+use App\Modules\Kendala\Models\LaporanKendala;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Pembayaran\Enums\StatusInvoice;
 use App\Modules\Pembayaran\Models\Invoice;
@@ -23,17 +25,26 @@ use Illuminate\Validation\ValidationException;
 /**
  * PBI-M6-03 (KE-23) — Tagihan dan setoran dana escrow (simulasi).
  * PBI-M6-04 (KE-27) — Pelepasan dana escrow ke dompet Freelancer (UC-24).
- * PBI-M6-05 (KE-28) — Pengembalian dana escrow ke Klien atas keputusan kendala (UC-32).
+ * PBI-M6-05 (KE-28) — Pengembalian dana escrow ke Klien atas keputusan kendala (UC-32),
+ * serta pembagian dana Freelancer/Klien (revisi Bagi Dana).
  *
  * Aturan transaksi (docs/modul-6.md, 00-integrasi.md §4):
  * - Setiap operasi uang berada dalam DB::transaction dengan lockForUpdate.
- * - Urutan lock: proyek -> invoice -> dompet. Jangan dibalik.
+ * - Urutan lock global: proyek -> invoice -> laporan -> milestone -> dompet. Jangan dibalik.
+ *   Per jalur: lepasDana proyek -> invoice -> dompet; kembalikanDana (lewat putuskan) proyek ->
+ *   invoice -> laporan; bagiDana (lewat putuskan) proyek -> invoice -> laporan -> milestone -> dompet.
+ *   Lock laporan dan milestone diambil LaporanKendalaService sebelum method di sini dipanggil.
  * - Nominal dihitung di server dengan bcmath dari harga proyek dan konfigurasi.
  * - Status proyek hanya diubah lewat ProyekService (aktifkan/batalkan/hentikan).
  */
 class TagihanEscrowService
 {
     private const SKALA_HITUNG = 6;
+
+    /**
+     * Kebijakan biaya Klien pada Bagi Dana (ACC PM Galih, 15 Desember 2026). Dicatat di audit.
+     */
+    public const KEBIJAKAN_BIAYA_KLIEN = 'Biaya layanan Klien atas bagian pekerjaan yang sudah selesai tetap ditahan platform karena layanan sudah diberikan. Biaya layanan Klien atas bagian yang belum dikerjakan dikembalikan bersama sisa harga.';
 
     public function __construct(
         private readonly ConfigurationService $configurationService,
@@ -204,6 +215,103 @@ class TagihanEscrowService
     }
 
     /**
+     * Revisi M6-03: arsipkan tagihan Dibatalkan (termasuk yang dibatalkan otomatis karena
+     * kedaluwarsa). Klien hanya miliknya; Admin semua (otorisasi utama di InvoicePolicy).
+     * Alasan wajib untuk kedua peran (divalidasi ArsipkanTagihanRequest) dan dicatat di audit.
+     * Arsip hanya mengisi diarsipkan_pada; tidak ada penghapusan data.
+     * Idempoten: tagihan yang sudah diarsipkan tidak diproses ulang dan tidak dicatat ulang.
+     *
+     * @return array{invoice: Invoice, sudahDiproses: bool}
+     *
+     * @throws ValidationException|AuthorizationException
+     */
+    public function arsipkan(User $aktor, Invoice $invoice, string $alasan): array
+    {
+        return DB::transaction(function () use ($aktor, $invoice, $alasan): array {
+            [$proyek, $terkunci] = $this->kunci($invoice);
+
+            if (! $aktor->isAdmin()) {
+                $this->pastikanKlienPemilik($aktor, $proyek);
+            }
+
+            if ($terkunci->diarsipkan_pada !== null) {
+                return ['invoice' => $terkunci, 'sudahDiproses' => true];
+            }
+
+            if ($terkunci->status !== StatusInvoice::DIBATALKAN) {
+                throw ValidationException::withMessages([
+                    'tagihan' => "Tagihan berstatus {$terkunci->status->value} tidak dapat diarsipkan. Hanya tagihan Dibatalkan yang dapat diarsipkan.",
+                ]);
+            }
+
+            if (MutasiDompet::query()->where('invoice_id', $terkunci->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Tagihan yang memiliki mutasi dompet tidak dapat diarsipkan.',
+                ]);
+            }
+
+            if (LaporanKendala::query()->where('proyek_id', $proyek->id)->exists()) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Tagihan yang proyeknya memiliki laporan kendala tidak dapat diarsipkan.',
+                ]);
+            }
+
+            $terkunci->update(['diarsipkan_pada' => now()]);
+
+            $this->logAktivitasService->catat(
+                userId: $aktor->id,
+                aksi: 'ARSIPKAN_TAGIHAN',
+                entitas: $terkunci,
+                dataLama: ['status' => $terkunci->status->value, 'diarsipkan_pada' => null],
+                dataBaru: [
+                    'status' => $terkunci->status->value,
+                    'diarsipkan_pada' => $terkunci->diarsipkan_pada->toISOString(),
+                    'peran' => $aktor->role->value,
+                    'alasan' => $alasan,
+                ]
+            );
+
+            return ['invoice' => $terkunci, 'sudahDiproses' => false];
+        });
+    }
+
+    /**
+     * Revisi M6-03: Admin memulihkan tagihan yang diarsipkan. Idempoten: tagihan yang
+     * tidak sedang diarsipkan tidak diproses dan tidak dicatat.
+     *
+     * @return array{invoice: Invoice, sudahDiproses: bool}
+     *
+     * @throws AuthorizationException
+     */
+    public function pulihkan(User $admin, Invoice $invoice): array
+    {
+        return DB::transaction(function () use ($admin, $invoice): array {
+            if (! $admin->isAdmin()) {
+                throw new AuthorizationException('Hanya Admin yang dapat memulihkan tagihan.');
+            }
+
+            [, $terkunci] = $this->kunci($invoice);
+
+            if ($terkunci->diarsipkan_pada === null) {
+                return ['invoice' => $terkunci, 'sudahDiproses' => true];
+            }
+
+            $diarsipkanPada = $terkunci->diarsipkan_pada->toISOString();
+            $terkunci->update(['diarsipkan_pada' => null]);
+
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: 'PULIHKAN_TAGIHAN',
+                entitas: $terkunci,
+                dataLama: ['status' => $terkunci->status->value, 'diarsipkan_pada' => $diarsipkanPada],
+                dataBaru: ['status' => $terkunci->status->value, 'diarsipkan_pada' => null]
+            );
+
+            return ['invoice' => $terkunci, 'sudahDiproses' => false];
+        });
+    }
+
+    /**
      * Pelepasan dana escrow (UC-24), dipanggil konfirmasi penyelesaian M5-02 (UC-23).
      *
      * Prasyarat: proyek sudah Selesai (ditransisikan pemanggil lewat ProyekService pada
@@ -362,6 +470,106 @@ class TagihanEscrowService
     }
 
     /**
+     * Rumus tunggal pembagian dana (revisi KE-28, ACC PM Galih 15 Desember 2026), dipakai
+     * pratinjau dan eksekusi. Persen biaya memakai snapshot invoice.
+     * - porsi_freelancer = jumlah bobot milestone Done (kotor).
+     * - biaya_freelancer = hitungBiaya(porsi, persen_biaya_freelancer), dipotong seperti pelepasan dana.
+     * - biaya_klien_ditahan = hitungBiaya(porsi, persen_biaya_klien), ditahan platform (lihat KEBIJAKAN_BIAYA_KLIEN).
+     * - porsi_klien (refund) = total - porsi - biaya_klien_ditahan.
+     * Diterima Freelancer + biaya Freelancer + biaya Klien ditahan + refund = total.
+     *
+     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, biaya_klien_ditahan: string, porsi_klien: string}
+     */
+    public function rincianBagiDana(Invoice $invoice, string $porsiFreelancer): array
+    {
+        $porsi = bcadd($porsiFreelancer, '0', 2);
+        $biayaFreelancer = $this->hitungBiaya($porsi, (string) $invoice->persen_biaya_freelancer);
+        $biayaKlien = $this->hitungBiaya($porsi, (string) $invoice->persen_biaya_klien);
+
+        return [
+            'porsi_freelancer' => $porsi,
+            'biaya_freelancer' => $biayaFreelancer,
+            'diterima_freelancer' => bcsub($porsi, $biayaFreelancer, 2),
+            'biaya_klien_ditahan' => $biayaKlien,
+            'porsi_klien' => bcsub(bcsub((string) $invoice->total, $porsi, 2), $biayaKlien, 2),
+        ];
+    }
+
+    /**
+     * Pembagian dana escrow (revisi KE-28), dipanggil LaporanKendalaService untuk keputusan Bagi Dana.
+     *
+     * Prasyarat: proyek sudah Dihentikan (ditransisikan pemanggil lewat ProyekService pada
+     * transaksi yang sama), tagihan Dana Ditahan, dan 0 < porsi Freelancer < nominal proyek.
+     * Kunci proyek -> invoice -> dompet. Tagihan menjadi Dibagi dengan waktu_kembali (refund
+     * Klien bersifat simulasi), dompet Freelancer dikredit porsi bersih, biaya Klien atas porsi
+     * Freelancer ditahan platform (tidak ikut direfund), lalu audit dicatat.
+     * Tagihan selain Dana Ditahan (termasuk yang sudah Dibagi) ditolak sehingga tidak ada mutasi dobel.
+     *
+     * @return array{invoice: Invoice, mutasi: ?MutasiDompet, rincian: array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, biaya_klien_ditahan: string, porsi_klien: string}}
+     *
+     * @throws ValidationException
+     */
+    public function bagiDana(int $proyekId, string $porsiFreelancer, ?int $aktorId = null): array
+    {
+        return DB::transaction(function () use ($proyekId, $porsiFreelancer, $aktorId): array {
+            $proyek = Proyek::query()->whereKey($proyekId)->lockForUpdate()->firstOrFail();
+            $invoice = Invoice::query()->where('proyek_id', $proyek->id)->lockForUpdate()->first();
+
+            if ($invoice?->status !== StatusInvoice::DANA_DITAHAN) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Dana hanya dapat dibagi bila tagihan proyek berstatus Dana Ditahan.',
+                ]);
+            }
+
+            if ($proyek->status !== StatusProyek::DIHENTIKAN) {
+                throw ValidationException::withMessages([
+                    'proyek' => 'Dana hanya dapat dibagi setelah proyek dihentikan.',
+                ]);
+            }
+
+            $rincian = $this->rincianBagiDana($invoice, $porsiFreelancer);
+
+            if (bccomp($rincian['porsi_freelancer'], '0', 2) <= 0
+                || bccomp($rincian['porsi_freelancer'], (string) $invoice->nominal_proyek, 2) >= 0) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Porsi Freelancer harus lebih dari nol dan kurang dari nominal proyek.',
+                ]);
+            }
+
+            $dataLama = $this->dataAudit($invoice);
+
+            $invoice->update([
+                'status' => StatusInvoice::DIBAGI,
+                'waktu_kembali' => now(),
+            ]);
+
+            $mutasi = bccomp($rincian['diterima_freelancer'], '0', 2) > 0
+                ? $this->dompetService->kredit(
+                    $proyek->freelancer_profile_id,
+                    $rincian['diterima_freelancer'],
+                    "Bagi dana kendala proyek #{$proyek->id} (tagihan #{$invoice->id})",
+                    $invoice->id,
+                    $aktorId
+                )
+                : null;
+
+            $this->logAktivitasService->catat(
+                userId: $aktorId,
+                aksi: 'BAGI_DANA_ESCROW',
+                entitas: $invoice,
+                dataLama: $dataLama,
+                dataBaru: $this->dataAudit($invoice) + [
+                    'bagi_dana' => $rincian,
+                    'kebijakan_biaya_klien' => self::KEBIJAKAN_BIAYA_KLIEN,
+                    'mutasi_id' => $mutasi?->id,
+                ]
+            );
+
+            return ['invoice' => $invoice, 'mutasi' => $mutasi, 'rincian' => $rincian];
+        });
+    }
+
+    /**
      * Dipanggil scheduler: membatalkan tagihan Belum Dibayar yang lewat jatuh tempo (UC-29 6a).
      * Setiap tagihan diproses dalam transaksi sendiri agar satu kegagalan tidak menahan yang lain.
      */
@@ -409,15 +617,25 @@ class TagihanEscrowService
 
                 $query->where($kolom, $profileId);
             })
+            // Revisi M6-03: arsip hanya menyembunyikan dari daftar Klien.
+            ->when($user->isKlien(), fn ($query) => $query->whereNull('diarsipkan_pada'))
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString();
     }
 
-    public function daftarAdmin(?StatusInvoice $status = null, int $perPage = 15): LengthAwarePaginator
+    /**
+     * Daftar default Admin tanpa tagihan diarsipkan; $diarsipkan = true hanya yang diarsipkan.
+     */
+    public function daftarAdmin(?StatusInvoice $status = null, bool $diarsipkan = false, int $perPage = 15): LengthAwarePaginator
     {
         return $this->queryDenganRelasi()
             ->when($status, fn ($query) => $query->where('status', $status))
+            ->when(
+                $diarsipkan,
+                fn ($query) => $query->whereNotNull('diarsipkan_pada'),
+                fn ($query) => $query->whereNull('diarsipkan_pada')
+            )
             ->latest('id')
             ->paginate($perPage)
             ->withQueryString();
@@ -461,6 +679,18 @@ class TagihanEscrowService
         $freelancerProfileId = $user->isFreelancer() ? $user->freelancerProfile?->id : null;
 
         return $freelancerProfileId !== null && $invoice->proyek?->freelancer_profile_id === $freelancerProfileId;
+    }
+
+    /**
+     * Proyek tagihan punya laporan kendala yang masih menunggu keputusan Admin (read-only,
+     * untuk progres escrow di rincian tagihan).
+     */
+    public function adaKendalaAktif(Invoice $invoice): bool
+    {
+        return LaporanKendala::query()
+            ->where('proyek_id', $invoice->proyek_id)
+            ->whereIn('status', StatusLaporanKendala::aktif())
+            ->exists();
     }
 
     private function batalkanSatuKedaluwarsa(Invoice $invoice): bool

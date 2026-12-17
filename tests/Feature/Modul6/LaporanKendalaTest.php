@@ -11,9 +11,11 @@ use App\Modules\Kendala\Enums\StatusLaporanKendala;
 use App\Modules\Kendala\Models\LaporanKendala;
 use App\Modules\Kendala\Services\LaporanKendalaService;
 use App\Modules\Pembayaran\Enums\StatusInvoice;
+use App\Modules\Pembayaran\Enums\TipeMutasi;
 use App\Modules\Pembayaran\Models\Dompet;
 use App\Modules\Pembayaran\Models\Invoice;
 use App\Modules\Pembayaran\Models\MutasiDompet;
+use App\Modules\Pembayaran\Services\DompetService;
 use App\Modules\Pembayaran\Services\TagihanEscrowService;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\KlienProfile;
@@ -27,8 +29,11 @@ use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\LogAktivitas;
 use Database\Seeders\PengaturanSistemSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -363,6 +368,40 @@ class LaporanKendalaTest extends TestCase
                 ->where('tagihan.status', 'Dikembalikan')
                 ->where('tagihan.waktu_kembali', fn ($nilai) => is_string($nilai) && $nilai !== '')
                 ->where('izin.setor', false));
+    }
+
+    public function test_rincian_tagihan_menandai_kendala_aktif_sampai_diputuskan(): void
+    {
+        $data = $this->proyekDidanai();
+        $this->lapor($this->proyekDidanai()); // laporan proyek lain tidak boleh ikut terhitung
+
+        $this->assertKendalaAktifDiTagihan($data, false);
+
+        $laporan = $this->lapor($data);
+        $this->assertKendalaAktifDiTagihan($data, true);
+
+        $this->service->proses($this->admin, $laporan);
+        $this->assertKendalaAktifDiTagihan($data, true);
+
+        $this->service->putuskan($this->admin, $laporan->refresh(), KeputusanKendala::LANJUTKAN_PROYEK, self::TANGGAPAN);
+        $this->assertKendalaAktifDiTagihan($data, false);
+    }
+
+    /**
+     * Klien dan Freelancer melihat penanda yang sama; dana tetap ditahan selama peninjauan.
+     *
+     * @param  array{klien: User, freelancer: User, invoice: Invoice}  $data
+     */
+    private function assertKendalaAktifDiTagihan(array $data, bool $aktif): void
+    {
+        foreach ([$data['klien'], $data['freelancer']] as $user) {
+            $this->actingAs($user)
+                ->get(route('tagihan.show', $data['invoice']))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('tagihan.status', 'Dana Ditahan')
+                    ->where('tagihan.kendala_aktif', $aktif));
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -1051,5 +1090,493 @@ class LaporanKendalaTest extends TestCase
                 ->where('data_baru->status', 'Dihentikan')
                 ->count()
         );
+    }
+
+    // ---------------------------------------------------------------------
+    // Revisi: keputusan Bagi Dana
+    // Harga 1.000.000,00, biaya Klien & Freelancer 5% -> total escrow 1.050.000,00.
+    // ---------------------------------------------------------------------
+
+    /**
+     * Satu dari tiga milestone Done, bobot dengan sen agar pembulatan teruji.
+     */
+    private const SATU_DARI_TIGA_DONE = [
+        ['333333.33', StatusTask::DONE],
+        ['333333.33', StatusTask::IN_PROGRESS],
+        ['333333.34', StatusTask::TODO],
+    ];
+
+    /**
+     * Proyek didanai dengan milestone yang diberikan dan laporan berstatus Diproses.
+     *
+     * @param  list<array{0: string, 1: StatusTask}>  $milestone
+     * @return array{proyek: Proyek, klien: User, freelancer: User, invoice: Invoice, laporan: LaporanKendala}
+     */
+    private function kasusBagiDana(array $milestone = self::SATU_DARI_TIGA_DONE): array
+    {
+        $data = $this->proyekDidanai();
+
+        foreach ($milestone as $indeks => [$bobot, $status]) {
+            $data['proyek']->milestones()->create([
+                'judul' => 'Milestone '.($indeks + 1),
+                'bobot_nominal' => $bobot,
+                'deadline' => now()->addWeek(),
+                'status' => $status,
+            ]);
+        }
+
+        return $data + ['laporan' => $this->laporDiproses($data)];
+    }
+
+    /**
+     * @param  array{proyek: Proyek, invoice: Invoice, laporan: LaporanKendala}  $data
+     */
+    private function assertBelumDibagi(array $data): void
+    {
+        $this->assertSame(StatusLaporanKendala::DIPROSES, $data['laporan']->refresh()->status);
+        $this->assertNull($data['laporan']->keputusan);
+        $this->assertNull($data['laporan']->bagi_porsi_freelancer);
+        $this->assertSame(StatusProyek::BERJALAN, $data['proyek']->refresh()->status);
+        $this->assertSame(StatusInvoice::DANA_DITAHAN, $data['invoice']->refresh()->status);
+        $this->assertNull($data['invoice']->waktu_kembali);
+        $this->assertSame(0, MutasiDompet::query()->count());
+        $this->assertSame(0, $this->jumlahLog('BAGI_DANA_ESCROW'));
+    }
+
+    /**
+     * Dompet + biaya Freelancer + biaya Klien ditahan + refund Klien, dari nilai tersimpan.
+     */
+    private function jumlahBagiDana(Dompet $dompet, LaporanKendala $laporan): string
+    {
+        return array_reduce(
+            [$laporan->bagi_biaya_freelancer, $laporan->bagi_biaya_klien, $laporan->bagi_porsi_klien],
+            fn (string $jumlah, string $nilai): string => bcadd($jumlah, $nilai, 2),
+            $dompet->saldo
+        );
+    }
+
+    public function test_bagi_dana_membagi_escrow_sesuai_milestone_done_sampai_sen(): void
+    {
+        $data = $this->kasusBagiDana();
+        $laporan = $data['laporan'];
+        $milestoneDone = $data['proyek']->milestones()->where('status', StatusTask::DONE)->sole();
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.kendala.putuskan', $laporan), $this->isianKeputusan(KeputusanKendala::BAGI_DANA))
+            ->assertRedirect(route('admin.kendala.show', $laporan))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success');
+
+        // Laporan Selesai beserta snapshot rincian pembagian.
+        $laporan->refresh();
+        $this->assertSame(StatusLaporanKendala::SELESAI, $laporan->status);
+        $this->assertSame(KeputusanKendala::BAGI_DANA, $laporan->keputusan);
+        $this->assertSame(self::TANGGAPAN, $laporan->tanggapan_admin);
+        $this->assertSame('333333.33', $laporan->bagi_porsi_freelancer);
+        $this->assertSame('16666.67', $laporan->bagi_biaya_freelancer);
+        // Biaya Klien 5% atas porsi selesai ditahan platform; refund = 1.050.000 - 333.333,33 - 16.666,67.
+        $this->assertSame('16666.67', $laporan->bagi_biaya_klien);
+        $this->assertSame('700000.00', $laporan->bagi_porsi_klien);
+        $this->assertSame(
+            [['id' => $milestoneDone->id, 'judul' => 'Milestone 1', 'bobot_nominal' => '333333.33']],
+            $laporan->bagi_milestone
+        );
+
+        // Tagihan Dibagi (refund Klien tercatat di waktu_kembali), proyek Dihentikan.
+        $invoice = $data['invoice']->refresh();
+        $this->assertSame(StatusInvoice::DIBAGI, $invoice->status);
+        $this->assertNotNull($invoice->waktu_kembali);
+        $this->assertNull($invoice->waktu_lepas);
+        $this->assertSame(StatusProyek::DIHENTIKAN, $data['proyek']->refresh()->status);
+
+        // Dompet Freelancer: porsi 333.333,33 - biaya 5% (16.666,67) = 316.666,66.
+        $dompet = Dompet::query()->where('freelancer_profile_id', $data['proyek']->freelancer_profile_id)->sole();
+        $this->assertSame('316666.66', $dompet->saldo);
+        $mutasi = MutasiDompet::query()->sole();
+        $this->assertSame($dompet->id, $mutasi->dompet_id);
+        $this->assertSame(TipeMutasi::KREDIT, $mutasi->tipe);
+        $this->assertSame('316666.66', $mutasi->nominal);
+        $this->assertSame('316666.66', $mutasi->saldo_sesudah);
+        $this->assertSame($invoice->id, $mutasi->invoice_id);
+
+        // Dompet + biaya Freelancer + biaya Klien ditahan + refund Klien = total escrow, tanpa selisih sen.
+        $this->assertSame('1050000.00', $invoice->total);
+        $this->assertSame($invoice->total, $this->jumlahBagiDana($dompet, $laporan));
+
+        $logBagi = LogAktivitas::query()->where('aksi', 'BAGI_DANA_ESCROW')->sole();
+        $this->assertSame($this->admin->id, $logBagi->user_id);
+        $this->assertSame('Dana Ditahan', $logBagi->data_lama['status']);
+        $this->assertSame('Dibagi', $logBagi->data_baru['status']);
+        $this->assertSame('316666.66', $logBagi->data_baru['bagi_dana']['diterima_freelancer']);
+        $this->assertSame('16666.67', $logBagi->data_baru['bagi_dana']['biaya_klien_ditahan']);
+        $this->assertSame('700000.00', $logBagi->data_baru['bagi_dana']['porsi_klien']);
+        $this->assertSame(TagihanEscrowService::KEBIJAKAN_BIAYA_KLIEN, $logBagi->data_baru['kebijakan_biaya_klien']);
+        $this->assertSame($mutasi->id, $logBagi->data_baru['mutasi_id']);
+
+        $logPutus = LogAktivitas::query()->where('aksi', 'PUTUSKAN_LAPORAN_KENDALA')->sole();
+        $this->assertSame('Bagi Dana', $logPutus->data_baru['keputusan']);
+        $this->assertSame('333333.33', $logPutus->data_baru['bagi_porsi_freelancer']);
+        $this->assertSame('16666.67', $logPutus->data_baru['bagi_biaya_klien']);
+        $this->assertSame('700000.00', $logPutus->data_baru['bagi_porsi_klien']);
+        $this->assertSame(TagihanEscrowService::KEBIJAKAN_BIAYA_KLIEN, $logPutus->data_baru['kebijakan_biaya_klien']);
+        $this->assertNull($logPutus->data_lama['bagi_porsi_freelancer']);
+        $this->assertNull($logPutus->data_lama['bagi_biaya_klien']);
+    }
+
+    public function test_bagi_dana_biaya_klien_atas_bagian_selesai_ditahan_platform(): void
+    {
+        // Contoh acuan ACC Galih: harga 1.000.000, total 1.050.000, milestone Done 300.000.
+        $data = $this->kasusBagiDana([['300000.00', StatusTask::DONE], ['700000.00', StatusTask::TODO]]);
+
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+
+        $laporan = $data['laporan']->refresh();
+        $dompet = Dompet::query()->sole();
+        $this->assertSame('300000.00', $laporan->bagi_porsi_freelancer);
+        $this->assertSame('285000.00', $dompet->saldo);
+        $this->assertSame('15000.00', $laporan->bagi_biaya_freelancer);
+        $this->assertSame('15000.00', $laporan->bagi_biaya_klien);
+        $this->assertSame('735000.00', $laporan->bagi_porsi_klien);
+
+        // Pembeda kebijakan: 750.000 = seluruh biaya Klien direfund (kebijakan lama),
+        // 700.000 = seluruh biaya Klien (50.000) ditahan.
+        $this->assertNotSame('750000.00', $laporan->bagi_porsi_klien);
+        $this->assertNotSame('700000.00', $laporan->bagi_porsi_klien);
+
+        // Pendapatan platform = biaya Freelancer + biaya Klien ditahan.
+        $this->assertSame('30000.00', bcadd($laporan->bagi_biaya_freelancer, $laporan->bagi_biaya_klien, 2));
+        $this->assertSame($data['invoice']->refresh()->total, $this->jumlahBagiDana($dompet, $laporan));
+
+        $logBagi = LogAktivitas::query()->where('aksi', 'BAGI_DANA_ESCROW')->sole();
+        $this->assertSame('15000.00', $logBagi->data_baru['bagi_dana']['biaya_klien_ditahan']);
+        $this->assertSame('735000.00', $logBagi->data_baru['bagi_dana']['porsi_klien']);
+        $this->assertSame('15000.00', LogAktivitas::query()->where('aksi', 'PUTUSKAN_LAPORAN_KENDALA')->sole()->data_baru['bagi_biaya_klien']);
+    }
+
+    public function test_bagi_dana_tanpa_milestone_done_ditolak_dan_diarahkan_ke_kembalikan_dana(): void
+    {
+        $data = $this->kasusBagiDana([['500000.00', StatusTask::IN_REVIEW], ['500000.00', StatusTask::TODO]]);
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.kendala.putuskan', $data['laporan']), $this->isianKeputusan(KeputusanKendala::BAGI_DANA))
+            ->assertSessionHasErrors('keputusan');
+
+        $this->assertStringContainsString('Kembalikan Dana', session('errors')->first('keputusan'));
+        $this->assertBelumDibagi($data);
+    }
+
+    public function test_bagi_dana_porsi_penuh_ditolak_dan_diarahkan_ke_lanjutkan_proyek(): void
+    {
+        $data = $this->kasusBagiDana([['600000.00', StatusTask::DONE], ['400000.00', StatusTask::DONE]]);
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.kendala.putuskan', $data['laporan']), $this->isianKeputusan(KeputusanKendala::BAGI_DANA))
+            ->assertSessionHasErrors('keputusan');
+
+        $this->assertStringContainsString('Lanjutkan Proyek', session('errors')->first('keputusan'));
+        $this->assertBelumDibagi($data);
+    }
+
+    public function test_bagi_dana_semua_milestone_done_dengan_anggaran_belum_teralokasi_diizinkan(): void
+    {
+        // Bobot teralokasi 600.000 dari harga 1.000.000: sisa anggaran kembali ke Klien,
+        // biaya Klien atas 600.000 (30.000) ditahan platform.
+        $data = $this->kasusBagiDana([['600000.00', StatusTask::DONE]]);
+
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+
+        $laporan = $data['laporan']->refresh();
+        $dompet = Dompet::query()->sole();
+        $this->assertSame('600000.00', $laporan->bagi_porsi_freelancer);
+        $this->assertSame('30000.00', $laporan->bagi_biaya_freelancer);
+        $this->assertSame('30000.00', $laporan->bagi_biaya_klien);
+        $this->assertSame('420000.00', $laporan->bagi_porsi_klien);
+        $this->assertSame('570000.00', $dompet->saldo);
+        $this->assertSame('1050000.00', $this->jumlahBagiDana($dompet, $laporan));
+    }
+
+    public function test_bagi_dana_kedua_kali_ditolak_tanpa_mutasi_dobel(): void
+    {
+        $data = $this->kasusBagiDana();
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.kendala.putuskan', $data['laporan']), $this->isianKeputusan(KeputusanKendala::BAGI_DANA))
+            ->assertSessionHasErrors('laporan');
+
+        try {
+            $this->tagihan->bagiDana($data['proyek']->id, '333333.33', $this->admin->id);
+            $this->fail('Pembagian ulang tagihan Dibagi seharusnya ditolak.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('tagihan', $e->errors());
+        }
+
+        $this->assertSame(1, MutasiDompet::query()->count());
+        $this->assertSame('316666.66', Dompet::query()->sole()->saldo);
+        $this->assertSame(1, $this->jumlahLog('BAGI_DANA_ESCROW'));
+        $this->assertSame(1, $this->jumlahLog('PUTUSKAN_LAPORAN_KENDALA'));
+        $this->assertSame(StatusInvoice::DIBAGI, $data['invoice']->refresh()->status);
+    }
+
+    public function test_non_admin_tidak_dapat_memutuskan_bagi_dana(): void
+    {
+        $data = $this->kasusBagiDana();
+
+        foreach ([$data['klien'], $data['freelancer']] as $user) {
+            $this->actingAs($user)
+                ->patch(route('admin.kendala.putuskan', $data['laporan']), $this->isianKeputusan(KeputusanKendala::BAGI_DANA))
+                ->assertForbidden();
+
+            try {
+                $this->service->putuskan($user, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+                $this->fail('Service seharusnya menolak non-Admin.');
+            } catch (AuthorizationException) {
+                // Diharapkan.
+            }
+        }
+
+        $this->assertBelumDibagi($data);
+    }
+
+    public function test_kegagalan_kredit_dompet_merollback_seluruh_bagi_dana(): void
+    {
+        $data = $this->kasusBagiDana();
+
+        $this->partialMock(DompetService::class, function ($mock): void {
+            $mock->shouldReceive('kredit')->once()->andThrow(new RuntimeException('Gagal simulasi kredit'));
+        });
+
+        try {
+            app(LaporanKendalaService::class)->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+            $this->fail('Kegagalan kredit dompet seharusnya diteruskan.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Gagal simulasi kredit', $e->getMessage());
+        }
+
+        $this->assertBelumDibagi($data);
+        $this->assertSame(0, $this->jumlahLog('PUTUSKAN_LAPORAN_KENDALA'));
+        $this->assertSame(0, Dompet::query()->where('saldo', '>', 0)->count());
+    }
+
+    public function test_pratinjau_bagi_dana_di_halaman_admin(): void
+    {
+        $data = $this->kasusBagiDana();
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.kendala.show', $data['laporan']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('opsiKeputusan', ['Kembalikan Dana', 'Lanjutkan Proyek', 'Bagi Dana'])
+                ->where('pratinjauBagiDana.porsi_freelancer', '333333.33')
+                ->where('pratinjauBagiDana.biaya_freelancer', '16666.67')
+                ->where('pratinjauBagiDana.diterima_freelancer', '316666.66')
+                ->where('pratinjauBagiDana.biaya_klien_ditahan', '16666.67')
+                ->where('pratinjauBagiDana.porsi_klien', '700000.00')
+                ->where('pratinjauBagiDana.total', '1050000.00')
+                ->has('pratinjauBagiDana.milestone', 1)
+                ->where('pratinjauBagiDana.alasan_tolak', null)
+                ->where('laporan.bagi_dana', null));
+
+        // Pratinjau tidak mengubah data apa pun.
+        $this->assertBelumDibagi($data);
+
+        $tanpaDone = $this->kasusBagiDana([['500000.00', StatusTask::TODO]]);
+        $this->actingAs($this->admin)
+            ->get(route('admin.kendala.show', $tanpaDone['laporan']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pratinjauBagiDana.porsi_freelancer', '0.00')
+                ->where('pratinjauBagiDana.alasan_tolak', fn ($alasan) => str_contains((string) $alasan, 'Kembalikan Dana')));
+
+        $dilaporkan = $this->lapor($this->proyekDidanai());
+        $this->actingAs($this->admin)
+            ->get(route('admin.kendala.show', $dilaporkan))
+            ->assertInertia(fn (Assert $page) => $page->where('pratinjauBagiDana', null));
+
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+        $this->actingAs($this->admin)
+            ->get(route('admin.kendala.show', $data['laporan']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pratinjauBagiDana', null)
+                ->where('laporan.bagi_dana.diterima_freelancer', '316666.66')
+                ->where('laporan.bagi_dana.biaya_klien_ditahan', '16666.67')
+                ->where('laporan.bagi_dana.porsi_klien', '700000.00')
+                ->where('laporan.bagi_dana.total', '1050000.00')
+                ->where('timeline', fn ($timeline) => collect($timeline)->contains('peristiwa', 'Dana dibagi ke Freelancer dan Klien')));
+    }
+
+    public function test_hasil_bagi_dana_tampil_di_laporan_tagihan_escrow_dan_dompet(): void
+    {
+        $data = $this->kasusBagiDana();
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+
+        foreach ([$data['klien'], $data['freelancer']] as $user) {
+            $this->actingAs($user)
+                ->get(route('kendala.show', $data['laporan']))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('laporan.keputusan', 'Bagi Dana')
+                    ->where('laporan.bagi_dana.porsi_freelancer', '333333.33')
+                    ->where('laporan.bagi_dana.diterima_freelancer', '316666.66')
+                    ->where('laporan.bagi_dana.biaya_klien_ditahan', '16666.67')
+                    ->where('laporan.bagi_dana.porsi_klien', '700000.00')
+                    ->where('laporan.bagi_dana.total', '1050000.00')
+                    ->has('laporan.bagi_dana.milestone', 1));
+
+            $this->actingAs($user)
+                ->get(route('tagihan.show', $data['invoice']))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('tagihan.status', 'Dibagi')
+                    ->where('tagihan.bagi_dana.laporan_id', $data['laporan']->id)
+                    ->where('tagihan.bagi_dana.biaya_klien_ditahan', '16666.67')
+                    ->where('tagihan.bagi_dana.porsi_klien', '700000.00')
+                    ->where('tagihan.bagi_dana.total', '1050000.00')
+                    ->where('izin.arsip', false));
+        }
+
+        $this->actingAs($data['freelancer'])
+            ->get(route('dompet.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('ringkasan.saldo', '316666.66')
+                ->where('mutasi.data.0.status_tagihan', 'Dibagi')
+                ->where('mutasi.data.0.nominal', '316666.66'));
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.escrow.index', ['status' => 'Dibagi']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('tagihan.data', 1)
+                ->where('tagihan.data.0.status', 'Dibagi')
+                ->where('tagihan.data.0.dapat_diarsipkan', false)
+                ->where('daftarStatus', fn ($status) => collect($status)->contains('Dibagi'))
+                ->where('ringkasan.5', ['status' => 'Dibagi', 'jumlah' => 1, 'total' => '1050000.00']));
+    }
+
+    public function test_tagihan_dibagi_tidak_dapat_diarsipkan(): void
+    {
+        $data = $this->kasusBagiDana();
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+
+        $this->expectException(ValidationException::class);
+        $this->tagihan->arsipkan($this->admin, $data['invoice']->refresh(), 'Percobaan arsip tagihan Dibagi.');
+    }
+
+    public function test_constraint_postgresql_status_dibagi_dan_keputusan_bagi_dana(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('CHECK constraint status Dibagi/Bagi Dana hanya dipasang di PostgreSQL.');
+        }
+
+        $data = $this->kasusBagiDana();
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+
+        // Nilai baru diterima constraint (data hasil alur nyata tersimpan).
+        $this->assertSame('Dibagi', DB::table('invoice')->where('id', $data['invoice']->id)->value('status'));
+        $this->assertSame('Bagi Dana', DB::table('laporan_kendala')->where('id', $data['laporan']->id)->value('keputusan'));
+
+        $lanjutkan = $this->proyekDidanai();
+        $laporanLanjutkan = $this->laporDiproses($lanjutkan);
+        $this->service->putuskan($this->admin, $laporanLanjutkan, KeputusanKendala::LANJUTKAN_PROYEK, self::TANGGAPAN);
+
+        $pelanggaran = [
+            'status invoice tidak dikenal' => fn () => DB::table('invoice')->where('id', $data['invoice']->id)->update(['status' => 'Dibagi Dua']),
+            'keputusan tidak dikenal' => fn () => DB::table('laporan_kendala')->where('id', $data['laporan']->id)->update(['keputusan' => 'Bagi Rata']),
+            'Bagi Dana tanpa rincian' => fn () => DB::table('laporan_kendala')->where('id', $data['laporan']->id)->update(['bagi_porsi_freelancer' => null]),
+            'Bagi Dana dengan porsi nol' => fn () => DB::table('laporan_kendala')->where('id', $data['laporan']->id)->update(['bagi_porsi_freelancer' => '0.00']),
+            'Bagi Dana tanpa biaya Klien' => fn () => DB::table('laporan_kendala')->where('id', $data['laporan']->id)->update(['bagi_biaya_klien' => null]),
+            'Bagi Dana dengan biaya Klien negatif' => fn () => DB::table('laporan_kendala')->where('id', $data['laporan']->id)->update(['bagi_biaya_klien' => '-1.00']),
+            'rincian pada keputusan lain' => fn () => DB::table('laporan_kendala')->where('id', $laporanLanjutkan->id)->update([
+                'bagi_porsi_freelancer' => '1.00',
+                'bagi_biaya_freelancer' => '0.05',
+                'bagi_biaya_klien' => '0.05',
+                'bagi_porsi_klien' => '1.00',
+                'bagi_milestone' => '[]',
+            ]),
+        ];
+
+        foreach ($pelanggaran as $kasus => $aksi) {
+            try {
+                // Savepoint agar kegagalan constraint tidak membatalkan transaksi RefreshDatabase.
+                DB::transaction($aksi);
+                $this->fail("Constraint seharusnya menolak: {$kasus}.");
+            } catch (QueryException $e) {
+                $this->assertStringContainsString('check', strtolower($e->getMessage()), $kasus);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Urutan lock dan guard rollback migrasi (review PM Galih, 15 Desember 2026)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Tabel yang dikunci (SELECT ... FOR UPDATE) selama $aksi, berdasarkan kemunculan pertama.
+     *
+     * @return list<string>
+     */
+    private function urutanLock(callable $aksi): array
+    {
+        $tabel = [];
+
+        DB::listen(function (QueryExecuted $query) use (&$tabel): void {
+            if (str_contains(strtolower($query->sql), 'for update')
+                && preg_match('/from "([a-z_]+)"/', $query->sql, $cocok) === 1) {
+                $tabel[] = $cocok[1];
+            }
+        });
+
+        $aksi();
+
+        return array_values(array_unique($tabel));
+    }
+
+    public function test_urutan_lock_postgresql_keputusan_bagi_dana_dan_kembalikan_dana(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('SQLite mengabaikan FOR UPDATE; urutan lock hanya teramati di PostgreSQL.');
+        }
+
+        $bagi = $this->kasusBagiDana();
+        $this->assertSame(
+            ['proyek', 'invoice', 'laporan_kendala', 'milestone', 'dompet'],
+            $this->urutanLock(fn () => $this->service->putuskan($this->admin, $bagi['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN))
+        );
+
+        $kembali = $this->kasusBagiDana();
+        $this->assertSame(
+            ['proyek', 'invoice', 'laporan_kendala'],
+            $this->urutanLock(fn () => $this->service->putuskan($this->admin, $kembali['laporan'], KeputusanKendala::KEMBALIKAN_DANA, self::TANGGAPAN))
+        );
+    }
+
+    public function test_rollback_migrasi_bagi_dana_ditolak_bila_masih_ada_data_bagi_dana(): void
+    {
+        $data = $this->kasusBagiDana();
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+
+        $migrasi = [
+            '2026_12_15_100001_add_bagi_biaya_klien_to_laporan_kendala_table' => '1 laporan kendala berkeputusan Bagi Dana',
+            '2026_12_14_200001_add_bagi_dana_to_laporan_kendala_table' => '1 invoice berstatus Dibagi dan 1 laporan',
+        ];
+
+        foreach ($migrasi as $berkas => $pesan) {
+            $migration = require database_path("migrations/{$berkas}.php");
+
+            try {
+                $migration->down();
+                $this->fail("Rollback {$berkas} seharusnya ditolak.");
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString("Rollback {$berkas} ditolak", $e->getMessage());
+                $this->assertStringContainsString($pesan, $e->getMessage());
+                $this->assertStringContainsString('Tidak ada data yang dihapus', $e->getMessage());
+            }
+        }
+
+        // Data dan kolom tetap utuh.
+        $this->assertTrue(Schema::hasColumns('laporan_kendala', ['bagi_porsi_freelancer', 'bagi_biaya_klien', 'bagi_porsi_klien']));
+        $this->assertSame('16666.67', $data['laporan']->refresh()->bagi_biaya_klien);
+        $this->assertSame(KeputusanKendala::BAGI_DANA, $data['laporan']->keputusan);
+        $this->assertSame(StatusInvoice::DIBAGI, $data['invoice']->refresh()->status);
     }
 }

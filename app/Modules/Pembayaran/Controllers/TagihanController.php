@@ -6,8 +6,10 @@ namespace App\Modules\Pembayaran\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Kendala\Services\LaporanKendalaService;
 use App\Modules\Pembayaran\Enums\StatusInvoice;
 use App\Modules\Pembayaran\Models\Invoice;
+use App\Modules\Pembayaran\Requests\ArsipkanTagihanRequest;
 use App\Modules\Pembayaran\Requests\BatalkanTagihanRequest;
 use App\Modules\Pembayaran\Requests\SetorTagihanRequest;
 use App\Modules\Pembayaran\Services\TagihanEscrowService;
@@ -18,12 +20,13 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * PBI-M6-03 — Tagihan escrow untuk Klien (lihat, setor, batal) dan Freelancer (lihat).
+ * PBI-M6-03 — Tagihan escrow untuk Klien (lihat, setor, batal, arsip) dan Freelancer (lihat).
  */
 class TagihanController extends Controller
 {
     public function __construct(
-        protected TagihanEscrowService $tagihanEscrowService
+        protected TagihanEscrowService $tagihanEscrowService,
+        protected LaporanKendalaService $laporanKendalaService
     ) {}
 
     public function index(Request $request): Response
@@ -43,6 +46,8 @@ class TagihanController extends Controller
                 'status' => $invoice->status->value,
                 'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
                 'lewat_jatuh_tempo' => $this->menungguSetoranLewat($invoice),
+                // Daftar Klien sudah tanpa tagihan diarsipkan; kepemilikan dijamin daftarUntuk().
+                'dapat_diarsipkan' => $user->isKlien() && $invoice->status === StatusInvoice::DIBATALKAN,
             ]);
 
         return Inertia::render('tagihan/index', [
@@ -82,16 +87,27 @@ class TagihanController extends Controller
                 'biaya_freelancer' => $invoice->biaya_freelancer,
                 'total' => $invoice->total,
                 'status' => $invoice->status->value,
+                'waktu_terbit' => $invoice->created_at?->toISOString(),
                 'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
                 'waktu_bayar' => $invoice->waktu_bayar?->toISOString(),
                 'waktu_lepas' => $invoice->waktu_lepas?->toISOString(),
                 'waktu_kembali' => $invoice->waktu_kembali?->toISOString(),
                 'waktu_batal' => $invoice->waktu_batal?->toISOString(),
+                'diarsipkan_pada' => $invoice->diarsipkan_pada?->toISOString(),
                 'lewat_jatuh_tempo' => $this->menungguSetoranLewat($invoice),
+                'kendala_aktif' => $invoice->status === StatusInvoice::DANA_DITAHAN
+                    && $this->tagihanEscrowService->adaKendalaAktif($invoice),
+                // Revisi KE-28: rincian pembagian dana dari keputusan kendala Bagi Dana.
+                'bagi_dana' => $invoice->status === StatusInvoice::DIBAGI
+                    ? $this->laporanKendalaService->bagiDanaUntukProyek($invoice->proyek_id)
+                    : null,
             ],
             'izin' => [
                 'setor' => $dapatDiproses && $user->can('setor', $invoice),
                 'batal' => $invoice->status === StatusInvoice::BELUM_DIBAYAR && $user->can('batalkan', $invoice),
+                'arsip' => $invoice->status === StatusInvoice::DIBATALKAN
+                    && $invoice->diarsipkan_pada === null
+                    && $user->can('arsipkan', $invoice),
             ],
         ]);
     }
@@ -113,6 +129,18 @@ class TagihanController extends Controller
         $this->tagihanEscrowService->batalkanOlehKlien($request->user(), $invoice);
 
         return to_route('tagihan.show', $invoice)->with('success', 'Tagihan dibatalkan. Proyek ikut dibatalkan.');
+    }
+
+    public function arsip(ArsipkanTagihanRequest $request, Invoice $invoice): RedirectResponse
+    {
+        $hasil = $this->tagihanEscrowService->arsipkan($request->user(), $invoice, $request->validated('alasan'));
+
+        return to_route('tagihan.index')->with(
+            'success',
+            $hasil['sudahDiproses']
+                ? 'Tagihan ini sudah diarsipkan sebelumnya.'
+                : "Tagihan INV-{$invoice->id} diarsipkan dan disembunyikan dari daftar Anda."
+        );
     }
 
     private function namaMitra(User $user, Invoice $invoice): string

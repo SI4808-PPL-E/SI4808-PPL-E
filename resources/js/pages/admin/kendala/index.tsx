@@ -1,4 +1,17 @@
 import { StatusLaporanBadge } from '@/components/kendala/status-laporan-badge';
+import {
+    kartu,
+    kartuKosong,
+    latarAdmin,
+    pemisah,
+    pilAktif,
+    pilNonaktif,
+    tabelBaris,
+    tabelKepala,
+    tautan,
+    teksAksen,
+    teksSekunder,
+} from '@/components/modul6/theme';
 import { formatWaktu, Paginasi, type Paginated } from '@/components/pembayaran/tagihan-ui';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -33,20 +46,20 @@ export default function AntreanKendala({ laporan, ringkasan, filter, daftarStatu
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Tangani Kendala" />
 
-            <div className="flex flex-col gap-6 p-4">
+            <div className={latarAdmin}>
                 <div>
-                    <h1 className="text-xl font-semibold">Tangani Kendala</h1>
-                    <p className="text-muted-foreground text-sm">
+                    <h1 className="text-2xl font-bold tracking-tight">Tangani Kendala</h1>
+                    <p className={`mt-1 text-sm ${teksSekunder}`}>
                         Antrean laporan kendala. Laporan baru (Dilaporkan) tampil paling atas, laporan terlama lebih dulu.
                     </p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid gap-4 sm:grid-cols-3">
                     {ringkasan.map((r) => (
-                        <div key={r.status} className="rounded-xl border p-4">
+                        <div key={r.status} className={`${kartu} p-5`}>
                             <StatusLaporanBadge status={r.status} />
-                            <div className="mt-3 text-lg font-semibold tabular-nums">{r.jumlah}</div>
-                            <div className="text-muted-foreground text-xs">laporan</div>
+                            <div className={`mt-3 text-2xl font-bold tracking-tight tabular-nums ${teksAksen}`}>{r.jumlah}</div>
+                            <div className={`text-xs ${teksSekunder}`}>laporan</div>
                         </div>
                     ))}
                 </div>
@@ -57,7 +70,7 @@ export default function AntreanKendala({ laporan, ringkasan, filter, daftarStatu
                             key={s ?? 'semua'}
                             href={route('admin.kendala.index', s ? { status: s } : {})}
                             preserveScroll
-                            className={`rounded-full border px-3 py-1 text-sm ${filter.status === s ? 'bg-primary text-primary-foreground' : ''}`}
+                            className={filter.status === s ? pilAktif : pilNonaktif}
                         >
                             {s ?? 'Semua'}
                         </Link>
@@ -65,39 +78,39 @@ export default function AntreanKendala({ laporan, ringkasan, filter, daftarStatu
                 </div>
 
                 {laporan.data.length === 0 ? (
-                    <div className="text-muted-foreground rounded-xl border border-dashed p-10 text-center text-sm">
+                    <div className={kartuKosong}>
                         {filter.status ? `Tidak ada laporan berstatus ${filter.status}.` : 'Belum ada laporan kendala.'}
                     </div>
                 ) : (
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className={`overflow-x-auto ${kartu}`}>
                         <table className="w-full min-w-[760px] text-left text-sm">
-                            <thead className="bg-muted/50 text-muted-foreground text-xs">
+                            <thead className={tabelKepala}>
                                 <tr>
-                                    <th className="px-4 py-3 font-semibold">Laporan</th>
-                                    <th className="px-4 py-3 font-semibold">Pelapor (Klien)</th>
-                                    <th className="px-4 py-3 font-semibold">Freelancer</th>
-                                    <th className="px-4 py-3 font-semibold">Kategori</th>
-                                    <th className="px-4 py-3 font-semibold">Dilaporkan</th>
-                                    <th className="px-4 py-3 font-semibold">Status</th>
-                                    <th className="px-4 py-3" />
+                                    <th className="px-5 py-3.5 font-semibold">Laporan</th>
+                                    <th className="px-5 py-3.5 font-semibold">Pelapor (Klien)</th>
+                                    <th className="px-5 py-3.5 font-semibold">Freelancer</th>
+                                    <th className="px-5 py-3.5 font-semibold">Kategori</th>
+                                    <th className="px-5 py-3.5 font-semibold">Dilaporkan</th>
+                                    <th className="px-5 py-3.5 font-semibold">Status</th>
+                                    <th className="px-5 py-3.5" />
                                 </tr>
                             </thead>
-                            <tbody className="divide-y">
+                            <tbody className={pemisah}>
                                 {laporan.data.map((l) => (
-                                    <tr key={l.id}>
-                                        <td className="px-4 py-3">
+                                    <tr key={l.id} className={tabelBaris}>
+                                        <td className="px-5 py-4">
                                             <div className="font-semibold">LK-{l.id}</div>
-                                            <div className="text-muted-foreground text-xs">Proyek #{l.proyek_id}</div>
+                                            <div className={`text-xs ${teksSekunder}`}>Proyek #{l.proyek_id}</div>
                                         </td>
-                                        <td className="px-4 py-3">{l.pelapor}</td>
-                                        <td className="px-4 py-3">{l.freelancer}</td>
-                                        <td className="px-4 py-3">{l.kategori}</td>
-                                        <td className="text-muted-foreground px-4 py-3">{formatWaktu(l.dibuat)}</td>
-                                        <td className="px-4 py-3">
+                                        <td className="px-5 py-4">{l.pelapor}</td>
+                                        <td className="px-5 py-4">{l.freelancer}</td>
+                                        <td className="px-5 py-4">{l.kategori}</td>
+                                        <td className={`px-5 py-4 ${teksSekunder}`}>{formatWaktu(l.dibuat)}</td>
+                                        <td className="px-5 py-4">
                                             <StatusLaporanBadge status={l.status} keputusan={l.keputusan} />
                                         </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <Link href={route('admin.kendala.show', l.id)} className="text-sm font-semibold hover:underline">
+                                        <td className="px-5 py-4 text-right">
+                                            <Link href={route('admin.kendala.show', l.id)} className={`text-sm ${tautan}`}>
                                                 Tinjau
                                             </Link>
                                         </td>

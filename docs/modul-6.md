@@ -70,7 +70,7 @@ Status: Partial CRUD (C, R, U)
 
 - Create: Klien membuat laporan.
 - Read: Admin meninjau proyek, bukti, dan diskusi.
-- Update: Admin memutuskan (kembalikan atau lanjutkan) dan memberi tanggapan.
+- Update: Admin memutuskan (kembalikan, lanjutkan, atau bagi dana; revisi 14 Desember 2026) dan memberi tanggapan.
 - Delete: tidak ada.
 
 ---
@@ -91,6 +91,7 @@ Status: Partial CRUD (C, R, U)
    - `Dilepas` (Dana berhasil ditransfer ke Freelancer)
    - `Dikembalikan` (Refund ke Klien akibat sengketa/pembatalan)
    - `Dibatalkan` (Kadaluwarsa batas setoran atau dibatalkan Klien)
+   - `Dibagi` (Revisi PBI-M6-05: dana dibagi atas keputusan kendala Bagi Dana; porsi milestone Done ke Freelancer, biaya layanan Klien atas bagian selesai ditahan platform, sisa harga dan biaya Klien atas bagian yang belum dikerjakan direfund ke Klien)
 6. **Struktur Biaya Layanan**:
    - Nilai tagihan invoice = Nominal Proyek + Biaya Layanan Klien. Biaya layanan Freelancer dipotong dari nominal proyek saat pelepasan dana (FR-M6-03, UC-19, UC-24).
    - Persentase biaya layanan dibaca dari konfigurasi (`pengaturan_sistem`), **dilarang di-hardcode**.
@@ -123,9 +124,11 @@ Status: Partial CRUD (C, R, U)
 ### UC-28 Manajemen Tagihan:
 - Klien dan Freelancer dapat melihat daftar tagihan miliknya (Admin dapat melihat seluruh tagihan di sistem).
 - Rincian invoice memuat: nominal proyek, persentase dan nominal biaya layanan, total pembayaran, batas waktu jatuh tempo, dan status tagihan.
+- **Progres escrow (16 Desember 2026)**: rincian tagihan menampilkan 3 tahap, yaitu Tagihan terbit, Dana ditahan, dan Selesai (Dilepas, Dikembalikan, atau Dibagi), beserta waktunya. Laporan kendala aktif ditandai "Dalam peninjauan Admin" di tahap Dana ditahan. Tagihan `Dibatalkan` menghentikan progres dengan keterangan batas setor terlewat atau dibatalkan Klien. Selama status `Belum Dibayar` atau `Dana Ditahan`, halaman memuat ulang data tagihan tiap 15 detik (bukan notifikasi).
 - Klien dapat membatalkan tagihan yang berstatus `Belum Dibayar`.
 - **3a Sudah disetor**: pembatalan ditolak sistem.
 - **3b Dibatalkan**: status proyek ikut berubah menjadi `Dibatalkan` dan terlihat oleh Freelancer di daftar proyeknya.
+- **Arsip tagihan (revisi 14 Desember 2026, masukan dosen, diajukan ke PM Galih)**: Klien mengarsipkan tagihan `Dibatalkan` miliknya dan Admin mengarsipkan tagihan `Dibatalkan` mana pun. Alasan wajib untuk Admin dan Klien, 10–500 karakter (review PM Galih, 15 Desember 2026). Tagihan yang diarsipkan disembunyikan dari daftar Klien dan daftar default Admin. Admin melihatnya lewat filter **Diarsipkan** dan dapat memulihkannya. Tidak ada penghapusan data. Detail di catatan revisi di bawah tabel skema.
 
 ### UC-29 Setor Dana Escrow (Simulasi oleh Klien):
 - Tagihan berstatus `Belum Dibayar` dan masih berada dalam rentang batas waktu setoran (dari konfigurasi sistem, usulan awal: 2 hari).
@@ -165,6 +168,7 @@ Status: Partial CRUD (C, R, U)
 - Admin memutuskan salah satu tindakan:
   - **Opsi A - Kembalikan Dana (Refund)**: status proyek diubah menjadi `Dihentikan`, status tagihan escrow berubah menjadi `Dikembalikan` (dana dikembalikan ke Klien via transaksi atomik).
   - **Opsi B - Lanjutkan Proyek**: laporan ditutup dengan status `Ditolak/Selesai`, dan proyek berlanjut seperti biasa.
+  - **Opsi C - Bagi Dana (revisi 14 Desember 2026)**: status proyek diubah menjadi `Dihentikan`, status tagihan menjadi `Dibagi`. Freelancer menerima nilai milestone yang sudah `Done` (dipotong biaya layanan Freelancer) ke dompet. Biaya layanan Klien atas bagian pekerjaan yang sudah selesai tetap ditahan platform karena layanan sudah diberikan. Biaya layanan Klien atas bagian yang belum dikerjakan dikembalikan bersama sisa harga. Refund ke Klien bersifat simulasi. Semuanya dalam satu transaksi atomik.
 - **4a Tanggapan wajib**: Admin **wajib mengisi teks tanggapan keputusan**; jika kosong sistem menolak penyimpanan.
 - Seluruh keputusan Admin dicatat ke dalam `log_aktivitas`.
 
@@ -174,8 +178,8 @@ Status: Partial CRUD (C, R, U)
 | Tabel | Keterangan Kolom |
 |---|---|
 | `ulasan` | id, proyek_id (FK), pemberi_id (FK users), penerima_id (FK users), rating (integer 1-5), komentar, timestamps, deleted_at |
-| `laporan_kendala` | id, proyek_id (FK), pelapor_id (FK users), kategori, deskripsi, tanggapan_admin, keputusan (`Kembalikan Dana`/`Lanjutkan Proyek`), status (`Dilaporkan`/`Diproses`/`Selesai`), timestamps |
-| `invoice` | id, proyek_id (FK unik, 1:1, RESTRICT), nominal_proyek (`NUMERIC`), persen_biaya_klien (`NUMERIC(5,2)`, snapshot), biaya_klien (`NUMERIC`), persen_biaya_freelancer (`NUMERIC(5,2)`, snapshot), biaya_freelancer (`NUMERIC`), total (`NUMERIC`), jatuh_tempo, waktu_bayar, waktu_lepas, waktu_kembali, waktu_batal, status (`Belum Dibayar`/`Dana Ditahan`/`Dilepas`/`Dikembalikan`/`Dibatalkan`), timestamps |
+| `laporan_kendala` | id, proyek_id (FK), pelapor_id (FK users), kategori, deskripsi, tanggapan_admin, keputusan (`Kembalikan Dana`/`Lanjutkan Proyek`/`Bagi Dana`), status (`Dilaporkan`/`Diproses`/`Selesai`), bagi_porsi_freelancer, bagi_biaya_freelancer, bagi_biaya_klien, bagi_porsi_klien (`NUMERIC(15,2)` nullable), bagi_milestone (json nullable), timestamps |
+| `invoice` | id, proyek_id (FK unik, 1:1, RESTRICT), nominal_proyek (`NUMERIC`), persen_biaya_klien (`NUMERIC(5,2)`, snapshot), biaya_klien (`NUMERIC`), persen_biaya_freelancer (`NUMERIC(5,2)`, snapshot), biaya_freelancer (`NUMERIC`), total (`NUMERIC`), jatuh_tempo, waktu_bayar, waktu_lepas, waktu_kembali, waktu_batal, diarsipkan_pada (nullable), status (`Belum Dibayar`/`Dana Ditahan`/`Dilepas`/`Dikembalikan`/`Dibatalkan`/`Dibagi`), timestamps |
 | `dompet` | id, freelancer_profile_id (FK unik, 1:1, CASCADE), saldo (`NUMERIC(15,2)`, default 0, CHECK `saldo >= 0`), timestamps |
 | `mutasi_dompet` | id, dompet_id (FK, CASCADE), invoice_id (FK nullable, **unik**, RESTRICT), tipe (`kredit`/`debit`), nominal (`NUMERIC(15,2)`, CHECK `> 0`), saldo_sesudah (`NUMERIC(15,2)`, CHECK `>= 0`), keterangan, timestamps |
 | `pengumuman` | id, admin_id (FK users), judul, isi, banner_path, target (`Semua`/`Klien`/`Freelancer`), tanggal_mulai, tanggal_selesai, status (aktif/nonaktif), timestamps |
@@ -204,6 +208,39 @@ Status: Partial CRUD (C, R, U)
 >   - Unduh bukti: `GET /admin/kendala/{laporan}/bukti/{bukti}`. Bukti dicari lewat rantai laporan → proyek → milestone → submission. Bukti proyek lain atau berkas tidak ada → 404, non-Admin → 403, tamu → login. Berkas dikirim sebagai attachment dari disk privat dengan `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`, nama unduhan `bukti-kerja-{id}.{ext}`.
 >   - Payload halaman hanya field terpilih; `file_path` dan URL storage tidak dikirim. Tautan hanya ditampilkan bila skemanya HTTP(S) dan tidak di-fetch server. Diskusi read-only (tanpa form kirim); pesan terhapus hanya tampil sebagai penanda tanpa isi.
 >   - Timeline transaksi dibaca read-only dari `log_aktivitas`.
+
+> **Catatan Revisi PBI-M6-03 — Arsip Tagihan (14 Desember 2026)**: revisi berdasarkan masukan dosen, sudah diajukan ke PM (Galih).
+> - **Kolom `invoice.diarsipkan_pada`** (timestamp nullable, migrasi `2026_12_14_100001_add_diarsipkan_pada_to_invoice_table`), bukan SoftDeletes. Alasannya, global scope SoftDeletes akan (a) membuat rincian tagihan 404 lewat route model binding, (b) ikut menyaring query lain yang membaca `invoice`, misalnya `LaporanKendalaService`, `lepasDana`, dan `kembalikanDana`, dan (c) membuka jalan `forceDelete()`. Kolom eksplisit hanya disaring oleh daftar Klien dan daftar Admin. Tidak ada hard delete dalam kondisi apa pun.
+> - **Status yang dapat diarsipkan: hanya `Dibatalkan`.** Enum `StatusInvoice` tidak memiliki status `Kedaluwarsa`. Tagihan yang lewat batas setoran diubah scheduler menjadi `Dibatalkan` (aksi log `BATALKAN_TAGIHAN_OTOMATIS`), sehingga tagihan kedaluwarsa sudah tercakup. Enum, CHECK PostgreSQL, dan scheduler tidak berubah. Status lain ditolak sebagai pesan validasi (`tagihan`).
+> - **Ditolak juga** bila tagihan memiliki baris `mutasi_dompet` (`invoice_id`) atau proyeknya memiliki `laporan_kendala` (status apa pun). Model `LaporanKendala` hanya dibaca.
+> - **Hak akses**: `InvoicePolicy::arsipkan` (Admin, atau Klien pemilik) dan `InvoicePolicy::pulihkan` (Admin). Rute `PATCH /tagihan/{invoice}/arsip` (`role:Klien`), `PATCH /admin/escrow/{invoice}/arsip`, dan `PATCH /admin/escrow/{invoice}/pulihkan` (`role:Admin`). Freelancer → 403, tamu → login. Form Request: `ArsipkanTagihanRequest` (alasan wajib untuk Admin dan Klien, 10–500 karakter; dialog arsip Klien dan Admin sama-sama menampilkan kolom alasan wajib) dan `PulihkanTagihanRequest`.
+> - **Cakupan penyembunyian**: tagihan yang diarsipkan (oleh Klien maupun Admin) hilang dari daftar tagihan Klien dan daftar default Pantau Escrow, lalu tampil di filter `?arsip=1`. Daftar tagihan Freelancer, halaman rincian, dan ringkasan escrow per status tidak berubah. Hanya Admin yang dapat memulihkan.
+> - **Transaksi dan audit**: `TagihanEscrowService::arsipkan()` / `pulihkan()` berjalan dalam `DB::transaction` dengan urutan lock proyek → invoice. Log `ARSIPKAN_TAGIHAN` (data lama/baru, peran, alasan) dan `PULIHKAN_TAGIHAN` (data lama/baru). Idempoten: arsip atau pulihkan berulang tidak error dan tidak menambah log.
+
+> **Catatan Revisi PBI-M6-05 — Keputusan Bagi Dana (14 Desember 2026)**: revisi berdasarkan masukan dosen (nasib Freelancer bila Klien bermasalah di tengah proyek), sudah diajukan ke PM (Galih). Sebelumnya hanya ada Kembalikan Dana (refund penuh) dan Lanjutkan Proyek, sehingga Freelancer yang sudah menyelesaikan sebagian milestone tidak mendapat apa pun.
+> - **Syarat**: sama dengan keputusan lain, yaitu laporan `Diproses`, proyek `Berjalan`, dan tanggapan Admin minimal 10 karakter. Tagihan harus `Dana Ditahan`.
+> - **Aturan biaya Klien (ACC PM Galih, 15 Desember 2026, review PR)**: Biaya layanan Klien atas bagian pekerjaan yang sudah selesai tetap ditahan platform karena layanan sudah diberikan. Biaya layanan Klien atas bagian yang belum dikerjakan dikembalikan bersama sisa harga.
+> - **Rumus (bcmath, `NUMERIC(15,2)`, persen memakai snapshot invoice, `hitungBiaya()` yang sama seperti pelepasan dana)**:
+>   - porsi Freelancer = jumlah `bobot_nominal` milestone berstatus `Done` (model M5 hanya dibaca);
+>   - biaya Freelancer = `hitungBiaya(porsi, persen_biaya_freelancer)`;
+>   - biaya Klien ditahan = `hitungBiaya(porsi, persen_biaya_klien)`;
+>   - refund Klien (`porsi_klien`) = `total` − porsi − biaya Klien ditahan;
+>   - diterima Freelancer (dompet) = porsi − biaya Freelancer.
+>   - Diterima Freelancer + biaya Freelancer + biaya Klien ditahan + refund Klien = `total`. Pendapatan platform = biaya Freelancer + biaya Klien ditahan.
+>   - Contoh: harga 1.000.000, total 1.050.000, milestone Done 300.000 → dompet 285.000, biaya Freelancer 15.000, biaya Klien ditahan 15.000, refund Klien 735.000, pendapatan platform 30.000.
+> - **Keputusan komponen biaya**: `total` tagihan tidak sama dengan jumlah bobot milestone karena memuat biaya Klien. Biaya Freelancer tetap dipotong agar Freelancer tidak menerima lebih banyak lewat sengketa daripada lewat penyelesaian normal ("biaya Freelancer dipotong saat pelepasan", keputusan PM; pengguna/PIC 14 Desember 2026). Biaya Klien mengikuti aturan ACC PM Galih di atas (menggantikan rumus awal 14 Desember).
+> - **Penolakan**: porsi 0 (belum ada milestone `Done`) ditolak dengan arahan memakai Kembalikan Dana. Porsi = `nominal_proyek` ditolak dengan arahan memakai Lanjutkan Proyek. Porsi tidak pernah dapat menyamai `total` karena `total` memuat biaya Klien, sehingga batas "penuh" diukur terhadap `nominal_proyek` (keputusan pengguna). Bila semua milestone `Done` tetapi masih ada anggaran yang belum dialokasikan ke milestone, Bagi Dana tetap boleh dan sisa anggaran kembali ke Klien.
+> - **Transaksi**: satu `DB::transaction` dengan urutan lock proyek → invoice → laporan → milestone → dompet. Langkahnya: `ProyekService::hentikan()`, lalu `TagihanEscrowService::bagiDana()` (tagihan `Dibagi`, `waktu_kembali` diisi, `DompetService::kredit()` sebesar porsi bersih dengan mutasi tipe `kredit` dan keterangan "Bagi dana kendala proyek #X (tagihan #Y)"), lalu laporan `Selesai` dengan keputusan `Bagi Dana`. Kegagalan apa pun me-rollback seluruhnya. Keputusan kedua ditolak (laporan sudah `Selesai`, dan `bagiDana()` menolak tagihan selain `Dana Ditahan`). `mutasi_dompet.invoice_id` yang unik menjadi pengaman tambahan terhadap mutasi ganda.
+> - **Rincian tersimpan** di `laporan_kendala` (migrasi `2026_12_14_200001_add_bagi_dana_to_laporan_kendala_table`, lalu `2026_12_15_100001_add_bagi_biaya_klien_to_laporan_kendala_table`): `bagi_porsi_freelancer`, `bagi_biaya_freelancer`, `bagi_biaya_klien` (biaya Klien ditahan), `bagi_porsi_klien` (refund), dan `bagi_milestone` (snapshot id, judul, dan bobot milestone `Done`). Laporan Bagi Dana yang dibuat sebelum migrasi `2026_12_15_100001` (hanya di DB lokal, kebijakan lama) diisi `bagi_biaya_klien = 0.00`, sesuai yang benar-benar terjadi.
+> - **Audit**: `PUTUSKAN_LAPORAN_KENDALA` (data lama/baru termasuk `bagi_biaya_klien`, ditambah `kebijakan_biaya_klien` berisi kalimat aturan di atas) dan `BAGI_DANA_ESCROW` (status tagihan, rincian `bagi_dana` termasuk `biaya_klien_ditahan`, `kebijakan_biaya_klien`, `mutasi_id`). Timeline menampilkan "Dana dibagi ke Freelancer dan Klien".
+> - **PostgreSQL**: CHECK `invoice_status_check` ditambah `Dibagi`, CHECK `laporan_kendala_keputusan_check` ditambah `Bagi Dana`, dan CHECK baru `laporan_kendala_bagi_dana_check` (keputusan `Bagi Dana` ⇔ kelima kolom rincian terisi, porsi Freelancer dan porsi Klien > 0, biaya Freelancer dan biaya Klien ≥ 0; `bagi_biaya_klien` ditambahkan ke CHECK oleh migrasi `2026_12_15_100001`).
+> - **Tampilan**: halaman tinjau Admin menampilkan pratinjau nominal sebelum konfirmasi (dihitung ulang oleh server saat disimpan), atau alasan penolakan. Pratinjau dan rincian (komponen bersama `RincianBagiDanaTabel`) menampilkan baris terpisah: porsi Freelancer, biaya Freelancer, diterima Freelancer, biaya Klien ditahan, refund Klien, dan total, diikuti kalimat aturan biaya Klien. Rincian hasil tampil di laporan Klien/Freelancer, rincian tagihan, Pantau Escrow (badge, filter, dan ringkasan status `Dibagi`), serta riwayat mutasi dompet (badge `Dibagi`).
+> - **Dampak ke fitur lain Modul 6**: ringkasan dan filter Pantau Escrow membaca seluruh `StatusInvoice` sehingga `Dibagi` ikut otomatis. Arsip tagihan (revisi KE-23) tetap hanya untuk `Dibatalkan`; tagihan `Dibagi` juga punya mutasi dompet sehingga tetap ditolak. `lepasDana()` dan `kembalikanDana()` menolak tagihan `Dibagi`. Ringkasan dompet Admin "total dilepas" menghitung seluruh mutasi kredit, termasuk kredit Bagi Dana.
+> - **Urutan lock per jalur (review PM Galih, 15 Desember 2026)**: urutan global proyek → invoice → laporan → milestone → dompet, tidak pernah dibalik. Bagi Dana: proyek → invoice → laporan → milestone (`hitungBagiDana()` dengan `lockForUpdate`) → dompet (`DompetService::kredit()` di dalam `bagiDana()`). Kembalikan Dana: proyek → invoice → laporan. `lepasDana()`: proyek → invoice → dompet. Jalur M5 yang mengubah milestone (`MilestoneService`, `SubmissionService`) mengunci proyek lebih dulu, sehingga berantre di lock proyek dan tidak membentuk urutan terbalik. Dibuktikan tes PostgreSQL `test_urutan_lock_postgresql_keputusan_bagi_dana_dan_kembalikan_dana` (mencatat tabel pada query `FOR UPDATE`; di-skip di SQLite karena SQLite mengabaikan `FOR UPDATE`).
+> - **Uji konkurensi PostgreSQL** (`tests/Feature/Modul6/KonkurensiKeputusanKendalaTest.php`): proses PHP terpisah menguji Bagi Dana vs Bagi Dana, Bagi Dana vs Kembalikan Dana, dan konfirmasi akhir Klien vs masing-masing keputusan penghentian Admin. Pada dua skenario terakhir, PostgreSQL harus memperlihatkan kedua proses menunggu lock sebelum lock proyek dilepas. Tes memastikan keputusan Admin berlaku, konfirmasi Klien ditolak, dan tidak ada pelepasan dana kedua. Job `postgres-concurrency` menjalankannya di PostgreSQL 16. Suite SQLite melewati skenario konkurensi. Untuk lokal, pakai database QA loopback **baru dan kosong** dengan akhiran `_uji` atau `_test`; suite menjalankan `migrate`, bukan `migrate:fresh`:
+>   `APP_ENV=testing RUN_PG_KONKURENSI=1 DB_CONNECTION=pgsql DB_DATABASE=jobmate_ke23_uji PG_KONKURENSI_DATABASE=jobmate_ke23_uji php artisan test --filter=KonkurensiKeputusanKendalaTest --fail-on-skipped`
+> - **Rollback migrasi**: `down()` migrasi `2026_12_14_200001_add_bagi_dana_to_laporan_kendala_table` gagal dengan `RuntimeException` bila masih ada invoice `Dibagi` atau laporan `Bagi Dana`; `down()` migrasi `2026_12_15_100001_add_bagi_biaya_klien_to_laporan_kendala_table` gagal bila masih ada laporan `Bagi Dana`. Pesan menyebut jumlah datanya dan tidak ada data yang dihapus. Dibuktikan tes `test_rollback_migrasi_bagi_dana_ditolak_bila_masih_ada_data_bagi_dana` (SQLite dan PostgreSQL). Tanpa data Bagi Dana, rollback berjalan normal.
+> - **Batasan**: integrasi konfirmasi selesai M5 → `lepasDana()` dan alur refund lewat KE-20 belum tersambung (`lepasDana()` belum punya pemanggil di kode aplikasi). Revisi ini tidak mengerjakannya.
 
 ---
 

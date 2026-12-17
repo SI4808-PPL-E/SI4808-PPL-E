@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { dialog, inputan, kartu, teksSekunder, tombolGaris, tombolUtama } from '@/components/modul6/theme';
 import { KartuRingkasanDompet, type MutasiDompet, MutasiDompetTabel, type RingkasanDompet } from '@/components/pembayaran/mutasi-dompet-tabel';
 import { formatRupiah, type Paginated } from '@/components/pembayaran/tagihan-ui';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
@@ -41,14 +42,14 @@ export default function DompetFreelancer({ ringkasan, mutasi }: Props) {
     const digitRekening = form.data.rekening_tujuan.replace(/\D/g, '');
 
     return (
-        <JobMateProyekShell activeNav="proyek">
+        <JobMateProyekShell activeNav="proyek" themeVariant="arctic">
             <Head title="Dompet" />
 
             <div className="mx-auto w-full max-w-[1080px] flex-1 px-5 pt-6 pb-16 sm:px-8">
                 <div className="flex flex-col gap-6">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">Dompet</h1>
-                        <p className="mt-1 text-sm text-[#5A6270]">
+                        <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">Dompet</h1>
+                        <p className={`mt-1 text-sm ${teksSekunder}`}>
                             Dana proyek masuk ke dompet setelah Klien mengonfirmasi penyelesaian, sudah dipotong biaya layanan Freelancer. Penarikan
                             saldo bersifat simulasi.
                         </p>
@@ -56,28 +57,32 @@ export default function DompetFreelancer({ ringkasan, mutasi }: Props) {
 
                     <KartuRingkasanDompet ringkasan={ringkasan} />
 
-                    <section className="rounded-xl border border-[#E5E7EB] bg-white p-5">
-                        <h2 className="text-sm font-semibold text-[#0F1115]">Tarik Saldo (Simulasi)</h2>
+                    <section className={`${kartu} p-5 sm:p-6`}>
+                        <h2 className="text-base font-semibold">Tarik Saldo (Simulasi)</h2>
                         {saldoKosong ? (
-                            <p className="mt-2 text-sm text-[#5A6270]">Saldo Anda masih kosong. Penarikan dapat dilakukan setelah ada dana masuk.</p>
+                            <p className={`mt-2 text-sm ${teksSekunder}`}>
+                                Saldo Anda masih kosong. Penarikan dapat dilakukan setelah ada dana masuk.
+                            </p>
                         ) : (
                             <form onSubmit={bukaKonfirmasi} className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
                                 <div className="grid gap-1.5">
                                     <Label htmlFor="nominal">Nominal (Rp)</Label>
                                     <Input
                                         id="nominal"
+                                        className={inputan}
                                         inputMode="decimal"
                                         placeholder="Contoh: 250000"
                                         value={form.data.nominal}
                                         onChange={(e) => form.setData('nominal', e.target.value)}
                                     />
-                                    <span className="text-xs text-[#5A6270]">Maksimal {formatRupiah(ringkasan.saldo)}</span>
+                                    <span className={`text-xs ${teksSekunder}`}>Maksimal {formatRupiah(ringkasan.saldo)}</span>
                                     <InputError message={form.errors.nominal} />
                                 </div>
                                 <div className="grid gap-1.5">
                                     <Label htmlFor="rekening_tujuan">Rekening tujuan</Label>
                                     <Input
                                         id="rekening_tujuan"
+                                        className={inputan}
                                         inputMode="numeric"
                                         placeholder="Nomor rekening"
                                         value={form.data.rekening_tujuan}
@@ -85,7 +90,7 @@ export default function DompetFreelancer({ ringkasan, mutasi }: Props) {
                                     />
                                     <InputError message={form.errors.rekening_tujuan ?? form.errors.konfirmasi} />
                                 </div>
-                                <Button type="submit" className="sm:mt-[22px]" disabled={formBelumLengkap || form.processing}>
+                                <Button type="submit" className={`sm:mt-[22px] ${tombolUtama}`} disabled={formBelumLengkap || form.processing}>
                                     Tarik Saldo
                                 </Button>
                             </form>
@@ -93,7 +98,7 @@ export default function DompetFreelancer({ ringkasan, mutasi }: Props) {
                     </section>
 
                     <section className="flex flex-col gap-3">
-                        <h2 className="text-sm font-semibold text-[#0F1115]">Riwayat Mutasi</h2>
+                        <h2 className="text-base font-semibold">Riwayat Mutasi</h2>
                         <MutasiDompetTabel
                             mutasi={mutasi}
                             tautanTagihan
@@ -104,19 +109,19 @@ export default function DompetFreelancer({ ringkasan, mutasi }: Props) {
             </div>
 
             <Dialog open={konfirmasiTerbuka} onOpenChange={(buka) => !buka && !form.processing && setKonfirmasiTerbuka(false)}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className={`${dialog} sm:max-w-md`}>
                     <DialogHeader>
                         <DialogTitle>Tarik saldo?</DialogTitle>
-                        <DialogDescription>
+                        <DialogDescription className={teksSekunder}>
                             Saldo sebesar {formatRupiah(form.data.nominal)} akan ditarik (simulasi) ke rekening ****{digitRekening.slice(-4)}.
                             Tindakan ini tidak dapat dibatalkan.
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
-                        <Button variant="outline" disabled={form.processing} onClick={() => setKonfirmasiTerbuka(false)}>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button variant="outline" className={tombolGaris} disabled={form.processing} onClick={() => setKonfirmasiTerbuka(false)}>
                             Kembali
                         </Button>
-                        <Button disabled={form.processing} onClick={tarik}>
+                        <Button className={tombolUtama} disabled={form.processing} onClick={tarik}>
                             {form.processing ? 'Memproses...' : 'Ya, tarik saldo'}
                         </Button>
                     </DialogFooter>

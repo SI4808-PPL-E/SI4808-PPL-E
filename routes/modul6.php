@@ -66,11 +66,15 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['role:Klien'])->group(function () {
         Route::post('/tagihan/{invoice}/setor', [TagihanController::class, 'setor'])->name('tagihan.setor');
         Route::patch('/tagihan/{invoice}/batal', [TagihanController::class, 'batal'])->name('tagihan.batal');
+        // Revisi PBI-M6-03 — Klien mengarsipkan tagihan Dibatalkan miliknya
+        Route::patch('/tagihan/{invoice}/arsip', [TagihanController::class, 'arsip'])->name('tagihan.arsip');
     });
 
-    // PBI-M6-03 — Pemantauan escrow (khusus Admin, read-only)
+    // PBI-M6-03 — Pemantauan escrow, arsip, dan pemulihan tagihan (khusus Admin)
     Route::middleware(['role:Admin'])->group(function () {
         Route::get('/admin/escrow', [AdminEscrowController::class, 'index'])->name('admin.escrow.index');
+        Route::patch('/admin/escrow/{invoice}/arsip', [AdminEscrowController::class, 'arsip'])->name('admin.escrow.arsip');
+        Route::patch('/admin/escrow/{invoice}/pulihkan', [AdminEscrowController::class, 'pulihkan'])->name('admin.escrow.pulihkan');
     });
 
     // PBI-M6-04 — Dompet virtual Freelancer: saldo, riwayat mutasi, tarik saldo (UC-30).

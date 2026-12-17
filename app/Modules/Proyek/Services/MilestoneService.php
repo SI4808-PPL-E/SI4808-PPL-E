@@ -77,6 +77,12 @@ class MilestoneService
 
             $milestone = $lockedProyek->milestones()->findOrFail($milestone->getKey());
 
+            if ($milestone->kriteria_penerimaan !== null && $milestone->submissions()->exists()) {
+                throw ValidationException::withMessages([
+                    'milestone' => 'Milestone dari rencana yang sudah memiliki bukti tidak dapat diubah.',
+                ]);
+            }
+
             $otherMilestonesSum = (string) $lockedProyek->milestones()
                 ->where('id', '!=', $milestone->id)
                 ->sum('bobot_nominal');
