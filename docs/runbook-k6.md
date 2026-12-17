@@ -14,9 +14,9 @@ python tests/Load/run.py arrival --opcache on
 
 Gunakan `--k6` jika binary tidak ada di `PATH`, atau `--port` untuk empat port lokal yang berbeda. Jangan jalankan perbandingan kinerja secara bersamaan. Runner memastikan status OPcache benar pada semua proses PHP sebelum menembakkan beban. Password acak dipakai untuk login QA per VU dan tidak disimpan di artefak. Output `summary.json` dan log ada di direktori QA yang dicetak runner, di dalam metadata Git.
 
-- `smoke`: tiga VU, enam halaman per VU. Memastikan semua 15 kombinasi rute/peran terjangkau dan halaman Inertia sukses.
+- `smoke`: tiga VU, enam halaman per VU. Uji gagal bila salah satu dari 15 kombinasi rute/peran tidak mendapat sampel atau halaman Inertia tidak sukses.
 - `arrival`: target **6 request baca/detik selama 25 detik**, maksimal 24 VU. Login terjadi sebelum fase terukur. Tingkat drop dan p95 diuji masing-masing terhadap `0` dan `2.000 ms`. Ini batas diagnostik QA, bukan SLO. Exit k6 `99` berarti batas uji tidak tercapai, termasuk saat respons yang selesai semuanya 200 tetapi sebagian iterasi tidak bisa dimulai.
-- Baca `dropped_iterations` bersama p95 `qa_http_ms`, `qa_app_ms`, `qa_sql_ms`, dan jumlah pemeriksaan berhasil. Jangan membandingkan latensi tanpa memeriksa berapa banyak request yang dijadwalkan tetapi tidak dijalankan. Durasi PHP dan SQL bukan pengukuran antrean yang presisi.
+- Baca `dropped_iterations` bersama p95 `qa_http_ms`, `qa_app_ms`, `qa_sql_ms`, tingkat kegagalan baca, dan `route_samples` dari ringkasan. Profil `arrival` melaporkan distribusi rute yang benar-benar dijalankan; hanya `smoke` menjamin cakupan semua rute. Bandingkan latensi hanya jika jumlah drop dan distribusi rutenya sebanding. Durasi PHP dan SQL bukan pengukuran antrean yang presisi.
 
 ## Sebelum uji staging
 
