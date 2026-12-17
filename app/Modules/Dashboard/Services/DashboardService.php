@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Shared\Services;
+namespace App\Modules\Dashboard\Services;
 
 use App\Models\User;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
