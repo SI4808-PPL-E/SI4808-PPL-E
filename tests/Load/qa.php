@@ -45,6 +45,16 @@ if (! $app->environment('testing') || $db->getDriverName() !== 'pgsql'
 }
 
 if ($web) {
+    if (getenv('JOBMATE_LOAD_BROWSER') === '1') {
+        $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        $public = $root.DIRECTORY_SEPARATOR.'public';
+        $asset = is_string($uri) ? realpath($public.rawurldecode($uri)) : false;
+        if ($asset !== false && str_starts_with($asset, $public.DIRECTORY_SEPARATOR) && is_file($asset)
+            && preg_match('/\.(?:css|js|svg|ico|png|webp|jpe?g|woff2?)\z/i', $asset)) {
+            return false;
+        }
+    }
+
     $sqlMs = 0;
     DB::listen(static function ($query) use (&$sqlMs): void {
         $sqlMs += $query->time;

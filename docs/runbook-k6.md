@@ -23,3 +23,5 @@ Gunakan `--k6` jika binary tidak ada di `PATH`, atau `--port` untuk empat port l
 Periksa OPcache di runtime yang menerima HTTP (misalnya PHP-FPM), bukan hanya output `php -i` CLI. Konfirmasi cache aktif, tidak penuh atau sering restart, serta proses memuat artefak rilis terbaru setelah deploy. Catat jumlah worker, antrean/backlog, CPU, memori, dan koneksi database. Bandingkan run berulang dengan fixture dan beban yang sama sebelum mengubah jumlah worker, indeks, atau konfigurasi cache.
 
 Runner ini sengaja tidak menargetkan staging. Untuk uji staging gunakan konfigurasi terpisah yang ditinjau tim, data sintetis, batas lalu lintas yang disepakati, dan telemetri staging. Skenario baca tidak menguji konkurensi atau integritas transaksi escrow; jalankan pengujian PostgreSQL konkurensi terpisah.
+
+Untuk mengukur navigasi dan tata letak di Chromium, gunakan [smoke browser](runbook-browser-smoke.md) yang memakai fixture QA yang sama.
