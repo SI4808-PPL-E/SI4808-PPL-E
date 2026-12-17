@@ -12,6 +12,7 @@ use App\Modules\Profil\Models\TingkatPengalaman;
 use App\Modules\Shared\Enums\StatusAkun;
 use App\Modules\Shared\Services\LogAktivitasService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,14 @@ class TalentaService
      * @var list<string>
      */
     public const STATUS_VERIFIKASI_DITERIMA = ['Approved', 'Verified', 'Terverifikasi'];
+
+    private const FILTER_KEY_QUERY = 'q';
+
+    private const FILTER_KEY_TINGKAT = 'tingkat';
+
+    private const FILTER_KEY_SKILL = 'skill';
+
+    private const FILTER_KEY_SORT = 'sort';
 
     public function __construct(
         protected LogAktivitasService $logAktivitasService
@@ -83,129 +92,27 @@ class TalentaService
      */
     public function telusuriTalenta(KlienProfile $klien, array $filters = [], int $perPage = 12): array
     {
-        $hasKeahlianTables = Schema::hasTable('keahlian') && Schema::hasTable('freelancer_keahlian');
-        $hasUlasanTable = Schema::hasTable('ulasan');
+        $hasKeahlianTables = $this->hasKeahlianTables();
+        $hasUlasanTable = $this->hasUlasanTable();
 
-        $eagerLoads = ['user', 'tingkatPengalaman'];
-        if ($hasKeahlianTables) {
-            $eagerLoads['keahlian'] = fn ($q) => $q->where('aktif', true)->orderBy('nama');
-        }
-
-        $query = FreelancerProfile::query()
-            ->with($eagerLoads)
-            ->join('users', 'freelancer_profiles.user_id', '=', 'users.id')
-            ->where('users.status', StatusAkun::AKTIF->value)
-            ->whereIn('freelancer_profiles.status_verifikasi', self::STATUS_VERIFIKASI_DITERIMA);
-
-        if ($hasUlasanTable) {
-            $ratingSubquery = DB::table('ulasan')
-                ->whereNull('deleted_at')
-                ->select('penerima_id')
-                ->selectRaw('AVG(rating) as avg_rating')
-                ->selectRaw('COUNT(*) as total_ulasan')
-                ->groupBy('penerima_id');
-
-            $query->leftJoinSub($ratingSubquery, 'rating_stats', 'users.id', '=', 'rating_stats.penerima_id')
-                ->select(
-                    'freelancer_profiles.*',
-                    DB::raw('COALESCE(rating_stats.avg_rating, 0) as avg_rating'),
-                    DB::raw('COALESCE(rating_stats.total_ulasan, 0) as total_ulasan')
-                );
-        } else {
-            $query->select('freelancer_profiles.*');
-        }
-
-        // Pencarian kata kunci (nama Freelancer / ringkasan bio)
-        if (! empty($filters['q'])) {
-            $q = mb_strtolower(trim((string) $filters['q']));
-            $query->where(function (Builder $builder) use ($q) {
-                $builder->whereRaw('LOWER(users.name) LIKE ?', ["%{$q}%"])
-                    ->orWhereRaw('LOWER(COALESCE(freelancer_profiles.bio, \'\')) LIKE ?', ["%{$q}%"]);
-            });
-        }
-
-        // Filter tingkat pengalaman
-        if (! empty($filters['tingkat'])) {
-            $tingkat = $filters['tingkat'];
-            if (is_numeric($tingkat)) {
-                $query->where('freelancer_profiles.tingkat_id', (int) $tingkat);
-            } else {
-                $query->whereHas('tingkatPengalaman', function (Builder $tQuery) use ($tingkat) {
-                    $tQuery->whereRaw('LOWER(nama) = ?', [mb_strtolower((string) $tingkat)]);
-                });
-            }
-        }
-
-        // Filter keahlian / skill tags (fallback aman jika tabel belum tersedia)
-        if (! empty($filters['skill']) && $hasKeahlianTables) {
-            $skill = $filters['skill'];
-            $query->whereHas('keahlian', function (Builder $kQuery) use ($skill) {
-                $kQuery->where('keahlian.aktif', true);
-                if (is_numeric($skill)) {
-                    $kQuery->where('keahlian.id', (int) $skill);
-                } else {
-                    $kQuery->whereRaw('LOWER(keahlian.nama) = ?', [mb_strtolower((string) $skill)]);
-                }
-            });
-        }
-
-        // Pengurutan
-        $sort = $filters['sort'] ?? 'terbaru';
-        if ($sort === 'rating_tertinggi' && $hasUlasanTable) {
-            $query->orderByRaw('COALESCE(rating_stats.avg_rating, 0) DESC, COALESCE(rating_stats.total_ulasan, 0) DESC')
-                ->orderByDesc('freelancer_profiles.created_at');
-        } elseif ($sort === 'pengalaman_terbanyak') {
-            $query->orderByDesc('freelancer_profiles.total_bulan_pengalaman')
-                ->orderByDesc('freelancer_profiles.created_at');
-        } else {
-            $query->orderByDesc('freelancer_profiles.created_at');
-        }
-
+        $query = $this->buildTelusuriQuery($filters, $hasKeahlianTables, $hasUlasanTable);
         $paginator = $query->paginate($perPage)->withQueryString();
         $profileIds = $paginator->getCollection()->pluck('id')->all();
+        $shortlistMap = $this->fetchShortlistMap($klien->id, $profileIds);
+        $hasInviteRoute = $this->hasInviteRoute();
 
-        // Batch ambil daftar shortlist milik Klien untuk mencegah N+1
-        $shortlistMap = [];
-        if (! empty($profileIds)) {
-            $shortlistMap = TalentaTersimpan::query()
-                ->where('klien_profile_id', $klien->id)
-                ->whereIn('freelancer_profile_id', $profileIds)
-                ->pluck('id', 'freelancer_profile_id')
-                ->toArray();
-        }
-
-        $hasInviteRoute = Route::has('lamaran.undangan.buat');
-
-        $items = $paginator->getCollection()->map(function (FreelancerProfile $profile) use ($shortlistMap, $hasKeahlianTables, $hasUlasanTable, $hasInviteRoute) {
-            $user = $profile->user;
-            $jumlahUlasan = $hasUlasanTable ? (int) ($profile->getAttribute('total_ulasan') ?? 0) : 0;
-            $rataRata = ($hasUlasanTable && $jumlahUlasan > 0)
-                ? round((float) $profile->getAttribute('avg_rating'), 1)
-                : 0.0;
-
-            return [
-                'id' => $profile->id,
-                'user_id' => $profile->user_id,
-                'nama' => $user?->name ?? 'Talenta',
-                'foto_url' => $profile->foto_path ? route('freelancer-profile.public-photo', $profile->id) : null,
-                'bio' => $profile->bio ?? '',
-                'status_verifikasi' => $profile->status_verifikasi,
-                'total_bulan_pengalaman' => (int) $profile->total_bulan_pengalaman,
-                'tingkat_pengalaman' => $profile->tingkatPengalaman ? [
-                    'id' => $profile->tingkatPengalaman->id,
-                    'nama' => $profile->tingkatPengalaman->nama,
-                ] : null,
-                'keahlian' => $hasKeahlianTables
-                    ? $profile->keahlian->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values()->all()
-                    : [],
-                'rata_rata_rating' => $rataRata,
-                'jumlah_ulasan' => $jumlahUlasan,
-                'is_shortlisted' => isset($shortlistMap[$profile->id]),
-                'shortlist_id' => $shortlistMap[$profile->id] ?? null,
-                'profil_url' => route('freelancer-profile.show', $profile->user_id),
-                'undang_url' => $hasInviteRoute ? route('lamaran.undangan.buat', $profile->user_id) : null,
-            ];
-        });
+        $items = $paginator->getCollection()->map(
+            fn (FreelancerProfile $profile) => $this->formatTalentaItem(
+                $profile,
+                $hasKeahlianTables,
+                [
+                    'extract_rating' => $hasUlasanTable,
+                    'is_shortlisted' => isset($shortlistMap[$profile->id]),
+                    'shortlist_id' => $shortlistMap[$profile->id] ?? null,
+                    'undang_url' => $hasInviteRoute ? route('lamaran.undangan.buat', $profile->user_id) : null,
+                ]
+            )
+        );
 
         return [
             'data' => $items->values()->all(),
@@ -224,49 +131,16 @@ class TalentaService
      */
     public function getShortlistKlien(KlienProfile $klien, array $filters = []): array
     {
-        $hasKeahlianTables = Schema::hasTable('keahlian') && Schema::hasTable('freelancer_keahlian');
-        $hasUlasanTable = Schema::hasTable('ulasan');
+        $hasKeahlianTables = $this->hasKeahlianTables();
+        $hasUlasanTable = $this->hasUlasanTable();
 
-        $profileRelations = ['freelancerProfile.user', 'freelancerProfile.tingkatPengalaman'];
-        if ($hasKeahlianTables) {
-            $profileRelations['freelancerProfile.keahlian'] = fn ($q) => $q->where('aktif', true)->orderBy('nama');
-        }
-
-        $items = TalentaTersimpan::with($profileRelations)
+        $items = TalentaTersimpan::with($this->buildShortlistRelations($hasKeahlianTables))
             ->where('klien_profile_id', $klien->id)
             ->latest('created_at')
             ->get();
 
-        // Batch query agregat rating agar bebas N+1
-        $ratingMap = [];
-        if ($hasUlasanTable && $items->isNotEmpty()) {
-            $userIds = $items
-                ->map(fn (TalentaTersimpan $item) => $item->freelancerProfile?->user_id)
-                ->filter()
-                ->unique()
-                ->values()
-                ->all();
-
-            if (! empty($userIds)) {
-                $ratingRows = DB::table('ulasan')
-                    ->whereNull('deleted_at')
-                    ->whereIn('penerima_id', $userIds)
-                    ->groupBy('penerima_id')
-                    ->select('penerima_id')
-                    ->selectRaw('AVG(rating) as avg_rating')
-                    ->selectRaw('COUNT(*) as total_ulasan')
-                    ->get();
-
-                foreach ($ratingRows as $row) {
-                    $ratingMap[$row->penerima_id] = [
-                        'rata_rata' => round((float) $row->avg_rating, 1),
-                        'jumlah' => (int) $row->total_ulasan,
-                    ];
-                }
-            }
-        }
-
-        $hasInviteRoute = Route::has('lamaran.undangan.buat');
+        $ratingMap = $hasUlasanTable ? $this->fetchRatingMapForShortlist($items) : [];
+        $hasInviteRoute = $this->hasInviteRoute();
 
         $transformed = $items->map(function (TalentaTersimpan $item) use ($ratingMap, $hasKeahlianTables, $hasInviteRoute) {
             $profile = $item->freelancerProfile;
@@ -278,6 +152,10 @@ class TalentaService
                 ? $ratingMap[$profile->user_id]
                 : ['rata_rata' => 0.0, 'jumlah' => 0];
 
+            $undangUrl = ($hasInviteRoute && $isAkunAktif && $isTerverifikasi && $profile)
+                ? route('lamaran.undangan.buat', $profile->user_id)
+                : null;
+
             return [
                 'id' => $item->id,
                 'freelancer_profile_id' => $item->freelancer_profile_id,
@@ -285,41 +163,24 @@ class TalentaService
                 'disimpan_pada' => $item->created_at?->diffForHumans() ?? 'Baru saja',
                 'is_akun_aktif' => $isAkunAktif,
                 'status_akun' => $user?->status?->value ?? 'Nonaktif',
-                'talenta' => $profile ? [
-                    'id' => $profile->id,
-                    'user_id' => $profile->user_id,
-                    'nama' => $user?->name ?? 'Talenta',
-                    'foto_url' => $profile->foto_path ? route('freelancer-profile.public-photo', $profile->id) : null,
-                    'bio' => $profile->bio ?? '',
-                    'status_verifikasi' => $profile->status_verifikasi,
-                    'is_terverifikasi' => $isTerverifikasi,
-                    'total_bulan_pengalaman' => (int) $profile->total_bulan_pengalaman,
-                    'tingkat_pengalaman' => $profile->tingkatPengalaman ? [
-                        'id' => $profile->tingkatPengalaman->id,
-                        'nama' => $profile->tingkatPengalaman->nama,
-                    ] : null,
-                    'keahlian' => $hasKeahlianTables
-                        ? $profile->keahlian->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values()->all()
-                        : [],
-                    'rata_rata_rating' => $ratingInfo['rata_rata'],
-                    'jumlah_ulasan' => $ratingInfo['jumlah'],
-                    'profil_url' => route('freelancer-profile.show', $profile->user_id),
-                    'undang_url' => ($hasInviteRoute && $isAkunAktif && $isTerverifikasi)
-                        ? route('lamaran.undangan.buat', $profile->user_id)
-                        : null,
-                ] : null,
+                'talenta' => $profile ? $this->formatTalentaItem(
+                    $profile,
+                    $hasKeahlianTables,
+                    [
+                        'is_terverifikasi' => $isTerverifikasi,
+                        'rata_rata_rating' => $ratingInfo['rata_rata'],
+                        'jumlah_ulasan' => $ratingInfo['jumlah'],
+                        'undang_url' => $undangUrl,
+                    ]
+                ) : null,
             ];
         });
 
-        if (! empty($filters['q'])) {
-            $q = mb_strtolower(trim((string) $filters['q']));
-            $transformed = $transformed->filter(function (array $item) use ($q) {
-                $nama = mb_strtolower((string) ($item['talenta']['nama'] ?? ''));
-                $bio = mb_strtolower((string) ($item['talenta']['bio'] ?? ''));
-                $catatan = mb_strtolower((string) ($item['catatan'] ?? ''));
-
-                return str_contains($nama, $q) || str_contains($bio, $q) || str_contains($catatan, $q);
-            });
+        $keyword = $this->normalizeSearchKeyword($filters);
+        if ($keyword !== null) {
+            $transformed = $transformed->filter(
+                fn (array $item) => $this->matchesShortlistKeyword($item, $keyword)
+            );
         }
 
         return $transformed->values()->all();
@@ -355,23 +216,8 @@ class TalentaService
                 ];
             }
 
-            $shortlist = TalentaTersimpan::firstOrCreate(
-                [
-                    'klien_profile_id' => $klien->id,
-                    'freelancer_profile_id' => $freelancer->id,
-                ],
-                [
-                    'catatan' => $catatan,
-                ]
-            );
-
-            $this->logAktivitasService->catat(
-                $klien->user_id,
-                'menyimpan_talenta_shortlist',
-                $shortlist,
-                null,
-                $shortlist->toArray()
-            );
+            $shortlist = $this->findOrCreateShortlist($klien->id, $freelancer->id, $catatan);
+            $this->catatLogPenyimpananShortlist($klien->user_id, $shortlist);
 
             return [
                 'status' => 'added',
@@ -388,24 +234,10 @@ class TalentaService
     public function simpanShortlistIdempoten(KlienProfile $klien, FreelancerProfile $freelancer, ?string $catatan = null): array
     {
         return DB::transaction(function () use ($klien, $freelancer, $catatan) {
-            $shortlist = TalentaTersimpan::firstOrCreate(
-                [
-                    'klien_profile_id' => $klien->id,
-                    'freelancer_profile_id' => $freelancer->id,
-                ],
-                [
-                    'catatan' => $catatan,
-                ]
-            );
+            $shortlist = $this->findOrCreateShortlist($klien->id, $freelancer->id, $catatan);
 
             if ($shortlist->wasRecentlyCreated) {
-                $this->logAktivitasService->catat(
-                    $klien->user_id,
-                    'menyimpan_talenta_shortlist',
-                    $shortlist,
-                    null,
-                    $shortlist->toArray()
-                );
+                $this->catatLogPenyimpananShortlist($klien->user_id, $shortlist);
 
                 return [
                     'status' => 'added',
@@ -427,9 +259,7 @@ class TalentaService
      */
     public function updateCatatan(KlienProfile $klien, TalentaTersimpan $shortlist, ?string $catatan): TalentaTersimpan
     {
-        if ($shortlist->klien_profile_id !== $klien->id) {
-            abort(403, 'Akses ditolak: Anda tidak memiliki wewenang atas shortlist ini.');
-        }
+        $this->assertKepemilikanShortlist($klien, $shortlist);
 
         $dataLama = $shortlist->toArray();
         $shortlist->update(['catatan' => $catatan]);
@@ -450,9 +280,7 @@ class TalentaService
      */
     public function hapusShortlist(KlienProfile $klien, TalentaTersimpan $shortlist): void
     {
-        if ($shortlist->klien_profile_id !== $klien->id) {
-            abort(403, 'Akses ditolak: Anda tidak memiliki wewenang atas shortlist ini.');
-        }
+        $this->assertKepemilikanShortlist($klien, $shortlist);
 
         $dataLama = $shortlist->toArray();
         $shortlistId = $shortlist->id;
@@ -469,5 +297,304 @@ class TalentaService
             $dataLama,
             null
         );
+    }
+
+    private function hasKeahlianTables(): bool
+    {
+        return Schema::hasTable('keahlian') && Schema::hasTable('freelancer_keahlian');
+    }
+
+    private function hasUlasanTable(): bool
+    {
+        return Schema::hasTable('ulasan');
+    }
+
+    private function hasInviteRoute(): bool
+    {
+        return Route::has('lamaran.undangan.buat');
+    }
+
+    private function buildKeahlianEagerLoad(): \Closure
+    {
+        return fn ($q) => $q->where('aktif', true)->orderBy('nama');
+    }
+
+    private function buildTelusuriQuery(array $filters, bool $hasKeahlianTables, bool $hasUlasanTable): Builder
+    {
+        $eagerLoads = ['user', 'tingkatPengalaman'];
+        if ($hasKeahlianTables) {
+            $eagerLoads['keahlian'] = $this->buildKeahlianEagerLoad();
+        }
+
+        $query = FreelancerProfile::query()
+            ->with($eagerLoads)
+            ->join('users', 'freelancer_profiles.user_id', '=', 'users.id')
+            ->where('users.status', StatusAkun::AKTIF->value)
+            ->whereIn('freelancer_profiles.status_verifikasi', self::STATUS_VERIFIKASI_DITERIMA);
+
+        if ($hasUlasanTable) {
+            $query->leftJoinSub($this->buildRatingAggregateQuery(), 'rating_stats', 'users.id', '=', 'rating_stats.penerima_id')
+                ->select(
+                    'freelancer_profiles.*',
+                    DB::raw('COALESCE(rating_stats.avg_rating, 0) as avg_rating'),
+                    DB::raw('COALESCE(rating_stats.total_ulasan, 0) as total_ulasan')
+                );
+        } else {
+            $query->select('freelancer_profiles.*');
+        }
+
+        $this->applyTelusuriFilters($query, $filters, $hasKeahlianTables);
+        $this->applyTelusuriSorting($query, (string) ($filters[self::FILTER_KEY_SORT] ?? 'terbaru'), $hasUlasanTable);
+
+        return $query;
+    }
+
+    private function buildRatingAggregateQuery(): QueryBuilder
+    {
+        return DB::table('ulasan')
+            ->whereNull('deleted_at')
+            ->select('penerima_id')
+            ->selectRaw('AVG(rating) as avg_rating')
+            ->selectRaw('COUNT(*) as total_ulasan')
+            ->groupBy('penerima_id');
+    }
+
+    private function applyTelusuriFilters(Builder $query, array $filters, bool $hasKeahlianTables): void
+    {
+        $keyword = $this->normalizeSearchKeyword($filters);
+        if ($keyword !== null) {
+            $query->where(function (Builder $builder) use ($keyword) {
+                $builder->whereRaw('LOWER(users.name) LIKE ?', ["%{$keyword}%"])
+                    ->orWhereRaw('LOWER(COALESCE(freelancer_profiles.bio, \'\')) LIKE ?', ["%{$keyword}%"]);
+            });
+        }
+
+        if (! empty($filters[self::FILTER_KEY_TINGKAT])) {
+            $tingkat = $filters[self::FILTER_KEY_TINGKAT];
+            if (is_numeric($tingkat)) {
+                $query->where('freelancer_profiles.tingkat_id', (int) $tingkat);
+            } else {
+                $query->whereHas('tingkatPengalaman', function (Builder $tQuery) use ($tingkat) {
+                    $tQuery->whereRaw('LOWER(nama) = ?', [mb_strtolower((string) $tingkat)]);
+                });
+            }
+        }
+
+        if (! empty($filters[self::FILTER_KEY_SKILL]) && $hasKeahlianTables) {
+            $skill = $filters[self::FILTER_KEY_SKILL];
+            $query->whereHas('keahlian', function (Builder $kQuery) use ($skill) {
+                $kQuery->where('keahlian.aktif', true);
+                if (is_numeric($skill)) {
+                    $kQuery->where('keahlian.id', (int) $skill);
+                } else {
+                    $kQuery->whereRaw('LOWER(keahlian.nama) = ?', [mb_strtolower((string) $skill)]);
+                }
+            });
+        }
+    }
+
+    private function applyTelusuriSorting(Builder $query, string $sort, bool $hasUlasanTable): void
+    {
+        if ($sort === 'rating_tertinggi' && $hasUlasanTable) {
+            $query->orderByRaw('COALESCE(rating_stats.avg_rating, 0) DESC, COALESCE(rating_stats.total_ulasan, 0) DESC')
+                ->orderByDesc('freelancer_profiles.created_at');
+        } elseif ($sort === 'pengalaman_terbanyak') {
+            $query->orderByDesc('freelancer_profiles.total_bulan_pengalaman')
+                ->orderByDesc('freelancer_profiles.created_at');
+        } else {
+            $query->orderByDesc('freelancer_profiles.created_at');
+        }
+    }
+
+    /**
+     * @param  array<int, int|string>  $profileIds
+     * @return array<int|string, int|string>
+     */
+    private function fetchShortlistMap(int|string $klienId, array $profileIds): array
+    {
+        if ($profileIds === []) {
+            return [];
+        }
+
+        return TalentaTersimpan::query()
+            ->where('klien_profile_id', $klienId)
+            ->whereIn('freelancer_profile_id', $profileIds)
+            ->pluck('id', 'freelancer_profile_id')
+            ->toArray();
+    }
+
+    private function buildShortlistRelations(bool $hasKeahlianTables): array
+    {
+        $relations = ['freelancerProfile.user', 'freelancerProfile.tingkatPengalaman'];
+        if ($hasKeahlianTables) {
+            $relations['freelancerProfile.keahlian'] = $this->buildKeahlianEagerLoad();
+        }
+
+        return $relations;
+    }
+
+    /**
+     * @param  Collection<int, TalentaTersimpan>  $items
+     * @return array<int|string, array{rata_rata: float, jumlah: int}>
+     */
+    private function fetchRatingMapForShortlist(Collection $items): array
+    {
+        if ($items->isEmpty()) {
+            return [];
+        }
+
+        $userIds = $items
+            ->map(fn (TalentaTersimpan $item) => $item->freelancerProfile?->user_id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($userIds === []) {
+            return [];
+        }
+
+        $ratingRows = $this->buildRatingAggregateQuery()
+            ->whereIn('penerima_id', $userIds)
+            ->get();
+
+        $ratingMap = [];
+        foreach ($ratingRows as $row) {
+            $ratingMap[$row->penerima_id] = [
+                'rata_rata' => round((float) $row->avg_rating, 1),
+                'jumlah' => (int) $row->total_ulasan,
+            ];
+        }
+
+        return $ratingMap;
+    }
+
+    /**
+     * @param  array{
+     *     extract_rating?: bool,
+     *     is_shortlisted?: bool,
+     *     shortlist_id?: int|string|null,
+     *     undang_url?: string|null,
+     *     is_terverifikasi?: bool|null,
+     *     rata_rata_rating?: float,
+     *     jumlah_ulasan?: int
+     * }  $options
+     */
+    private function formatTalentaItem(
+        FreelancerProfile $profile,
+        bool $hasKeahlianTables,
+        array $options = []
+    ): array {
+        $extractRating = (bool) ($options['extract_rating'] ?? false);
+        $jumlahUlasan = $extractRating
+            ? (int) ($profile->getAttribute('total_ulasan') ?? 0)
+            : (int) ($options['jumlah_ulasan'] ?? 0);
+        $rataRata = $extractRating
+            ? ($jumlahUlasan > 0 ? round((float) $profile->getAttribute('avg_rating'), 1) : 0.0)
+            : (float) ($options['rata_rata_rating'] ?? 0.0);
+
+        $item = [
+            'id' => $profile->id,
+            'user_id' => $profile->user_id,
+            'nama' => $profile->user?->name ?? 'Talenta',
+            'foto_url' => $profile->foto_path ? route('freelancer-profile.public-photo', $profile->id) : null,
+            'bio' => $profile->bio ?? '',
+            'status_verifikasi' => $profile->status_verifikasi,
+            'total_bulan_pengalaman' => (int) $profile->total_bulan_pengalaman,
+            'tingkat_pengalaman' => $this->formatTingkatPengalaman($profile),
+            'keahlian' => $this->formatKeahlianList($profile, $hasKeahlianTables),
+            'rata_rata_rating' => $rataRata,
+            'jumlah_ulasan' => $jumlahUlasan,
+            'profil_url' => route('freelancer-profile.show', $profile->user_id),
+            'undang_url' => $options['undang_url'] ?? null,
+        ];
+
+        if (array_key_exists('is_terverifikasi', $options) && $options['is_terverifikasi'] !== null) {
+            return ['is_terverifikasi' => (bool) $options['is_terverifikasi']] + $item;
+        }
+
+        $item['is_shortlisted'] = (bool) ($options['is_shortlisted'] ?? false);
+        $item['shortlist_id'] = $options['shortlist_id'] ?? null;
+
+        return $item;
+    }
+
+    private function formatTingkatPengalaman(FreelancerProfile $profile): ?array
+    {
+        $tingkat = $profile->tingkatPengalaman;
+
+        return $tingkat ? [
+            'id' => $tingkat->id,
+            'nama' => $tingkat->nama,
+        ] : null;
+    }
+
+    /**
+     * @return list<array{id: mixed, nama: mixed}>
+     */
+    private function formatKeahlianList(FreelancerProfile $profile, bool $hasKeahlianTables): array
+    {
+        if (! $hasKeahlianTables) {
+            return [];
+        }
+
+        return $profile->keahlian
+            ->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])
+            ->values()
+            ->all();
+    }
+
+    private function normalizeSearchKeyword(array $filters): ?string
+    {
+        if (empty($filters[self::FILTER_KEY_QUERY])) {
+            return null;
+        }
+
+        $keyword = mb_strtolower(trim((string) $filters[self::FILTER_KEY_QUERY]));
+
+        return $keyword !== '' ? $keyword : null;
+    }
+
+    private function matchesShortlistKeyword(array $item, string $keyword): bool
+    {
+        $talenta = $item['talenta'] ?? null;
+        $nama = mb_strtolower((string) (is_array($talenta) ? ($talenta['nama'] ?? '') : ''));
+        $bio = mb_strtolower((string) (is_array($talenta) ? ($talenta['bio'] ?? '') : ''));
+        $catatan = mb_strtolower((string) ($item['catatan'] ?? ''));
+
+        return str_contains($nama, $keyword)
+            || str_contains($bio, $keyword)
+            || str_contains($catatan, $keyword);
+    }
+
+    private function findOrCreateShortlist(int|string $klienProfileId, int|string $freelancerProfileId, ?string $catatan): TalentaTersimpan
+    {
+        return TalentaTersimpan::firstOrCreate(
+            [
+                'klien_profile_id' => $klienProfileId,
+                'freelancer_profile_id' => $freelancerProfileId,
+            ],
+            [
+                'catatan' => $catatan,
+            ]
+        );
+    }
+
+    private function catatLogPenyimpananShortlist(int|string $userId, TalentaTersimpan $shortlist): void
+    {
+        $this->logAktivitasService->catat(
+            $userId,
+            'menyimpan_talenta_shortlist',
+            $shortlist,
+            null,
+            $shortlist->toArray()
+        );
+    }
+
+    private function assertKepemilikanShortlist(KlienProfile $klien, TalentaTersimpan $shortlist): void
+    {
+        if ($shortlist->klien_profile_id !== $klien->id) {
+            abort(403, 'Akses ditolak: Anda tidak memiliki wewenang atas shortlist ini.');
+        }
     }
 }
