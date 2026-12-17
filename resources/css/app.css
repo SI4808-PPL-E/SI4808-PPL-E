@@ -7,6 +7,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Google Fonts subset for ligatures in Welcome, Login, Register, and the welcome player. */
+@font-face {
+    font-family: 'JobMate Public Symbols';
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: block;
+    src: url('https://fonts.gstatic.com/l/font?kit=kJEPBvYX7BgnkSrUwT8OhrdQw4oELdPIeeII9v6oDMzBwG-RpA6RzaxHMPdY40KH8nGzv3fzfVJO1Vy6oTrdw0HasFiArONPu98w6-d_2EURKL7MYvuzs5uly8eZZZV53J9QKk7AIxFwbicfetS5ME1atb9Gd5MBPVQ&skey=b8dc2088854b122f&v=v391')
+        format('woff2');
+}
+
+.jm-public-icons .material-symbols-outlined {
+    font-family: 'JobMate Public Symbols', 'Material Symbols Outlined';
+}
+
 @theme {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';

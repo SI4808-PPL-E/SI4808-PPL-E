@@ -101,6 +101,14 @@ membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
 |---|---|---|---|
 | KE-32 | PBI-M5-04 | Panduan Rencana Kerja dan Kriteria Penerimaan | Galih Hirpana |
 
+### Tiket Teknis (di luar PBI Proposal V02)
+
+| Kode | Scope teknis | PIC |
+|---|---|---|
+| KE-33 | Rekonsiliasi dokumentasi utang teknis P0/P1/P2, pekan 1 | Galih Hirpana |
+| KE-34 | P0: Optimasi transfer font ikon halaman publik | Galih Hirpana |
+| KE-35 | P0: Indeks penuh Lamaran per Lowongan | Galih Hirpana |
+
 ## 2. Aturan Git Commit Message dan Pull Request
 
 DILARANG KERAS membuat pesan commit atau judul PR tanpa prefix `KE-XX` di bagian paling depan.

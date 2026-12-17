@@ -357,7 +357,7 @@ export default function Welcome() {
     const currentSteps = HOW_IT_WORKS[audience];
 
     return (
-        <div className="min-h-screen bg-white font-sans text-[#0F1115] antialiased selection:bg-[#EDE9FE] selection:text-[#5B21B6]">
+        <div className="jm-public-icons min-h-screen bg-white font-sans text-[#0F1115] antialiased selection:bg-[#EDE9FE] selection:text-[#5B21B6]">
             <Head title="JobMate - Platform Karier dan Proyek Freelance Terpercaya" />
 
             {/* Sticky Clean White Navbar (Closewise Visual + Upwork Clarity) */}
