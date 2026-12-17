@@ -49,7 +49,10 @@ class DokumenVerifikasiController extends Controller
             'Berkas tidak ditemukan pada penyimpanan privat.'
         );
 
-        return $disk->download($dokumenVerifikasi->file_path, basename($dokumenVerifikasi->file_path));
+        return $disk->download($dokumenVerifikasi->file_path, basename($dokumenVerifikasi->file_path), [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function hapus(DokumenVerifikasi $dokumenVerifikasi): RedirectResponse

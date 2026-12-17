@@ -229,10 +229,14 @@ class DokumenVerifikasiTest extends TestCase
     {
         $dokumen = $this->buatDokumen($this->buatPengajuan(), 'verifikasi/ktm-rani.pdf');
 
-        $this->actingAs($this->admin())
+        $response = $this->actingAs($this->admin())
             ->get(route('admin.dokumen.unduh', $dokumen->id))
             ->assertOk()
             ->assertDownload('ktm-rani.pdf');
+
+        $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
     public function test_unduhan_berkas_yang_hilang_menghasilkan_404(): void

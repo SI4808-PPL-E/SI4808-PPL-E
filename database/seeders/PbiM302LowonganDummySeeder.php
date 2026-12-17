@@ -18,16 +18,16 @@ use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Enums\StatusAkun;
 use Carbon\Carbon;
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
-class PbiM302LowonganDummySeeder extends Seeder
+class PbiM302LowonganDummySeeder extends DemoSeeder
 {
     /**
      * Menjalankan seeder data dummy untuk PBI-M3-02 (UC-12 & UC-36).
      */
     public function run(): void
     {
+        $this->pastikanLingkunganDemo();
+
         // 1. Pastikan kategori keahlian tersedia
         $this->call(KategoriKeahlianSeeder::class);
 
@@ -47,7 +47,7 @@ class PbiM302LowonganDummySeeder extends Seeder
             ['email' => 'klien@jobmate.test'],
             [
                 'name' => 'Budi Santoso (Klien UMKM)',
-                'password' => Hash::make('password'),
+                'password' => $this->hashPasswordDemo(),
                 'role' => Role::KLIEN,
                 'status' => StatusAkun::AKTIF,
             ]
@@ -67,7 +67,7 @@ class PbiM302LowonganDummySeeder extends Seeder
             ['email' => 'freelancer@jobmate.test'],
             [
                 'name' => 'Fajar Pratama (Talenta)',
-                'password' => Hash::make('password'),
+                'password' => $this->hashPasswordDemo(),
                 'role' => Role::FREELANCER,
                 'status' => StatusAkun::AKTIF,
             ]
@@ -87,7 +87,7 @@ class PbiM302LowonganDummySeeder extends Seeder
             ['email' => 'anisa.freelancer@jobmate.test'],
             [
                 'name' => 'Anisa Rahmawati (Talenta)',
-                'password' => Hash::make('password'),
+                'password' => $this->hashPasswordDemo(),
                 'role' => Role::FREELANCER,
                 'status' => StatusAkun::AKTIF,
             ]
