@@ -200,11 +200,15 @@ class ProfilKeahlianCvTest extends TestCase
         $profile->setAttribute('cv_nama_asli', 'resume.pdf');
         $profile->save();
 
-        $this->actingAs($freelancer)
+        $response = $this->actingAs($freelancer)
             ->get(route('freelancer-profile.cv.download', $profile->id))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf')
             ->assertHeader('content-disposition');
+
+        $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $unauthorizedClient = User::factory()->create(['role' => Role::KLIEN]);
         $unauthorizedClient->klienProfile()->create([
