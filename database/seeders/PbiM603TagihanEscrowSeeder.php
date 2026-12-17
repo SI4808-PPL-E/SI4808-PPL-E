@@ -14,8 +14,6 @@ use App\Modules\Proyek\Enums\StatusProyek;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Enums\StatusAkun;
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 /**
  * Data demo PBI-M6-03 (KE-23) — Tagihan dan setoran escrow.
@@ -29,10 +27,12 @@ use Illuminate\Support\Facades\Hash;
  * 3. Proyek demo -> tagihan Belum Dibayar yang sudah lewat batas (untuk demo scheduler).
  * 4. Proyek demo -> tagihan Dana Ditahan (sudah disetor, proyek Berjalan).
  */
-class PbiM603TagihanEscrowSeeder extends Seeder
+class PbiM603TagihanEscrowSeeder extends DemoSeeder
 {
     public function run(TagihanEscrowService $tagihanEscrowService): void
     {
+        $this->pastikanLingkunganDemo();
+
         $this->call([PengaturanSistemSeeder::class, PbiM501Seeder::class]);
 
         $this->pastikanAdmin();
@@ -89,7 +89,7 @@ class PbiM603TagihanEscrowSeeder extends Seeder
             ['email' => 'admin@jobmate.test'],
             [
                 'name' => 'Admin JobMate',
-                'password' => Hash::make('password'),
+                'password' => $this->hashPasswordDemo(),
                 'role' => Role::ADMIN,
                 'status' => StatusAkun::AKTIF,
             ]
