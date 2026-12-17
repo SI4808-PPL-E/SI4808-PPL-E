@@ -5,6 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Lamaran\Enums\StatusLamaran;
+use App\Modules\Lamaran\Models\Lamaran;
+use App\Modules\Lowongan\Enums\ModeLowongan;
+use App\Modules\Lowongan\Enums\StatusLowongan;
+use App\Modules\Lowongan\Models\KategoriKeahlian;
+use App\Modules\Lowongan\Models\Lowongan;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\KlienProfile;
 use App\Modules\Proyek\Enums\StatusProyek;
@@ -23,14 +29,35 @@ class ProyekServiceTest extends TestCase
     public function test_bentuk_dari_lamaran_membuat_proyek_menunggu_pendanaan_dan_mencatat_status(): void
     {
         [$klienProfile, $freelancerProfile] = $this->buatProfil();
+        $kategori = KategoriKeahlian::create(['nama' => 'Desain', 'aktif' => true]);
+        $lowongan = Lowongan::create([
+            'klien_profile_id' => $klienProfile->id,
+            'kategori_id' => $kategori->id,
+            'mode' => ModeLowongan::FREELANCE,
+            'judul' => 'Desain identitas usaha',
+            'deskripsi' => 'Desain identitas usaha baru.',
+            'anggaran_min' => '1000000.00',
+            'anggaran_maks' => '2000000.00',
+            'tenggat' => now()->addWeek(),
+            'status' => StatusLowongan::AKTIF,
+        ]);
+        $lamaran = Lamaran::create([
+            'lowongan_id' => $lowongan->id,
+            'freelancer_profile_id' => $freelancerProfile->id,
+            'proposal' => 'Desain identitas dan panduan penggunaan.',
+            'penawaran_harga' => '1500000.00',
+            'estimasi_hari' => 5,
+            'status' => StatusLamaran::ACCEPTED,
+        ]);
 
         $proyek = app(ProyekService::class)->bentukDariLamaran(
-            lamaranId: 123,
+            lamaranId: $lamaran->id,
             klienProfileId: $klienProfile->id,
             freelancerProfileId: $freelancerProfile->id,
             hargaDisepakati: '1500000.00',
         );
 
+        $this->assertSame($lamaran->id, $proyek->lamaran_id);
         $this->assertSame(StatusProyek::MENUNGGU_PENDANAAN, $proyek->status);
         $this->assertNull($proyek->tgl_mulai);
         $this->assertDatabaseHas('log_aktivitas', [
