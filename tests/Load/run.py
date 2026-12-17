@@ -19,16 +19,21 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def run():
-    parser = argparse.ArgumentParser(description='Bounded JobMate load test on disposable loopback PostgreSQL.')
-    parser.add_argument('profile', choices=['smoke', 'arrival'])
+    parser = argparse.ArgumentParser(description='JobMate QA on disposable loopback PostgreSQL.')
+    parser.add_argument('profile', choices=['smoke', 'arrival', 'browser'])
     parser.add_argument('--opcache', choices=['on', 'off'], default='on')
     parser.add_argument('--k6', default='k6')
+    parser.add_argument('--playwright-module', type=Path)
     parser.add_argument('--port', type=int, default=19470)
     args = parser.parse_args()
     if not 1024 <= args.port <= 65532:
         parser.error('Specify a base port between 1024 and 65532.')
-    k6 = shutil.which(args.k6)
-    if not k6:
+    browser = args.profile == 'browser'
+    playwright = args.playwright_module.resolve() if args.playwright_module else None
+    executable = shutil.which('node' if browser else args.k6)
+    if browser and (not executable or not playwright or not (playwright / 'package.json').is_file()):
+        parser.error('Install Node and pass --playwright-module with the directory of the installed playwright package.')
+    if not browser and not executable:
         parser.error('Install k6 or pass --k6 with the executable path.')
 
     source = Path(__file__).resolve().parent
@@ -37,7 +42,8 @@ def run():
     if not (root / 'vendor/autoload.php').is_file() or not (root / 'public/build/manifest.json').is_file():
         parser.error('Run composer install and npm run build in this checkout before starting the QA runner.')
 
-    for port in range(args.port, args.port + 4):
+    workers = 1 if browser else 4
+    for port in range(args.port, args.port + workers):
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', port))
 
@@ -55,7 +61,7 @@ def run():
                APP_CONFIG_CACHE=str(output/'config.php'), APP_ROUTES_CACHE=str(output/'routes.php'),
                LARAVEL_STORAGE_PATH=str(storage), SESSION_DRIVER='database', SESSION_SECURE_COOKIE='false',
                SESSION_DOMAIN='', CACHE_STORE='database', QUEUE_CONNECTION='sync', MAIL_MAILER='array',
-               LOG_CHANNEL='stderr')
+               LOG_CHANNEL='stderr', JOBMATE_LOAD_BROWSER='1' if browser else '0')
     env.pop('PHP_CLI_SERVER_WORKERS', None)
 
     php = ['php']
@@ -79,7 +85,7 @@ def run():
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     try:
         env.pop('JOBMATE_LOAD_PASSWORD')
-        for i in range(4):
+        for i in range(workers):
             with (output/f'worker-{i}.log').open('wb') as log:
                 servers.append(subprocess.Popen([*php, '-S', f'127.0.0.1:{args.port+i}', '-t', 'public', str(source/'qa.php')],
                                                 env=env, stdout=log, stderr=subprocess.STDOUT))
@@ -103,10 +109,14 @@ def run():
             k: v for k, v in os.environ.items()
             if not k.upper().startswith(('K6_', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'DB_', 'PG'))
         }
-        k6env = dict(clean_env, LOAD_PROFILE=args.profile, LOAD_PORT=str(args.port), LOAD_RUN_ID=run_id,
-                     LOAD_PASSWORD=password, LOAD_FIXTURE=str(output/'accounts.json'), LOAD_SUMMARY=str(output/'summary.json'),
-                     LOAD_OPCACHE=args.opcache, K6_NO_USAGE_REPORT='true', K6_NO_COLOR='true')
-        return subprocess.run([k6, 'run', '--quiet', str(source/'jobmate.js')], env=k6env, timeout=240).returncode
+        qa_env = dict(clean_env, LOAD_PROFILE=args.profile, LOAD_PORT=str(args.port), LOAD_RUN_ID=run_id,
+                      LOAD_PASSWORD=password, LOAD_FIXTURE=str(output/'accounts.json'), LOAD_SUMMARY=str(output/'summary.json'),
+                      LOAD_OPCACHE=args.opcache)
+        if browser:
+            qa_env['JOBMATE_PLAYWRIGHT_MODULE'] = str(playwright)
+            return subprocess.run([executable, str(root/'tests/Browser/dashboard-register.mjs')], env=qa_env, timeout=240).returncode
+        qa_env.update(K6_NO_USAGE_REPORT='true', K6_NO_COLOR='true')
+        return subprocess.run([executable, 'run', '--quiet', str(source/'jobmate.js')], env=qa_env, timeout=240).returncode
     finally:
         for server in servers:
             server.terminate()
