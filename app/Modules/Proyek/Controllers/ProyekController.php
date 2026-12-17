@@ -6,9 +6,11 @@ namespace App\Modules\Proyek\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Pembayaran\Models\Invoice;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Proyek\Models\Submission;
 use App\Modules\Proyek\Services\DiskusiProyekService;
+use App\Modules\Proyek\Services\PenyelesaianProyekService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -52,7 +54,7 @@ class ProyekController extends Controller
     /**
      * Tampilkan detail workspace proyek (PBI-M5-01).
      */
-    public function show(Request $request, Proyek $proyek): Response
+    public function show(Request $request, Proyek $proyek, PenyelesaianProyekService $penyelesaian): Response
     {
         Gate::authorize('view', $proyek);
 
@@ -68,7 +70,14 @@ class ProyekController extends Controller
             ...($bolehLihatBukti ? ['milestones.submissions' => fn ($q) => $q->latest('id')] : []),
         ]);
 
+        $invoice = $bolehLihatBukti ? Invoice::query()->where('proyek_id', $proyek->id)->first() : null;
+        $klienPemilik = $user->isKlien() && $user->klienProfile?->id === $proyek->klien_profile_id;
+
         return Inertia::render('proyek/show', [
+            'escrow' => $invoice?->status->value,
+            'penghalangPenyelesaian' => $klienPemilik && $proyek->isBerjalan()
+                ? $penyelesaian->penghalangWorkspace($proyek, $invoice)
+                : null,
             'proyek' => [
                 'id' => $proyek->id,
                 'status' => $proyek->status->value,

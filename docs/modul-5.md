@@ -131,6 +131,8 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 - **Konfirmasi Penyelesaian**:
   - Jika seluruh pekerjaan telah sesuai, Klien menekan tombol **Konfirmasi Penyelesaian**.
   - **3b Masih ada task yang belum berstatus Done**: sistem **MENOLAK konfirmasi penyelesaian**.
+  - Sistem juga menolak konfirmasi bila proyek belum `Berjalan`, tidak memiliki milestone, ada milestone tanpa bukti atau dengan revisi terbuka, masih ada laporan kendala aktif, atau dana escrow tidak berstatus `Dana Ditahan`.
+  - Hanya Klien pemilik yang dapat mengonfirmasi. Perubahan status proyek, pelepasan dana virtual, dan catatan audit terjadi dalam satu transaksi.
   - Jika valid, status proyek resmi berubah menjadi `Selesai`.
   - Sistem otomatis mengeksekusi proses **Pelepasan Dana Escrow (UC-24, Modul 6 - PBI-M6-04)** ke dompet Freelancer **satu kali** saat proyek berstatus `Selesai` (bukan pencairan per milestone).
 
