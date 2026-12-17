@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Modul6;
 
 use App\Models\User;
+use App\Modules\Dashboard\Services\DashboardService;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\Pengumuman;
-use App\Modules\Shared\Services\DashboardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;

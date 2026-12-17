@@ -104,7 +104,7 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 
 ## PBI-M5-03 Diskusi Proyek (UC-25) - Aktor: Klien, Freelancer
 - Disediakan ruang diskusi berbasis utas berulir (*threaded discussion*) di dalam workspace proyek.
-- Struktur pesan menggunakan `parent_id` untuk menunjuk pesan induk (*nested replies*).
+- Struktur pesan menggunakan `parent_id` untuk menunjuk pesan induk di proyek yang sama. FK komposit `(proyek_id, parent_id)` menjaga batas proyek; pesan utama memakai `parent_id = NULL`.
 - Pengguna (Klien maupun Freelancer) dapat mengirim pesan, membalas, serta menyunting atau menghapus **PESAN MILIK SENDIRI**.
 - **2a Pesan kosong**: ditolak dengan validasi form.
 - **1a Proyek tidak aktif**: diskusi terkunci menjadi mode *read-only* (hanya bisa dibaca).
@@ -155,7 +155,7 @@ Perluasan PM di luar Proposal V02 untuk membantu Klien non-teknis menyusun miles
 | `proyek` | id, lamaran_id (unik 1:1, nullable, FK `RESTRICT` ke `lamaran.id`; target akhir `NOT NULL`), klien_profile_id (FK), freelancer_profile_id (FK), status (`Menunggu Pendanaan`/`Berjalan`/`Selesai`/`Dibatalkan`/`Dihentikan`), tgl_mulai, tgl_selesai, dibatalkan_at, alasan_batal, harga_disepakati (`NUMERIC(15,2)`), timestamps |
 | `milestone` | id, proyek_id (FK), judul, bobot_nominal (`NUMERIC(15,2)`), deadline, status (`To-Do`/`Perlu Perbaikan`/`Done`), timestamps |
 | `submission` | id, milestone_id (FK), file_path, tautan, catatan_freelancer, umpan_balik_klien, timestamps |
-| `diskusi_proyek` | id, proyek_id (FK), user_id (FK), parent_id (FK nullable self-referencing), pesan, timestamps, deleted_at |
+| `diskusi_proyek` | id, proyek_id (FK), user_id (FK), parent_id (nullable; FK komposit bersama proyek_id), pesan, timestamps, deleted_at |
 
 **Relasi**:
 - `proyek` **1 : N** `milestone`
