@@ -2,9 +2,10 @@ import BuktiKerja, { type BuktiKerjaData } from '@/components/proyek/bukti-kerja
 import DiskusiProyek, { type DiskusiProyekProps } from '@/components/proyek/diskusi-proyek';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import KonfirmasiPenyelesaian from '@/components/proyek/konfirmasi-penyelesaian';
+import PanduanRencanaKerja from '@/components/proyek/panduan-rencana-kerja';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 
 interface MilestoneData {
     id: number;
@@ -14,6 +15,8 @@ interface MilestoneData {
     deadline: string;
     status: 'To-Do' | 'In Progress' | 'In Review' | 'Perlu Perbaikan' | 'Done';
     can_be_marked_done: boolean;
+    kriteria_penerimaan: string | null;
+    panduan_bukti: string | null;
     bukti: BuktiKerjaData[];
 }
 
@@ -38,6 +41,8 @@ interface ProyekDetail {
 }
 
 interface ShowProps {
+    rencana: ComponentProps<typeof PanduanRencanaKerja>['rencana'];
+    templateRencana: ComponentProps<typeof PanduanRencanaKerja>['templates'] | null;
     escrow: string | null;
     penghalangPenyelesaian: string | null;
     proyek: ProyekDetail;
@@ -55,7 +60,7 @@ interface ShowProps {
 
 type WorkspaceTab = 'milestone' | 'diskusi';
 
-export default function ProyekShow({ proyek, diskusi, can, escrow, penghalangPenyelesaian }: ShowProps) {
+export default function ProyekShow({ proyek, diskusi, can, escrow, penghalangPenyelesaian, rencana, templateRencana }: ShowProps) {
     const initialTab: WorkspaceTab =
         typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('page') ? 'diskusi' : 'milestone';
 
@@ -436,6 +441,16 @@ export default function ProyekShow({ proyek, diskusi, can, escrow, penghalangPen
                             </span>
                         </div>
                     </div>
+                    {templateRencana && (
+                        <PanduanRencanaKerja
+                            proyekId={proyek.id}
+                            harga={proyek.harga_disepakati}
+                            adaMilestone={proyek.milestones.length > 0}
+                            dapatMengelola={can.manage_task}
+                            rencana={rencana}
+                            templates={templateRencana}
+                        />
+                    )}
                     {can.lihat_bukti && (proyek.is_berjalan || proyek.status === 'Selesai') && (
                         <KonfirmasiPenyelesaian
                             proyekId={proyek.id}
@@ -994,14 +1009,28 @@ export default function ProyekShow({ proyek, diskusi, can, escrow, penghalangPen
 
     function renderBuktiKerja(m: MilestoneData) {
         return (
-            <BuktiKerja
-                proyekId={proyek.id}
-                milestoneId={m.id}
-                judul={m.judul}
-                bukti={m.bukti}
-                bolehKirim={can.kirim_bukti}
-                bolehMintaPerbaikan={can.minta_perbaikan}
-            />
+            <>
+                {m.kriteria_penerimaan && (
+                    <dl className="wrap-anywhere bg-muted text-foreground space-y-1 rounded-lg p-3 text-sm">
+                        <dt className="font-semibold">Kriteria penerimaan</dt>
+                        <dd className="whitespace-pre-wrap">{m.kriteria_penerimaan}</dd>
+                        {m.panduan_bukti && (
+                            <>
+                                <dt className="font-semibold">Bukti yang diperiksa</dt>
+                                <dd className="whitespace-pre-wrap">{m.panduan_bukti}</dd>
+                            </>
+                        )}
+                    </dl>
+                )}
+                <BuktiKerja
+                    proyekId={proyek.id}
+                    milestoneId={m.id}
+                    judul={m.judul}
+                    bukti={m.bukti}
+                    bolehKirim={can.kirim_bukti}
+                    bolehMintaPerbaikan={can.minta_perbaikan}
+                />
+            </>
         );
     }
 }

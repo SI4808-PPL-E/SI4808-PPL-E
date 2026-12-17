@@ -26,6 +26,8 @@ class Milestone extends Model
         'bobot_nominal',
         'deadline',
         'status',
+        'kriteria_penerimaan',
+        'panduan_bukti',
     ];
 
     /**
