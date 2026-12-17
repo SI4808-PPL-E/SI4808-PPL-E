@@ -131,12 +131,23 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 - **Konfirmasi Penyelesaian**:
   - Jika seluruh pekerjaan telah sesuai, Klien menekan tombol **Konfirmasi Penyelesaian**.
   - **3b Masih ada task yang belum berstatus Done**: sistem **MENOLAK konfirmasi penyelesaian**.
+  - Sistem juga menolak konfirmasi bila proyek belum `Berjalan`, tidak memiliki milestone, ada milestone tanpa bukti atau dengan revisi terbuka, masih ada laporan kendala aktif, atau dana escrow tidak berstatus `Dana Ditahan`.
+  - Hanya Klien pemilik yang dapat mengonfirmasi. Perubahan status proyek, pelepasan dana virtual, dan catatan audit terjadi dalam satu transaksi.
   - Jika valid, status proyek resmi berubah menjadi `Selesai`.
   - Sistem otomatis mengeksekusi proses **Pelepasan Dana Escrow (UC-24, Modul 6 - PBI-M6-04)** ke dompet Freelancer **satu kali** saat proyek berstatus `Selesai` (bukan pencairan per milestone).
 
 **Batas implementasi saat ini:** workspace menandai kiriman terbaru dan membedakan progres task dari status proyek. Persetujuan akhir belum tersedia sampai provider pelepasan KE-27 bisa dipanggil secara atomik. Status task atau proyek bukan bukti bahwa dana sudah dilepas. Aturan proyek tanpa task, kewajiban bukti, dan kapan revisi dianggap selesai masih menunggu keputusan PM.
 
 ---
+
+## PBI-M5-04 - Panduan Rencana Kerja dan Kriteria Penerimaan
+
+Perluasan PM di luar Proposal V02 untuk membantu Klien non-teknis menyusun milestone. Tiket Jira: `KE-32`.
+
+- Klien pemilik proyek `Berjalan` bisa memulai dari template Website atau Desain, lalu meninjau hasil, batas lingkup, acuan, bobot, tenggat, kriteria penerimaan, dan panduan bukti.
+- Draf hanya terlihat oleh Klien pemilik. Ringkasan menampilkan total bobot dan sisa anggaran. Penerapan memerlukan versi draf terbaru dan proyek tanpa milestone; penerapan ulang tidak menggandakan milestone.
+- Setelah diterapkan, peserta dapat melihat kriteria dan panduan bukti di workspace. Milestone dari rencana yang sudah memiliki bukti tidak bisa diedit. Tidak ada perubahan akses Admin.
+- Penerapan hanya membuat milestone `To-Do`; tidak menandai proyek selesai, mengubah saldo, atau melepas escrow. Penerimaan hasil per milestone di luar scope.
 
 ## Skema Data Modul 5
 | Tabel | Keterangan Kolom |

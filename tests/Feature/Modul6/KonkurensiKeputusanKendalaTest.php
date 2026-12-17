@@ -7,10 +7,10 @@ namespace Tests\Feature\Modul6;
 use App\Models\User;
 use App\Modules\Kendala\Enums\KategoriKendala;
 use App\Modules\Kendala\Enums\KeputusanKendala;
+use App\Modules\Kendala\Enums\StatusLaporanKendala;
 use App\Modules\Kendala\Models\LaporanKendala;
 use App\Modules\Kendala\Services\LaporanKendalaService;
 use App\Modules\Pembayaran\Enums\StatusInvoice;
-use App\Modules\Pembayaran\Models\Dompet;
 use App\Modules\Pembayaran\Models\Invoice;
 use App\Modules\Pembayaran\Models\MutasiDompet;
 use App\Modules\Pembayaran\Services\TagihanEscrowService;
@@ -19,29 +19,30 @@ use App\Modules\Profil\Models\KlienProfile;
 use App\Modules\Proyek\Enums\StatusProyek;
 use App\Modules\Proyek\Enums\StatusTask;
 use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Proyek\Services\PenyelesaianProyekService;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\LogAktivitas;
 use Closure;
 use Database\Seeders\PengaturanSistemSeeder;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Concurrency;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Tests\PostgresConcurrencyTarget;
 use Tests\TestCase;
 
 /**
  * Revisi PBI-M6-05 (KE-28), review PM Galih 15 Desember 2026 — uji konkurensi nyata di PostgreSQL.
  *
- * Dua Admin memutuskan laporan yang sama dari proses PHP terpisah (Concurrency driver process,
- * masing-masing dengan koneksi PostgreSQL sendiri). Proses penahan mengunci baris proyek lebih
- * dulu agar kedua keputusan pasti antre lalu berebut saat lock dilepas.
+ * Proses PHP terpisah memakai koneksi PostgreSQL sendiri. Proses ketiga menahan
+ * lock proyek agar keputusan Admin dan konfirmasi Klien dapat diuji saat berbarengan.
  *
- * Tes ini sengaja TANPA RefreshDatabase (proses lain tidak dapat melihat data di dalam transaksi
- * tes), sehingga menjalankan migrate:fresh. Karena itu tes hanya jalan bila SEMUA syarat terpenuhi:
- * RUN_PG_KONKURENSI=1, driver pgsql, dan nama database berakhiran _uji atau _test. Selain itu
- * tes di-skip sebelum perintah database apa pun.
- *
- * RUN_PG_KONKURENSI=1 DB_CONNECTION=pgsql DB_DATABASE=jobmate_ke23_uji php artisan test --filter=KonkurensiKeputusanKendalaTest
+ * Gunakan database kosong yang terisolasi. Setiap skenario memakai fixture terpisah
+ * tanpa transaksi induk agar proses lain bisa membacanya.
  */
 class KonkurensiKeputusanKendalaTest extends TestCase
 {
@@ -53,7 +54,8 @@ class KonkurensiKeputusanKendalaTest extends TestCase
     /** Detik tunggu Admin sebelum memutuskan (lebih kecil dari TAHAN_LOCK_DETIK). */
     private const TUNDA_ADMIN_DETIK = 1;
 
-    private bool $dbUjiSiap = false;
+    /** @var array{string, string, string}|null */
+    private static ?array $target = null;
 
     /** @var array{proyek: Proyek, invoice: Invoice, laporan: LaporanKendala, admin_a: User, admin_b: User} */
     private array $kasus;
@@ -62,36 +64,35 @@ class KonkurensiKeputusanKendalaTest extends TestCase
     {
         parent::setUp();
 
-        $koneksi = (string) config('database.default');
-        $driver = (string) config("database.connections.{$koneksi}.driver");
-        $database = (string) config("database.connections.{$koneksi}.database");
-
         if ((string) env('RUN_PG_KONKURENSI') !== '1') {
-            $this->markTestSkipped('Uji konkurensi PostgreSQL di-skip: set RUN_PG_KONKURENSI=1 untuk menjalankannya (tes ini menjalankan migrate:fresh).');
+            $this->markTestSkipped('Uji konkurensi PostgreSQL memerlukan RUN_PG_KONKURENSI=1 dan database kosong yang terisolasi.');
         }
 
-        if ($driver !== 'pgsql') {
-            $this->markTestSkipped("Uji konkurensi PostgreSQL di-skip: driver koneksi '{$koneksi}' adalah '{$driver}', bukan pgsql.");
+        $this->assertTrue(app()->environment('testing'), 'Uji konkurensi harus memakai APP_ENV=testing.');
+        $connection = DB::connection();
+        $target = PostgresConcurrencyTarget::verify($connection, (string) env('PG_KONKURENSI_DATABASE'));
+
+        if (self::$target === null) {
+            $this->assertSame([], $connection->getSchemaBuilder()->getTables('public'), 'Database uji konkurensi harus kosong saat mulai.');
+            $this->artisan('migrate', ['--database' => $connection->getName()])->assertSuccessful();
+            $this->seed(PengaturanSistemSeeder::class);
+            self::$target = $target;
         }
 
-        if (preg_match('/_(uji|test)$/', $database) !== 1) {
-            $this->markTestSkipped("Uji konkurensi PostgreSQL di-skip: menolak migrate:fresh pada database bukan uji '{$database}' (nama harus berakhiran _uji atau _test).");
-        }
-
-        $this->dbUjiSiap = true;
-        $this->artisan('migrate:fresh');
-        $this->seed(PengaturanSistemSeeder::class);
+        $this->assertSame(self::$target, $target, 'Target PostgreSQL berubah di tengah rangkaian uji.');
         $this->kasus = $this->kasusDiproses();
     }
 
-    protected function tearDown(): void
+    private function logKasus(string $aksi, Model $entitas): Builder
     {
-        // Data ter-commit dibersihkan agar tes RefreshDatabase berikutnya mulai dari DB kosong.
-        if ($this->dbUjiSiap) {
-            $this->artisan('migrate:fresh');
-        }
+        return LogAktivitas::query()->where('aksi', $aksi)
+            ->where('entitas_tipe', $entitas->getMorphClass())
+            ->where('entitas_id', $entitas->getKey());
+    }
 
-        parent::tearDown();
+    private function mutasiKasus(): Builder
+    {
+        return MutasiDompet::query()->where('invoice_id', $this->kasus['invoice']->id);
     }
 
     /**
@@ -152,35 +153,44 @@ class KonkurensiKeputusanKendalaTest extends TestCase
      */
     private function putuskanBersamaan(KeputusanKendala $keputusanA, KeputusanKendala $keputusanB): array
     {
-        $proyekId = $this->kasus['proyek']->id;
         $laporanId = $this->kasus['laporan']->id;
-        $tahan = self::TAHAN_LOCK_DETIK;
 
         return Concurrency::run([
-            'lepas' => static function () use ($proyekId, $tahan): float {
-                return DB::transaction(function () use ($proyekId, $tahan): float {
-                    Proyek::query()->whereKey($proyekId)->lockForUpdate()->firstOrFail();
-                    usleep($tahan * 1_000_000);
-
-                    return microtime(true);
-                });
-            },
+            'lepas' => self::tugasTahanProyek($this->kasus['proyek']->id),
             'admin_a' => self::tugasPutuskan($this->kasus['admin_a']->id, $laporanId, $keputusanA->value),
             'admin_b' => self::tugasPutuskan($this->kasus['admin_b']->id, $laporanId, $keputusanB->value),
         ]);
+    }
+
+    private static function tugasTahanProyek(int $proyekId): Closure
+    {
+        $tahan = self::TAHAN_LOCK_DETIK;
+
+        return static function () use ($proyekId, $tahan): float {
+            return DB::transaction(function () use ($proyekId, $tahan): float {
+                Proyek::query()->whereKey($proyekId)->lockForUpdate()->firstOrFail();
+                usleep($tahan * 1_000_000);
+
+                return microtime(true);
+            });
+        };
     }
 
     /**
      * Closure keputusan satu Admin untuk proses terpisah. Dibuat di method sendiri agar
      * SerializableClosure tidak tertukar dengan closure lain pada baris yang sama.
      */
-    private static function tugasPutuskan(int $adminId, int $laporanId, string $keputusan): Closure
+    private static function tugasPutuskan(int $adminId, int $laporanId, string $keputusan, ?string $penanda = null): Closure
     {
         $tunda = self::TUNDA_ADMIN_DETIK;
         $tanggapan = self::TANGGAPAN;
 
-        return static function () use ($adminId, $laporanId, $keputusan, $tunda, $tanggapan): array {
-            usleep($tunda * 1_000_000);
+        return static function () use ($adminId, $laporanId, $keputusan, $tunda, $tanggapan, $penanda): array {
+            if ($penanda === null) {
+                usleep($tunda * 1_000_000);
+            } else {
+                self::tungguPenahan($penanda, 'admin');
+            }
             $mulai = microtime(true);
 
             try {
@@ -196,6 +206,117 @@ class KonkurensiKeputusanKendalaTest extends TestCase
                 return ['hasil' => 'ditolak', 'pesan' => implode(' ', Arr::flatten($e->errors())), 'mulai' => $mulai, 'selesai' => microtime(true)];
             }
         };
+    }
+
+    public static function keputusanPenghentian(): array
+    {
+        return [
+            'bagi dana' => [KeputusanKendala::BAGI_DANA, StatusInvoice::DIBAGI, 1],
+            'refund' => [KeputusanKendala::KEMBALIKAN_DANA, StatusInvoice::DIKEMBALIKAN, 0],
+        ];
+    }
+
+    #[DataProvider('keputusanPenghentian')]
+    public function test_konfirmasi_akhir_bersamaan_dengan_keputusan_admin(
+        KeputusanKendala $keputusan,
+        StatusInvoice $statusInvoice,
+        int $jumlahMutasi,
+    ): void {
+        $proyek = $this->kasus['proyek'];
+        $laporan = $this->kasus['laporan'];
+        $invoice = $this->kasus['invoice'];
+        $proyek->milestones()->update(['status' => StatusTask::DONE->value]);
+
+        // Keep part of the contract unallocated so that a partial payout remains valid.
+        $proyek->milestones()->where('bobot_nominal', '700000.00')->update(['bobot_nominal' => '200000.00']);
+        foreach ($proyek->milestones()->get() as $milestone) {
+            $milestone->submissions()->create(['tautan' => 'https://example.test/hasil']);
+        }
+
+        $penanda = 'jobmate-race-'.$proyek->id;
+        $hasil = Concurrency::run([
+            'antrean' => self::tugasTahanSampaiKeduanyaMenunggu($proyek->id, $penanda),
+            'admin' => self::tugasPutuskan($this->kasus['admin_a']->id, $laporan->id, $keputusan->value, $penanda),
+            'klien' => self::tugasKonfirmasi($proyek->id, $penanda),
+        ]);
+
+        $this->assertSame(2, $hasil['antrean']);
+        $this->assertSame('berhasil', $hasil['admin']['hasil']);
+        $this->assertContains($hasil['klien'], [
+            'Selesaikan laporan kendala aktif melalui keputusan Admin sebelum mengonfirmasi proyek.',
+            'Proyek hanya dapat diselesaikan saat berstatus Berjalan.',
+        ]);
+        $this->assertSame(StatusLaporanKendala::SELESAI, $laporan->refresh()->status);
+        $this->assertSame($keputusan, $laporan->keputusan);
+        $this->assertSame(StatusProyek::DIHENTIKAN, $proyek->refresh()->status);
+        $this->assertNull($proyek->tgl_selesai);
+        $this->assertSame($statusInvoice, $invoice->refresh()->status);
+        $this->assertSame($jumlahMutasi, $this->mutasiKasus()->count());
+        if ($jumlahMutasi === 1) {
+            $this->assertSame('475000.00', $this->mutasiKasus()->sole()->dompet->saldo);
+        }
+        $this->assertSame(1, $this->logKasus('PUTUSKAN_LAPORAN_KENDALA', $laporan)->count());
+        $this->assertSame(0, $this->logKasus('KONFIRMASI_PENYELESAIAN_PROYEK', $proyek)->count());
+        $this->assertSame(0, $this->logKasus('LEPAS_DANA_ESCROW', $invoice)->count());
+    }
+
+    private static function tugasKonfirmasi(int $proyekId, string $penanda): Closure
+    {
+        return static function () use ($proyekId, $penanda): string {
+            self::tungguPenahan($penanda, 'klien');
+            $proyek = Proyek::query()->findOrFail($proyekId);
+
+            try {
+                app(PenyelesaianProyekService::class)->konfirmasiSelesai($proyek->klienProfile->user, $proyek);
+
+                return 'berhasil';
+            } catch (ValidationException $e) {
+                return $e->errors()['proyek'][0] ?? throw $e;
+            }
+        };
+    }
+
+    private static function tugasTahanSampaiKeduanyaMenunggu(int $proyekId, string $penanda): Closure
+    {
+        return static function () use ($proyekId, $penanda): int {
+            return DB::transaction(function () use ($proyekId, $penanda): int {
+                Proyek::query()->whereKey($proyekId)->lockForUpdate()->firstOrFail();
+                DB::selectOne("select set_config('application_name', ?, true)", [$penanda.'-penahan']);
+
+                $batas = microtime(true) + 15;
+                do {
+                    DB::statement('select pg_stat_clear_snapshot()');
+                    $antrean = DB::selectOne(
+                        'select count(*) as jumlah from pg_stat_activity where datname = current_database()
+                         and application_name in (?, ?) and cardinality(pg_blocking_pids(pid)) > 0',
+                        [$penanda.'-admin', $penanda.'-klien'],
+                    );
+                    if ((int) $antrean->jumlah === 2) {
+                        return 2;
+                    }
+                    usleep(50_000);
+                } while (microtime(true) < $batas);
+
+                throw new RuntimeException('Kedua proses tidak terpantau menunggu lock PostgreSQL.');
+            });
+        };
+    }
+
+    private static function tungguPenahan(string $penanda, string $peran): void
+    {
+        DB::selectOne("select set_config('application_name', ?, false)", [$penanda.'-'.$peran]);
+        $batas = microtime(true) + 15;
+        do {
+            if (DB::selectOne(
+                'select 1 from pg_stat_activity where datname = current_database() and application_name = ?',
+                [$penanda.'-penahan'],
+            )) {
+                return;
+            }
+            usleep(50_000);
+        } while (microtime(true) < $batas);
+
+        throw new RuntimeException('Proses penahan lock PostgreSQL tidak siap.');
     }
 
     /**
@@ -217,9 +338,10 @@ class KonkurensiKeputusanKendalaTest extends TestCase
         [$menang, $kalah] = $hasil['admin_a']['hasil'] === 'berhasil' ? ['admin_a', 'admin_b'] : ['admin_b', 'admin_a'];
         $this->assertStringContainsString('sudah diputuskan', $hasil[$kalah]['pesan']);
 
-        $this->assertSame(1, LogAktivitas::query()->where('aksi', 'PUTUSKAN_LAPORAN_KENDALA')->count());
+        $logKeputusan = $this->logKasus('PUTUSKAN_LAPORAN_KENDALA', $this->kasus['laporan']);
+        $this->assertSame(1, $logKeputusan->count());
         $this->assertSame(StatusProyek::DIHENTIKAN, $this->kasus['proyek']->refresh()->status);
-        $this->assertSame($this->kasus[$menang]->id, LogAktivitas::query()->where('aksi', 'PUTUSKAN_LAPORAN_KENDALA')->sole()->user_id);
+        $this->assertSame($this->kasus[$menang]->id, $logKeputusan->sole()->user_id);
 
         return [$menang, $kalah];
     }
@@ -231,9 +353,8 @@ class KonkurensiKeputusanKendalaTest extends TestCase
         $this->assertSame('15000.00', $laporan->bagi_biaya_klien);
         $this->assertSame('735000.00', $laporan->bagi_porsi_klien);
         $this->assertSame(StatusInvoice::DIBAGI, $this->kasus['invoice']->refresh()->status);
-        $this->assertSame(1, MutasiDompet::query()->count());
-        $this->assertSame('285000.00', Dompet::query()->sole()->saldo);
-        $this->assertSame(1, LogAktivitas::query()->where('aksi', 'BAGI_DANA_ESCROW')->count());
+        $this->assertSame('285000.00', $this->mutasiKasus()->sole()->dompet->saldo);
+        $this->assertSame(1, $this->logKasus('BAGI_DANA_ESCROW', $this->kasus['invoice'])->count());
     }
 
     public function test_dua_admin_bagi_dana_bersamaan_hanya_satu_yang_diproses(): void
@@ -252,7 +373,7 @@ class KonkurensiKeputusanKendalaTest extends TestCase
 
         if ($menang === 'admin_a') {
             $this->assertDibagiSekali();
-            $this->assertSame(0, LogAktivitas::query()->where('aksi', 'KEMBALIKAN_DANA_ESCROW')->count());
+            $this->assertSame(0, $this->logKasus('KEMBALIKAN_DANA_ESCROW', $this->kasus['invoice'])->count());
 
             return;
         }
@@ -260,8 +381,8 @@ class KonkurensiKeputusanKendalaTest extends TestCase
         $this->assertSame(KeputusanKendala::KEMBALIKAN_DANA, $this->kasus['laporan']->refresh()->keputusan);
         $this->assertNull($this->kasus['laporan']->bagi_biaya_klien);
         $this->assertSame(StatusInvoice::DIKEMBALIKAN, $this->kasus['invoice']->refresh()->status);
-        $this->assertSame(0, MutasiDompet::query()->count());
-        $this->assertSame(1, LogAktivitas::query()->where('aksi', 'KEMBALIKAN_DANA_ESCROW')->count());
-        $this->assertSame(0, LogAktivitas::query()->where('aksi', 'BAGI_DANA_ESCROW')->count());
+        $this->assertSame(0, $this->mutasiKasus()->count());
+        $this->assertSame(1, $this->logKasus('KEMBALIKAN_DANA_ESCROW', $this->kasus['invoice'])->count());
+        $this->assertSame(0, $this->logKasus('BAGI_DANA_ESCROW', $this->kasus['invoice'])->count());
     }
 }
