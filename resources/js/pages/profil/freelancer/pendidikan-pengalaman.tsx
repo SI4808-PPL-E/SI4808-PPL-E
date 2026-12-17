@@ -51,7 +51,7 @@ interface Props {
 }
 
 const inputCls =
-    'h-11 w-full rounded-xl border border-[#E4E4E7] bg-white px-3.5 text-sm text-[#0F1115] placeholder:text-[#A1A1AA] focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/15';
+    'h-11 w-full rounded-xl border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3.5 text-sm text-[var(--fp-text)] placeholder:text-[var(--fp-muted)] focus:border-[var(--fp-outline)] focus:outline-none focus:ring-2 focus:ring-[var(--fp-brand)]/15';
 
 function formatBulanPengalaman(totalBulan: number): string {
     if (totalBulan <= 0) return '0 bulan';
@@ -218,42 +218,42 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
         <JobMateProyekShell activeNav="profil">
             <Head title="Pendidikan & Pengalaman Kerja - JobMate" />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="freelancer-arctic-content mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
                 <ProfilSubnav active="pendidikan-pengalaman" userId={profile.user_id} statusVerifikasi={profile.status_verifikasi} />
 
                 {/* Header Summary Banner */}
-                <section className="mb-6 flex flex-col justify-between gap-6 rounded-2xl border border-[#E4E4E7] bg-white p-6 sm:p-8 lg:flex-row lg:items-center">
+                <section className="mb-6 flex flex-col justify-between gap-6 rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)] p-6 sm:p-8 lg:flex-row lg:items-center">
                     <div className="flex flex-col gap-1.5">
-                        <span className="inline-flex w-fit items-center rounded-full bg-[#F3EEFF] px-3 py-1 text-[11px] font-semibold text-[#6D28D9]">
+                        <span className="inline-flex w-fit items-center rounded-full bg-[var(--fp-tint)] px-3 py-1 text-[11px] font-semibold text-[var(--fp-link)]">
                             Rekam Jejak &amp; Kualifikasi
                         </span>
-                        <h1 className="text-2xl font-extrabold tracking-tight text-[#0F1115]">Riwayat Pendidikan &amp; Pengalaman Kerja</h1>
-                        <p className="max-w-2xl text-sm text-[#52525B]">
+                        <h1 className="text-2xl font-extrabold tracking-tight text-[var(--fp-text)]">Riwayat Pendidikan &amp; Pengalaman Kerja</h1>
+                        <p className="max-w-2xl text-sm text-[var(--fp-muted)]">
                             Total durasi pengalaman kerja dihitung otomatis menggunakan penggabungan periode agar periode yang tumpang tindih tidak
                             terhitung ganda.
                         </p>
                     </div>
 
-                    <div className="flex flex-col gap-2 rounded-2xl border border-[#E4E4E7] bg-[#F6F6F9] p-4 sm:min-w-[290px]">
+                    <div className="flex flex-col gap-2 rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)] p-4 sm:min-w-[290px]">
                         <div className="flex items-center justify-between gap-4">
-                            <span className="text-xs font-semibold text-[#52525B]">Total Durasi Tercatat</span>
-                            <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0F1115]">{tingkatLabel}</span>
+                            <span className="text-xs font-semibold text-[var(--fp-muted)]">Total Durasi Tercatat</span>
+                            <span className="rounded-full bg-[var(--fp-panel)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--fp-text)]">{tingkatLabel}</span>
                         </div>
-                        <p className="text-xl font-extrabold text-[#0F1115] tabular-nums">{formatBulanPengalaman(totalMonths)}</p>
+                        <p className="text-xl font-extrabold text-[var(--fp-text)] tabular-nums">{formatBulanPengalaman(totalMonths)}</p>
                         {nextTier ? (
                             <>
-                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E4E4E7]">
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--fp-line)]">
                                     <div
-                                        className="h-full rounded-full bg-[#7C3AED] transition-all duration-300"
+                                        className="h-full rounded-full bg-[var(--fp-brand)] transition-all duration-300"
                                         style={{ width: `${progressPercent}%` }}
                                     />
                                 </div>
-                                <p className="text-[11px] text-[#52525B]">
+                                <p className="text-[11px] text-[var(--fp-muted)]">
                                     {Math.max(0, nextTier.rentang_bulan_min - totalMonths)} bulan lagi menuju tingkat {nextTier.nama}
                                 </p>
                             </>
                         ) : (
-                            <p className="text-[11px] text-[#52525B]">
+                            <p className="text-[11px] text-[var(--fp-muted)]">
                                 {daftar_tingkat.length > 0
                                     ? 'Sudah memenuhi ambang tingkat tertinggi.'
                                     : 'Data ambang tingkat dibaca dari master admin.'}
@@ -263,28 +263,28 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                 </section>
 
                 {/* Tab Switcher + Action Bar */}
-                <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
-                    <div className="flex flex-col justify-between gap-3 border-b border-[#E4E4E7] px-6 py-4 sm:flex-row sm:items-center">
+                <div className="overflow-hidden rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)]">
+                    <div className="flex flex-col justify-between gap-3 border-b border-[var(--fp-line)] px-6 py-4 sm:flex-row sm:items-center">
                         <div className="flex flex-wrap items-center gap-2">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('exp')}
-                                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] ${
-                                    activeTab === 'exp' ? 'bg-[#0F1115] text-white' : 'bg-[#F6F6F9] text-[#52525B] hover:text-[#0F1115]'
+                                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)] ${
+                                    activeTab === 'exp' ? 'bg-[var(--fp-brand)] text-white' : 'bg-[var(--fp-panel)] text-[var(--fp-muted)] hover:text-[var(--fp-text)]'
                                 }`}
                             >
                                 <span>Pengalaman Kerja</span>
-                                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] tabular-nums">{pengalaman.length}</span>
+                                <span className="rounded-full bg-[var(--fp-panel)]/15 px-2 py-0.5 text-[11px] tabular-nums">{pengalaman.length}</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('edu')}
-                                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] ${
-                                    activeTab === 'edu' ? 'bg-[#0F1115] text-white' : 'bg-[#F6F6F9] text-[#52525B] hover:text-[#0F1115]'
+                                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)] ${
+                                    activeTab === 'edu' ? 'bg-[var(--fp-brand)] text-white' : 'bg-[var(--fp-panel)] text-[var(--fp-muted)] hover:text-[var(--fp-text)]'
                                 }`}
                             >
                                 <span>Pendidikan &amp; Pelatihan</span>
-                                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] tabular-nums">{pendidikan.length}</span>
+                                <span className="rounded-full bg-[var(--fp-panel)]/15 px-2 py-0.5 text-[11px] tabular-nums">{pendidikan.length}</span>
                             </button>
                         </div>
 
@@ -292,7 +292,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                             <Button
                                 type="button"
                                 onClick={openAddExpModal}
-                                className="min-h-[44px] cursor-pointer rounded-full bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+                                className="min-h-[44px] cursor-pointer rounded-full bg-[var(--fp-brand)] px-5 text-xs font-semibold text-white hover:bg-[var(--fp-brand-hover)]"
                             >
                                 <span className="material-symbols-outlined mr-1.5 text-[16px]">add</span>
                                 Tambah Pengalaman Kerja
@@ -301,7 +301,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                             <Button
                                 type="button"
                                 onClick={openAddEduModal}
-                                className="min-h-[44px] cursor-pointer rounded-full bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+                                className="min-h-[44px] cursor-pointer rounded-full bg-[var(--fp-brand)] px-5 text-xs font-semibold text-white hover:bg-[var(--fp-brand-hover)]"
                             >
                                 <span className="material-symbols-outlined mr-1.5 text-[16px]">add</span>
                                 Tambah Riwayat Pendidikan
@@ -312,19 +312,19 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                     <div className="p-6">
                         {activeTab === 'exp' ? (
                             pengalaman.length === 0 ? (
-                                <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#D4D4D8] bg-[#FAFAFC] p-10 text-center">
-                                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F3EEFF] text-[#6D28D9]">
+                                <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--fp-line)] bg-[var(--fp-base)] p-10 text-center">
+                                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--fp-tint)] text-[var(--fp-link)]">
                                         <span className="material-symbols-outlined text-2xl">work_history</span>
                                     </div>
-                                    <h2 className="text-base font-bold text-[#0F1115]">Belum ada riwayat pengalaman kerja</h2>
-                                    <p className="max-w-md text-xs leading-relaxed text-[#52525B]">
+                                    <h2 className="text-base font-bold text-[var(--fp-text)]">Belum ada riwayat pengalaman kerja</h2>
+                                    <p className="max-w-md text-xs leading-relaxed text-[var(--fp-muted)]">
                                         Tambahkan pengalaman magang, proyek lepas, atau pekerjaan penuh waktu untuk menghitung total pengalaman dan
                                         meningkatkan kredibilitas profil Anda.
                                     </p>
                                     <Button
                                         type="button"
                                         onClick={openAddExpModal}
-                                        className="mt-1 min-h-[44px] cursor-pointer rounded-full bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+                                        className="mt-1 min-h-[44px] cursor-pointer rounded-full bg-[var(--fp-brand)] px-5 text-xs font-semibold text-white hover:bg-[var(--fp-brand-hover)]"
                                     >
                                         Tambah Pengalaman Pertama
                                     </Button>
@@ -334,19 +334,19 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                     {pengalaman.map((item) => (
                                         <article
                                             key={item.id}
-                                            className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFC] p-5 sm:flex-row sm:items-center"
+                                            className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-base)] p-5 sm:flex-row sm:items-center"
                                         >
                                             <div className="flex flex-col gap-1">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <h2 className="text-base font-bold text-[#0F1115]">{item.posisi}</h2>
+                                                    <h2 className="text-base font-bold text-[var(--fp-text)]">{item.posisi}</h2>
                                                     {!item.tanggal_selesai && (
                                                         <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-semibold text-[#166534]">
                                                             Aktif Saat Ini
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p className="text-sm font-medium text-[#0F1115]">{item.instansi}</p>
-                                                <p className="text-xs text-[#52525B]">{formatPeriode(item.tanggal_mulai, item.tanggal_selesai)}</p>
+                                                <p className="text-sm font-medium text-[var(--fp-text)]">{item.instansi}</p>
+                                                <p className="text-xs text-[var(--fp-muted)]">{formatPeriode(item.tanggal_mulai, item.tanggal_selesai)}</p>
                                             </div>
 
                                             <div className="flex shrink-0 items-center gap-2">
@@ -354,7 +354,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                                     type="button"
                                                     onClick={() => openEditExpModal(item)}
                                                     aria-label={`Sunting pengalaman ${item.posisi}`}
-                                                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED] hover:text-[#6D28D9]"
+                                                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3 text-xs font-semibold text-[var(--fp-text)] transition-colors hover:border-[var(--fp-outline)] hover:text-[var(--fp-link)]"
                                                 >
                                                     <span className="material-symbols-outlined text-[16px]">edit</span>
                                                 </button>
@@ -368,7 +368,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                                         })
                                                     }
                                                     aria-label={`Hapus pengalaman ${item.posisi}`}
-                                                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-[#52525B] transition-colors hover:border-[#FFDAD6] hover:bg-[#FFDAD6]/40 hover:text-[#B91C1C]"
+                                                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3 text-xs font-semibold text-[var(--fp-muted)] transition-colors hover:border-[#FFDAD6] hover:bg-[#FFDAD6]/40 hover:text-[#B91C1C]"
                                                 >
                                                     <span className="material-symbols-outlined text-[16px]">delete</span>
                                                 </button>
@@ -378,18 +378,18 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                 </div>
                             )
                         ) : pendidikan.length === 0 ? (
-                            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#D4D4D8] bg-[#FAFAFC] p-10 text-center">
-                                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F3EEFF] text-[#6D28D9]">
+                            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--fp-line)] bg-[var(--fp-base)] p-10 text-center">
+                                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--fp-tint)] text-[var(--fp-link)]">
                                     <span className="material-symbols-outlined text-2xl">school</span>
                                 </div>
-                                <h2 className="text-base font-bold text-[#0F1115]">Belum ada riwayat pendidikan</h2>
-                                <p className="max-w-md text-xs leading-relaxed text-[#52525B]">
+                                <h2 className="text-base font-bold text-[var(--fp-text)]">Belum ada riwayat pendidikan</h2>
+                                <p className="max-w-md text-xs leading-relaxed text-[var(--fp-muted)]">
                                     Cantumkan latar belakang pendidikan formal atau pelatihan/bootcamp untuk memperkuat kepercayaan Klien.
                                 </p>
                                 <Button
                                     type="button"
                                     onClick={openAddEduModal}
-                                    className="mt-1 min-h-[44px] cursor-pointer rounded-full bg-[#7C3AED] px-5 text-xs font-semibold text-white hover:bg-[#6D28D9]"
+                                    className="mt-1 min-h-[44px] cursor-pointer rounded-full bg-[var(--fp-brand)] px-5 text-xs font-semibold text-white hover:bg-[var(--fp-brand-hover)]"
                                 >
                                     Tambah Pendidikan Pertama
                                 </Button>
@@ -399,17 +399,17 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                 {pendidikan.map((item) => (
                                     <article
                                         key={item.id}
-                                        className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFC] p-5 sm:flex-row sm:items-center"
+                                        className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-base)] p-5 sm:flex-row sm:items-center"
                                     >
                                         <div className="flex flex-col gap-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h2 className="text-base font-bold text-[#0F1115]">{item.institusi}</h2>
-                                                <span className="rounded-full bg-[#F3EEFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#6D28D9]">
+                                                <h2 className="text-base font-bold text-[var(--fp-text)]">{item.institusi}</h2>
+                                                <span className="rounded-full bg-[var(--fp-tint)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--fp-link)]">
                                                     {item.jenis}
                                                 </span>
                                             </div>
-                                            <p className="text-sm font-medium text-[#0F1115]">{item.jurusan}</p>
-                                            <p className="text-xs text-[#52525B]">Tahun Lulus {item.tahun_lulus}</p>
+                                            <p className="text-sm font-medium text-[var(--fp-text)]">{item.jurusan}</p>
+                                            <p className="text-xs text-[var(--fp-muted)]">Tahun Lulus {item.tahun_lulus}</p>
                                         </div>
 
                                         <div className="flex shrink-0 items-center gap-2">
@@ -417,7 +417,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                                 type="button"
                                                 onClick={() => openEditEduModal(item)}
                                                 aria-label={`Sunting pendidikan ${item.institusi}`}
-                                                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED] hover:text-[#6D28D9]"
+                                                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3 text-xs font-semibold text-[var(--fp-text)] transition-colors hover:border-[var(--fp-outline)] hover:text-[var(--fp-link)]"
                                             >
                                                 <span className="material-symbols-outlined text-[16px]">edit</span>
                                             </button>
@@ -431,7 +431,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                                     })
                                                 }
                                                 aria-label={`Hapus pendidikan ${item.institusi}`}
-                                                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-[#52525B] transition-colors hover:border-[#FFDAD6] hover:bg-[#FFDAD6]/40 hover:text-[#B91C1C]"
+                                                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3 text-xs font-semibold text-[var(--fp-muted)] transition-colors hover:border-[#FFDAD6] hover:bg-[#FFDAD6]/40 hover:text-[#B91C1C]"
                                             >
                                                 <span className="material-symbols-outlined text-[16px]">delete</span>
                                             </button>
@@ -446,12 +446,12 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
 
             {/* Modal Pengalaman Kerja */}
             <Dialog open={showExpModal} onOpenChange={setShowExpModal}>
-                <DialogContent className="rounded-2xl sm:max-w-lg">
+                <DialogContent className="freelancer-arctic-dialog rounded-2xl sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#0F1115]">
+                        <DialogTitle className="text-base font-bold text-[var(--fp-text)]">
                             {editingExp ? 'Sunting Pengalaman Kerja' : 'Tambah Pengalaman Kerja'}
                         </DialogTitle>
-                        <DialogDescription className="text-xs text-[#52525B]">
+                        <DialogDescription className="text-xs text-[var(--fp-muted)]">
                             Durasi pengalaman dihitung otomatis menggunakan penggabungan periode aktif.
                         </DialogDescription>
                     </DialogHeader>
@@ -513,13 +513,13 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                     disabled={isCurrentlyWorking}
                                     value={isCurrentlyWorking ? '' : expForm.data.tanggal_selesai}
                                     onChange={(e) => expForm.setData('tanggal_selesai', e.target.value)}
-                                    className={`${inputCls} ${isCurrentlyWorking ? 'cursor-not-allowed bg-[#F6F6F9] opacity-60' : ''}`}
+                                    className={`${inputCls} ${isCurrentlyWorking ? 'cursor-not-allowed bg-[var(--fp-panel)] opacity-60' : ''}`}
                                 />
                                 <InputError message={expForm.errors.tanggal_selesai} />
                             </div>
                         </div>
 
-                        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-[#0F1115] select-none">
+                        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-[var(--fp-text)] select-none">
                             <input
                                 type="checkbox"
                                 checked={isCurrentlyWorking}
@@ -527,7 +527,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                     setIsCurrentlyWorking(e.target.checked);
                                     if (e.target.checked) expForm.setData('tanggal_selesai', '');
                                 }}
-                                className="h-4 w-4 rounded-sm accent-[#7C3AED]"
+                                className="h-4 w-4 rounded-sm accent-[var(--fp-brand)]"
                             />
                             <span>Saya masih aktif bekerja di posisi ini hingga sekarang</span>
                         </label>
@@ -544,7 +544,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                             <Button
                                 type="submit"
                                 disabled={expForm.processing}
-                                className="min-h-[44px] rounded-full bg-[#7C3AED] px-5 text-xs text-white hover:bg-[#6D28D9]"
+                                className="min-h-[44px] rounded-full bg-[var(--fp-brand)] px-5 text-xs text-white hover:bg-[var(--fp-brand-hover)]"
                             >
                                 {expForm.processing ? 'Menyimpan...' : 'Simpan Pengalaman'}
                             </Button>
@@ -555,12 +555,12 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
 
             {/* Modal Riwayat Pendidikan */}
             <Dialog open={showEduModal} onOpenChange={setShowEduModal}>
-                <DialogContent className="rounded-2xl sm:max-w-lg">
+                <DialogContent className="freelancer-arctic-dialog rounded-2xl sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#0F1115]">
+                        <DialogTitle className="text-base font-bold text-[var(--fp-text)]">
                             {editingEdu ? 'Sunting Riwayat Pendidikan' : 'Tambah Riwayat Pendidikan'}
                         </DialogTitle>
-                        <DialogDescription className="text-xs text-[#52525B]">
+                        <DialogDescription className="text-xs text-[var(--fp-muted)]">
                             Lengkapi institusi, jurusan, jenis pendidikan, dan tahun kelulusan Anda.
                         </DialogDescription>
                     </DialogHeader>
@@ -649,7 +649,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                             <Button
                                 type="submit"
                                 disabled={eduForm.processing}
-                                className="min-h-[44px] rounded-full bg-[#7C3AED] px-5 text-xs text-white hover:bg-[#6D28D9]"
+                                className="min-h-[44px] rounded-full bg-[var(--fp-brand)] px-5 text-xs text-white hover:bg-[var(--fp-brand-hover)]"
                             >
                                 {eduForm.processing ? 'Menyimpan...' : 'Simpan Pendidikan'}
                             </Button>
@@ -660,12 +660,12 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
 
             {/* Modal Konfirmasi Hapus */}
             <Dialog open={Boolean(itemToDelete)} onOpenChange={(open) => !open && setItemToDelete(null)}>
-                <DialogContent className="rounded-2xl sm:max-w-md">
+                <DialogContent className="freelancer-arctic-dialog rounded-2xl sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#0F1115]">
+                        <DialogTitle className="text-base font-bold text-[var(--fp-text)]">
                             Hapus Riwayat {itemToDelete?.type === 'exp' ? 'Pengalaman' : 'Pendidikan'}?
                         </DialogTitle>
-                        <DialogDescription className="text-xs leading-relaxed text-[#52525B]">
+                        <DialogDescription className="text-xs leading-relaxed text-[var(--fp-muted)]">
                             Apakah Anda yakin ingin menghapus <strong>{itemToDelete?.title}</strong>? Total durasi pengalaman Anda akan dihitung ulang
                             secara otomatis.
                         </DialogDescription>

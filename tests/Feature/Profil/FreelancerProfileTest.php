@@ -119,6 +119,22 @@ class FreelancerProfileTest extends TestCase
         $response->assertSessionHasErrors(['foto']);
     }
 
+    public function test_webp_profile_photo_is_rejected(): void
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+        FreelancerProfile::create([
+            'user_id' => $user->id,
+        ]);
+
+        $file = UploadedFile::fake()->create('avatar.webp', 500, 'image/webp');
+
+        $response = $this->actingAs($user)->put(route('freelancer-profile.update'), [
+            'foto' => $file,
+        ]);
+
+        $response->assertSessionHasErrors(['foto']);
+    }
+
     public function test_old_photo_is_safely_deleted_when_replaced(): void
     {
         $user = User::factory()->create(['role' => Role::FREELANCER]);
