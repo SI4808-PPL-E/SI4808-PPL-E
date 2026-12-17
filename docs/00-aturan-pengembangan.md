@@ -107,6 +107,7 @@ membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
 |---|---|---|
 | KE-33 | Rekonsiliasi dokumentasi utang teknis P0/P1/P2, pekan 1 | Galih Hirpana |
 | KE-34 | P0: Optimasi transfer font ikon halaman publik | Galih Hirpana |
+| KE-35 | P0: Indeks penuh Lamaran per Lowongan | Galih Hirpana |
 
 ## 2. Aturan Git Commit Message dan Pull Request
 
