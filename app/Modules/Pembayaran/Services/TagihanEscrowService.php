@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pembayaran\Services;
 
 use App\Models\User;
+use App\Modules\Kendala\Enums\StatusLaporanKendala;
 use App\Modules\Kendala\Models\LaporanKendala;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Pembayaran\Enums\StatusInvoice;
@@ -678,6 +679,18 @@ class TagihanEscrowService
         $freelancerProfileId = $user->isFreelancer() ? $user->freelancerProfile?->id : null;
 
         return $freelancerProfileId !== null && $invoice->proyek?->freelancer_profile_id === $freelancerProfileId;
+    }
+
+    /**
+     * Proyek tagihan punya laporan kendala yang masih menunggu keputusan Admin (read-only,
+     * untuk progres escrow di rincian tagihan).
+     */
+    public function adaKendalaAktif(Invoice $invoice): bool
+    {
+        return LaporanKendala::query()
+            ->where('proyek_id', $invoice->proyek_id)
+            ->whereIn('status', StatusLaporanKendala::aktif())
+            ->exists();
     }
 
     private function batalkanSatuKedaluwarsa(Invoice $invoice): bool

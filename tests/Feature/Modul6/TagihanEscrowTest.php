@@ -479,6 +479,43 @@ class TagihanEscrowTest extends TestCase
                 ->where('izin.setor', false));
     }
 
+    public function test_progres_escrow_memuat_waktu_terbit_dan_reload_parsial_mengikuti_status(): void
+    {
+        $this->travelTo('2026-12-16 03:00:00');
+        $invoice = $this->terbitkan();
+        $klien = $this->klienDari($invoice);
+
+        $this->actingAs($this->freelancerDari($invoice))
+            ->get(route('tagihan.show', $invoice))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tagihan.waktu_terbit', '2026-12-16T03:00:00.000000Z')
+                ->where('tagihan.waktu_bayar', null)
+                ->where('tagihan.kendala_aktif', false));
+
+        $this->travelTo('2026-12-16 05:30:00');
+
+        $this->actingAs($klien)
+            ->get(route('tagihan.show', $invoice))
+            ->assertOk()
+            ->assertInertia(function (Assert $page) use ($klien, $invoice): void {
+                $page->has('nav_counts')
+                    ->where('tagihan.status', 'Belum Dibayar')
+                    ->where('izin.setor', true);
+
+                // Status berubah setelah halaman dibuka; polling hanya meminta tagihan dan izin.
+                $this->service->setor($klien, $invoice);
+
+                $page->reloadOnly(['tagihan', 'izin'], fn (Assert $reload) => $reload
+                    ->where('tagihan.status', 'Dana Ditahan')
+                    ->where('tagihan.waktu_terbit', '2026-12-16T03:00:00.000000Z')
+                    ->where('tagihan.waktu_bayar', '2026-12-16T05:30:00.000000Z')
+                    ->where('izin.setor', false)
+                    ->where('izin.batal', false)
+                    ->missing('nav_counts'));
+            });
+    }
+
     public function test_admin_memantau_ringkasan_dan_filter_escrow(): void
     {
         $belumDibayar = $this->terbitkan();

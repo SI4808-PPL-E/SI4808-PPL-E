@@ -124,6 +124,7 @@ Status: Partial CRUD (C, R, U)
 ### UC-28 Manajemen Tagihan:
 - Klien dan Freelancer dapat melihat daftar tagihan miliknya (Admin dapat melihat seluruh tagihan di sistem).
 - Rincian invoice memuat: nominal proyek, persentase dan nominal biaya layanan, total pembayaran, batas waktu jatuh tempo, dan status tagihan.
+- **Progres escrow (16 Desember 2026)**: rincian tagihan menampilkan 3 tahap, yaitu Tagihan terbit, Dana ditahan, dan Selesai (Dilepas, Dikembalikan, atau Dibagi), beserta waktunya. Laporan kendala aktif ditandai "Dalam peninjauan Admin" di tahap Dana ditahan. Tagihan `Dibatalkan` menghentikan progres dengan keterangan batas setor terlewat atau dibatalkan Klien. Selama status `Belum Dibayar` atau `Dana Ditahan`, halaman memuat ulang data tagihan tiap 15 detik (bukan notifikasi).
 - Klien dapat membatalkan tagihan yang berstatus `Belum Dibayar`.
 - **3a Sudah disetor**: pembatalan ditolak sistem.
 - **3b Dibatalkan**: status proyek ikut berubah menjadi `Dibatalkan` dan terlihat oleh Freelancer di daftar proyeknya.

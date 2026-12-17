@@ -15,12 +15,16 @@ import {
     warnaBadge,
 } from '@/components/modul6/theme';
 import { ArsipTagihanDialog } from '@/components/pembayaran/arsip-tagihan-dialog';
+import { ProgresEscrow } from '@/components/pembayaran/progres-escrow';
 import { formatPersen, formatRupiah, formatWaktu, StatusTagihanBadge } from '@/components/pembayaran/tagihan-ui';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+
+const INTERVAL_POLLING_MS = 15_000;
+const STATUS_BELUM_FINAL = ['Belum Dibayar', 'Dana Ditahan'];
 
 type Tagihan = {
     id: number;
@@ -35,6 +39,7 @@ type Tagihan = {
     biaya_freelancer: string;
     total: string;
     status: string;
+    waktu_terbit: string | null;
     jatuh_tempo: string | null;
     waktu_bayar: string | null;
     waktu_lepas: string | null;
@@ -42,6 +47,7 @@ type Tagihan = {
     waktu_batal: string | null;
     diarsipkan_pada: string | null;
     lewat_jatuh_tempo: boolean;
+    kendala_aktif: boolean;
     bagi_dana: (RincianBagiDana & { laporan_id: number }) | null;
 };
 
@@ -66,12 +72,30 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
     const [aksi, setAksi] = useState<Aksi>(null);
     const [memproses, setMemproses] = useState(false);
     const [arsipDibuka, setArsipDibuka] = useState(false);
+    // Reload parsial mengosongkan props.errors, jadi galat aksi disimpan agar tidak hilang saat polling.
+    const [galatAksi, setGalatAksi] = useState<Record<string, string>>({});
+
+    // izin ikut dimuat agar tombol aksi selalu sesuai status terbaru.
+    const { start, stop } = usePoll(INTERVAL_POLLING_MS, { only: ['tagihan', 'izin'] }, { autoStart: false });
+    const belumFinal = STATUS_BELUM_FINAL.includes(tagihan.status);
+
+    useEffect(() => {
+        if (belumFinal) {
+            start();
+        } else {
+            stop();
+        }
+    }, [belumFinal, start, stop]);
 
     const jalankan = () => {
         if (!aksi) return;
         const opsi = {
             preserveScroll: true,
-            onStart: () => setMemproses(true),
+            onStart: () => {
+                setMemproses(true);
+                setGalatAksi({});
+            },
+            onError: setGalatAksi,
             onFinish: () => {
                 setMemproses(false);
                 setAksi(null);
@@ -85,7 +109,7 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
         }
     };
 
-    const pesanGalat = errors.tagihan ?? errors.konfirmasi;
+    const pesanGalat = errors.tagihan ?? errors.konfirmasi ?? galatAksi.tagihan ?? galatAksi.konfirmasi;
 
     return (
         <JobMateProyekShell activeNav="proyek" themeVariant="arctic">
@@ -115,6 +139,8 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
                             Batas waktu setoran sudah lewat. Tagihan dan proyek akan dibatalkan otomatis oleh sistem.
                         </div>
                     )}
+
+                    <ProgresEscrow tagihan={tagihan} />
 
                     <section className={`${kartu} p-5 sm:p-6`}>
                         <h2 className="mb-2 text-base font-semibold">Rincian Pembayaran</h2>
