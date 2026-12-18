@@ -7,7 +7,7 @@ import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { type SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { FileUser, Trash2 } from 'lucide-react';
-import { type FormEventHandler, useRef } from 'react';
+import { type FormEventHandler, useMemo, useRef, useState } from 'react';
 
 type SkillOption = {
     id: number;
@@ -30,7 +30,13 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
     const fileInput = useRef<HTMLInputElement>(null);
     const skillForm = useForm({ keahlian_ids: selectedSkillIds });
     const cvForm = useForm<{ cv: File | null }>({ cv: null });
+    const [skillQuery, setSkillQuery] = useState('');
     const { flash } = usePage<SharedData & { flash?: { success?: string | null } }>().props;
+    const filteredSkills = useMemo(() => {
+        const query = skillQuery.trim().toLocaleLowerCase();
+
+        return skillOptions.filter((skill) => skill.nama.toLocaleLowerCase().includes(query));
+    }, [skillOptions, skillQuery]);
 
     const simpanKeahlian: FormEventHandler = (event) => {
         event.preventDefault();
@@ -90,7 +96,7 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                                 Pilih hingga 15 skill. Skill aktif dapat ditambahkan; skill yang dinonaktifkan Admin bisa dilepas.
                             </p>
                         </div>
-                        <Badge variant="secondary">{skillForm.data.keahlian_ids.length}/15 dipilih</Badge>
+                        <Badge variant="secondary">{skillForm.data.keahlian_ids.length} / 15 skill terpilih</Badge>
                     </div>
 
                     {skillOptions.length === 0 ? (
@@ -99,13 +105,24 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                         </p>
                     ) : (
                         <form onSubmit={simpanKeahlian} className="grid gap-4">
+                            <div className="grid gap-2">
+                                <Label htmlFor="skill-search">Cari skill</Label>
+                                <Input
+                                    id="skill-search"
+                                    type="search"
+                                    value={skillQuery}
+                                    onChange={(event) => setSkillQuery(event.target.value)}
+                                    placeholder="Masukkan nama skill"
+                                    className="min-h-11"
+                                />
+                            </div>
                             <fieldset
                                 aria-invalid={Boolean(skillForm.errors.keahlian_ids)}
                                 aria-describedby={skillForm.errors.keahlian_ids ? 'keahlian-error' : undefined}
                                 className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
                             >
                                 <legend className="sr-only">Pilih skill profil</legend>
-                                {skillOptions.map((skill) => {
+                                {filteredSkills.map((skill) => {
                                     const checked = skillForm.data.keahlian_ids.includes(skill.id);
                                     const limitReached = !checked && skillForm.data.keahlian_ids.length >= 15;
 
@@ -122,12 +139,17 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                                                 disabled={limitReached}
                                                 onChange={(event) => ubahKeahlian(skill.id, event.target.checked)}
                                             />
-                                            <span className="flex-1">{skill.nama}</span>
+                                            <span className="min-w-0 flex-1 break-words">{skill.nama}</span>
                                             {!skill.aktif && <Badge variant="outline">Nonaktif</Badge>}
                                         </label>
                                     );
                                 })}
                             </fieldset>
+                            {filteredSkills.length === 0 && (
+                                <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
+                                    Tidak ada skill yang cocok dengan pencarian.
+                                </p>
+                            )}
                             <InputError id="keahlian-error" role="alert" message={skillForm.errors.keahlian_ids} />
                             <Button className="min-h-11 w-full sm:w-fit" type="submit" disabled={skillForm.processing}>
                                 {skillForm.processing ? 'Menyimpan...' : 'Simpan keahlian'}
