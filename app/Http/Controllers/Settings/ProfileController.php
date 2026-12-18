@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Modules\Profil\Services\AccountProfileService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -36,25 +36,9 @@ class ProfileController extends Controller
     /**
      * Update the user's profile settings.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request, AccountProfileService $profiles): RedirectResponse
     {
-        $validated = $request->validated();
-        $user = $request->user();
-
-        $user->fill(Arr::only($validated, ['name', 'email']));
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        $user->save();
-
-        if ($user->isKlien() && Arr::hasAny($validated, ['nama_organisasi', 'jenis', 'alamat'])) {
-            $user->klienProfile()->updateOrCreate(
-                ['user_id' => $user->id],
-                Arr::only($validated, ['nama_organisasi', 'jenis', 'alamat']),
-            );
-        }
+        $profiles->update($request->user(), $request->validated());
 
         return to_route('profile.edit');
     }

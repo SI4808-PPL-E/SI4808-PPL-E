@@ -128,3 +128,7 @@ Rekomendasi berikut belum diimplementasikan karena sebagian mengubah scope PBI a
 
 - **Batasan yang diketahui**: Analitik tidak menampilkan jumlah escrow sampai sumber nyata terintegrasi. Grafik memakai SVG native sementara, belum Recharts. UAT anggota kedua, review/merge PR, dan demo Sprint Review belum terdokumentasi. Laporan Slack telah diperbaiki agar tidak mengarang progres atau hasil tes; laporan hanya dikirim setelah bukti aktual tersedia.
 - **Tindak lanjut / PIC / target**: Noval berkoordinasi dengan PIC Modul 6 untuk kontrak keuangan dan meminta keputusan PM tentang grafik. Anggota kedua menjalankan UAT sebelum PBI dinyatakan selesai; kemudian lanjutkan review/PR, merge, dan demo Sprint Review.
+
+### Rekonsiliasi 18 Desember 2026
+
+Ringkasan dan funnel menggunakan hitungan status yang sama. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

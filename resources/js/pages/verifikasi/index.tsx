@@ -73,13 +73,14 @@ export default function VerifikasiIndex({ status_verifikasi, bisa_mengajukan, pe
     const [jalur, setJalur] = useState<'akademik' | 'profesional'>('akademik');
     const [konfirmasiBatal, setKonfirmasiBatal] = useState(false);
 
-    const { data, setData, post, processing, errors, reset } = useForm<{
+    const { data, setData, post, processing, errors: fieldErrors, reset } = useForm<{
         jalur: string;
         dokumen: Record<string, File | null>;
     }>({
         jalur: 'akademik',
         dokumen: {},
     });
+    const errors: typeof fieldErrors & Partial<Record<`dokumen.${number}`, string>> = fieldErrors;
 
     const dokumenJalur = persyaratan[jalur] ?? [];
 

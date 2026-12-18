@@ -8,10 +8,14 @@ use App\Models\User;
 use App\Modules\Pengumuman\Enums\StatusPengumuman;
 use App\Modules\Shared\Models\Pengumuman;
 use App\Modules\Shared\Services\LogAktivitasService;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use App\Modules\Shared\Services\PrivateFileCleanupService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class PengumumanService
 {
@@ -20,9 +24,11 @@ class PengumumanService
     private const FOLDER = 'pengumuman';
 
     public function __construct(
-        protected LogAktivitasService $logAktivitasService
+        private readonly LogAktivitasService $logAktivitasService,
+        private readonly PrivateFileCleanupService $fileCleanup,
     ) {}
 
+    /** @return LengthAwarePaginator<int, Pengumuman> */
     public function daftar(int $perPage = 10): LengthAwarePaginator
     {
         return Pengumuman::query()
@@ -32,26 +38,27 @@ class PengumumanService
 
     public function buat(User $admin, array $data, ?UploadedFile $banner): Pengumuman
     {
-        $pengumuman = Pengumuman::create([
-            'admin_id' => $admin->id,
-            'judul' => $data['judul'],
-            'isi' => $data['isi'],
-            'banner_path' => $banner?->store(self::FOLDER, self::DISK) ?: null,
-            'target' => $data['target'],
-            'tanggal_mulai' => $data['tanggal_mulai'],
-            'tanggal_selesai' => $data['tanggal_selesai'],
-            'status' => StatusPengumuman::AKTIF->value,
-        ]);
+        return $this->simpanDenganBanner($banner, function (?string $path) use ($admin, $data): Pengumuman {
+            $pengumuman = Pengumuman::create([
+                'admin_id' => $admin->id,
+                'judul' => $data['judul'],
+                'isi' => $data['isi'],
+                'banner_path' => $path,
+                'target' => $data['target'],
+                'tanggal_mulai' => $data['tanggal_mulai'],
+                'tanggal_selesai' => $data['tanggal_selesai'],
+                'status' => StatusPengumuman::AKTIF->value,
+            ]);
 
-        $this->logAktivitasService->catat(
-            userId: $admin->id,
-            aksi: 'TAMBAH_PENGUMUMAN',
-            entitas: $pengumuman,
-            dataLama: null,
-            dataBaru: $pengumuman->toArray()
-        );
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: 'TAMBAH_PENGUMUMAN',
+                entitas: $pengumuman,
+                dataBaru: $pengumuman->toArray()
+            );
 
-        return $pengumuman;
+            return $pengumuman;
+        });
     }
 
     public function ubah(
@@ -61,38 +68,35 @@ class PengumumanService
         ?UploadedFile $banner,
         bool $hapusBanner = false
     ): Pengumuman {
-        $dataLama = $pengumuman->toArray();
-        $bannerPath = $pengumuman->banner_path;
+        return $this->simpanDenganBanner($banner, function (?string $pathBaru) use ($admin, $pengumuman, $data, $hapusBanner): Pengumuman {
+            $pengumuman = Pengumuman::query()->lockForUpdate()->findOrFail($pengumuman->getKey());
+            $dataLama = $pengumuman->toArray();
+            $pathLama = $pengumuman->banner_path;
+            $bannerPath = $pathBaru ?? ($hapusBanner ? null : $pathLama);
 
-        if ($banner !== null) {
-            $pathBaru = $banner->store(self::FOLDER, self::DISK);
-            if ($pathBaru !== false) {
-                $this->hapusBerkas($bannerPath);
-                $bannerPath = $pathBaru;
+            $pengumuman->update([
+                'judul' => $data['judul'],
+                'isi' => $data['isi'],
+                'banner_path' => $bannerPath,
+                'target' => $data['target'],
+                'tanggal_mulai' => $data['tanggal_mulai'],
+                'tanggal_selesai' => $data['tanggal_selesai'],
+            ]);
+
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: 'UBAH_PENGUMUMAN',
+                entitas: $pengumuman,
+                dataLama: $dataLama,
+                dataBaru: $pengumuman->toArray()
+            );
+
+            if ($pathLama !== null && $pathLama !== $bannerPath) {
+                $this->fileCleanup->enqueueAfterCommitCleanup($pathLama);
             }
-        } elseif ($hapusBanner) {
-            $this->hapusBerkas($bannerPath);
-            $bannerPath = null;
-        }
 
-        $pengumuman->update([
-            'judul' => $data['judul'],
-            'isi' => $data['isi'],
-            'banner_path' => $bannerPath,
-            'target' => $data['target'],
-            'tanggal_mulai' => $data['tanggal_mulai'],
-            'tanggal_selesai' => $data['tanggal_selesai'],
-        ]);
-
-        $this->logAktivitasService->catat(
-            userId: $admin->id,
-            aksi: 'UBAH_PENGUMUMAN',
-            entitas: $pengumuman,
-            dataLama: $dataLama,
-            dataBaru: $pengumuman->toArray()
-        );
-
-        return $pengumuman;
+            return $pengumuman;
+        });
     }
 
     /**
@@ -100,39 +104,46 @@ class PengumumanService
      */
     public function ubahStatus(User $admin, Pengumuman $pengumuman): Pengumuman
     {
-        $dataLama = $pengumuman->toArray();
+        return DB::transaction(function () use ($admin, $pengumuman): Pengumuman {
+            $pengumuman = Pengumuman::query()->lockForUpdate()->findOrFail($pengumuman->getKey());
+            $dataLama = $pengumuman->toArray();
 
-        $statusBaru = $pengumuman->status === StatusPengumuman::AKTIF->value
-            ? StatusPengumuman::NONAKTIF
-            : StatusPengumuman::AKTIF;
+            $statusBaru = $pengumuman->status === StatusPengumuman::AKTIF->value
+                ? StatusPengumuman::NONAKTIF
+                : StatusPengumuman::AKTIF;
 
-        $pengumuman->update(['status' => $statusBaru->value]);
+            $pengumuman->update(['status' => $statusBaru->value]);
 
-        $this->logAktivitasService->catat(
-            userId: $admin->id,
-            aksi: $statusBaru === StatusPengumuman::NONAKTIF ? 'NONAKTIFKAN_PENGUMUMAN' : 'AKTIFKAN_PENGUMUMAN',
-            entitas: $pengumuman,
-            dataLama: $dataLama,
-            dataBaru: $pengumuman->toArray()
-        );
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: $statusBaru === StatusPengumuman::NONAKTIF ? 'NONAKTIFKAN_PENGUMUMAN' : 'AKTIFKAN_PENGUMUMAN',
+                entitas: $pengumuman,
+                dataLama: $dataLama,
+                dataBaru: $pengumuman->toArray()
+            );
 
-        return $pengumuman;
+            return $pengumuman;
+        });
     }
 
     public function hapus(User $admin, Pengumuman $pengumuman): void
     {
-        $dataLama = $pengumuman->toArray();
+        DB::transaction(function () use ($admin, $pengumuman): void {
+            $pengumuman = Pengumuman::query()->lockForUpdate()->findOrFail($pengumuman->getKey());
+            $dataLama = $pengumuman->toArray();
+            $pengumuman->delete();
 
-        $this->hapusBerkas($pengumuman->banner_path);
-        $pengumuman->delete();
+            $this->logAktivitasService->catat(
+                userId: $admin->id,
+                aksi: 'HAPUS_PENGUMUMAN',
+                entitas: $pengumuman,
+                dataLama: $dataLama
+            );
 
-        $this->logAktivitasService->catat(
-            userId: $admin->id,
-            aksi: 'HAPUS_PENGUMUMAN',
-            entitas: $pengumuman,
-            dataLama: $dataLama,
-            dataBaru: null
-        );
+            if ($pengumuman->banner_path !== null) {
+                $this->fileCleanup->enqueueAfterCommitCleanup($pengumuman->banner_path);
+            }
+        });
     }
 
     public function bannerResponse(Pengumuman $pengumuman): StreamedResponse
@@ -146,10 +157,22 @@ class PengumumanService
         return Storage::disk(self::DISK)->response($path);
     }
 
-    private function hapusBerkas(?string $path): void
+    /** @param  callable(?string): Pengumuman  $simpan */
+    private function simpanDenganBanner(?UploadedFile $banner, callable $simpan): Pengumuman
     {
-        if ($path && Storage::disk(self::DISK)->exists($path)) {
-            Storage::disk(self::DISK)->delete($path);
+        $path = $banner?->store(self::FOLDER, self::DISK);
+        if ($path === false) {
+            throw ValidationException::withMessages(['banner' => 'Banner gagal disimpan. Silakan coba lagi.']);
+        }
+
+        try {
+            return DB::transaction(fn (): Pengumuman => $simpan($path));
+        } catch (Throwable $exception) {
+            if ($path !== null) {
+                $this->fileCleanup->discardUncommittedUpload($path);
+            }
+
+            throw $exception;
         }
     }
 }

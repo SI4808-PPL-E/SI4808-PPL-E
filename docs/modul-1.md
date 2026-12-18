@@ -165,3 +165,9 @@ Lihat [spesifikasi integrasi teknis](00-integrasi.md): matriks PBI, data bersama
 | Uji bersama | Validator KE-12, akses berkas, kuota efektif dan profil rating | Noval, Dimas, Satriya |
 
 Status dan signature mengikuti dokumen induk; hubungan di tabel bukan bukti persetujuan atau tes bersama.
+
+### Catatan integrasi lokal
+
+Foto profil dan portofolio disimpan di disk privat. Perubahan data, audit, dan antrean penghapusan berkas lama dilakukan dalam satu transaksi. Berkas lama baru dihapus setelah commit. Jika transaksi gagal, unggahan baru dibersihkan.
+
+Perubahan identitas akun dan profil organisasi Klien disimpan dalam satu transaksi. Jika pembaruan organisasi gagal, data akun tetap seperti semula.

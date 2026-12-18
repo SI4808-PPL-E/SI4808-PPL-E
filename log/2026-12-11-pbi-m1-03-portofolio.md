@@ -88,3 +88,6 @@ Menyediakan pengelolaan portofolio lengkap melalui `PortofolioController`, `Port
 - **Batasan yang diketahui**: tes unggah gambar memerlukan GD; suite lulus saat GD dimuat sementara. Migrasi PostgreSQL dilewati sesuai arahan PM. UAT/review anggota lain belum dilakukan.
 - **Tindak lanjut / PIC / target**: Galih melakukan UAT dan review sebelum PR; PIC terkait dapat melakukan validasi PostgreSQL kemudian.
 
+### Rekonsiliasi 18 Desember 2026
+
+Unggahan baru dibersihkan saat gagal. Berkas lama diproses setelah commit. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

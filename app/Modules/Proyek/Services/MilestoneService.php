@@ -77,9 +77,13 @@ class MilestoneService
 
             $milestone = $lockedProyek->milestones()->findOrFail($milestone->getKey());
 
-            if ($milestone->kriteria_penerimaan !== null && $milestone->submissions()->exists()) {
+            if ($milestone->submissions()->exists() && (
+                $milestone->judul !== $data['judul']
+                || bccomp((string) $milestone->bobot_nominal, (string) $data['bobot_nominal'], 2) !== 0
+                || $milestone->kriteria_penerimaan !== null
+            )) {
                 throw ValidationException::withMessages([
-                    'milestone' => 'Milestone dari rencana yang sudah memiliki bukti tidak dapat diubah.',
+                    'milestone' => 'Milestone yang sudah memiliki bukti tidak dapat diubah agar histori tinjauan tetap utuh.',
                 ]);
             }
 
@@ -150,6 +154,7 @@ class MilestoneService
                 ]);
             }
 
+            $this->pastikanTidakMenungguPerbaikan($milestone);
             $milestone->update(['status' => StatusTask::DONE]);
 
             return $milestone->fresh();
@@ -178,10 +183,23 @@ class MilestoneService
                 ]);
             }
 
+            if ($targetStatus === StatusTask::DONE) {
+                $this->pastikanTidakMenungguPerbaikan($milestone);
+            }
+
             $milestone->update(['status' => $targetStatus]);
 
             return $milestone->fresh();
         });
+    }
+
+    private function pastikanTidakMenungguPerbaikan(Milestone $milestone): void
+    {
+        if ($milestone->punyaRevisiTerbuka()) {
+            throw ValidationException::withMessages([
+                'status' => 'Kirim bukti pengganti sebelum menandai milestone ini Done.',
+            ]);
+        }
     }
 
     private function ambilTaskAktif(Milestone $milestone, string $pesan): Milestone

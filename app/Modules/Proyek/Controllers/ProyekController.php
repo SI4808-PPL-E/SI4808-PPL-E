@@ -115,6 +115,7 @@ class ProyekController extends Controller
                     'can_be_marked_done' => $m->canBeMarkedDone(),
                     'bukti' => $bolehLihatBukti ? $m->submissions->map(fn (Submission $submission) => [
                         'id' => $submission->id,
+                        'diterima_klien_pada' => $submission->diterima_klien_pada?->toIso8601String(),
                         'unduh_url' => $submission->file_path === null ? null : route('proyek.bukti.download', [$proyek, $m, $submission]),
                         'tautan' => $submission->tautan,
                         'catatan_freelancer' => $submission->catatan_freelancer,
@@ -132,7 +133,7 @@ class ProyekController extends Controller
                 'manage_task' => $user->can('manageTask', $proyek),
                 'lihat_bukti' => $bolehLihatBukti,
                 'kirim_bukti' => $proyek->isBerjalan() && $user->can('create', [Submission::class, $proyek]),
-                'minta_perbaikan' => $proyek->isBerjalan() && $user->can('requestRevision', [Submission::class, $proyek]),
+                'tinjau_bukti' => $proyek->isBerjalan() && $user->can('review', [Submission::class, $proyek]),
                 'is_freelancer' => $user->isFreelancer() && $user->freelancerProfile?->id === $proyek->freelancer_profile_id,
                 'is_klien' => $user->isKlien() && $user->klienProfile?->id === $proyek->klien_profile_id,
             ],

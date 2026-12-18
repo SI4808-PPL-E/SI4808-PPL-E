@@ -13,6 +13,36 @@ use Throwable;
 
 class PrivateFileCleanupService
 {
+    public function enqueueAfterCommitCleanup(string $path): void
+    {
+        $deletion = $this->enqueue($path);
+
+        DB::afterCommit(function () use ($deletion): void {
+            try {
+                $this->process($deletion);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        });
+    }
+
+    public function discardUncommittedUpload(string $path): void
+    {
+        try {
+            if (Storage::disk('local')->delete($path)) {
+                return;
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        try {
+            $this->enqueue($path);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
+
     public function enqueue(string $path): PrivateFileDeletion
     {
         return PrivateFileDeletion::query()->firstOrCreate([

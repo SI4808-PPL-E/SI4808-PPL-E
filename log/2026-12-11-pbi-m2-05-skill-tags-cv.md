@@ -129,3 +129,7 @@ Pembaruan tindak lanjut: dokumentasi integrasi mencantumkan KE-29 dan membedakan
 
 - **Batasan yang diketahui**: event unduhan CV tidak tertangkap automation, sehingga respons endpoint diverifikasi langsung. Halaman Skill/CV dan profil publik memakai shell/warna fixed-light; pilihan tema gelap global belum diuji atau disesuaikan pada scope ini. Retensi CV dan identity proofing formal belum ditetapkan.
 - **Tindak lanjut / PIC / target**: anggota kedua melakukan UAT; lanjutkan ke review PR, merge ke `develop`, dan demo Sprint Review. Tidak ada commit atau push yang dilakukan.
+
+### Rekonsiliasi 18 Desember 2026
+
+Penggantian dan penghapusan CV diuji dengan kegagalan disk. Pengujian header unduhan dipertahankan. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

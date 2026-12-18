@@ -42,16 +42,19 @@ class Milestone extends Model
         ];
     }
 
+    /** @return BelongsTo<Proyek, $this> */
     public function proyek(): BelongsTo
     {
         return $this->belongsTo(Proyek::class, 'proyek_id');
     }
 
+    /** @return HasMany<Submission, $this> */
     public function submissions(): HasMany
     {
         return $this->hasMany(Submission::class);
     }
 
+    /** @return HasOne<Submission, $this> */
     public function latestSubmission(): HasOne
     {
         return $this->hasOne(Submission::class)->latestOfMany();
@@ -60,6 +63,11 @@ class Milestone extends Model
     public function isDone(): bool
     {
         return $this->status === StatusTask::DONE;
+    }
+
+    public function punyaRevisiTerbuka(): bool
+    {
+        return $this->latestSubmission?->umpan_balik_klien !== null;
     }
 
     public function isToDo(): bool

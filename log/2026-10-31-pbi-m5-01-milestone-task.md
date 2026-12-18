@@ -234,3 +234,7 @@ git diff --stat, lalu commit tunggal:
 KE-11 docs(log): perketat catatan tooling dan batasan di log PBI-M5-01
 
 Berhenti dan laporkan git status, git log --oneline -n 5, git show --stat HEAD.
+
+### Rekonsiliasi 18 Desember 2026
+
+Bobot dihitung dengan BCMath. Validasi menolak Done sebelum bukti pengganti dan melindungi judul serta bobot setelah bukti masuk. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

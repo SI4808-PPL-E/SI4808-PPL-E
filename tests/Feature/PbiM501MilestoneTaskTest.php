@@ -156,7 +156,7 @@ class PbiM501MilestoneTaskTest extends TestCase
         $this->assertSame(StatusTask::DONE, $milestone->fresh()->status);
     }
 
-    public function test_freelancer_bisa_tandai_done_dari_status_perlu_perbaikan(): void
+    public function test_freelancer_harus_mengganti_bukti_sebelum_menandai_revisi_done(): void
     {
         $milestone = Milestone::create([
             'proyek_id' => $this->proyekBerjalan->id,
@@ -165,12 +165,40 @@ class PbiM501MilestoneTaskTest extends TestCase
             'deadline' => now()->addDays(4),
             'status' => StatusTask::PERLU_PERBAIKAN,
         ]);
+        $milestone->submissions()->create([
+            'tautan' => 'https://example.test/awal',
+            'umpan_balik_klien' => 'Perbaiki hasil.',
+        ]);
 
         $this->actingAs($this->freelancerUser)
             ->post(route('proyek.milestone.done', [$this->proyekBerjalan, $milestone]))
-            ->assertRedirect();
+            ->assertSessionHasErrors('status');
+        $this->patch(route('proyek.milestone.status', [$this->proyekBerjalan, $milestone]), ['status' => 'Done'])
+            ->assertSessionHasErrors('status');
+        $this->assertSame(StatusTask::PERLU_PERBAIKAN, $milestone->fresh()->status);
+
+        $milestone->submissions()->create(['tautan' => 'https://example.test/pengganti']);
+        $this->post(route('proyek.milestone.done', [$this->proyekBerjalan, $milestone]))
+            ->assertSessionHasNoErrors();
 
         $this->assertSame(StatusTask::DONE, $milestone->fresh()->status);
+    }
+
+    public function test_perlu_perbaikan_hanya_dapat_ditetapkan_melalui_tinjauan_bukti(): void
+    {
+        $milestone = $this->proyekBerjalan->milestones()->create([
+            'judul' => 'Milestone ditinjau',
+            'bobot_nominal' => '300000.00',
+            'deadline' => now()->addDay(),
+            'status' => StatusTask::IN_REVIEW,
+        ]);
+
+        $this->actingAs($this->freelancerUser)
+            ->patch(route('proyek.milestone.status', [$this->proyekBerjalan, $milestone]), [
+                'status' => StatusTask::PERLU_PERBAIKAN->value,
+            ])->assertSessionHasErrors('status');
+
+        $this->assertSame(StatusTask::IN_REVIEW, $milestone->fresh()->status);
     }
 
     public function test_tidak_bisa_tandai_done_jika_sudah_done(): void
@@ -262,30 +290,61 @@ class PbiM501MilestoneTaskTest extends TestCase
         ]);
     }
 
-    public function test_halaman_show_proyek_eager_loading_mencegah_n_plus_1(): void
+    public function test_bobot_milestone_manual_menolak_notasi_ilmiah_dan_presisi_berlebih(): void
     {
-        // Buat 5 milestone
-        for ($i = 1; $i <= 5; $i++) {
-            Milestone::create([
-                'proyek_id' => $this->proyekBerjalan->id,
-                'judul' => "Milestone {$i}",
-                'bobot_nominal' => '100000.00',
-                'deadline' => now()->addDays($i),
-                'status' => StatusTask::TODO,
-            ]);
+        $task = $this->proyekBerjalan->milestones()->create([
+            'judul' => 'Desain menu',
+            'bobot_nominal' => '1000.25',
+            'deadline' => now()->addDay(),
+            'status' => StatusTask::DONE,
+        ]);
+        $task->submissions()->create(['tautan' => 'https://example.test/menu']);
+        $this->actingAs($this->klienUser);
+
+        foreach (['1e3', '1000.251', '10000000000000'] as $nominal) {
+            $input = [
+                'judul' => $task->judul,
+                'bobot_nominal' => $nominal,
+                'deadline' => now()->addWeek()->toDateString(),
+            ];
+            $this->post(route('proyek.milestone.store', $this->proyekBerjalan), $input)
+                ->assertSessionHasErrors('bobot_nominal');
+            $this->put(route('proyek.milestone.update', [$this->proyekBerjalan, $task]), $input)
+                ->assertSessionHasErrors('bobot_nominal');
         }
 
-        // Ukur query count saat mengakses show
-        DB::enableQueryLog();
+        $this->assertSame(1, $this->proyekBerjalan->milestones()->count());
+        $this->assertSame('1000.25', $task->fresh()->bobot_nominal);
+        $this->assertSame($task->deadline->toDateString(), $task->fresh()->deadline->toDateString());
+    }
 
-        $this->actingAs($this->klienUser)
-            ->get(route('proyek.show', $this->proyekBerjalan))
-            ->assertOk();
+    public function test_halaman_show_proyek_eager_loading_mencegah_n_plus_1(): void
+    {
+        $url = route('proyek.show', $this->proyekBerjalan);
+        $this->actingAs($this->klienUser)->get($url)->assertOk();
 
-        $queryCount = count(DB::getQueryLog());
-        DB::disableQueryLog();
+        $queryCounts = [];
+        $created = 0;
+        foreach ([5, 25] as $jumlah) {
+            while ($created < $jumlah) {
+                $this->proyekBerjalan->milestones()->create([
+                    'judul' => 'Milestone '.++$created,
+                    'bobot_nominal' => '10000.00',
+                    'deadline' => now()->addWeek(),
+                    'status' => StatusTask::TODO,
+                ]);
+            }
 
-        // Query count harus tetap terukur rendah dan tidak bertambah per baris milestone (mencegah N+1)
-        $this->assertLessThan(15, $queryCount);
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            try {
+                $this->get($url)->assertOk();
+                $queryCounts[] = count(DB::getQueryLog());
+            } finally {
+                DB::disableQueryLog();
+            }
+        }
+
+        $this->assertSame($queryCounts[0], $queryCounts[1], 'Jumlah query tidak boleh bertambah saat milestone bertambah.');
     }
 }
