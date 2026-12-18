@@ -111,6 +111,8 @@ membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
 | KE-36 | K04: FK nullable Proyek-Lamaran dengan RESTRICT | Galih Hirpana |
 | KE-37 | P1: Pemindahan orkestrasi Dashboard inti dari Shared | Galih Hirpana |
 | KE-38 | P1: Pemeriksaan lokal Deptrac untuk batas SharedCore | Galih Hirpana |
+| KE-39 | P0: Runner k6 untuk QA lokal JobMate | Galih Hirpana |
+| KE-40 | P0: Smoke browser Dashboard dan Registrasi pada QA lokal | Galih Hirpana |
 
 ## 2. Aturan Git Commit Message dan Pull Request
 
