@@ -34,3 +34,7 @@ Usulan reviewer: Satriya, karena detail Kendala membaca diskusi proyek. Approval
 ## 8. Batasan dan Tindak Lanjut
 
 Preflight ini tidak memeriksa database harian atau staging. Sebelum deployment, cek referensi lintas proyek pada target secara read-only dan ukur lock tunggu. Jika ada baris tidak valid, minta PIC memutuskan remediasi. Migrasi ini tidak mengganti aturan domain tentang kedalaman balasan.
+
+### Rekonsiliasi 18 Desember 2026
+
+Balasan memeriksa ulang induk di bawah penguncian proyek. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).
