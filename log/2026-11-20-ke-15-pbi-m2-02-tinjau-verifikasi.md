@@ -136,3 +136,7 @@ Menambahkan modul Verifikasi untuk peran Admin (KE-15) dengan UI teal yang konsi
 
 - **Batasan yang diketahui**: Pengajuan belum dapat dibuat dari UI Admin (dibuat oleh alur KE-12); klasifikasi "lewat retensi" hanya berlaku untuk pengajuan `Approved`; tidak ada notifikasi (Aturan Keras #3); UAT anggota kedua, review/merge PR, dan demo Sprint Review belum terdokumentasi.
 - **Tindak lanjut / PIC / target**: Minta anggota kedua menjalankan UAT, lanjutkan tinjauan PR sebelum merge ke `develop`, dan demonstrasikan hasil pada Sprint Review. Integrasi tampilan alasan penolakan di halaman freelancer KE-12 tetap dikoordinasikan dengan Rafsanzani.
+
+### Rekonsiliasi 18 Desember 2026
+
+Pemeriksaan Admin terakhir memakai penguncian dalam urutan ID. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

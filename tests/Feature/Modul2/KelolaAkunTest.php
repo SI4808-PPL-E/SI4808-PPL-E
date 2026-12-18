@@ -160,6 +160,7 @@ class KelolaAkunTest extends TestCase
                 'status' => StatusAkun::NONAKTIF->value,
                 'alasan' => 'Rotasi admin sementara.',
             ])
+            ->assertRedirect()
             ->assertSessionHasNoErrors();
 
         $this->assertSame(StatusAkun::NONAKTIF, $adminB->refresh()->status);
