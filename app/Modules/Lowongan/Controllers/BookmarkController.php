@@ -6,8 +6,10 @@ namespace App\Modules\Lowongan\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Lamaran\Services\LamaranService;
 use App\Modules\Lowongan\Models\Lowongan;
 use App\Modules\Lowongan\Models\LowonganTersimpan;
+use App\Modules\Lowongan\Requests\UpdateCatatanBookmarkRequest;
 use App\Modules\Lowongan\Services\LowonganService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +20,8 @@ use Inertia\Response;
 class BookmarkController extends Controller
 {
     public function __construct(
-        protected LowonganService $lowonganService
+        protected LowonganService $lowonganService,
+        private readonly LamaranService $lamaranService,
     ) {}
 
     /**
@@ -35,11 +38,16 @@ class BookmarkController extends Controller
         }
 
         $savedJobs = $this->lowonganService->getLowonganTersimpan($freelancer, $request->all());
-        $quotaStats = $this->lowonganService->getFreelancerQuotaStats($freelancer);
+        $kuota = $this->lamaranService->ringkasanKuota($freelancer);
 
         return Inertia::render('lowongan/saved', [
             'savedJobs' => $savedJobs,
-            'quotaStats' => $quotaStats,
+            'quotaStats' => [
+                'kuota_harian' => $kuota['batas'],
+                'terpakai' => $kuota['terpakai'],
+                'sisa' => $kuota['tersisa'],
+                'tier_nama' => $kuota['tingkat'],
+            ],
             'filters' => $request->only(['q', 'filter', 'sort']),
         ]);
     }
@@ -73,24 +81,12 @@ class BookmarkController extends Controller
     /**
      * Memperbarui catatan strategi pribadi pada kartu lowongan tersimpan.
      */
-    public function updateCatatan(Request $request, LowonganTersimpan $bookmark): JsonResponse|RedirectResponse
+    public function updateCatatan(UpdateCatatanBookmarkRequest $request, LowonganTersimpan $bookmark): JsonResponse|RedirectResponse
     {
-        /** @var User $user */
-        $user = $request->user();
-        $freelancer = $user->freelancerProfile;
-
-        if (! $freelancer) {
-            abort(403, 'Akses ditolak: Profil Freelancer tidak ditemukan.');
-        }
-
-        $validated = $request->validate([
-            'catatan' => ['nullable', 'string', 'max:1000'],
-        ]);
-
         $this->lowonganService->updateCatatanBookmark(
-            $freelancer,
+            $request->user()->freelancerProfile,
             $bookmark,
-            $validated['catatan'] ?? null
+            $request->validated('catatan'),
         );
 
         if ($request->wantsJson()) {

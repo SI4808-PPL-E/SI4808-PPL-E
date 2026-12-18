@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lowongan\Enums\ModeLowongan;
 use App\Modules\Lowongan\Enums\StatusLowongan;
 use App\Modules\Lowongan\Models\KategoriKeahlian;
 use App\Modules\Lowongan\Models\Lowongan;
 use App\Modules\Lowongan\Models\LowonganTersimpan;
+use App\Modules\Lowongan\Services\LowonganService;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\KlienProfile;
 use App\Modules\Shared\Enums\Role;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class PbiM303PenelusuranBookmarkTest extends TestCase
@@ -116,6 +119,45 @@ class PbiM303PenelusuranBookmarkTest extends TestCase
             'anggaran_maks' => 1000000,
             'tenggat' => Carbon::now()->addDays(3),
         ]);
+    }
+
+    public function test_jumlah_pelamar_dihitung_tanpa_query_terpisah_per_lowongan(): void
+    {
+        $this->lowonganAktif1->lamaran()->create([
+            'freelancer_profile_id' => $this->freelancerProfile->id,
+            'proposal' => 'Proposal untuk lowongan pertama.',
+            'penawaran_harga' => 2000000,
+            'estimasi_hari' => 3,
+            'status' => StatusLamaran::DITARIK,
+        ]);
+
+        foreach ([$this->lowonganAktif1, $this->lowonganAktif2] as $lowongan) {
+            LowonganTersimpan::create([
+                'freelancer_profile_id' => $this->freelancerProfile->id,
+                'lowongan_id' => $lowongan->id,
+            ]);
+        }
+
+        $service = app(LowonganService::class);
+        DB::enableQueryLog();
+
+        try {
+            $aktif = collect($service->getLowonganAktif()['data'])->pluck('pelamar_count', 'id');
+            $this->assertSame(1, $aktif->get($this->lowonganAktif1->id));
+            $this->assertSame(0, $aktif->get($this->lowonganAktif2->id));
+            $this->assertCount(1, collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'from "lamaran"')));
+
+            $this->lowonganAktif1->delete();
+            DB::flushQueryLog();
+            $tersimpan = collect($service->getLowonganTersimpan($this->freelancerProfile))->keyBy('lowongan_id');
+            $this->assertSame(1, $tersimpan[$this->lowonganAktif1->id]['lowongan']['pelamar_count']);
+            $this->assertFalse($tersimpan[$this->lowonganAktif1->id]['is_aktif']);
+            $this->assertSame(0, $tersimpan[$this->lowonganAktif2->id]['lowongan']['pelamar_count']);
+            $this->assertCount(2, collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'from "lamaran"')));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
     }
 
     // --- UC-13: PENELUSURAN & FILTER LOWONGAN ---

@@ -442,6 +442,7 @@ class LowonganService
     public function getLowonganAktif(array $filters = [], int $perPage = 10, ?int $freelancerProfileId = null): array
     {
         $query = Lowongan::with(['klienProfile.user', 'kategori'])
+            ->withCount('lamaran')
             ->aktif()
             ->where('tenggat', '>=', now()->toDateString());
 
@@ -517,7 +518,7 @@ class LowonganService
                     'alamat' => $lowongan->klienProfile?->alamat ?? 'Indonesia',
                     'nama_kontak' => $lowongan->klienProfile?->user?->name ?? 'Klien',
                 ],
-                'pelamar_count' => DB::table('lamaran')->where('lowongan_id', $lowongan->id)->count(),
+                'pelamar_count' => (int) $lowongan->lamaran_count,
             ];
         });
 
@@ -538,7 +539,7 @@ class LowonganService
     {
         $items = LowonganTersimpan::with([
             'lowongan' => function ($q) {
-                $q->withTrashed()->with(['klienProfile.user', 'kategori']);
+                $q->withTrashed()->with(['klienProfile.user', 'kategori'])->withCount('lamaran');
             },
         ])
             ->where('freelancer_profile_id', $freelancer->id)
@@ -593,7 +594,7 @@ class LowonganService
                         'alamat' => $lowongan->klienProfile?->alamat ?? 'Indonesia',
                         'nama_kontak' => $lowongan->klienProfile?->user?->name ?? 'Klien',
                     ],
-                    'pelamar_count' => DB::table('lamaran')->where('lowongan_id', $lowongan->id)->count(),
+                    'pelamar_count' => (int) $lowongan->lamaran_count,
                 ] : null,
             ];
         });
@@ -611,29 +612,6 @@ class LowonganService
         }
 
         return $transformed->values()->all();
-    }
-
-    /**
-     * Mengambil statistik kuota lamaran harian freelancer untuk widget sidebar.
-     */
-    public function getFreelancerQuotaStats(FreelancerProfile $freelancer): array
-    {
-        $tingkat = $freelancer->tingkatPengalaman;
-        $kuotaHarian = $tingkat ? (int) $tingkat->kuota_lamaran_harian : 10;
-
-        $lamaranHariIni = DB::table('lamaran')
-            ->where('freelancer_profile_id', $freelancer->id)
-            ->whereDate('created_at', today())
-            ->count();
-
-        $sisaKuota = max(0, $kuotaHarian - $lamaranHariIni);
-
-        return [
-            'kuota_harian' => $kuotaHarian,
-            'terpakai' => $lamaranHariIni,
-            'sisa' => $sisaKuota,
-            'tier_nama' => $tingkat?->nama ?? 'Menengah',
-        ];
     }
 
     /**
