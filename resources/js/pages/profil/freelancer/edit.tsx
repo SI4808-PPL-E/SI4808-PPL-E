@@ -54,7 +54,7 @@ interface Props {
 }
 
 const inputCls =
-    'w-full h-10 rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-sm text-[#0F1115] placeholder:text-[#9CA3AF] focus:border-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/15';
+    'w-full h-10 rounded-xl border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3.5 text-sm text-[var(--fp-text)] placeholder:text-[var(--fp-muted)] focus:border-[var(--fp-outline)] focus:outline-none focus:ring-2 focus:ring-[var(--fp-brand)]/15';
 
 function formatBulanPengalaman(totalBulan: number): string {
     if (totalBulan <= 0) return 'Baru memulai';
@@ -375,7 +375,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
     const currentPhotoSrc = photoPreviewUrl ?? (profile.foto_path ? '/profil/freelancer/foto/saya' : null);
 
     return (
-        <div className="min-h-screen bg-white font-sans text-[#0F1115] antialiased">
+        <div className="freelancer-arctic min-h-screen font-sans text-[var(--fp-text)] antialiased">
             <Head title={`Profil ${profile.name} - JobMate`} />
 
             <DynamicIslandNav
@@ -390,19 +390,19 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
             <main className="mx-auto max-w-[1280px] px-5 pt-10 pb-16 sm:px-8 sm:pt-12 lg:pr-12 lg:pl-16">
                 <ProfilSubnav active="edit" userId={profile.user_id} statusVerifikasi={profile.status_verifikasi} />
-                <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white">
+                <div className="overflow-hidden rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)]">
                     {/* Upwork-Style Profile Header Strip */}
-                    <header className="flex flex-col justify-between gap-6 border-b border-[#E5E7EB] p-6 sm:p-8 md:flex-row md:items-center">
+                    <header className="flex flex-col justify-between gap-6 border-b border-[var(--fp-line)] p-6 sm:p-8 md:flex-row md:items-center">
                         <div className="flex items-center gap-5">
                             <div className="relative shrink-0">
                                 {currentPhotoSrc ? (
                                     <img
                                         src={currentPhotoSrc}
                                         alt={`Foto profil ${profile.name}`}
-                                        className="h-20 w-20 rounded-full border border-[#E5E7EB] object-cover"
+                                        className="h-20 w-20 rounded-full border border-[var(--fp-line)] object-cover"
                                     />
                                 ) : (
-                                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#7C3AED] text-2xl font-bold text-white">
+                                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--fp-brand)] text-2xl font-bold text-white">
                                         {userInitial}
                                     </div>
                                 )}
@@ -410,7 +410,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                 <input
                                     ref={fileInputRef}
                                     type="file"
-                                    accept="image/jpeg,image/png,image/webp"
+                                    accept="image/jpeg,image/png"
                                     className="hidden"
                                     onChange={(e) => handlePhotoChange(e.target.files?.[0] ?? null)}
                                 />
@@ -420,7 +420,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                     onClick={() => fileInputRef.current?.click()}
                                     aria-label="Unggah foto profil"
                                     title="Ganti foto profil"
-                                    className="absolute -right-0.5 -bottom-0.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#0F1115] shadow-xs transition-colors hover:border-[#7C3AED] hover:text-[#6D28D9]"
+                                    className="absolute -right-0.5 -bottom-0.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] text-[var(--fp-text)] shadow-xs transition-colors hover:border-[var(--fp-outline)] hover:text-[var(--fp-link)]"
                                 >
                                     <span className="material-symbols-outlined text-[16px]">edit</span>
                                 </button>
@@ -428,7 +428,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
                             <div className="flex min-w-0 flex-col gap-1">
                                 <div className="flex flex-wrap items-center gap-2.5">
-                                    <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[26px]">{profile.name}</h1>
+                                    <h1 className="text-2xl font-bold tracking-tight text-[var(--fp-text)] sm:text-[26px]">{profile.name}</h1>
                                     {isTerverifikasi ? (
                                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
                                             <span className="material-symbols-outlined text-[14px]">verified</span>
@@ -437,7 +437,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                     ) : (
                                         <Link
                                             href="/verifikasi"
-                                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#6D28D9] underline underline-offset-4 hover:text-[#5B21B6]"
+                                            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--fp-link)] underline underline-offset-4 hover:text-[var(--fp-link)]"
                                         >
                                             <span className="material-symbols-outlined text-[15px]">verified_user</span>
                                             <span>{isMenunggu ? 'Menunggu verifikasi' : 'Verifikasi identitas'}</span>
@@ -445,7 +445,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                     )}
                                 </div>
 
-                                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#5A6270] sm:text-sm">
+                                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--fp-muted)] sm:text-sm">
                                     <span>Freelancer · Tingkat {tingkatLabel}</span>
                                     <span>·</span>
                                     <span>{profile.email}</span>
@@ -457,14 +457,14 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                             <button
                                                 type="submit"
                                                 disabled={bioForm.processing}
-                                                className="cursor-pointer rounded-full bg-[#7C3AED] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#6D28D9] disabled:opacity-50"
+                                                className="cursor-pointer rounded-full bg-[var(--fp-brand)] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[var(--fp-brand-hover)] disabled:opacity-50"
                                             >
                                                 {bioForm.processing ? 'Menyimpan...' : 'Simpan Foto'}
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => handlePhotoChange(null)}
-                                                className="cursor-pointer text-xs text-[#5A6270] hover:text-[#0F1115]"
+                                                className="cursor-pointer text-xs text-[var(--fp-muted)] hover:text-[var(--fp-text)]"
                                             >
                                                 Batal
                                             </button>
@@ -474,7 +474,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                         <button
                                             type="button"
                                             onClick={() => setShowDeletePhotoConfirm(true)}
-                                            className="cursor-pointer text-xs font-medium text-[#5A6270] hover:text-[#B91C1C]"
+                                            className="cursor-pointer text-xs font-medium text-[var(--fp-muted)] hover:text-[#B91C1C]"
                                         >
                                             Hapus foto
                                         </button>
@@ -487,19 +487,19 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                         <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                             <Link
                                 href="/profil/freelancer/keahlian-cv"
-                                className="inline-flex min-h-11 items-center rounded-full border border-[#7C3AED] px-4 py-2 text-xs font-semibold text-[#6D28D9] transition-colors hover:bg-[#F5F3FF]"
+                                className="inline-flex min-h-11 items-center rounded-full border border-[var(--fp-outline)] px-4 py-2 text-xs font-semibold text-[var(--fp-link)] transition-colors hover:bg-[var(--fp-tint)]"
                             >
                                 Atur Skill &amp; CV
                             </Link>
                             <Link
                                 href={`/profil/freelancer/${profile.user_id}`}
-                                className="rounded-full border border-[#0F1115] px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:bg-[#F6F6F9]"
+                                className="rounded-full border border-[var(--fp-text)] px-4 py-2 text-xs font-semibold text-[var(--fp-text)] transition-colors hover:bg-[var(--fp-panel)]"
                             >
                                 Lihat Profil Publik
                             </Link>
                             <Link
                                 href="/settings/profile"
-                                className="rounded-full bg-[#7C3AED] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9]"
+                                className="rounded-full bg-[var(--fp-brand)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--fp-brand-hover)]"
                             >
                                 Pengaturan Akun
                             </Link>
@@ -509,43 +509,43 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                     {/* 2-Column Upwork-Style Profile Body */}
                     <div className="grid grid-cols-1 lg:grid-cols-12">
                         {/* Left Column */}
-                        <aside className="flex flex-col gap-6 border-b border-[#E5E7EB] p-6 sm:p-7 lg:col-span-4 lg:border-r lg:border-b-0">
+                        <aside className="flex flex-col gap-6 border-b border-[var(--fp-line)] p-6 sm:p-7 lg:col-span-4 lg:border-r lg:border-b-0">
                             {/* Completeness & Experience */}
-                            <section className="flex flex-col gap-3 rounded-2xl bg-[#F9F9FB] p-5">
+                            <section className="flex flex-col gap-3 rounded-2xl bg-[var(--fp-base)] p-5">
                                 <div className="flex items-center justify-between text-xs">
-                                    <span className="font-bold text-[#0F1115]">Kelengkapan Profil</span>
-                                    <span className="font-bold text-[#6D28D9] tabular-nums">{kelengkapan}%</span>
+                                    <span className="font-bold text-[var(--fp-text)]">Kelengkapan Profil</span>
+                                    <span className="font-bold text-[var(--fp-link)] tabular-nums">{kelengkapan}%</span>
                                 </div>
-                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--fp-line)]">
                                     <div
-                                        className="h-full rounded-full bg-[#7C3AED] transition-all duration-300"
+                                        className="h-full rounded-full bg-[var(--fp-brand)] transition-all duration-300"
                                         style={{ width: `${kelengkapan}%` }}
                                     />
                                 </div>
-                                <div className="flex flex-col gap-1.5 border-t border-[#E5E7EB]/70 pt-2 text-xs">
+                                <div className="flex flex-col gap-1.5 border-t border-[var(--fp-line)]/70 pt-2 text-xs">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-[#5A6270]">Total Pengalaman</span>
-                                        <span className="font-semibold text-[#0F1115]">{formatBulanPengalaman(profile.total_bulan_pengalaman)}</span>
+                                        <span className="text-[var(--fp-muted)]">Total Pengalaman</span>
+                                        <span className="font-semibold text-[var(--fp-text)]">{formatBulanPengalaman(profile.total_bulan_pengalaman)}</span>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-[#5A6270]">Tingkat</span>
-                                        <span className="font-semibold text-[#0F1115]">{tingkatLabel}</span>
+                                        <span className="text-[var(--fp-muted)]">Tingkat</span>
+                                        <span className="font-semibold text-[var(--fp-text)]">{tingkatLabel}</span>
                                     </div>
                                 </div>
-                                <ul className="flex flex-col gap-1.5 border-t border-[#E5E7EB]/70 pt-2.5">
+                                <ul className="flex flex-col gap-1.5 border-t border-[var(--fp-line)]/70 pt-2.5">
                                     {checklistItems.map((step) => (
                                         <li key={step.label}>
                                             <button
                                                 type="button"
                                                 onClick={step.action}
-                                                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-left text-[11px] transition-colors hover:bg-white"
+                                                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-left text-[11px] transition-colors hover:bg-[var(--fp-panel)]"
                                             >
-                                                <span className={step.done ? 'text-[#5A6270] line-through' : 'font-medium text-[#0F1115]'}>
+                                                <span className={step.done ? 'text-[var(--fp-muted)] line-through' : 'font-medium text-[var(--fp-text)]'}>
                                                     {step.label}
                                                 </span>
                                                 <span
                                                     className={`material-symbols-outlined text-[15px] ${
-                                                        step.done ? 'text-emerald-600' : 'text-[#7C3AED]'
+                                                        step.done ? 'text-emerald-600' : 'text-[var(--fp-link)]'
                                                     }`}
                                                 >
                                                     {step.done ? 'check_circle' : 'add_circle'}
@@ -558,16 +558,16 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
                             {/* Verifications */}
                             <section className="flex flex-col gap-2">
-                                <h2 className="text-sm font-bold text-[#0F1115]">Verifikasi</h2>
+                                <h2 className="text-sm font-bold text-[var(--fp-text)]">Verifikasi</h2>
                                 <div className="flex items-center justify-between gap-2 text-xs">
-                                    <span className="text-[#5A6270]">Identitas:</span>
+                                    <span className="text-[var(--fp-muted)]">Identitas:</span>
                                     <span
                                         className={`rounded-full px-2.5 py-0.5 font-semibold ${
                                             isTerverifikasi
                                                 ? 'bg-emerald-100 text-emerald-800'
                                                 : isMenunggu
                                                   ? 'bg-amber-100 text-amber-800'
-                                                  : 'bg-[#F3F4F6] text-[#5A6270]'
+                                                  : 'bg-[var(--fp-base)] text-[var(--fp-muted)]'
                                         }`}
                                     >
                                         {profile.status_verifikasi}
@@ -575,48 +575,48 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                 </div>
                                 <Link
                                     href="/verifikasi"
-                                    className="self-start text-xs font-semibold text-[#6D28D9] underline underline-offset-4 hover:text-[#5B21B6]"
+                                    className="self-start text-xs font-semibold text-[var(--fp-link)] underline underline-offset-4 hover:text-[var(--fp-link)]"
                                 >
                                     {isTerverifikasi ? 'Lihat detail verifikasi' : 'Ajukan verifikasi dokumen'}
                                 </Link>
                             </section>
 
-                            <div className="h-px bg-[#E5E7EB]" />
+                            <div className="h-px bg-[var(--fp-line)]" />
 
                             {/* Education (Full In-Place CRUD) */}
                             <section className="flex flex-col gap-3">
                                 <div className="flex items-center justify-between">
-                                    <h2 className="text-sm font-bold text-[#0F1115]">Pendidikan</h2>
+                                    <h2 className="text-sm font-bold text-[var(--fp-text)]">Pendidikan</h2>
                                     <button
                                         type="button"
                                         onClick={openCreateEdu}
                                         aria-label="Tambah riwayat pendidikan"
                                         title="Tambah pendidikan"
-                                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#7C3AED] text-[#6D28D9] transition-colors hover:bg-[#F5F3FF]"
+                                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--fp-outline)] text-[var(--fp-link)] transition-colors hover:bg-[var(--fp-tint)]"
                                     >
                                         <span className="material-symbols-outlined text-[18px]">add</span>
                                     </button>
                                 </div>
 
                                 {pendidikan.length === 0 ? (
-                                    <p className="text-xs text-[#5A6270]">Belum ada riwayat pendidikan. Klik tombol + untuk menambahkan.</p>
+                                    <p className="text-xs text-[var(--fp-muted)]">Belum ada riwayat pendidikan. Klik tombol + untuk menambahkan.</p>
                                 ) : (
                                     <div className="flex flex-col gap-3.5">
                                         {pendidikan.map((edu) => (
                                             <div key={edu.id} className="flex items-start justify-between gap-2">
                                                 <div className="flex min-w-0 flex-col gap-0.5">
-                                                    <p className="text-sm font-semibold text-[#0F1115]">{edu.institusi}</p>
-                                                    <p className="text-xs text-[#374151]">
+                                                    <p className="text-sm font-semibold text-[var(--fp-text)]">{edu.institusi}</p>
+                                                    <p className="text-xs text-[var(--fp-muted)]">
                                                         {edu.jenis} · {edu.jurusan}
                                                     </p>
-                                                    <p className="text-xs text-[#5A6270]">Lulus {edu.tahun_lulus}</p>
+                                                    <p className="text-xs text-[var(--fp-muted)]">Lulus {edu.tahun_lulus}</p>
                                                 </div>
                                                 <div className="flex shrink-0 items-center gap-1">
                                                     <button
                                                         type="button"
                                                         onClick={() => openEditEdu(edu)}
                                                         aria-label={`Sunting ${edu.institusi}`}
-                                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#5A6270] hover:bg-[#F6F6F9] hover:text-[#6D28D9]"
+                                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-[var(--fp-panel)] hover:text-[var(--fp-link)]"
                                                     >
                                                         <span className="material-symbols-outlined text-[15px]">edit</span>
                                                     </button>
@@ -624,7 +624,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                         type="button"
                                                         onClick={() => deleteEdu(edu)}
                                                         aria-label={`Hapus ${edu.institusi}`}
-                                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#5A6270] hover:bg-red-50 hover:text-[#B91C1C]"
+                                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-red-50 hover:text-[#B91C1C]"
                                                     >
                                                         <span className="material-symbols-outlined text-[15px]">delete</span>
                                                     </button>
@@ -637,13 +637,13 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                         </aside>
 
                         {/* Right Main Column */}
-                        <div className="divide-y divide-[#E5E7EB] lg:col-span-8">
+                        <div className="divide-y divide-[var(--fp-line)] lg:col-span-8">
                             {/* Section 1: About / Bio */}
                             <section className="flex flex-col gap-4 p-6 sm:p-8">
                                 <div className="flex items-center justify-between gap-3">
                                     <div>
-                                        <h2 className="text-lg font-bold text-[#0F1115]">Tentang Saya</h2>
-                                        <p className="text-xs text-[#5A6270]">Ringkasan keahlian dan pengalaman yang tampil di profil publik Anda.</p>
+                                        <h2 className="text-lg font-bold text-[var(--fp-text)]">Tentang Saya</h2>
+                                        <p className="text-xs text-[var(--fp-muted)]">Ringkasan keahlian dan pengalaman yang tampil di profil publik Anda.</p>
                                     </div>
 
                                     {!editingBio && (
@@ -652,7 +652,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                             onClick={() => setEditingBio(true)}
                                             aria-label="Sunting deskripsi profil"
                                             title="Sunting deskripsi"
-                                            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#7C3AED] text-[#6D28D9] transition-colors hover:bg-[#F5F3FF]"
+                                            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--fp-outline)] text-[var(--fp-link)] transition-colors hover:bg-[var(--fp-tint)]"
                                         >
                                             <span className="material-symbols-outlined text-[18px]">edit</span>
                                         </button>
@@ -667,9 +667,9 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                             value={bioForm.data.bio}
                                             onChange={(e) => bioForm.setData('bio', e.target.value)}
                                             placeholder="Ceritakan keahlian utama, pengalaman proyek, dan jenis pekerjaan yang Anda kuasai..."
-                                            className="w-full rounded-xl border border-[#E5E7EB] bg-white p-3.5 text-sm leading-relaxed text-[#0F1115] placeholder:text-[#9CA3AF] focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                            className="w-full rounded-xl border border-[var(--fp-line)] bg-[var(--fp-panel)] p-3.5 text-sm leading-relaxed text-[var(--fp-text)] placeholder:text-[var(--fp-muted)] focus:border-[var(--fp-outline)] focus:ring-2 focus:ring-[var(--fp-brand)]/15 focus:outline-none"
                                         />
-                                        <div className="flex items-center justify-between text-xs text-[#5A6270]">
+                                        <div className="flex items-center justify-between text-xs text-[var(--fp-muted)]">
                                             <span>{bioForm.data.bio.length} / 5000 karakter</span>
                                             <InputError message={bioForm.errors.bio} />
                                         </div>
@@ -677,7 +677,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                             <button
                                                 type="submit"
                                                 disabled={bioForm.processing}
-                                                className="cursor-pointer rounded-full bg-[#7C3AED] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9] disabled:opacity-50"
+                                                className="cursor-pointer rounded-full bg-[var(--fp-brand)] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--fp-brand-hover)] disabled:opacity-50"
                                             >
                                                 {bioForm.processing ? 'Menyimpan...' : 'Simpan Perubahan'}
                                             </button>
@@ -688,7 +688,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                         bioForm.setData('bio', profile.bio ?? '');
                                                         setEditingBio(false);
                                                     }}
-                                                    className="cursor-pointer rounded-full border border-[#E5E7EB] px-4 py-2 text-xs font-semibold text-[#5A6270] hover:text-[#0F1115]"
+                                                    className="cursor-pointer rounded-full border border-[var(--fp-line)] px-4 py-2 text-xs font-semibold text-[var(--fp-muted)] hover:text-[var(--fp-text)]"
                                                 >
                                                     Batal
                                                 </button>
@@ -696,37 +696,37 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                         </div>
                                     </form>
                                 ) : (
-                                    <p className="text-sm leading-relaxed whitespace-pre-line text-[#1F2937]">{profile.bio}</p>
+                                    <p className="text-sm leading-relaxed whitespace-pre-line text-[var(--fp-text)]">{profile.bio}</p>
                                 )}
                             </section>
 
                             {/* Section 2: Portfolio (Full In-Place CRUD) */}
                             <section className="flex flex-col gap-4 p-6 sm:p-8">
                                 <div className="flex items-center justify-between gap-3">
-                                    <h2 className="text-lg font-bold text-[#0F1115]">
-                                        Portofolio <span className="text-sm font-normal text-[#5A6270] tabular-nums">({portofolio.length})</span>
+                                    <h2 className="text-lg font-bold text-[var(--fp-text)]">
+                                        Portofolio <span className="text-sm font-normal text-[var(--fp-muted)] tabular-nums">({portofolio.length})</span>
                                     </h2>
                                     <button
                                         type="button"
                                         onClick={openCreatePort}
                                         aria-label="Tambah portofolio"
                                         title="Tambah portofolio"
-                                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#7C3AED] text-[#6D28D9] transition-colors hover:bg-[#F5F3FF]"
+                                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--fp-outline)] text-[var(--fp-link)] transition-colors hover:bg-[var(--fp-tint)]"
                                     >
                                         <span className="material-symbols-outlined text-[18px]">add</span>
                                     </button>
                                 </div>
 
                                 {portofolio.length === 0 ? (
-                                    <div className="flex flex-col items-center gap-2 rounded-xl bg-[#F9F9FB] p-6 text-center">
-                                        <p className="text-sm font-medium text-[#0F1115]">Belum ada karya portofolio</p>
-                                        <p className="max-w-sm text-xs text-[#5A6270]">
+                                    <div className="flex flex-col items-center gap-2 rounded-xl bg-[var(--fp-base)] p-6 text-center">
+                                        <p className="text-sm font-medium text-[var(--fp-text)]">Belum ada karya portofolio</p>
+                                        <p className="max-w-sm text-xs text-[var(--fp-muted)]">
                                             Unggah proyek terbaik Anda agar klien UMKM lebih yakin saat meninjau lamaran.
                                         </p>
                                         <button
                                             type="button"
                                             onClick={openCreatePort}
-                                            className="mt-1 cursor-pointer rounded-full bg-[#0F1115] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1F242D]"
+                                            className="mt-1 cursor-pointer rounded-full bg-[var(--fp-brand)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--fp-brand-hover)]"
                                         >
                                             Tambah Portofolio
                                         </button>
@@ -736,19 +736,19 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                         {portofolio.map((item) => (
                                             <article
                                                 key={item.id}
-                                                className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-4"
+                                                className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--fp-line)] bg-[var(--fp-base)] p-4"
                                             >
                                                 <div className="flex flex-col gap-2.5">
                                                     {item.is_image && item.file_url && (
-                                                        <div className="h-32 w-full overflow-hidden rounded-lg border border-[#E5E7EB] bg-white">
+                                                        <div className="h-32 w-full overflow-hidden rounded-lg border border-[var(--fp-line)] bg-[var(--fp-panel)]">
                                                             <img src={item.file_url} alt={item.judul} className="h-full w-full object-cover" />
                                                         </div>
                                                     )}
                                                     <div className="flex items-start justify-between gap-2">
                                                         <div className="min-w-0">
-                                                            <h3 className="text-sm font-bold text-[#0F1115]">{item.judul}</h3>
+                                                            <h3 className="text-sm font-bold text-[var(--fp-text)]">{item.judul}</h3>
                                                             {item.deskripsi && (
-                                                                <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#5A6270]">
+                                                                <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[var(--fp-muted)]">
                                                                     {item.deskripsi}
                                                                 </p>
                                                             )}
@@ -758,7 +758,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                                 type="button"
                                                                 onClick={() => openEditPort(item)}
                                                                 aria-label={`Sunting ${item.judul}`}
-                                                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#5A6270] hover:bg-white hover:text-[#6D28D9]"
+                                                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-[var(--fp-panel)] hover:text-[var(--fp-link)]"
                                                             >
                                                                 <span className="material-symbols-outlined text-[15px]">edit</span>
                                                             </button>
@@ -766,7 +766,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                                 type="button"
                                                                 onClick={() => deletePort(item)}
                                                                 aria-label={`Hapus ${item.judul}`}
-                                                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#5A6270] hover:bg-red-50 hover:text-[#B91C1C]"
+                                                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-red-50 hover:text-[#B91C1C]"
                                                             >
                                                                 <span className="material-symbols-outlined text-[15px]">delete</span>
                                                             </button>
@@ -780,7 +780,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                             href={item.tautan}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className="inline-flex items-center gap-1 text-[#6D28D9] underline-offset-4 hover:underline"
+                                                            className="inline-flex items-center gap-1 text-[var(--fp-link)] underline-offset-4 hover:underline"
                                                         >
                                                             <span>Lihat Tautan</span>
                                                             <span className="material-symbols-outlined text-[14px]">open_in_new</span>
@@ -789,7 +789,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                     {item.file_path && (
                                                         <a
                                                             href={`/portofolio/${item.id}/berkas`}
-                                                            className="text-[#0F1115] underline underline-offset-4 hover:text-[#6D28D9]"
+                                                            className="text-[var(--fp-text)] underline underline-offset-4 hover:text-[var(--fp-link)]"
                                                         >
                                                             Unduh Berkas
                                                         </a>
@@ -804,38 +804,38 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                             {/* Section 3: Work History / Experience (Full In-Place CRUD) */}
                             <section className="flex flex-col gap-4 p-6 sm:p-8">
                                 <div className="flex items-center justify-between gap-3">
-                                    <h2 className="text-lg font-bold text-[#0F1115]">
+                                    <h2 className="text-lg font-bold text-[var(--fp-text)]">
                                         Pengalaman Kerja{' '}
-                                        <span className="text-sm font-normal text-[#5A6270] tabular-nums">({pengalaman.length})</span>
+                                        <span className="text-sm font-normal text-[var(--fp-muted)] tabular-nums">({pengalaman.length})</span>
                                     </h2>
                                     <button
                                         type="button"
                                         onClick={openCreateExp}
                                         aria-label="Tambah pengalaman kerja"
                                         title="Tambah pengalaman kerja"
-                                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#7C3AED] text-[#6D28D9] transition-colors hover:bg-[#F5F3FF]"
+                                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--fp-outline)] text-[var(--fp-link)] transition-colors hover:bg-[var(--fp-tint)]"
                                     >
                                         <span className="material-symbols-outlined text-[18px]">add</span>
                                     </button>
                                 </div>
 
                                 {pengalaman.length === 0 ? (
-                                    <p className="text-sm text-[#5A6270]">Belum ada riwayat pengalaman kerja. Klik tombol + untuk menambahkan.</p>
+                                    <p className="text-sm text-[var(--fp-muted)]">Belum ada riwayat pengalaman kerja. Klik tombol + untuk menambahkan.</p>
                                 ) : (
-                                    <div className="divide-y divide-[#E5E7EB]">
+                                    <div className="divide-y divide-[var(--fp-line)]">
                                         {pengalaman.map((exp) => (
                                             <div key={exp.id} className="flex items-start justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
                                                 <div className="flex min-w-0 flex-col gap-0.5">
-                                                    <h3 className="text-sm font-bold text-[#0F1115]">{exp.posisi}</h3>
-                                                    <p className="text-xs font-medium text-[#374151]">{exp.instansi}</p>
-                                                    <p className="text-xs text-[#5A6270]">{formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}</p>
+                                                    <h3 className="text-sm font-bold text-[var(--fp-text)]">{exp.posisi}</h3>
+                                                    <p className="text-xs font-medium text-[var(--fp-muted)]">{exp.instansi}</p>
+                                                    <p className="text-xs text-[var(--fp-muted)]">{formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}</p>
                                                 </div>
                                                 <div className="flex shrink-0 items-center gap-1">
                                                     <button
                                                         type="button"
                                                         onClick={() => openEditExp(exp)}
                                                         aria-label={`Sunting ${exp.posisi}`}
-                                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#5A6270] hover:bg-[#F6F6F9] hover:text-[#6D28D9]"
+                                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-[var(--fp-panel)] hover:text-[var(--fp-link)]"
                                                     >
                                                         <span className="material-symbols-outlined text-[15px]">edit</span>
                                                     </button>
@@ -843,7 +843,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                         type="button"
                                                         onClick={() => deleteExp(exp)}
                                                         aria-label={`Hapus ${exp.posisi}`}
-                                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#5A6270] hover:bg-red-50 hover:text-[#B91C1C]"
+                                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-red-50 hover:text-[#B91C1C]"
                                                     >
                                                         <span className="material-symbols-outlined text-[15px]">delete</span>
                                                     </button>
@@ -860,12 +860,12 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
             {/* Modal 1: Tambah / Sunting Pendidikan */}
             <Dialog open={eduModalOpen} onOpenChange={setEduModalOpen}>
-                <DialogContent className="rounded-2xl sm:max-w-md">
+                <DialogContent className="freelancer-arctic-dialog rounded-2xl sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#0F1115]">
+                        <DialogTitle className="text-base font-bold text-[var(--fp-text)]">
                             {editingEdu ? 'Sunting Pendidikan' : 'Tambah Riwayat Pendidikan'}
                         </DialogTitle>
-                        <DialogDescription className="text-xs text-[#5A6270]">
+                        <DialogDescription className="text-xs text-[var(--fp-muted)]">
                             Masukkan latar belakang pendidikan formal atau pelatihan Anda.
                         </DialogDescription>
                     </DialogHeader>
@@ -946,7 +946,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                             <Button
                                 type="submit"
                                 disabled={eduForm.processing}
-                                className="rounded-full bg-[#7C3AED] text-xs text-white hover:bg-[#6D28D9]"
+                                className="rounded-full bg-[var(--fp-brand)] text-xs text-white hover:bg-[var(--fp-brand-hover)]"
                             >
                                 {eduForm.processing ? 'Menyimpan...' : 'Simpan'}
                             </Button>
@@ -957,12 +957,12 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
             {/* Modal 2: Tambah / Sunting Pengalaman Kerja */}
             <Dialog open={expModalOpen} onOpenChange={setExpModalOpen}>
-                <DialogContent className="rounded-2xl sm:max-w-md">
+                <DialogContent className="freelancer-arctic-dialog rounded-2xl sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#0F1115]">
+                        <DialogTitle className="text-base font-bold text-[var(--fp-text)]">
                             {editingExp ? 'Sunting Pengalaman Kerja' : 'Tambah Pengalaman Kerja'}
                         </DialogTitle>
-                        <DialogDescription className="text-xs text-[#5A6270]">
+                        <DialogDescription className="text-xs text-[var(--fp-muted)]">
                             Durasi pengalaman dihitung otomatis untuk klasifikasi tingkat freelancer Anda.
                         </DialogDescription>
                     </DialogHeader>
@@ -1022,12 +1022,12 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                     disabled={expMasihAktif}
                                     value={expMasihAktif ? '' : expForm.data.tanggal_selesai}
                                     onChange={(e) => expForm.setData('tanggal_selesai', e.target.value)}
-                                    className={`${inputCls} ${expMasihAktif ? 'cursor-not-allowed bg-[#F6F6F9] opacity-60' : ''}`}
+                                    className={`${inputCls} ${expMasihAktif ? 'cursor-not-allowed bg-[var(--fp-panel)] opacity-60' : ''}`}
                                 />
                                 <InputError message={expForm.errors.tanggal_selesai} />
                             </div>
                         </div>
-                        <label className="flex cursor-pointer items-center gap-2 text-xs text-[#0F1115] select-none">
+                        <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--fp-text)] select-none">
                             <input
                                 type="checkbox"
                                 checked={expMasihAktif}
@@ -1035,7 +1035,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                     setExpMasihAktif(e.target.checked);
                                     if (e.target.checked) expForm.setData('tanggal_selesai', '');
                                 }}
-                                className="h-4 w-4 rounded-sm accent-[#7C3AED]"
+                                className="h-4 w-4 rounded-sm accent-[var(--fp-brand)]"
                             />
                             <span>Saya masih aktif bekerja di posisi ini</span>
                         </label>
@@ -1046,7 +1046,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                             <Button
                                 type="submit"
                                 disabled={expForm.processing}
-                                className="rounded-full bg-[#7C3AED] text-xs text-white hover:bg-[#6D28D9]"
+                                className="rounded-full bg-[var(--fp-brand)] text-xs text-white hover:bg-[var(--fp-brand-hover)]"
                             >
                                 {expForm.processing ? 'Menyimpan...' : 'Simpan'}
                             </Button>
@@ -1057,12 +1057,12 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
             {/* Modal 3: Tambah / Sunting Portofolio */}
             <Dialog open={portModalOpen} onOpenChange={setPortModalOpen}>
-                <DialogContent className="rounded-2xl sm:max-w-lg">
+                <DialogContent className="freelancer-arctic-dialog rounded-2xl sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#0F1115]">
+                        <DialogTitle className="text-base font-bold text-[var(--fp-text)]">
                             {editingPort ? 'Sunting Portofolio' : 'Tambah Karya Portofolio'}
                         </DialogTitle>
-                        <DialogDescription className="text-xs text-[#5A6270]">
+                        <DialogDescription className="text-xs text-[var(--fp-muted)]">
                             Tampilkan proyek terbaik Anda beserta tautan demo atau berkas pendukung (PDF/JPG/PNG maks. 5 MB).
                         </DialogDescription>
                     </DialogHeader>
@@ -1092,7 +1092,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                 value={portForm.data.deskripsi}
                                 onChange={(e) => portForm.setData('deskripsi', e.target.value)}
                                 placeholder="Jelaskan peran Anda, teknologi yang dipakai, dan hasil yang dicapai..."
-                                className="w-full rounded-xl border border-[#E5E7EB] bg-white p-3 text-sm text-[#0F1115] placeholder:text-[#9CA3AF] focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                className="w-full rounded-xl border border-[var(--fp-line)] bg-[var(--fp-panel)] p-3 text-sm text-[var(--fp-text)] placeholder:text-[var(--fp-muted)] focus:border-[var(--fp-outline)] focus:ring-2 focus:ring-[var(--fp-brand)]/15 focus:outline-none"
                             />
                             <InputError message={portForm.errors.deskripsi} />
                         </div>
@@ -1119,10 +1119,10 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                 type="file"
                                 accept=".pdf,image/jpeg,image/png"
                                 onChange={(e) => portForm.setData('berkas', e.target.files?.[0] ?? null)}
-                                className="text-xs text-[#5A6270] file:mr-3 file:rounded-full file:border-0 file:bg-[#F5F3FF] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-[#6D28D9] hover:file:bg-[#EDE9FE]"
+                                className="text-xs text-[var(--fp-muted)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--fp-tint)] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--fp-link)] hover:file:bg-[var(--fp-tint)]"
                             />
                             {editingPort?.file_path && !portForm.data.berkas && (
-                                <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs text-[#5A6270]">
+                                <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs text-[var(--fp-muted)]">
                                     <input
                                         type="checkbox"
                                         checked={portForm.data.remove_berkas}
@@ -1141,7 +1141,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                             <Button
                                 type="submit"
                                 disabled={portForm.processing}
-                                className="rounded-full bg-[#7C3AED] text-xs text-white hover:bg-[#6D28D9]"
+                                className="rounded-full bg-[var(--fp-brand)] text-xs text-white hover:bg-[var(--fp-brand-hover)]"
                             >
                                 {portForm.processing ? 'Menyimpan...' : 'Simpan Portofolio'}
                             </Button>
@@ -1152,10 +1152,10 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
             {/* Delete Confirmation Modal for Education / Experience / Portfolio */}
             <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-                <DialogContent className="rounded-2xl sm:max-w-md">
+                <DialogContent className="freelancer-arctic-dialog rounded-2xl sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#0F1115]">Konfirmasi Penghapusan</DialogTitle>
-                        <DialogDescription className="text-xs text-[#5A6270]">
+                        <DialogTitle className="text-base font-bold text-[var(--fp-text)]">Konfirmasi Penghapusan</DialogTitle>
+                        <DialogDescription className="text-xs text-[var(--fp-muted)]">
                             Apakah Anda yakin ingin menghapus <strong>{deleteTarget?.label}</strong>? Tindakan ini tidak dapat dibatalkan.
                         </DialogDescription>
                     </DialogHeader>
@@ -1172,10 +1172,10 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
 
             {/* Delete Photo Dialog */}
             <Dialog open={showDeletePhotoConfirm} onOpenChange={setShowDeletePhotoConfirm}>
-                <DialogContent className="rounded-2xl sm:max-w-md">
+                <DialogContent className="freelancer-arctic-dialog rounded-2xl sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-[#0F1115]">Hapus Foto Profil?</DialogTitle>
-                        <DialogDescription className="text-xs text-[#5A6270]">
+                        <DialogTitle className="text-base font-bold text-[var(--fp-text)]">Hapus Foto Profil?</DialogTitle>
+                        <DialogDescription className="text-xs text-[var(--fp-muted)]">
                             Foto profil Anda akan dihapus permanen dan digantikan dengan inisial nama.
                         </DialogDescription>
                     </DialogHeader>
@@ -1193,8 +1193,8 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
             {/* Flash Toast */}
             {toastMessage && (
                 <div className="fixed right-6 bottom-6 z-50">
-                    <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#0F1115] px-5 py-3 text-white shadow-2xl">
-                        <span className="material-symbols-outlined text-[18px] text-[#A78BFA]">check_circle</span>
+                    <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#183246] px-5 py-3 text-white shadow-2xl">
+                        <span className="material-symbols-outlined text-[18px] text-[#A8E6FF]">check_circle</span>
                         <span className="text-xs font-semibold sm:text-sm">{toastMessage}</span>
                     </div>
                 </div>

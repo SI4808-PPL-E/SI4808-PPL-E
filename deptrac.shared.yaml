@@ -1,0 +1,12 @@
+deptrac:
+  paths: [app]
+  layers:
+    - name: SharedCore
+      collectors:
+        - { type: directory, value: '/app/Modules/Shared/(Services|Models|Enums)/' }
+    - name: FeatureModules
+      collectors:
+        - { type: directory, value: '/app/Modules/(?!Shared/)[^/]+/' }
+  ruleset:
+    SharedCore: []
+    FeatureModules: [SharedCore]

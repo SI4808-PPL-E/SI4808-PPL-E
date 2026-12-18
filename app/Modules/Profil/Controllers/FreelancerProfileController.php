@@ -20,6 +20,7 @@ use App\Modules\Ulasan\Models\Ulasan;
 use App\Modules\Ulasan\Services\UlasanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -176,8 +177,13 @@ class FreelancerProfileController extends Controller
             'pengalamanKerja' => fn ($q) => $q->orderBy('tanggal_mulai', 'desc'),
             'portofolio' => fn ($q) => $q->latest(),
             'tingkatPengalaman',
-            'keahlian' => fn ($q) => $q->orderBy('nama'),
         ]);
+
+        $keahlian = collect();
+        if (Schema::hasTable('keahlian') && Schema::hasTable('freelancer_keahlian')) {
+            $profile->load(['keahlian' => fn ($q) => $q->orderBy('nama')]);
+            $keahlian = $profile->keahlian;
+        }
 
         $rating = $this->ulasanService->rataRata($user->id);
         $proyekSelesaiCount = Proyek::query()
@@ -215,7 +221,7 @@ class FreelancerProfileController extends Controller
             'pengalaman' => $profile->pengalamanKerja,
             'portofolio' => $profile->portofolio->map(fn (Portofolio $item): array => $this->portofolioService->serializeItem($item))->values(),
             'reviews' => $reviews,
-            'keahlian' => $profile->keahlian->map(fn (Keahlian $keahlian): array => [
+            'keahlian' => $keahlian->map(fn (Keahlian $keahlian): array => [
                 'id' => $keahlian->id,
                 'nama' => $keahlian->nama,
             ])->values(),

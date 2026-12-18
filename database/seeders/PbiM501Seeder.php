@@ -14,19 +14,19 @@ use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Enums\StatusAkun;
 use Carbon\Carbon;
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
-class PbiM501Seeder extends Seeder
+class PbiM501Seeder extends DemoSeeder
 {
     public function run(): void
     {
+        $this->pastikanLingkunganDemo();
+
         // 1. Akun Klien UMKM
         $klienUser = User::firstOrCreate(
             ['email' => 'klien@jobmate.test'],
             [
                 'name' => 'Budi Santoso (Klien)',
-                'password' => Hash::make('password'),
+                'password' => $this->hashPasswordDemo(),
                 'role' => Role::KLIEN,
                 'status' => StatusAkun::AKTIF,
             ]
@@ -46,7 +46,7 @@ class PbiM501Seeder extends Seeder
             ['email' => 'freelancer@jobmate.test'],
             [
                 'name' => 'Fajar Pratama',
-                'password' => Hash::make('password'),
+                'password' => $this->hashPasswordDemo(),
                 'role' => Role::FREELANCER,
                 'status' => StatusAkun::AKTIF,
             ]

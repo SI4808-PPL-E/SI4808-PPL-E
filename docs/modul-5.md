@@ -104,7 +104,7 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 
 ## PBI-M5-03 Diskusi Proyek (UC-25) - Aktor: Klien, Freelancer
 - Disediakan ruang diskusi berbasis utas berulir (*threaded discussion*) di dalam workspace proyek.
-- Struktur pesan menggunakan `parent_id` untuk menunjuk pesan induk (*nested replies*).
+- Struktur pesan menggunakan `parent_id` untuk menunjuk pesan induk di proyek yang sama. FK komposit `(proyek_id, parent_id)` menjaga batas proyek; pesan utama memakai `parent_id = NULL`.
 - Pengguna (Klien maupun Freelancer) dapat mengirim pesan, membalas, serta menyunting atau menghapus **PESAN MILIK SENDIRI**.
 - **2a Pesan kosong**: ditolak dengan validasi form.
 - **1a Proyek tidak aktif**: diskusi terkunci menjadi mode *read-only* (hanya bisa dibaca).
@@ -131,6 +131,8 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 - **Konfirmasi Penyelesaian**:
   - Jika seluruh pekerjaan telah sesuai, Klien menekan tombol **Konfirmasi Penyelesaian**.
   - **3b Masih ada task yang belum berstatus Done**: sistem **MENOLAK konfirmasi penyelesaian**.
+  - Sistem juga menolak konfirmasi bila proyek belum `Berjalan`, tidak memiliki milestone, ada milestone tanpa bukti atau dengan revisi terbuka, masih ada laporan kendala aktif, atau dana escrow tidak berstatus `Dana Ditahan`.
+  - Hanya Klien pemilik yang dapat mengonfirmasi. Perubahan status proyek, pelepasan dana virtual, dan catatan audit terjadi dalam satu transaksi.
   - Jika valid, status proyek resmi berubah menjadi `Selesai`.
   - Sistem otomatis mengeksekusi proses **Pelepasan Dana Escrow (UC-24, Modul 6 - PBI-M6-04)** ke dompet Freelancer **satu kali** saat proyek berstatus `Selesai` (bukan pencairan per milestone).
 
@@ -138,13 +140,22 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 
 ---
 
+## PBI-M5-04 - Panduan Rencana Kerja dan Kriteria Penerimaan
+
+Perluasan PM di luar Proposal V02 untuk membantu Klien non-teknis menyusun milestone. Tiket Jira: `KE-32`.
+
+- Klien pemilik proyek `Berjalan` bisa memulai dari template Website atau Desain, lalu meninjau hasil, batas lingkup, acuan, bobot, tenggat, kriteria penerimaan, dan panduan bukti.
+- Draf hanya terlihat oleh Klien pemilik. Ringkasan menampilkan total bobot dan sisa anggaran. Penerapan memerlukan versi draf terbaru dan proyek tanpa milestone; penerapan ulang tidak menggandakan milestone.
+- Setelah diterapkan, peserta dapat melihat kriteria dan panduan bukti di workspace. Milestone dari rencana yang sudah memiliki bukti tidak bisa diedit. Tidak ada perubahan akses Admin.
+- Penerapan hanya membuat milestone `To-Do`; tidak menandai proyek selesai, mengubah saldo, atau melepas escrow. Penerimaan hasil per milestone di luar scope.
+
 ## Skema Data Modul 5
 | Tabel | Keterangan Kolom |
 |---|---|
-| `proyek` | id, lamaran_id (unik 1:1; target **NOT NULL + FK** ke `lamaran.id`; implementasi saat ini masih nullable tanpa FK, lihat catatan integrasi), klien_profile_id (FK), freelancer_profile_id (FK), status (`Menunggu Pendanaan`/`Berjalan`/`Selesai`/`Dibatalkan`/`Dihentikan`), tgl_mulai, tgl_selesai, dibatalkan_at, alasan_batal, harga_disepakati (`NUMERIC(15,2)`), timestamps |
+| `proyek` | id, lamaran_id (unik 1:1, nullable, FK `RESTRICT` ke `lamaran.id`; target akhir `NOT NULL`), klien_profile_id (FK), freelancer_profile_id (FK), status (`Menunggu Pendanaan`/`Berjalan`/`Selesai`/`Dibatalkan`/`Dihentikan`), tgl_mulai, tgl_selesai, dibatalkan_at, alasan_batal, harga_disepakati (`NUMERIC(15,2)`), timestamps |
 | `milestone` | id, proyek_id (FK), judul, bobot_nominal (`NUMERIC(15,2)`), deadline, status (`To-Do`/`Perlu Perbaikan`/`Done`), timestamps |
 | `submission` | id, milestone_id (FK), file_path, tautan, catatan_freelancer, umpan_balik_klien, timestamps |
-| `diskusi_proyek` | id, proyek_id (FK), user_id (FK), parent_id (FK nullable self-referencing), pesan, timestamps, deleted_at |
+| `diskusi_proyek` | id, proyek_id (FK), user_id (FK), parent_id (nullable; FK komposit bersama proyek_id), pesan, timestamps, deleted_at |
 
 **Relasi**:
 - `proyek` **1 : N** `milestone`
@@ -154,7 +165,7 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 ---
 
 ## Ketergantungan Lintas Modul
-- Record proyek pertama kali dibentuk dari konfirmasi lamaran di **Modul 4 (UC-19)**. Tabel `lamaran` sudah tersedia; integrasi `proyek.lamaran_id` menjadi NOT NULL + FK masih harus diselesaikan bersama PIC Modul 4. Unik 1:1 tetap dipertahankan.
+- Record proyek pertama kali dibentuk dari konfirmasi lamaran di **Modul 4 (UC-19)**. FK tahap pertama mempertahankan unik 1:1 dan membolehkan `NULL` untuk proyek lama. Penerapan `NOT NULL` diselesaikan terpisah bersama PIC Modul 4.
 - Workspace proyek diaktifkan setelah proses setoran dana escrow berhasil diverifikasi di **Modul 6 (UC-29)**.
 - Konfirmasi penyelesaian proyek (UC-23) memicu pemanggilan proses pelepasan dana virtual (UC-24 di **Modul 6**), yang wajib dieksekusi secara **atomik**.
 - **Aturan Bebas Tumpang Tindih**: PBI Modul 5 tidak boleh tumpang tindih atau bentrok dengan cakupan lowongan di Modul 3 milik Dawai.
@@ -164,9 +175,9 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 ## Catatan Integrasi Proyek-Lamaran (4 November 2026)
 
 - **Target spesifikasi**: setiap proyek merujuk tepat satu lamaran yang valid melalui `proyek.lamaran_id` (NOT NULL, unik, FK ke `lamaran.id`).
-- **Temuan implementasi**: migrasi proyek masih nullable tanpa FK; tabel lamaran sudah masuk ke develop. Ini pekerjaan integrasi yang belum selesai, bukan aturan bisnis baru.
-- **Temuan PostgreSQL lokal**: terdapat 2 proyek dan keduanya memiliki `lamaran_id` NULL. Migrasi NOT NULL tidak boleh langsung dijalankan terhadap kondisi tersebut.
-- **Urutan tindak lanjut (Galih + Dimas)**: tentukan pasangan lamaran yang benar untuk proyek lama; siapkan migrasi baru dengan pemeriksaan NULL/referensi yatim; sesuaikan seeder dan fixture pengujian agar membuat lamaran valid; uji migrasi data lama, fresh seed, rollback, serta batas unik/FK pada PostgreSQL pengujian.
+- **Tahap pertama**: migrasi FK terpisah menolak referensi yatim, membiarkan `NULL`, dan menolak penghapusan lamaran yang masih dirujuk. Tidak ada perubahan data otomatis.
+- **Temuan PostgreSQL QA**: dua proyek fixture belum memiliki `lamaran_id`. Hitungan ini bukan hasil pemeriksaan database harian atau produksi.
+- **Tindak lanjut (Galih + Dimas)**: tentukan pasangan lamaran yang benar untuk proyek lama dan sesuaikan seeder serta fixture sebelum menambahkan `NOT NULL`. Jalankan preflight pada target dan uji upgrade serta rollback sebelum deployment.
 - Jangan menghapus proyek, membuat lamaran fiktif untuk data pengguna, atau menebak relasi otomatis. Penanganan data lama memerlukan keputusan PM berdasarkan data yang benar.
 - **Kolom diskusi**: nama `pesan` mengikuti kesepakatan tim dan migrasi/model yang sudah ada; tabel ringkas proposal menjelaskan pesan diskusi tanpa merinci nama kolom tersebut.
 

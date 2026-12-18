@@ -13,6 +13,7 @@ use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\LogAktivitas;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -355,6 +356,26 @@ class PbiM503DiskusiProyekTest extends TestCase
         $this->assertCount(1, $replies); // jangan disembunyikan
         $this->assertTrue($replies[0]['is_deleted']);
         $this->assertArrayNotHasKey('pesan', $replies[0]);
+    }
+
+    public function test_database_menolak_balasan_dengan_induk_dari_proyek_lain(): void
+    {
+        $induk = $this->buatPesan('Pesan utama');
+        $balasan = $this->buatPesan('Balasan dari proyek yang sama', ['parent_id' => $induk->id]);
+
+        $this->assertDatabaseHas('diskusi_proyek', [
+            'id' => $balasan->id,
+            'proyek_id' => $induk->proyek_id,
+            'parent_id' => $induk->id,
+        ]);
+
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessageMatches('/SQLSTATE\[23503\]|FOREIGN KEY constraint failed/');
+
+        DB::transaction(fn () => $this->buatPesan('Balasan lintas proyek', [
+            'proyek_id' => $this->proyekLain->id,
+            'parent_id' => $induk->id,
+        ]));
     }
 
     /** Koreksi PM #3: pesan milik proyek lain = 404 (binding terscope). */
