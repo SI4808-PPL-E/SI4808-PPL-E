@@ -55,6 +55,7 @@ class SendSlackDailyReport extends Command
             $commits = trim($fallbackProcess->output()) ?: '• Belum ada commit baru hari ini.';
         }
 
+        $commits = str_replace('```', "``\u{200B}`", $commits);
         $commitSectionPrefix = "*2. Log Commit Git:*\n```\n";
         $commitSectionSuffix = "\n```";
         $availableCommitCharacters = self::SLACK_SECTION_TEXT_LIMIT
