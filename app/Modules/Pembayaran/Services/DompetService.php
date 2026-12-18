@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Pembayaran\Enums\TipeMutasi;
 use App\Modules\Pembayaran\Models\Dompet;
 use App\Modules\Pembayaran\Models\MutasiDompet;
+use App\Modules\Pembayaran\Services\Concerns\MembacaProfilPengguna;
 use App\Modules\Shared\Services\LogAktivitasService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -26,6 +27,8 @@ use Illuminate\Validation\ValidationException;
  */
 class DompetService
 {
+    use MembacaProfilPengguna;
+
     private const POLA_NOMINAL = '/^\d{1,13}(?:\.\d{1,2})?$/D';
 
     public function __construct(
@@ -67,11 +70,9 @@ class DompetService
                 $dompet,
                 TipeMutasi::KREDIT,
                 $nominal,
-                bcadd((string) $dompet->saldo, $nominal, 2),
                 $keterangan,
                 $invoiceId,
-                $aktorId,
-                'KREDIT_DOMPET'
+                $aktorId
             );
         });
     }
@@ -84,7 +85,7 @@ class DompetService
      */
     public function tarikSaldo(User $freelancer, string $nominal, string $rekeningTujuan): MutasiDompet
     {
-        $freelancerProfileId = $freelancer->isFreelancer() ? $freelancer->freelancerProfile?->id : null;
+        $freelancerProfileId = $this->idProfilFreelancer($freelancer);
 
         if ($freelancerProfileId === null) {
             throw new AuthorizationException('Hanya Freelancer yang dapat menarik saldo.');
@@ -106,11 +107,9 @@ class DompetService
                 $dompet,
                 TipeMutasi::DEBIT,
                 $nominal,
-                bcsub($saldo, $nominal, 2),
                 'Tarik saldo (simulasi) ke rekening '.$this->samarkanRekening($rekeningTujuan),
                 null,
-                $freelancer->id,
-                'TARIK_SALDO'
+                $freelancer->id
             );
         });
     }
@@ -225,18 +224,21 @@ class DompetService
 
     /**
      * Menyimpan saldo baru, baris mutasi, dan audit dalam transaksi yang sedang berjalan.
+     * Saldo baru dan aksi audit ditentukan oleh tipe mutasi; kecukupan saldo diperiksa pemanggil.
      */
     private function catatMutasi(
         Dompet $dompet,
         TipeMutasi $tipe,
         string $nominal,
-        string $saldoBaru,
         string $keterangan,
         ?int $invoiceId,
-        ?int $aktorId,
-        string $aksi
+        ?int $aktorId
     ): MutasiDompet {
         $saldoLama = (string) $dompet->saldo;
+        [$saldoBaru, $aksi] = match ($tipe) {
+            TipeMutasi::KREDIT => [bcadd($saldoLama, $nominal, 2), 'KREDIT_DOMPET'],
+            TipeMutasi::DEBIT => [bcsub($saldoLama, $nominal, 2), 'TARIK_SALDO'],
+        };
 
         $dompet->update(['saldo' => $saldoBaru]);
 
