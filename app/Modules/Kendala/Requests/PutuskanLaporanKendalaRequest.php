@@ -7,6 +7,7 @@ namespace App\Modules\Kendala\Requests;
 use App\Modules\Kendala\Enums\KeputusanKendala;
 use App\Modules\Kendala\Models\LaporanKendala;
 use App\Modules\Kendala\Services\LaporanKendalaService;
+use App\Modules\Pembayaran\Requests\Concerns\WajibKonfirmasi;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,6 +18,8 @@ use Illuminate\Validation\Rule;
  */
 class PutuskanLaporanKendalaRequest extends FormRequest
 {
+    use WajibKonfirmasi;
+
     /**
      * Hanya Admin (LaporanKendalaPolicy::kelola).
      */
@@ -33,7 +36,7 @@ class PutuskanLaporanKendalaRequest extends FormRequest
         return [
             'keputusan' => ['required', Rule::enum(KeputusanKendala::class)],
             'tanggapan_admin' => ['required', 'string', 'min:'.LaporanKendalaService::MIN_PANJANG_TANGGAPAN, 'max:2000'],
-            'konfirmasi' => ['required', 'accepted'],
+            ...$this->aturanKonfirmasi(),
         ];
     }
 
@@ -51,8 +54,7 @@ class PutuskanLaporanKendalaRequest extends FormRequest
             'tanggapan_admin.string' => 'Tanggapan keputusan tidak valid.',
             'tanggapan_admin.min' => $minimal,
             'tanggapan_admin.max' => 'Tanggapan keputusan maksimal 2000 karakter.',
-            'konfirmasi.required' => 'Konfirmasi keputusan wajib disetujui.',
-            'konfirmasi.accepted' => 'Konfirmasi keputusan wajib disetujui.',
+            ...$this->pesanKonfirmasi('Konfirmasi keputusan'),
         ];
     }
 }

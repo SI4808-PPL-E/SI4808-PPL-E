@@ -148,6 +148,40 @@ class DompetTest extends TestCase
         $this->assertStringNotContainsString('1234 5678', MutasiDompet::query()->sole()->keterangan);
     }
 
+    /**
+     * Isi audit diambil dari event model karena jsonb PostgreSQL tidak mempertahankan urutan kunci.
+     */
+    public function test_data_audit_dompet_lengkap_dengan_kunci_urutan_dan_format_tetap(): void
+    {
+        $audit = [];
+        LogAktivitas::created(function (LogAktivitas $log) use (&$audit): void {
+            $audit[] = [$log->aksi, $log->user_id, $log->data_lama, $log->data_baru];
+        });
+        $freelancer = $this->buatFreelancer();
+        $this->dompetBersaldo($freelancer, '1000.10');
+        $service = app(DompetService::class);
+
+        $kredit = $service->kredit($freelancer->freelancerProfile->id, '250.5', 'Kredit uji');
+        $debit = $service->tarikSaldo($freelancer, '0.75', '1234 5678 9012');
+
+        $this->assertSame([
+            ['KREDIT_DOMPET', null, ['saldo' => '1000.10'], [
+                'saldo' => '1250.60',
+                'mutasi_id' => $kredit->id,
+                'tipe' => TipeMutasi::KREDIT->value,
+                'nominal' => '250.50',
+                'invoice_id' => null,
+            ]],
+            ['TARIK_SALDO', $freelancer->id, ['saldo' => '1250.60'], [
+                'saldo' => '1249.85',
+                'mutasi_id' => $debit->id,
+                'tipe' => TipeMutasi::DEBIT->value,
+                'nominal' => '0.75',
+                'invoice_id' => null,
+            ]],
+        ], $audit);
+    }
+
     public function test_tarik_seluruh_saldo_menyisakan_nol(): void
     {
         $freelancer = $this->buatFreelancer();

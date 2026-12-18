@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Kendala\Requests;
 
 use App\Modules\Kendala\Models\LaporanKendala;
+use App\Modules\Pembayaran\Requests\Concerns\WajibKonfirmasi;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -12,6 +13,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class ProsesLaporanKendalaRequest extends FormRequest
 {
+    use WajibKonfirmasi;
+
     /**
      * Hanya Admin (LaporanKendalaPolicy::kelola).
      */
@@ -25,9 +28,7 @@ class ProsesLaporanKendalaRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'konfirmasi' => ['required', 'accepted'],
-        ];
+        return $this->aturanKonfirmasi();
     }
 
     /**
@@ -35,9 +36,6 @@ class ProsesLaporanKendalaRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
-            'konfirmasi.required' => 'Konfirmasi proses laporan wajib disetujui.',
-            'konfirmasi.accepted' => 'Konfirmasi proses laporan wajib disetujui.',
-        ];
+        return $this->pesanKonfirmasi('Konfirmasi proses laporan');
     }
 }
