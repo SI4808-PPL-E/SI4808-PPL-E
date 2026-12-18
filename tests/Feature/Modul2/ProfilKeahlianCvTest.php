@@ -490,4 +490,55 @@ class ProfilKeahlianCvTest extends TestCase
         $this->assertSame(['cv_path' => $path], $audit->data_baru);
         $this->assertArrayNotHasKey('isi_berkas', $audit->data_baru);
     }
+
+    public function test_tamu_ditolak_dan_salah_satu_lamaran_aktif_mengizinkan_klien_mengunduh_cv(): void
+    {
+        Storage::fake('local');
+        [$freelancer, $profile] = $this->freelancer();
+        $path = "cv/{$freelancer->id}/resume.pdf";
+        Storage::disk('local')->put($path, '%PDF-1.4 test');
+        $profile->forceFill(['cv_path' => $path, 'cv_nama_asli' => 'resume.pdf'])->save();
+        $downloadUrl = route('freelancer-profile.cv.download', $profile->id);
+
+        $this->get($downloadUrl)->assertRedirect(route('login'));
+
+        $client = User::factory()->create(['role' => Role::KLIEN]);
+        $clientProfile = $client->klienProfile()->create([
+            'nama_organisasi' => 'Klien multi lamaran',
+            'jenis' => 'UMKM',
+            'alamat' => 'Alamat uji',
+        ]);
+        $category = KategoriKeahlian::query()->create(['nama' => 'Teknologi']);
+
+        foreach (['Rejected', 'Under Review'] as $status) {
+            $jobId = DB::table('lowongan')->insertGetId([
+                'klien_profile_id' => $clientProfile->id,
+                'kategori_id' => $category->id,
+                'mode' => 'Karier',
+                'judul' => "Posisi {$status}",
+                'deskripsi' => 'Posisi untuk uji akses CV.',
+                'anggaran_min' => '1000000.00',
+                'anggaran_maks' => '2000000.00',
+                'tenggat' => now()->addMonth()->toDateString(),
+                'status' => 'aktif',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('lamaran')->insert([
+                'lowongan_id' => $jobId,
+                'freelancer_profile_id' => $profile->id,
+                'proposal' => "Lamaran {$status}.",
+                'penawaran_harga' => '1500000.00',
+                'estimasi_hari' => 14,
+                'status' => $status,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($client)
+            ->get($downloadUrl)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
 }
