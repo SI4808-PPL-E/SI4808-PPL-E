@@ -131,6 +131,7 @@ class DashboardService
 
             $summary = [
                 'status_verifikasi' => $profile?->status_verifikasi ?? 'Belum Terverifikasi',
+                'is_terverifikasi' => $profile?->isTerverifikasi() ?? false,
                 'total_bulan_pengalaman' => $profile?->total_bulan_pengalaman ?? 0,
                 'tingkat_pengalaman' => $profile?->tingkatPengalaman?->nama ?? $this->resolveTingkatFallback($profile?->total_bulan_pengalaman ?? 0),
                 'pendidikan_count' => $pendidikanCount,
