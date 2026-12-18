@@ -133,3 +133,7 @@ Pembaruan tindak lanjut: dokumentasi integrasi mencantumkan KE-29 dan membedakan
 ### Rekonsiliasi 18 Desember 2026
 
 Penggantian dan penghapusan CV diuji dengan kegagalan disk. Pengujian header unduhan dipertahankan. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).
+
+### Penguatan 18 Desember 2026
+
+Layanan pembaruan skill dinormalisasi agar ID diurutkan dan deduplikasi sebelum disimpan. Pembaruan mencegah duplikasi saat metode layanan dipanggil langsung, bukan hanya melalui validasi HTTP. Uji terarah ditambahkan pada `tests/Feature/Modul2/ProfilKeahlianCvTest.php`.

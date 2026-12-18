@@ -80,6 +80,29 @@ class ProfilKeahlianCvTest extends TestCase
         $this->assertDatabaseCount('freelancer_keahlian', 0);
     }
 
+    public function test_service_mengnormalisasi_daftar_skill_agar_tidak_menyimpan_duplikat(): void
+    {
+        [$freelancer, $profile] = $this->freelancer();
+        $backend = Keahlian::query()->create(['nama' => 'Backend Laravel']);
+        $frontend = Keahlian::query()->create(['nama' => 'Frontend React']);
+
+        app(ProfilKeahlianCvService::class)->perbaruiKeahlian(
+            $freelancer,
+            $profile,
+            [$frontend->id, $backend->id, $frontend->id, $backend->id]
+        );
+
+        $selectedIds = DB::table('freelancer_keahlian')
+            ->where('freelancer_profile_id', $profile->id)
+            ->orderBy('keahlian_id')
+            ->pluck('keahlian_id')
+            ->map(static fn (int|string $id): int => (int) $id)
+            ->all();
+
+        $this->assertSame([$backend->id, $frontend->id], $selectedIds);
+        $this->assertDatabaseCount('freelancer_keahlian', 2);
+    }
+
     public function test_hal_skill_dan_cv_menampilkan_state_kosong(): void
     {
         [$freelancer] = $this->freelancer();

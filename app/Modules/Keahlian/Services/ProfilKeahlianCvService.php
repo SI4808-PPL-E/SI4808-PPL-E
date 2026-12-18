@@ -70,6 +70,8 @@ class ProfilKeahlianCvService
     public function perbaruiKeahlian(User $freelancer, FreelancerProfile $profile, array $keahlianIds): void
     {
         $keahlianIds = array_map('intval', $keahlianIds);
+        $keahlianIds = array_values(array_unique($keahlianIds));
+        sort($keahlianIds);
 
         DB::transaction(function () use ($freelancer, $profile, $keahlianIds): void {
             $profile = FreelancerProfile::query()
