@@ -267,3 +267,7 @@ Lihat [spesifikasi integrasi teknis](00-integrasi.md): matriks PBI, data bersama
 | Uji bersama | Dokumen alternatif, konfigurasi H+1, seeder idempoten | Rafsan, Dimas |
 
 Status dan signature mengikuti dokumen induk; hubungan di tabel bukan bukti persetujuan atau tes bersama.
+
+### Catatan integrasi lokal
+
+Untuk CV privat, perubahan profil dan antrean penghapusan berkas lama disimpan bersama. Kegagalan penghapusan fisik setelah commit tidak membatalkan perubahan profil.

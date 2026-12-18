@@ -1,0 +1,94 @@
+.freelancer-arctic,
+.freelancer-arctic-content,
+.freelancer-arctic-dialog {
+    --fp-bg: #d8edf7;
+    --fp-base: #eef7fc;
+    --fp-panel: #f5fbfe;
+    --fp-text: #183246;
+    --fp-muted: #456174;
+    --fp-line: #cbdfea;
+    --fp-brand: #145b84;
+    --fp-brand-hover: #0f4c70;
+    --fp-link: #0f4c70;
+    --fp-outline: #145b84;
+    --fp-tint: #deeff9;
+    --fp-focus: #166c97;
+}
+
+.dark .freelancer-arctic,
+.dark .freelancer-arctic-content,
+.dark .freelancer-arctic-dialog {
+    --fp-bg: #112330;
+    --fp-base: #192f3e;
+    --fp-panel: #1b3344;
+    --fp-text: #f0f8fd;
+    --fp-muted: #bad0df;
+    --fp-line: #365569;
+    --fp-brand: #145b84;
+    --fp-brand-hover: #0f4c70;
+    --fp-link: #a8e6ff;
+    --fp-outline: #75d6ff;
+    --fp-tint: #2c4d61;
+    --fp-focus: #a8e6ff;
+}
+
+.freelancer-arctic {
+    min-height: 100vh;
+    color: var(--fp-text);
+    font-family: var(--font-sans, 'Instrument Sans', ui-sans-serif, system-ui, sans-serif);
+    background:
+        radial-gradient(ellipse at 18% 0%, #bcddec80, transparent 42%),
+        var(--fp-bg);
+}
+
+.freelancer-arctic-content {
+    min-height: 100vh;
+    color: var(--fp-text);
+    font-family: var(--font-sans, 'Instrument Sans', ui-sans-serif, system-ui, sans-serif);
+    background:
+        radial-gradient(ellipse at 18% 0%, #bcddec70, transparent 42%),
+        var(--fp-bg);
+    border-radius: 1.5rem;
+}
+
+.freelancer-arctic-content :is(section, article)[class*='border'] {
+    box-shadow: 0 8px 26px -22px #3b6b8650;
+}
+
+.dark .freelancer-arctic-content :is(section, article)[class*='border'] {
+    box-shadow: 0 12px 32px -26px #071721b0;
+}
+
+.dark .freelancer-arctic,
+.dark .freelancer-arctic-content {
+    background:
+        radial-gradient(ellipse at 18% 0%, #20465c80, transparent 42%),
+        var(--fp-bg);
+}
+
+.freelancer-arctic :focus-visible,
+.freelancer-arctic-content :focus-visible,
+.freelancer-arctic-dialog :focus-visible {
+    outline-color: var(--fp-focus);
+}
+
+.freelancer-arctic-dialog {
+    color: var(--fp-text);
+    background-color: var(--fp-panel);
+    border-color: var(--fp-line);
+}
+
+.freelancer-arctic :is(a, button, select),
+.freelancer-arctic-content :is(a, button, select) {
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .freelancer-arctic *,
+    .freelancer-arctic-content *,
+    .freelancer-arctic-dialog * {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -16,6 +16,11 @@
 | 2026-12-11 | Pengguna (arahan PM disampaikan PIC) | Tuntaskan pekerjaan sekarang; cocokkan UI dengan signin/home dan gunakan Upwork sebagai acuan; izin melewati PostgreSQL, gabungkan NFR-03 ke Auth/Dashboard tanpa KE baru, jangan push, reviewer/UAT Galih, dan kirim laporan Slack setelah verifikasi | Perubahan PM harus dicatat dahulu di `docs/00-keputusan-pm.md`; aturan repo mengharuskan log, tes, build, lint, Pint, serta laporan mentah | NFR-03 dicatat dan digabung ke Auth/Dashboard tanpa tiket baru; verifikasi lokal dijalankan; PostgreSQL tidak dijalankan berdasarkan izin yang disampaikan; push/PR dan UAT Galih tetap tindak lanjut | `docs/00-keputusan-pm.md`, tes sesi 30 menit, hasil perintah pada bagian 6 |
 | 2026-12-11 | Galih / Devin | Selesaikan konflik PR #41. | `develop` menambahkan aksi undangan pada halaman profil publik yang juga diubah di `feat/rafsan`. | Pertahankan aksi undangan Klien dan fitur profil Rafsan tanpa mengubah syarat akses masing-masing. | Resolusi di `resources/js/pages/profil/freelancer/show.tsx`; verifikasi pada bagian 6. |
 
+| 2026-12-16 | Pengguna & AI | Terapkan gaya Arctic Blue/Graphite dari screenshot pada seluruh PBI Rafsanzani | Empat alur PBI; token dan komponen Admin tersedia | Menyamakan halaman terkait melalui token lokal dan mendokumentasikan cakupan di DESIGN.md | Halaman PBI, `resources/css/freelancer-pbi.css`, `DESIGN.md` |
+| 2026-12-16 | Pengguna & AI | Perbaiki teks dan ikon yang tampak samar pada mode Graphite | Screenshot edit profil menunjukkan label verifikasi dan aksen biru berkontras rendah | Tambahkan token link/fokus cyan terang khusus tema gelap; pertahankan tombol dan status semantik | `resources/css/freelancer-pbi.css`, halaman PBI, subnav |
+| 2026-12-16 | Pengguna & AI | Perbaiki error ketika membuka Pratinjau Publik | SQLite lokal belum menjalankan migrasi KE-29, sehingga tabel `keahlian` tidak tersedia | Muat relasi skill hanya saat tabel integrasi tersedia; jalankan migrasi tabel keahlian lokal | Controller profil, `docs/modul-1.md`, migrasi SQLite |
+| 2026-12-16 | Pengguna & AI | Audit ulang seluruh PBI Rafsanzani | Spesifikasi PBI M1-01 membatasi foto ke JPG/PNG, sedangkan request/UI menerima WebP | Selaraskan validasi server dan pemilih file, lalu tambahkan regresi penolakan WebP | `UpdateFreelancerProfileRequest.php`, `edit.tsx`, `FreelancerProfileTest.php` |
+
 Catatan: tidak ada kredensial atau token yang dicatat (`[REDACTED]`).
 
 ## 2. Konteks dan Kriteria Penerimaan
@@ -26,7 +31,13 @@ Catatan: tidak ada kredensial atau token yang dicatat (`[REDACTED]`).
 
 ## 3. Ringkasan
 
+**Pembaruan UI 2026-12-16:** M1-01: profil edit dan publik memakai token Arctic Blue/Graphite pada kanvas, panel, teks, aksen, fokus, dan dialog. Token visual dibatasi pada halaman dan dialog terkait; perilaku bisnis serta aturan akses tetap.
+
 Memperbarui `FreelancerProfileController` dan `show.tsx` agar profil publik membaca rating dari `UlasanService`, tingkat dari `ConfigurationService`, jumlah proyek selesai, portofolio, serta ulasan yang diterima. Email freelancer tidak diekspos di profil publik dan slot skill/CV milik KE-29 tidak ditambahkan. Dashboard Admin membaca metrik backend (antrean verifikasi, pengguna, proyek berjalan, kendala/escrow secara kondisional lewat `Schema::hasTable`) dengan tampilan selaras signin/home; angka tren, status server, dan tautan palsu dibuang. Registrasi Freelancer menginisialisasi `dompet` saldo `0` secara transaksional bila tabel tersedia. Fallback sesi `config/session.php` menjadi 30 menit dan tes memeriksa sesi tetap aktif pada menit ke-29 serta kedaluwarsa setelah 31 menit. Perubahan NFR-03 dibundel ke Auth/Dashboard tanpa tiket KE baru sesuai arahan PM yang dicatat di `docs/00-keputusan-pm.md`.
+
+**Pembaruan kontras 2026-12-16:** teks tautan dan ikon aksen mode gelap memakai cyan terang agar lebih terbaca pada permukaan Graphite.
+
+**Perbaikan preview 2026-12-16:** halaman publik tidak lagi mengakses relasi skill ketika tabel integrasi KE-29 belum tersedia. SQLite lokal dimigrasikan khusus untuk tabel `keahlian` dan `freelancer_keahlian`.
 
 ## 4. Berkas & Tabel yang Berubah
 
@@ -35,6 +46,7 @@ Memperbarui `FreelancerProfileController` dan `show.tsx` agar profil publik memb
 - Hook kondisional untuk tabel `dompet` (`K07`, menunggu migrasi `KE-27` dari Modul 6).
 
 ### Backend (Models, Services, Controllers, Form Requests, Policies)
+- Audit 2026-12-16: request dan pemilih foto profil diselaraskan ke JPG/PNG; WebP ditolak sesuai `docs/modul-1.md`.
 - `app/Modules/Profil/Controllers/FreelancerProfileController.php`: inject `UlasanService` & `ConfigurationService`, kirim `rating_avg`, `rating_count`, dan `tingkat_pengalaman` tanpa hardcode.
 - `app/Modules/Profil/Services/FreelancerProfileService.php`: simpan/hapus foto di disk `local` privat dan catat `log_aktivitas`.
 - `app/Modules/Profil/Requests/UpdateFreelancerProfileRequest.php`: validasi bio dan foto (JPG/PNG maks. 2 MB).
@@ -83,6 +95,16 @@ Verifikasi ulang setelah resolusi konflik PR #41:
 - `npm run build`: `built in 16.46s`; lint tanpa autofix dan Prettier pada halaman profil: exit `0` (Node lokal 24.14.0). Pint: `{"tool":"pint","result":"passed"}`.
 - Chromium: Klien di 360 px bisa menyalin tautan dan membuka formulir undangan; pemilik di 1280 px melihat aksi sunting dan statistik tanpa tombol undangan. Tidak ada `pageerror`.
 
+- `npm run build` setelah pembaruan Arctic Blue: berhasil, `✓ 2074 modules transformed`, `✓ built in 7.29s`, exit `0` (Node memberi peringatan deprecasi `DEP0205`).
+- `git diff --check`: lolos. Tes backend tidak dijalankan karena perubahan hanya menyentuh presentasi UI.
+
+- `php artisan migrate --path=database/migrations/2026_12_11_000002_create_keahlian_and_freelancer_keahlian_tables.php --no-ansi`: `DONE`, exit `0`; `migrate:status` menunjukkan `[3] Ran`.
+- git diff --check: lolos. Tes aplikasi tidak dijalankan untuk perbaikan ini.
+
+- Audit suite PBI terkait (`FreelancerProfileTest`, `RiwayatPendidikanTest`, `PengalamanKerjaTest`, `PortofolioTest`, `AjukanVerifikasiTest`): 39 passed, 7 failed (189 assertions), exit `1`; seluruh 7 kegagalan memerlukan ekstensi GD yang tidak tersedia di PHP lokal. Test baru penolakan WebP lulus.
+- `npm run lint`: exit `0`; `npm run build`: `2074 modules transformed`, `built in 16.47s`, exit `0`; `./vendor/bin/pint --test`: `{"tool":"pint","result":"passed"}`.
+- UAT browser dan PostgreSQL tidak dijalankan pada audit ini.
+
 ## 7. Catatan Sisa / Ketergantungan ke Modul Lain
 
 - Pembentukan `dompet` saat registrasi bergantung pada migrasi tabel `dompet` (`KE-27 / PBI-M6-04`, Modul 6 Satriya) sesuai kontrak `K07` di `docs/00-integrasi.md`.
@@ -92,3 +114,7 @@ Verifikasi ulang setelah resolusi konflik PR #41:
 
 - **Batasan yang diketahui**: verifikasi migrasi PostgreSQL 16+ belum dilakukan; tes memerlukan GD yang dimuat dari konfigurasi sementara karena ekstensi tidak aktif secara default. Review/UAT Galih belum dilakukan.
 - **Tindak lanjut / PIC / target**: Galih melakukan review dan UAT; anggota tim mendorong branch dan membuka PR ke `develop`; demonstrasi pada Sprint Review. PostgreSQL dapat diverifikasi oleh PIC terkait kemudian. Laporan Slack dikirim setelah pemeriksaan akhir.
+
+### Rekonsiliasi 18 Desember 2026
+
+Profil organisasi dan akun memakai satu transaksi. Foto lama masuk antrean penghapusan setelah perubahan berhasil. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

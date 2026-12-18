@@ -39,10 +39,10 @@ interface SavedJobItem {
 }
 
 interface QuotaStats {
-    kuota_harian: number;
+    kuota_harian: number | null;
     terpakai: number;
-    sisa: number;
-    tier_nama: string;
+    sisa: number | null;
+    tier_nama: string | null;
 }
 
 interface SavedProps {
@@ -55,15 +55,7 @@ interface SavedProps {
     };
 }
 
-export default function SavedJobs({
-    savedJobs = [],
-    quotaStats = {
-        kuota_harian: 10,
-        terpakai: 0,
-        sisa: 10,
-        tier_nama: 'Pemula',
-    },
-}: SavedProps) {
+export default function SavedJobs({ savedJobs = [], quotaStats }: SavedProps) {
     const searchInputRef = useRef<HTMLInputElement>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [activeFilter, setActiveFilter] = useState<'all' | 'deadline' | 'notes' | 'applied'>('all');
@@ -211,7 +203,9 @@ export default function SavedJobs({
         }
     };
 
-    const quotaPercent = quotaStats.kuota_harian > 0 ? Math.min(100, Math.max(0, Math.round((quotaStats.sisa / quotaStats.kuota_harian) * 100))) : 0;
+    const batas = quotaStats?.kuota_harian ?? null;
+    const sisa = quotaStats?.sisa ?? null;
+    const quotaPercent = batas !== null && batas > 0 && sisa !== null ? Math.min(100, Math.max(0, Math.round((sisa / batas) * 100))) : 0;
 
     return (
         <JobMateProyekShell activeNav="lowongan" themeVariant="arctic">
@@ -524,27 +518,32 @@ export default function SavedJobs({
                             <div className="flex items-center justify-between gap-2">
                                 <h2 className="text-xs font-bold text-[#0F172A] dark:text-slate-100">Kuota Lamaran Harian</h2>
                                 <span className="rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-2 py-0.5 text-[11px] font-semibold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
-                                    {quotaStats.tier_nama}
+                                    {quotaStats?.tier_nama ?? 'Belum ditetapkan'}
                                 </span>
                             </div>
 
-                            <div className="flex items-baseline justify-between text-xs">
-                                <span className="text-[#475569] dark:text-slate-400">Sisa hari ini</span>
-                                <span className="text-sm font-bold text-[#0F172A] tabular-nums dark:text-slate-100">
-                                    {quotaStats.sisa} / {quotaStats.kuota_harian}
-                                </span>
-                            </div>
+                            {batas !== null && sisa !== null ? (
+                                <>
+                                    <div className="flex items-baseline justify-between text-xs">
+                                        <span className="text-[#475569] dark:text-slate-400">Sisa hari ini</span>
+                                        <span className="text-sm font-bold text-[#0F172A] tabular-nums dark:text-slate-100">
+                                            {sisa} / {batas}
+                                        </span>
+                                    </div>
 
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE8F2] dark:bg-slate-800">
-                                <div
-                                    className="h-full rounded-full bg-[#0284C7] transition-all duration-300 dark:bg-[#0EA5E9]"
-                                    style={{ width: `${quotaPercent}%` }}
-                                />
-                            </div>
-
-                            <p className="text-[11px] leading-relaxed text-[#475569] dark:text-slate-400">
-                                Kuota diperbarui otomatis setiap pukul 00:00 WIB sesuai tingkat pengalaman Anda.
-                            </p>
+                                    <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE8F2] dark:bg-slate-800">
+                                        <div
+                                            className="h-full rounded-full bg-[#0284C7] transition-all duration-300 dark:bg-[#0EA5E9]"
+                                            style={{ width: `${quotaPercent}%` }}
+                                        />
+                                    </div>
+                                    <p className="text-[11px] leading-relaxed text-[#475569] dark:text-slate-400">
+                                        Kuota diperbarui otomatis setiap pukul 00:00 WIB sesuai tingkat pengalaman Anda.
+                                    </p>
+                                </>
+                            ) : (
+                                <p className="text-xs text-[#475569] dark:text-slate-400">Kuota belum ditetapkan.</p>
+                            )}
                         </section>
 
                         <section className="flex flex-col gap-2.5 rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:backdrop-blur-md">

@@ -1,0 +1,69 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+    "enabled": false,
+    "baseBranchPatterns": ["develop"],
+    "automerge": false,
+    "dependencyDashboard": { "enabled": true },
+    "dependencyDashboardApproval": true,
+    "prConcurrentLimit": 3,
+    "prHourlyLimit": 1,
+    "vulnerabilityAlerts": {
+        "dependencyDashboardApproval": true,
+        "automerge": false
+    },
+    "packageRules": [
+        {
+            "description": "Keep the concurrency job on PostgreSQL 16 and propose an immutable image.",
+            "matchDatasources": ["docker"],
+            "matchPackageNames": ["postgres"],
+            "allowedVersions": "16.x",
+            "pinDigests": true
+        },
+        {
+            "description": "Keep CI on Node 22.",
+            "matchManagers": ["github-actions"],
+            "matchDepTypes": ["uses-with"],
+            "matchDepNames": ["node"],
+            "allowedVersions": "22.x"
+        },
+        {
+            "matchManagers": ["composer"],
+            "matchDepNames": ["php"],
+            "enabled": false
+        },
+        {
+            "matchManagers": ["npm"],
+            "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "React and types"
+        },
+        {
+            "matchManagers": ["npm", "composer"],
+            "matchPackageNames": ["@inertiajs/react", "inertiajs/inertia-laravel"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "Inertia client and server"
+        },
+        {
+            "matchManagers": ["npm"],
+            "matchPackageNames": ["vite", "@vitejs/plugin-react", "laravel-vite-plugin"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "Vite and integration plugins"
+        },
+        {
+            "matchManagers": ["npm"],
+            "matchPackageNames": ["three", "@types/three"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "Three.js and types"
+        }
+    ],
+    "customManagers": [
+        {
+            "customType": "regex",
+            "managerFilePatterns": ["/^resources\\/js\\/components\\/lottie-player\\.tsx$/"],
+            "matchStrings": ["https://cdnjs\\.cloudflare\\.com/ajax/libs/lottie-web/(?<currentValue>\\d+\\.\\d+\\.\\d+)/lottie\\.min\\.js"],
+            "depNameTemplate": "lottie-web",
+            "datasourceTemplate": "npm"
+        }
+    ]
+}

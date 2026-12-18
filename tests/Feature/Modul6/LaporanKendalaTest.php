@@ -370,6 +370,40 @@ class LaporanKendalaTest extends TestCase
                 ->where('izin.setor', false));
     }
 
+    public function test_rincian_tagihan_menandai_kendala_aktif_sampai_diputuskan(): void
+    {
+        $data = $this->proyekDidanai();
+        $this->lapor($this->proyekDidanai()); // laporan proyek lain tidak boleh ikut terhitung
+
+        $this->assertKendalaAktifDiTagihan($data, false);
+
+        $laporan = $this->lapor($data);
+        $this->assertKendalaAktifDiTagihan($data, true);
+
+        $this->service->proses($this->admin, $laporan);
+        $this->assertKendalaAktifDiTagihan($data, true);
+
+        $this->service->putuskan($this->admin, $laporan->refresh(), KeputusanKendala::LANJUTKAN_PROYEK, self::TANGGAPAN);
+        $this->assertKendalaAktifDiTagihan($data, false);
+    }
+
+    /**
+     * Klien dan Freelancer melihat penanda yang sama; dana tetap ditahan selama peninjauan.
+     *
+     * @param  array{klien: User, freelancer: User, invoice: Invoice}  $data
+     */
+    private function assertKendalaAktifDiTagihan(array $data, bool $aktif): void
+    {
+        foreach ([$data['klien'], $data['freelancer']] as $user) {
+            $this->actingAs($user)
+                ->get(route('tagihan.show', $data['invoice']))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('tagihan.status', 'Dana Ditahan')
+                    ->where('tagihan.kendala_aktif', $aktif));
+        }
+    }
+
     // ---------------------------------------------------------------------
     // Alur gagal: validasi laporan (UC-31 4a)
     // ---------------------------------------------------------------------
@@ -1187,6 +1221,50 @@ class LaporanKendalaTest extends TestCase
         $this->assertSame(TagihanEscrowService::KEBIJAKAN_BIAYA_KLIEN, $logPutus->data_baru['kebijakan_biaya_klien']);
         $this->assertNull($logPutus->data_lama['bagi_porsi_freelancer']);
         $this->assertNull($logPutus->data_lama['bagi_biaya_klien']);
+    }
+
+    /**
+     * Isi audit diambil dari event model karena jsonb PostgreSQL tidak mempertahankan urutan kunci.
+     */
+    public function test_data_audit_laporan_lengkap_dengan_kunci_urutan_dan_format_tetap(): void
+    {
+        $audit = [];
+        LogAktivitas::created(function (LogAktivitas $log) use (&$audit): void {
+            $audit[$log->aksi] = [$log->data_lama, $log->data_baru];
+        });
+
+        $data = $this->kasusBagiDana();
+        $milestoneDone = $data['proyek']->milestones()->where('status', StatusTask::DONE)->sole();
+        $this->service->putuskan($this->admin, $data['laporan'], KeputusanKendala::BAGI_DANA, self::TANGGAPAN);
+
+        $dilaporkan = [
+            'proyek_id' => $data['proyek']->id,
+            'pelapor_id' => $data['klien']->id,
+            'kategori' => KategoriKendala::KETERLAMBATAN_PENGERJAAN->value,
+            'deskripsi' => self::DESKRIPSI,
+            'status' => 'Dilaporkan',
+            'keputusan' => null,
+            'tanggapan_admin' => null,
+            'bagi_porsi_freelancer' => null,
+            'bagi_biaya_freelancer' => null,
+            'bagi_biaya_klien' => null,
+            'bagi_porsi_klien' => null,
+            'bagi_milestone' => null,
+        ];
+        $diproses = array_replace($dilaporkan, ['status' => 'Diproses']);
+
+        $this->assertSame([null, $dilaporkan], $audit['BUAT_LAPORAN_KENDALA']);
+        $this->assertSame([$dilaporkan, $diproses], $audit['PROSES_LAPORAN_KENDALA']);
+        $this->assertSame([$diproses, array_replace($diproses, [
+            'status' => 'Selesai',
+            'keputusan' => 'Bagi Dana',
+            'tanggapan_admin' => self::TANGGAPAN,
+            'bagi_porsi_freelancer' => '333333.33',
+            'bagi_biaya_freelancer' => '16666.67',
+            'bagi_biaya_klien' => '16666.67',
+            'bagi_porsi_klien' => '700000.00',
+            'bagi_milestone' => [['id' => $milestoneDone->id, 'judul' => 'Milestone 1', 'bobot_nominal' => '333333.33']],
+        ]) + ['kebijakan_biaya_klien' => TagihanEscrowService::KEBIJAKAN_BIAYA_KLIEN]], $audit['PUTUSKAN_LAPORAN_KENDALA']);
     }
 
     public function test_bagi_dana_biaya_klien_atas_bagian_selesai_ditahan_platform(): void

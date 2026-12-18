@@ -7,14 +7,20 @@ namespace App\Modules\Profil\Services;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\Portofolio;
 use App\Modules\Shared\Services\LogAktivitasService;
+use App\Modules\Shared\Services\PrivateFileCleanupService;
+use Closure;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class PortofolioService
 {
     public function __construct(
-        protected LogAktivitasService $logAktivitasService
+        protected LogAktivitasService $logAktivitasService,
+        private readonly PrivateFileCleanupService $fileCleanup,
     ) {}
 
     public function create(
@@ -22,28 +28,20 @@ class PortofolioService
         array $data,
         ?UploadedFile $file
     ): Portofolio {
-        $filePath = null;
+        return $this->withUpload($file, function (?string $newPath) use ($profile, $data): Portofolio {
+            $portofolio = $profile->portofolio()->make($this->attributes($data, $newPath));
+            $this->save($portofolio);
 
-        if ($file !== null) {
-            $filePath = $file->store('portofolio', 'local');
-        }
+            $this->logAktivitasService->catat(
+                userId: $profile->user_id,
+                aksi: 'TAMBAH_PORTOFOLIO',
+                entitas: $portofolio,
+                dataLama: null,
+                dataBaru: $portofolio->toArray(),
+            );
 
-        $portofolio = $profile->portofolio()->create([
-            'judul' => $data['judul'],
-            'deskripsi' => $data['deskripsi'] ?? null,
-            'file_path' => $filePath,
-            'tautan' => $data['tautan'] ?? null,
-        ]);
-
-        $this->logAktivitasService->catat(
-            userId: $profile->user_id,
-            aksi: 'TAMBAH_PORTOFOLIO',
-            entitas: $portofolio,
-            dataLama: null,
-            dataBaru: $portofolio->toArray()
-        );
-
-        return $portofolio;
+            return $portofolio;
+        });
     }
 
     public function update(
@@ -52,62 +50,87 @@ class PortofolioService
         ?UploadedFile $file,
         bool $removeFile = false
     ): Portofolio {
-        $dataLama = $portofolio->toArray();
-        $filePath = $portofolio->file_path;
+        return $this->withUpload($file, function (?string $newPath) use ($portofolio, $data, $removeFile): Portofolio {
+            $locked = Portofolio::query()->lockForUpdate()->findOrFail($portofolio->getKey());
+            $before = $locked->toArray();
+            $oldPath = $locked->file_path;
+            $nextPath = $newPath ?? ($removeFile ? null : $oldPath);
+            $this->save($locked->fill($this->attributes($data, $nextPath)));
 
-        if ($file !== null) {
-            $newPath = $file->store('portofolio', 'local');
-            if ($newPath !== false) {
-                if ($filePath && Storage::disk('local')->exists($filePath)) {
-                    Storage::disk('local')->delete($filePath);
-                }
-                $filePath = $newPath;
+            $this->logAktivitasService->catat(
+                userId: $locked->freelancerProfile?->user_id,
+                aksi: 'UPDATE_PORTOFOLIO',
+                entitas: $locked,
+                dataLama: $before,
+                dataBaru: $locked->toArray(),
+            );
+
+            if ($oldPath && $oldPath !== $nextPath) {
+                $this->fileCleanup->enqueueAfterCommitCleanup($oldPath);
             }
-        } elseif ($removeFile && $filePath) {
-            if (Storage::disk('local')->exists($filePath)) {
-                Storage::disk('local')->delete($filePath);
-            }
-            $filePath = null;
-        }
 
-        $portofolio->update([
-            'judul' => $data['judul'],
-            'deskripsi' => $data['deskripsi'] ?? null,
-            'file_path' => $filePath,
-            'tautan' => $data['tautan'] ?? null,
-        ]);
-
-        $this->logAktivitasService->catat(
-            userId: $portofolio->freelancerProfile?->user_id,
-            aksi: 'UPDATE_PORTOFOLIO',
-            entitas: $portofolio,
-            dataLama: $dataLama,
-            dataBaru: $portofolio->toArray()
-        );
-
-        return $portofolio;
+            return $locked;
+        });
     }
 
     public function delete(Portofolio $portofolio): void
     {
-        $dataLama = $portofolio->toArray();
-        $userId = $portofolio->freelancerProfile?->user_id;
+        DB::transaction(function () use ($portofolio): void {
+            $locked = Portofolio::query()->lockForUpdate()->findOrFail($portofolio->getKey());
+            $before = $locked->toArray();
+            $userId = $locked->freelancerProfile?->user_id;
+            if (! $locked->delete()) {
+                throw new RuntimeException('Portofolio gagal dihapus.');
+            }
 
-        if ($portofolio->file_path && Storage::disk('local')->exists($portofolio->file_path)) {
-            Storage::disk('local')->delete($portofolio->file_path);
-        }
-
-        $portofolio->delete();
-
-        if ($userId) {
             $this->logAktivitasService->catat(
                 userId: $userId,
                 aksi: 'HAPUS_PORTOFOLIO',
-                entitas: $portofolio,
-                dataLama: $dataLama,
-                dataBaru: null
+                entitas: $locked,
+                dataLama: $before,
+                dataBaru: null,
             );
+
+            if ($locked->file_path) {
+                $this->fileCleanup->enqueueAfterCommitCleanup($locked->file_path);
+            }
+        });
+    }
+
+    /** @param Closure(?string): Portofolio $write */
+    private function withUpload(?UploadedFile $file, Closure $write): Portofolio
+    {
+        $path = $file?->store('portofolio', 'local');
+        if ($path === false) {
+            throw new RuntimeException('Berkas portofolio gagal disimpan ke disk privat.');
         }
+
+        try {
+            return DB::transaction(fn () => $write($path));
+        } catch (Throwable $exception) {
+            if ($path !== null) {
+                $this->fileCleanup->discardUncommittedUpload($path);
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function save(Portofolio $portofolio): void
+    {
+        if (! $portofolio->save()) {
+            throw new RuntimeException('Portofolio gagal disimpan.');
+        }
+    }
+
+    private function attributes(array $data, ?string $path): array
+    {
+        return [
+            'judul' => $data['judul'],
+            'deskripsi' => $data['deskripsi'] ?? null,
+            'file_path' => $path,
+            'tautan' => $data['tautan'] ?? null,
+        ];
     }
 
     public function getFileResponse(Portofolio $portofolio): StreamedResponse

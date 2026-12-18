@@ -3,7 +3,10 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\User;
+use App\Modules\Profil\Models\KlienProfile;
+use App\Modules\Shared\Enums\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use RuntimeException;
 use Tests\TestCase;
 
 class ProfileUpdateTest extends TestCase
@@ -59,6 +62,25 @@ class ProfileUpdateTest extends TestCase
             ->assertRedirect('/settings/profile');
 
         $this->assertNotNull($user->refresh()->email_verified_at);
+    }
+
+    public function test_klien_account_changes_roll_back_if_organization_cannot_be_saved(): void
+    {
+        $user = User::factory()->create(['role' => Role::KLIEN]);
+        $organization = $user->klienProfile()->create(['nama_organisasi' => 'Organisasi lama']);
+        $original = $user->only(['name', 'email', 'email_verified_at']);
+        KlienProfile::updating(static fn () => throw new RuntimeException('Organisasi gagal disimpan.'));
+
+        $this->actingAs($user)->patch('/settings/profile', [
+            'name' => 'Nama baru',
+            'email' => 'baru@example.test',
+            'nama_organisasi' => 'Organisasi baru',
+        ])->assertServerError();
+
+        $this->assertSame($original['name'], $user->fresh()->name);
+        $this->assertSame($original['email'], $user->fresh()->email);
+        $this->assertEquals($original['email_verified_at'], $user->fresh()->email_verified_at);
+        $this->assertSame('Organisasi lama', $organization->fresh()->nama_organisasi);
     }
 
     public function test_user_can_delete_their_account()

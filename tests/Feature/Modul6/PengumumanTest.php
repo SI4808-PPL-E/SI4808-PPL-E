@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Modul6;
 
 use App\Models\User;
+use App\Modules\Dashboard\Services\DashboardService;
+use App\Modules\Pengumuman\Services\PengumumanService;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\Pengumuman;
-use App\Modules\Shared\Services\DashboardService;
+use App\Modules\Shared\Services\LogAktivitasService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class PengumumanTest extends TestCase
@@ -61,6 +65,49 @@ class PengumumanTest extends TestCase
             ->assertSessionHasErrors('banner');
 
         $this->assertDatabaseCount('pengumuman', 0);
+    }
+
+    public static function perubahanPengumuman(): array
+    {
+        return [
+            'buat' => ['buat'],
+            'ganti banner' => ['ganti'],
+            'lepas banner' => ['lepas'],
+            'ubah status' => ['status'],
+            'hapus pengumuman' => ['hapus'],
+        ];
+    }
+
+    #[DataProvider('perubahanPengumuman')]
+    public function test_kegagalan_audit_mempertahankan_data_dan_file_sebelumnya(string $aksi): void
+    {
+        $disk = Storage::fake('local');
+        $admin = $this->admin();
+        $pengumuman = $aksi === 'buat' ? null : app(PengumumanService::class)->buat(
+            $admin, $this->dataValid(), UploadedFile::fake()->image('lama.jpg')
+        );
+        $sebelum = $pengumuman?->fresh()->getAttributes();
+        $fileSebelum = $disk->allFiles();
+        $this->mock(LogAktivitasService::class)->shouldReceive('catat')->once()->andThrow(new RuntimeException('Audit QA gagal.'));
+        $service = app(PengumumanService::class);
+        $judulBaru = $this->dataValid(['judul' => 'Judul baru']);
+
+        try {
+            match ($aksi) {
+                'buat' => $service->buat($admin, $judulBaru, UploadedFile::fake()->image('baru.jpg')),
+                'ganti' => $service->ubah($admin, $pengumuman, $judulBaru, UploadedFile::fake()->image('baru.jpg')),
+                'lepas' => $service->ubah($admin, $pengumuman, $judulBaru, null, true),
+                'status' => $service->ubahStatus($admin, $pengumuman),
+                'hapus' => $service->hapus($admin, $pengumuman),
+            };
+            $this->fail('Kegagalan audit harus diteruskan.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Audit QA gagal.', $exception->getMessage());
+        }
+
+        $this->assertDatabaseCount('pengumuman', $pengumuman === null ? 0 : 1);
+        $this->assertSame($sebelum, $pengumuman?->fresh()?->getAttributes());
+        $this->assertSame($fileSebelum, $disk->allFiles());
     }
 
     public function test_tanggal_selesai_sebelum_tanggal_mulai_ditolak(): void

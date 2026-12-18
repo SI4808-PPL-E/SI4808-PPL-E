@@ -11,7 +11,9 @@ declare(strict_types=1);
 
 use App\Modules\Proyek\Controllers\DiskusiProyekController;
 use App\Modules\Proyek\Controllers\MilestoneController;
+use App\Modules\Proyek\Controllers\PenyelesaianProyekController;
 use App\Modules\Proyek\Controllers\ProyekController;
+use App\Modules\Proyek\Controllers\RencanaKerjaController;
 use App\Modules\Proyek\Controllers\SubmissionController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +21,9 @@ Route::middleware(['auth'])->group(function () {
     // PBI-M5-01: Daftar proyek dan workspace milestone/task
     Route::get('proyek', [ProyekController::class, 'index'])->name('proyek.index');
     Route::get('proyek/{proyek}', [ProyekController::class, 'show'])->name('proyek.show');
+    Route::post('proyek/{proyek}/konfirmasi-selesai', [PenyelesaianProyekController::class, 'store'])->name('proyek.selesai');
+    Route::post('proyek/{proyek}/rencana', [RencanaKerjaController::class, 'store'])->name('proyek.rencana.simpan');
+    Route::post('proyek/{proyek}/rencana/terapkan', [RencanaKerjaController::class, 'terapkan'])->name('proyek.rencana.terapkan');
 
     Route::post('proyek/{proyek}/milestone', [MilestoneController::class, 'store'])->name('proyek.milestone.store');
     Route::put('proyek/{proyek}/milestone/{milestone}', [MilestoneController::class, 'update'])->name('proyek.milestone.update');
@@ -33,6 +38,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/', [SubmissionController::class, 'store'])->middleware('role:Freelancer')->name('store');
             Route::get('{submission}/unduh', [SubmissionController::class, 'download'])->middleware('role:Klien,Freelancer')->name('download');
             Route::post('{submission}/perbaikan', [SubmissionController::class, 'mintaPerbaikan'])->middleware('role:Klien')->name('perbaikan');
+            Route::post('{submission}/terima', [SubmissionController::class, 'terima'])->middleware('role:Klien')->name('terima');
         });
 
     // PBI-M5-03: Diskusi proyek berulir (UC-25).

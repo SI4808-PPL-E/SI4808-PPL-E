@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Pembayaran\Requests;
 
 use App\Modules\Pembayaran\Models\Invoice;
+use App\Modules\Pembayaran\Requests\Concerns\WajibKonfirmasi;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BatalkanTagihanRequest extends FormRequest
 {
+    use WajibKonfirmasi;
+
     public function authorize(): bool
     {
         /** @var Invoice $invoice */
@@ -19,16 +22,11 @@ class BatalkanTagihanRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'konfirmasi' => ['required', 'accepted'],
-        ];
+        return $this->aturanKonfirmasi();
     }
 
     public function messages(): array
     {
-        return [
-            'konfirmasi.required' => 'Konfirmasi pembatalan wajib disetujui.',
-            'konfirmasi.accepted' => 'Konfirmasi pembatalan wajib disetujui.',
-        ];
+        return $this->pesanKonfirmasi('Konfirmasi pembatalan');
     }
 }

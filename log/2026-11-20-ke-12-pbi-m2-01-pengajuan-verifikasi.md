@@ -15,6 +15,9 @@
 | 2026-11-20 | Pengguna | "maka kerjakan dan selesaikan sampai selesai dan pr merge" | Status repo: konflik `app.css` belum selesai, 87 commit belum push, KE-12 belum ada | Push/PR tidak dapat dilakukan agen (aturan butir 6: push wewenang anggota tim); semua pekerjaan lokal diselesaikan | Laporan akhir diserahkan ke anggota tim untuk push dan PR |
 | 2026-12-11 | Pengguna | Tuntaskan pekerjaan PBI dan tes; izin melewati PostgreSQL; jangan push; reviewer/UAT Galih | Audit tambahan menemukan celah uji untuk persyaratan jalur profesional, kelompok dokumen alternatif, status master dokumen, dan batas ukuran | Menambah kasus uji untuk konfigurasi dokumen dinamis; PostgreSQL dilewati sesuai izin PM yang disampaikan PIC | `tests/Feature/Modul2/AjukanVerifikasiTest.php`; hasil terbaru pada bagian 6 |
 
+| 2026-12-16 | Pengguna & AI | Terapkan gaya Arctic Blue/Graphite dari screenshot pada seluruh PBI Rafsanzani | Empat alur PBI; token dan komponen Admin tersedia | Menyamakan halaman terkait melalui token lokal dan mendokumentasikan cakupan di DESIGN.md | Halaman PBI, `resources/css/freelancer-pbi.css`, `DESIGN.md` |
+| 2026-12-16 | Pengguna & AI | Perbaiki teks dan ikon yang tampak samar pada mode Graphite | Screenshot edit profil menunjukkan label verifikasi dan aksen biru berkontras rendah | Tambahkan token link/fokus cyan terang khusus tema gelap; pertahankan tombol dan status semantik | `resources/css/freelancer-pbi.css`, halaman PBI, subnav |
+
 Catatan: tidak ada kredensial atau data sensitif yang dicatat.
 
 ## 2. Konteks dan Kriteria Penerimaan
@@ -25,7 +28,11 @@ Catatan: tidak ada kredensial atau data sensitif yang dicatat.
 
 ## 3. Ringkasan
 
+**Pembaruan UI 2026-12-16:** M2-01: halaman pengajuan verifikasi dan dialog pembatalan memakai token Arctic Blue/Graphite; status dan warna gagal/menunggu tetap semantik. Token visual dibatasi pada halaman dan dialog terkait; perilaku bisnis serta aturan akses tetap.
+
 Menambahkan alur pengajuan dan pembatalan verifikasi untuk Freelancer (PBI-M2-01): route `verifikasi.*`, controller, Form Request dengan aturan dokumen dinamis dari `ConfigurationService`, service dengan transaksi + `lockForUpdate`, policy kepemilikan, halaman Inertia `verifikasi/index`, item menu "Verifikasi Akun", tautan dashboard "Verifikasi Sekarang" → `/verifikasi`. Pada 2026-12-11 ditambahkan cakupan tes untuk jalur profesional, kelompok dokumen alternatif, dokumen tidak aktif/salah jalur, dokumen wajib selain kelompok alternatif, dan ukuran unggahan maksimum; total menjadi 12 feature test.
+
+**Pembaruan kontras 2026-12-16:** teks tautan dan ikon aksen mode gelap memakai cyan terang agar lebih terbaca pada permukaan Graphite.
 
 ## 4. Berkas & Tabel yang Berubah
 
@@ -72,6 +79,9 @@ Menambahkan alur pengajuan dan pembatalan verifikasi untuk Freelancer (PBI-M2-01
 - `php artisan migrate:fresh --seed` pada PostgreSQL: **Dilewati sesuai izin PM yang disampaikan PIC**; kompatibilitas PostgreSQL belum diverifikasi.
 - `php artisan report:slack`: berhasil mengirim laporan daily ke Slack channel, output `✅ Laporan daily report berhasil dikirim ke Slack!`, exit `0`. PHP tetap menampilkan peringatan OpenSSL dimuat dua kali.
 
+- `npm run build` setelah pembaruan Arctic Blue: berhasil, `✓ 2074 modules transformed`, `✓ built in 7.29s`, exit `0` (Node memberi peringatan deprecasi `DEP0205`).
+- `git diff --check`: lolos. Tes backend tidak dijalankan karena perubahan hanya menyentuh presentasi UI.
+
 ## 7. Catatan Sisa / Ketergantungan ke Modul Lain
 
 - Keputusan Setujui/Tolak dan penetapan tingkat tetap domain KE-15 (`TinjauVerifikasiService`, route `admin.verifikasi.*`) — tidak diubah.
@@ -82,3 +92,7 @@ Menambahkan alur pengajuan dan pembatalan verifikasi untuk Freelancer (PBI-M2-01
 
 - **Batasan yang diketahui**: PostgreSQL 16+ tidak diverifikasi sesuai izin PM; suite dijalankan dengan GD pada konfigurasi sementara. UAT/review anggota lain belum dilakukan.
 - **Tindak lanjut / PIC / target**: Galih melakukan UAT/review; anggota tim melakukan push dan PR `[KE-12] PBI-M2-01: Pengajuan dan Pembatalan Verifikasi Dokumen` ke `develop`. PIC terkait dapat menjalankan migrasi PostgreSQL kemudian.
+
+### Rekonsiliasi 18 Desember 2026
+
+Tipe galat dokumen memuat indeks berkas yang ditolak. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

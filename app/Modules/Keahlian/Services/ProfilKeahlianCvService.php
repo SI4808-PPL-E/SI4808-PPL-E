@@ -146,7 +146,7 @@ class ProfilKeahlianCvService
         }
 
         try {
-            $pathLama = DB::transaction(function () use ($freelancer, $profile, $file, $pathBaru): ?string {
+            DB::transaction(function () use ($freelancer, $profile, $file, $pathBaru): void {
                 $profile = FreelancerProfile::query()
                     ->whereKey($profile->getKey())
                     ->lockForUpdate()
@@ -173,44 +173,18 @@ class ProfilKeahlianCvService
                 );
 
                 if ($pathLama !== null && $pathLama !== $pathBaru) {
-                    $this->privateFileCleanupService->enqueue($pathLama);
+                    $this->privateFileCleanupService->enqueueAfterCommitCleanup($pathLama);
                 }
-
-                return $pathLama;
             });
         } catch (Throwable $exception) {
-            try {
-                $deletion = $this->privateFileCleanupService->enqueue($pathBaru);
-                $this->privateFileCleanupService->process($deletion);
-            } catch (Throwable $cleanupException) {
-                throw new RuntimeException(
-                    'Pembaruan CV gagal dan cleanup berkas baru tertunda: '.$cleanupException->getMessage(),
-                    0,
-                    $exception
-                );
-            }
-
+            $this->privateFileCleanupService->discardUncommittedUpload($pathBaru);
             throw $exception;
-        }
-
-        if ($pathLama !== null && $pathLama !== $pathBaru) {
-            try {
-                $this->privateFileCleanupService->process(
-                    $this->privateFileCleanupService->enqueue($pathLama)
-                );
-            } catch (RuntimeException $exception) {
-                throw new RuntimeException(
-                    'CV baru tersimpan, tetapi cleanup berkas CV lama tertunda.',
-                    0,
-                    $exception
-                );
-            }
         }
     }
 
     public function hapusCv(User $freelancer, FreelancerProfile $profile): void
     {
-        $pathLama = DB::transaction(function () use ($freelancer, $profile): ?string {
+        DB::transaction(function () use ($freelancer, $profile): void {
             $profile = FreelancerProfile::query()
                 ->whereKey($profile->getKey())
                 ->lockForUpdate()
@@ -239,22 +213,8 @@ class ProfilKeahlianCvService
                 dataBaru: ['cv_path' => null, 'cv_nama_asli' => null]
             );
 
-            $this->privateFileCleanupService->enqueue($pathLama);
-
-            return $pathLama;
+            $this->privateFileCleanupService->enqueueAfterCommitCleanup($pathLama);
         });
-
-        if ($pathLama !== null) {
-            try {
-                $this->privateFileCleanupService->process(
-                    $this->privateFileCleanupService->enqueue($pathLama)
-                );
-            } catch (RuntimeException) {
-                throw ValidationException::withMessages([
-                    'cv' => 'CV dihapus dari profil, tetapi berkas fisiknya masih dalam antrean cleanup dan akan dicoba ulang.',
-                ]);
-            }
-        }
     }
 
     public function unduhCv(User $requester, FreelancerProfile $profile): StreamedResponse
@@ -277,6 +237,7 @@ class ProfilKeahlianCvService
             $profile->cv_nama_asli ?? 'CV.pdf',
             [
                 'Content-Type' => 'application/pdf',
+                'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff',
             ]
         );

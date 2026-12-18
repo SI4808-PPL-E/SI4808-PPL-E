@@ -19,6 +19,18 @@ class ProyekMilestoneModelTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_total_bobot_mempertahankan_sen_pada_nominal_besar(): void
+    {
+        $proyek = new Proyek;
+        $milestones = collect([new Milestone(['bobot_nominal' => '9000000000000.00'])]);
+        for ($index = 0; $index < 100; $index++) {
+            $milestones->push(new Milestone(['bobot_nominal' => '0.01']));
+        }
+        $proyek->setRelation('milestones', $milestones);
+
+        $this->assertSame('9000000000001.00', $proyek->totalBobotNominal());
+    }
+
     public function test_proyek_and_milestone_models_and_enums(): void
     {
         $klienUser = User::factory()->create(['role' => Role::KLIEN]);
@@ -48,11 +60,12 @@ class ProyekMilestoneModelTest extends TestCase
         $this->assertSame(StatusProyek::BERJALAN, $proyek->status);
         $this->assertTrue($proyek->isBerjalan());
         $this->assertSame('1500000.00', (string) $proyek->harga_disepakati);
+        $this->assertSame('0.00', $proyek->totalBobotNominal());
 
         $milestone1 = Milestone::create([
             'proyek_id' => $proyek->id,
             'judul' => 'Wireframe UX & Alur Transaksi',
-            'bobot_nominal' => 450000.00,
+            'bobot_nominal' => '450000.01',
             'deadline' => now()->addDays(3)->toDateString(),
             'status' => StatusTask::TODO,
         ]);
@@ -60,7 +73,7 @@ class ProyekMilestoneModelTest extends TestCase
         $milestone2 = Milestone::create([
             'proyek_id' => $proyek->id,
             'judul' => 'Desain Visual Hi-Fi',
-            'bobot_nominal' => 600000.00,
+            'bobot_nominal' => '599999.98',
             'deadline' => now()->addDays(6)->toDateString(),
             'status' => StatusTask::PERLU_PERBAIKAN,
         ]);
@@ -68,7 +81,7 @@ class ProyekMilestoneModelTest extends TestCase
         $milestone3 = Milestone::create([
             'proyek_id' => $proyek->id,
             'judul' => 'Prototipe Interaktif',
-            'bobot_nominal' => 450000.00,
+            'bobot_nominal' => '450000.02',
             'deadline' => now()->addDays(10)->toDateString(),
             'status' => StatusTask::DONE,
         ]);
@@ -82,8 +95,9 @@ class ProyekMilestoneModelTest extends TestCase
         $this->assertTrue($milestone3->isDone());
         $this->assertFalse($milestone3->canBeMarkedDone());
 
+        $this->assertSame('1500000.01', $proyek->totalBobotNominal());
         $this->assertCount(3, $proyek->milestones);
-        $this->assertSame('1500000.00', $proyek->totalBobotNominal());
+        $this->assertSame('1500000.01', $proyek->totalBobotNominal());
         $this->assertSame($proyek->id, $milestone1->proyek->id);
     }
 }

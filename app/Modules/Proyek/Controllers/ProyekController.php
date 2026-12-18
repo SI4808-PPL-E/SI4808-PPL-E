@@ -6,9 +6,14 @@ namespace App\Modules\Proyek\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Pembayaran\Models\Invoice;
+use App\Modules\Proyek\Models\Milestone;
 use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Proyek\Models\RencanaKerja;
 use App\Modules\Proyek\Models\Submission;
 use App\Modules\Proyek\Services\DiskusiProyekService;
+use App\Modules\Proyek\Services\PenyelesaianProyekService;
+use App\Modules\Proyek\Services\RencanaKerjaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -52,7 +57,7 @@ class ProyekController extends Controller
     /**
      * Tampilkan detail workspace proyek (PBI-M5-01).
      */
-    public function show(Request $request, Proyek $proyek): Response
+    public function show(Request $request, Proyek $proyek, PenyelesaianProyekService $penyelesaian): Response
     {
         Gate::authorize('view', $proyek);
 
@@ -68,7 +73,19 @@ class ProyekController extends Controller
             ...($bolehLihatBukti ? ['milestones.submissions' => fn ($q) => $q->latest('id')] : []),
         ]);
 
+        $invoice = $bolehLihatBukti ? Invoice::query()->where('proyek_id', $proyek->id)->first() : null;
+        $klienPemilik = $user->isKlien() && $user->klienProfile?->id === $proyek->klien_profile_id;
+        $bolehSusunRencana = $proyek->isBerjalan() && $user->can('create', [Milestone::class, $proyek]);
+        $rencana = $bolehSusunRencana ? RencanaKerja::query()->where('proyek_id', $proyek->id)->first() : null;
+
         return Inertia::render('proyek/show', [
+            'rencana' => $rencana === null ? null : $rencana->only(['jenis', 'hasil_utama', 'batas_lingkup', 'acuan', 'status', 'item'])
+                + ['versi_draf' => $rencana->versiDraf()],
+            'templateRencana' => $bolehSusunRencana ? app(RencanaKerjaService::class)->template() : null,
+            'escrow' => $invoice?->status->value,
+            'penghalangPenyelesaian' => $klienPemilik && $proyek->isBerjalan()
+                ? $penyelesaian->penghalangWorkspace($proyek, $invoice)
+                : null,
             'proyek' => [
                 'id' => $proyek->id,
                 'status' => $proyek->status->value,
@@ -93,9 +110,12 @@ class ProyekController extends Controller
                     'bobot_nominal' => (string) $m->bobot_nominal,
                     'deadline' => $m->deadline?->format('Y-m-d'),
                     'status' => $m->status->value,
+                    'kriteria_penerimaan' => $m->kriteria_penerimaan,
+                    'panduan_bukti' => $m->panduan_bukti,
                     'can_be_marked_done' => $m->canBeMarkedDone(),
                     'bukti' => $bolehLihatBukti ? $m->submissions->map(fn (Submission $submission) => [
                         'id' => $submission->id,
+                        'diterima_klien_pada' => $submission->diterima_klien_pada?->toIso8601String(),
                         'unduh_url' => $submission->file_path === null ? null : route('proyek.bukti.download', [$proyek, $m, $submission]),
                         'tautan' => $submission->tautan,
                         'catatan_freelancer' => $submission->catatan_freelancer,
@@ -113,7 +133,7 @@ class ProyekController extends Controller
                 'manage_task' => $user->can('manageTask', $proyek),
                 'lihat_bukti' => $bolehLihatBukti,
                 'kirim_bukti' => $proyek->isBerjalan() && $user->can('create', [Submission::class, $proyek]),
-                'minta_perbaikan' => $proyek->isBerjalan() && $user->can('requestRevision', [Submission::class, $proyek]),
+                'tinjau_bukti' => $proyek->isBerjalan() && $user->can('review', [Submission::class, $proyek]),
                 'is_freelancer' => $user->isFreelancer() && $user->freelancerProfile?->id === $proyek->freelancer_profile_id,
                 'is_klien' => $user->isKlien() && $user->klienProfile?->id === $proyek->klien_profile_id,
             ],

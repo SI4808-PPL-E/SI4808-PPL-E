@@ -12,11 +12,14 @@ use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\LogAktivitas;
 use App\Modules\Shared\Services\LogAktivitasService;
+use App\Modules\Shared\Services\PrivateFileCleanupService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -137,6 +140,49 @@ class ProfilKeahlianCvTest extends TestCase
         $this->assertDatabaseCount('log_aktivitas', 3);
     }
 
+    public static function perubahanCv(): array
+    {
+        return ['ganti' => [true], 'hapus' => [false]];
+    }
+
+    #[DataProvider('perubahanCv')]
+    public function test_perubahan_cv_berhasil_meski_cleanup_file_lama_perlu_retry(bool $ganti): void
+    {
+        $disk = Storage::fake('local');
+        [$freelancer, $profile] = $this->freelancer();
+        $pathLama = "cv/{$freelancer->id}/lama.pdf";
+        $disk->put($pathLama, 'CV QA');
+        $profile->forceFill(['cv_path' => $pathLama, 'cv_nama_asli' => 'lama.pdf'])->save();
+        $diskGagal = Mockery::mock($disk);
+        $diskGagal->shouldReceive('delete')->once()->with($pathLama)->andReturnFalse();
+        Storage::set('local', $diskGagal);
+        $this->actingAs($freelancer);
+
+        $response = $ganti
+            ? $this->post(route('freelancer-profile.keahlian-cv.cv.upload'), [
+                'cv' => UploadedFile::fake()->create('baru.pdf', 100, 'application/pdf'),
+            ])
+            : $this->delete(route('freelancer-profile.keahlian-cv.cv.destroy'));
+        $response->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $profile->refresh();
+        if ($ganti) {
+            $this->assertSame('baru.pdf', $profile->cv_nama_asli);
+            $this->assertNotSame($pathLama, $profile->cv_path);
+            $disk->assertExists($profile->cv_path);
+        } else {
+            $this->assertNull($profile->cv_path);
+            $this->assertNull($profile->cv_nama_asli);
+        }
+        $disk->assertExists($pathLama);
+        $this->assertDatabaseHas('private_file_deletions', ['file_path' => $pathLama, 'attempts' => 1]);
+
+        Storage::set('local', $disk);
+        $this->assertSame(1, app(PrivateFileCleanupService::class)->retryPending());
+        $disk->assertMissing($pathLama);
+        $this->assertDatabaseEmpty('private_file_deletions');
+    }
+
     public function test_cv_upload_membersihkan_file_baru_jika_transaksi_audit_gagal(): void
     {
         Storage::fake('local');
@@ -200,11 +246,15 @@ class ProfilKeahlianCvTest extends TestCase
         $profile->setAttribute('cv_nama_asli', 'resume.pdf');
         $profile->save();
 
-        $this->actingAs($freelancer)
+        $response = $this->actingAs($freelancer)
             ->get(route('freelancer-profile.cv.download', $profile->id))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf')
             ->assertHeader('content-disposition');
+
+        $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
 
         $unauthorizedClient = User::factory()->create(['role' => Role::KLIEN]);
         $unauthorizedClient->klienProfile()->create([

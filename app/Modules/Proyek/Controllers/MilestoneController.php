@@ -9,6 +9,7 @@ use App\Modules\Proyek\Enums\StatusTask;
 use App\Modules\Proyek\Models\Milestone;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Proyek\Requests\StoreMilestoneRequest;
+use App\Modules\Proyek\Requests\UbahStatusMilestoneRequest;
 use App\Modules\Proyek\Requests\UpdateMilestoneRequest;
 use App\Modules\Proyek\Services\MilestoneService;
 use Illuminate\Http\RedirectResponse;
@@ -81,19 +82,9 @@ class MilestoneController extends Controller
     /**
      * Perbarui kolom progres task milestone di papan Kanban (Freelancer pemilik proyek).
      */
-    public function ubahStatus(Request $request, Proyek $proyek, Milestone $milestone): RedirectResponse
+    public function ubahStatus(UbahStatusMilestoneRequest $request, Proyek $proyek, Milestone $milestone): RedirectResponse
     {
-        if ($milestone->proyek_id !== $proyek->id) {
-            abort(404);
-        }
-
-        Gate::authorize('tandaiDone', $milestone);
-
-        $validated = $request->validate([
-            'status' => ['required', 'string', 'in:To-Do,In Progress,In Review,Done'],
-        ]);
-
-        $targetStatus = StatusTask::from($validated['status']);
+        $targetStatus = StatusTask::from($request->validated('status'));
         $this->milestoneService->ubahStatus($milestone, $targetStatus);
 
         return back()->with('success', "Status task diperbarui ke {$targetStatus->value}.");

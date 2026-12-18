@@ -11,7 +11,7 @@ class MintaPerbaikanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('requestRevision', [Submission::class, $this->route('proyek')]);
+        return $this->user()->can('review', [Submission::class, $this->route('proyek')]);
     }
 
     public function rules(): array

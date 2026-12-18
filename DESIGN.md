@@ -60,6 +60,16 @@
 
 **Urutan migrasi.** Validasi dashboard dan satu alur verifikasi, lalu gunakan primitive yang sama pada antrean dan detail. Lanjutkan ke pengguna/konfigurasi, lalu analitik. Jangan mengubah kontrak data atau representasi dana dari desain Admin.
 
+## 7. Alur Freelancer Rafsanzani: Arctic Blue
+
+**Cakupan.** Gunakan bahasa visual Arctic Blue pada halaman edit profil, pendidikan dan pengalaman, portofolio, profil publik Freelancer, dan pengajuan verifikasi (PBI-M1-01, M1-02, M1-03, M2-01). Arah visual ini menyatukan alur profil/verifikasi yang dikerjakan Rafsanzani dengan dashboard Admin tanpa mengubah identitas halaman signin dan home.
+
+**Palet dan alasan.** Kanvas biru es `#D8EDF7`, permukaan dasar `#EEF7FC`, panel `#F5FBFE`, teks `#183246`, teks sekunder `#456174`, garis `#CBDDEA`, dan aksen samudra `#145B84`. Kanvas tint mengelompokkan halaman kerja, panel solid menjaga keterbacaan formulir dan tabel, dan aksen samudra memberi fokus pada aksi utama. Status keberhasilan, peringatan, dan kesalahan tetap memakai warna semantik.
+
+**Tipografi dan bentuk.** Gunakan Instrument Sans yang sudah dimuat aplikasi, body 15 px, metadata 13 px, kontrol minimal 44 px, panel sekitar 22 px, dan kontrol sekitar 12 px. Bayangan ringan hanya untuk memisahkan panel dari kanvas; blur hanya untuk satu panel ringkasan jika digunakan.
+
+**Tema gelap dan perilaku.** Tema Graphite memakai turunan navy yang redup, dengan teks dan garis yang tetap kontras. Terapkan token secara lokal pada halaman PBI ini; jangan mengubah gaya umum shell Modul 6, signin, atau home. Pertahankan urutan informasi, validasi, izin akses, status, dan perilaku formulir yang ada. Dial: ENERGY 2 / RHYTHM 2 / MOTION 1.
+
 ### Inventaris skill untuk pilot
 
 | Kelompok | Skill lokal | Keputusan |

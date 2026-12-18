@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Pembayaran\Services;
 
 use App\Models\User;
+use App\Modules\Kendala\Enums\StatusLaporanKendala;
 use App\Modules\Kendala\Models\LaporanKendala;
 use App\Modules\Konfigurasi\Services\ConfigurationService;
 use App\Modules\Pembayaran\Enums\StatusInvoice;
 use App\Modules\Pembayaran\Models\Invoice;
 use App\Modules\Pembayaran\Models\MutasiDompet;
+use App\Modules\Pembayaran\Services\Concerns\MembacaProfilPengguna;
 use App\Modules\Proyek\Enums\StatusProyek;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Proyek\Services\ProyekService;
@@ -38,6 +40,8 @@ use Illuminate\Validation\ValidationException;
  */
 class TagihanEscrowService
 {
+    use MembacaProfilPengguna;
+
     private const SKALA_HITUNG = 6;
 
     /**
@@ -118,7 +122,7 @@ class TagihanEscrowService
                 aksi: 'TERBITKAN_TAGIHAN',
                 entitas: $invoice,
                 dataLama: null,
-                dataBaru: $this->dataAudit($invoice)
+                dataBaru: $invoice->dataAudit()
             );
 
             return $invoice;
@@ -166,7 +170,7 @@ class TagihanEscrowService
                 ]);
             }
 
-            $dataLama = $this->dataAudit($terkunci);
+            $dataLama = $terkunci->dataAudit();
 
             $terkunci->update([
                 'status' => StatusInvoice::DANA_DITAHAN,
@@ -181,7 +185,7 @@ class TagihanEscrowService
                 aksi: 'SETOR_ESCROW',
                 entitas: $terkunci,
                 dataLama: $dataLama,
-                dataBaru: $this->dataAudit($terkunci)
+                dataBaru: $terkunci->dataAudit()
             );
 
             return ['invoice' => $terkunci, 'sudahDiproses' => false];
@@ -366,7 +370,7 @@ class TagihanEscrowService
             }
 
             $nominalBersih = bcsub((string) $invoice->nominal_proyek, (string) $invoice->biaya_freelancer, 2);
-            $dataLama = $this->dataAudit($invoice);
+            $dataLama = $invoice->dataAudit();
 
             $invoice->update([
                 'status' => StatusInvoice::DILEPAS,
@@ -388,7 +392,7 @@ class TagihanEscrowService
                 aksi: 'LEPAS_DANA_ESCROW',
                 entitas: $invoice,
                 dataLama: $dataLama,
-                dataBaru: $this->dataAudit($invoice) + [
+                dataBaru: $invoice->dataAudit() + [
                     'nominal_bersih' => $nominalBersih,
                     'mutasi_id' => $mutasi?->id,
                 ]
@@ -449,7 +453,7 @@ class TagihanEscrowService
                 ]);
             }
 
-            $dataLama = $this->dataAudit($invoice);
+            $dataLama = $invoice->dataAudit();
 
             $invoice->update([
                 'status' => StatusInvoice::DIKEMBALIKAN,
@@ -461,7 +465,7 @@ class TagihanEscrowService
                 aksi: 'KEMBALIKAN_DANA_ESCROW',
                 entitas: $invoice,
                 dataLama: $dataLama,
-                dataBaru: $this->dataAudit($invoice)
+                dataBaru: $invoice->dataAudit()
             );
 
             return ['invoice' => $invoice, 'sudahDiproses' => false];
@@ -535,7 +539,7 @@ class TagihanEscrowService
                 ]);
             }
 
-            $dataLama = $this->dataAudit($invoice);
+            $dataLama = $invoice->dataAudit();
 
             $invoice->update([
                 'status' => StatusInvoice::DIBAGI,
@@ -557,7 +561,7 @@ class TagihanEscrowService
                 aksi: 'BAGI_DANA_ESCROW',
                 entitas: $invoice,
                 dataLama: $dataLama,
-                dataBaru: $this->dataAudit($invoice) + [
+                dataBaru: $invoice->dataAudit() + [
                     'bagi_dana' => $rincian,
                     'kebijakan_biaya_klien' => self::KEBIJAKAN_BIAYA_KLIEN,
                     'mutasi_id' => $mutasi?->id,
@@ -601,8 +605,8 @@ class TagihanEscrowService
     public function daftarUntuk(User $user, int $perPage = 10): LengthAwarePaginator
     {
         [$kolom, $profileId] = match (true) {
-            $user->isKlien() => ['klien_profile_id', $user->klienProfile?->id],
-            $user->isFreelancer() => ['freelancer_profile_id', $user->freelancerProfile?->id],
+            $user->isKlien() => ['klien_profile_id', $this->idProfilKlien($user)],
+            $user->isFreelancer() => ['freelancer_profile_id', $this->idProfilFreelancer($user)],
             default => [null, null],
         };
 
@@ -668,16 +672,28 @@ class TagihanEscrowService
 
     public function adalahKlienPemilik(User $user, Invoice $invoice): bool
     {
-        $klienProfileId = $user->isKlien() ? $user->klienProfile?->id : null;
+        $klienProfileId = $this->idProfilKlien($user);
 
         return $klienProfileId !== null && $invoice->proyek?->klien_profile_id === $klienProfileId;
     }
 
     public function adalahFreelancerProyek(User $user, Invoice $invoice): bool
     {
-        $freelancerProfileId = $user->isFreelancer() ? $user->freelancerProfile?->id : null;
+        $freelancerProfileId = $this->idProfilFreelancer($user);
 
         return $freelancerProfileId !== null && $invoice->proyek?->freelancer_profile_id === $freelancerProfileId;
+    }
+
+    /**
+     * Proyek tagihan punya laporan kendala yang masih menunggu keputusan Admin (read-only,
+     * untuk progres escrow di rincian tagihan).
+     */
+    public function adaKendalaAktif(Invoice $invoice): bool
+    {
+        return LaporanKendala::query()
+            ->where('proyek_id', $invoice->proyek_id)
+            ->whereIn('status', StatusLaporanKendala::aktif())
+            ->exists();
     }
 
     private function batalkanSatuKedaluwarsa(Invoice $invoice): bool
@@ -704,7 +720,7 @@ class TagihanEscrowService
 
     private function batalkan(Invoice $invoice, Proyek $proyek, string $alasan, ?int $aktorId, string $aksi): void
     {
-        $dataLama = $this->dataAudit($invoice);
+        $dataLama = $invoice->dataAudit();
 
         $invoice->update([
             'status' => StatusInvoice::DIBATALKAN,
@@ -722,7 +738,7 @@ class TagihanEscrowService
             aksi: $aksi,
             entitas: $invoice,
             dataLama: $dataLama,
-            dataBaru: $this->dataAudit($invoice) + ['alasan' => $alasan]
+            dataBaru: $invoice->dataAudit() + ['alasan' => $alasan]
         );
     }
 
@@ -774,27 +790,5 @@ class TagihanEscrowService
             'proyek.freelancerProfile:id,user_id',
             'proyek.freelancerProfile.user:id,name',
         ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function dataAudit(Invoice $invoice): array
-    {
-        return [
-            'proyek_id' => $invoice->proyek_id,
-            'status' => $invoice->status?->value,
-            'nominal_proyek' => $invoice->nominal_proyek,
-            'persen_biaya_klien' => $invoice->persen_biaya_klien,
-            'biaya_klien' => $invoice->biaya_klien,
-            'persen_biaya_freelancer' => $invoice->persen_biaya_freelancer,
-            'biaya_freelancer' => $invoice->biaya_freelancer,
-            'total' => $invoice->total,
-            'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
-            'waktu_bayar' => $invoice->waktu_bayar?->toISOString(),
-            'waktu_lepas' => $invoice->waktu_lepas?->toISOString(),
-            'waktu_kembali' => $invoice->waktu_kembali?->toISOString(),
-            'waktu_batal' => $invoice->waktu_batal?->toISOString(),
-        ];
     }
 }

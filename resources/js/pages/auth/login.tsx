@@ -1,11 +1,11 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
 
-interface LoginForm {
+type LoginForm = {
     email: string;
     password: string;
     remember: boolean;
-}
+};
 
 interface LoginProps {
     status?: string;
@@ -29,7 +29,7 @@ export default function Login({ status, canResetPassword = true }: LoginProps) {
     };
 
     return (
-        <div className="flex min-h-screen flex-col bg-gradient-to-b from-[#FAF8FF] via-white to-white font-sans text-[#0F1115] antialiased">
+        <div className="jm-public-icons flex min-h-screen flex-col bg-gradient-to-b from-[#FAF8FF] via-white to-white font-sans text-[#0F1115] antialiased">
             <Head title="JobMate - Masuk" />
 
             {/* Minimal Top Bar */}

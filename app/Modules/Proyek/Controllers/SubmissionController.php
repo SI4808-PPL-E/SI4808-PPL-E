@@ -10,6 +10,7 @@ use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Proyek\Models\Submission;
 use App\Modules\Proyek\Requests\MintaPerbaikanRequest;
 use App\Modules\Proyek\Requests\StoreSubmissionRequest;
+use App\Modules\Proyek\Requests\TerimaBuktiKerjaRequest;
 use App\Modules\Proyek\Services\SubmissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -46,5 +47,12 @@ class SubmissionController extends Controller
         $this->service->mintaPerbaikan($proyek, $milestone, $submission, $request->validated('umpan_balik_klien'), $request->user()->id);
 
         return back()->with('success', 'Permintaan perbaikan berhasil disimpan.');
+    }
+
+    public function terima(TerimaBuktiKerjaRequest $request, Proyek $proyek, Milestone $milestone, Submission $submission): RedirectResponse
+    {
+        $this->service->terima($proyek, $milestone, $submission, $request->user()->id);
+
+        return back()->with('success', 'Hasil milestone diterima. Dana tidak berpindah.');
     }
 }

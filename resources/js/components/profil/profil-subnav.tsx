@@ -16,7 +16,7 @@ export default function ProfilSubnav({ active, userId, statusVerifikasi }: Profi
     ];
 
     return (
-        <div className="mb-6 flex flex-col justify-between gap-3 rounded-2xl border border-[#E4E4E7] bg-white p-2.5 sm:flex-row sm:items-center">
+        <div className="mb-6 flex flex-col justify-between gap-3 rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)] p-2.5 sm:flex-row sm:items-center">
             <nav aria-label="Navigasi Profil Freelancer" className="flex flex-wrap items-center gap-1.5">
                 {tabs.map((tab) => {
                     const isActive = active === tab.key;
@@ -24,8 +24,8 @@ export default function ProfilSubnav({ active, userId, statusVerifikasi }: Profi
                         <Link
                             key={tab.key}
                             href={tab.href}
-                            className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] ${
-                                isActive ? 'bg-[#7C3AED] text-white' : 'text-[#52525B] hover:bg-[#F6F6F9] hover:text-[#0F1115]'
+                            className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)] ${
+                                isActive ? 'bg-[var(--fp-brand)] text-white' : 'text-[var(--fp-muted)] hover:bg-[var(--fp-panel)] hover:text-[var(--fp-text)]'
                             }`}
                         >
                             {tab.label}
@@ -37,8 +37,8 @@ export default function ProfilSubnav({ active, userId, statusVerifikasi }: Profi
             <div className="flex flex-wrap items-center gap-2 px-1.5 sm:px-0">
                 <Link
                     href="/verifikasi"
-                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] ${
-                        isTerverifikasi ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[#F3EEFF] text-[#6D28D9] hover:bg-[#EDE9FE]'
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)] ${
+                        isTerverifikasi ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[var(--fp-tint)] text-[var(--fp-link)] hover:bg-[var(--fp-tint)]'
                     }`}
                 >
                     <span className="material-symbols-outlined text-[15px]">{isTerverifikasi ? 'verified' : 'verified_user'}</span>
@@ -46,7 +46,7 @@ export default function ProfilSubnav({ active, userId, statusVerifikasi }: Profi
                 </Link>
                 <Link
                     href={`/profil/freelancer/${userId}`}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#D4D4D8] bg-white px-4 text-xs font-semibold text-[#0F1115] transition-colors hover:bg-[#F6F6F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-4 text-xs font-semibold text-[var(--fp-text)] transition-colors hover:bg-[var(--fp-panel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)]"
                 >
                     <span className="material-symbols-outlined text-[15px]">visibility</span>
                     <span>Pratinjau Publik</span>

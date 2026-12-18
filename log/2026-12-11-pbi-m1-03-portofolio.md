@@ -16,6 +16,9 @@
 | 2026-12-11 | Pengguna & AI | Audit & penuntasan DoD Sprint 2 Modul 1 | Verifikasi seluruh fungsi, penghapusan berkas fisik, otorisasi, dan log PBI | Verifikasi suite `PortofolioTest`, lint, build, dan penyusunan log ini | Catatan ini ditambahkan ke `log/` |
 | 2026-12-11 | Pengguna | UI harus mengikuti signin/home dan pekerjaan dituntaskan; jangan push; reviewer/UAT Galih; PostgreSQL boleh dilewati sesuai arahan PM | Acuan tampilan `DESIGN.md`, scope PBI Rafsan, hasil verifikasi suite bersama | Halaman portofolio diselaraskan dengan shell profil; hasil verifikasi akhir dicatat | Branch tetap lokal; hasil perintah pada bagian 6 |
 
+| 2026-12-16 | Pengguna & AI | Terapkan gaya Arctic Blue/Graphite dari screenshot pada seluruh PBI Rafsanzani | Empat alur PBI; token dan komponen Admin tersedia | Menyamakan halaman terkait melalui token lokal dan mendokumentasikan cakupan di DESIGN.md | Halaman PBI, `resources/css/freelancer-pbi.css`, `DESIGN.md` |
+| 2026-12-16 | Pengguna & AI | Perbaiki teks dan ikon yang tampak samar pada mode Graphite | Screenshot edit profil menunjukkan label verifikasi dan aksen biru berkontras rendah | Tambahkan token link/fokus cyan terang khusus tema gelap; pertahankan tombol dan status semantik | `resources/css/freelancer-pbi.css`, halaman PBI, subnav |
+
 Catatan: tidak ada kredensial atau data sensitif yang dicatat (`[REDACTED]`).
 
 ## 2. Konteks dan Kriteria Penerimaan
@@ -26,7 +29,11 @@ Catatan: tidak ada kredensial atau data sensitif yang dicatat (`[REDACTED]`).
 
 ## 3. Ringkasan
 
+**Pembaruan UI 2026-12-16:** M1-03: halaman kelola portofolio, pratinjau publik, dan dialog CRUD memakai token Arctic Blue/Graphite; warna status semantik dipertahankan. Token visual dibatasi pada halaman dan dialog terkait; perilaku bisnis serta aturan akses tetap.
+
 Menyediakan pengelolaan portofolio lengkap melalui `PortofolioController`, `PortofolioService`, `StorePortofolioRequest`, `UpdatePortofolioRequest`, `PortofolioPolicy`, halaman Inertia `portofolio.tsx`, serta tampilan portofolio pada profil publik `show.tsx`. Setiap perubahan dicatat ke `log_aktivitas`.
+
+**Pembaruan kontras 2026-12-16:** teks tautan dan ikon aksen mode gelap memakai cyan terang agar lebih terbaca pada permukaan Graphite.
 
 ## 4. Berkas & Tabel yang Berubah
 
@@ -69,6 +76,9 @@ Menyediakan pengelolaan portofolio lengkap melalui `PortofolioController`, `Port
 - `git diff --check`: **Lolos**.
 - `php artisan migrate:fresh --seed` pada PostgreSQL: **Dilewati sesuai izin PM yang disampaikan PIC**; kompatibilitas PostgreSQL belum diverifikasi.
 
+- `npm run build` setelah pembaruan Arctic Blue: berhasil, `✓ 2074 modules transformed`, `✓ built in 7.29s`, exit `0` (Node memberi peringatan deprecasi `DEP0205`).
+- `git diff --check`: lolos. Tes backend tidak dijalankan karena perubahan hanya menyentuh presentasi UI.
+
 ## 7. Catatan Sisa / Ketergantungan ke Modul Lain
 
 - Tidak ada ketergantungan pemblokir dengan modul lain; portofolio publik tetap terpisah dari portofolio awal verifikasi di `KE-12` (`PBI-M2-01`).
@@ -78,3 +88,6 @@ Menyediakan pengelolaan portofolio lengkap melalui `PortofolioController`, `Port
 - **Batasan yang diketahui**: tes unggah gambar memerlukan GD; suite lulus saat GD dimuat sementara. Migrasi PostgreSQL dilewati sesuai arahan PM. UAT/review anggota lain belum dilakukan.
 - **Tindak lanjut / PIC / target**: Galih melakukan UAT dan review sebelum PR; PIC terkait dapat melakukan validasi PostgreSQL kemudian.
 
+### Rekonsiliasi 18 Desember 2026
+
+Unggahan baru dibersihkan saat gagal. Berkas lama diproses setelah commit. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

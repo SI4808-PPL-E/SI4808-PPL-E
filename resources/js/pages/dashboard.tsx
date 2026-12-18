@@ -1,6 +1,7 @@
 import KlienDashboard, { type KlienSummaryData } from '@/components/dashboard/klien-dashboard';
 import type { AdminSummary } from '@/components/dashboard/spatial-admin';
 import DynamicIslandNav from '@/components/dynamic-island-nav';
+import type { SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 
@@ -93,20 +94,7 @@ interface Props {
 }
 
 export default function Dashboard({ role, summary, pengumuman = [], lowongan_feed = [] }: Props) {
-    const { props, url } = usePage();
-    const { auth, flash } = props as {
-        auth: {
-            user: {
-                id: number;
-                name: string;
-                email: string;
-            };
-        };
-        flash?: {
-            success?: string | null;
-            error?: string | null;
-        };
-    };
+    const { props: { auth, flash }, url } = usePage<SharedData>();
 
     const userName = auth.user?.name ?? 'Pengguna';
     const [toastMessage, setToastMessage] = useState<string | null>(null);

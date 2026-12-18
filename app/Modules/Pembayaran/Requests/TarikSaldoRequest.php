@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pembayaran\Requests;
 
 use App\Modules\Pembayaran\Models\Dompet;
+use App\Modules\Pembayaran\Requests\Concerns\WajibKonfirmasi;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -13,6 +14,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class TarikSaldoRequest extends FormRequest
 {
+    use WajibKonfirmasi;
+
     /**
      * Hanya Freelancer berprofil (DompetPolicy::kelola).
      */
@@ -30,7 +33,7 @@ class TarikSaldoRequest extends FormRequest
             'nominal' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999999.99'],
             // Minimal 4 digit; hanya angka, spasi, dan tanda hubung.
             'rekening_tujuan' => ['required', 'string', 'max:30', 'regex:/^(?=(?:\D*\d){4})[\d\s-]+$/'],
-            'konfirmasi' => ['required', 'accepted'],
+            ...$this->aturanKonfirmasi(),
         ];
     }
 
@@ -49,8 +52,7 @@ class TarikSaldoRequest extends FormRequest
             'rekening_tujuan.string' => 'Rekening tujuan tidak valid.',
             'rekening_tujuan.max' => 'Rekening tujuan maksimal 30 karakter.',
             'rekening_tujuan.regex' => 'Rekening tujuan hanya boleh berisi angka, spasi, atau tanda hubung, minimal 4 digit.',
-            'konfirmasi.required' => 'Konfirmasi penarikan wajib disetujui.',
-            'konfirmasi.accepted' => 'Konfirmasi penarikan wajib disetujui.',
+            ...$this->pesanKonfirmasi('Konfirmasi penarikan'),
         ];
     }
 }

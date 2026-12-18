@@ -89,6 +89,57 @@ class LaporanKendala extends Model
     }
 
     /**
+     * Rincian Bagi Dana yang tersimpan pada laporan (snapshot saat keputusan), atau null.
+     *
+     * Total = porsi Freelancer + biaya Klien ditahan + refund Klien (sama dengan total tagihan).
+     *
+     * @return array{porsi_freelancer: string, biaya_freelancer: string, diterima_freelancer: string, biaya_klien_ditahan: string, porsi_klien: string, total: string, milestone: list<array{id: int, judul: string, bobot_nominal: string}>}|null
+     */
+    public function rincianBagiDana(): ?array
+    {
+        if ($this->keputusan !== KeputusanKendala::BAGI_DANA) {
+            return null;
+        }
+
+        return [
+            'porsi_freelancer' => (string) $this->bagi_porsi_freelancer,
+            'biaya_freelancer' => (string) $this->bagi_biaya_freelancer,
+            'diterima_freelancer' => bcsub((string) $this->bagi_porsi_freelancer, (string) $this->bagi_biaya_freelancer, 2),
+            'biaya_klien_ditahan' => (string) $this->bagi_biaya_klien,
+            'porsi_klien' => (string) $this->bagi_porsi_klien,
+            'total' => bcadd(
+                bcadd((string) $this->bagi_porsi_freelancer, (string) $this->bagi_biaya_klien, 2),
+                (string) $this->bagi_porsi_klien,
+                2
+            ),
+            'milestone' => $this->bagi_milestone ?? [],
+        ];
+    }
+
+    /**
+     * Potret laporan untuk data_lama/data_baru di log_aktivitas.
+     *
+     * @return array<string, mixed>
+     */
+    public function dataAudit(): array
+    {
+        return [
+            'proyek_id' => $this->proyek_id,
+            'pelapor_id' => $this->pelapor_id,
+            'kategori' => $this->kategori?->value,
+            'deskripsi' => $this->deskripsi,
+            'status' => $this->status?->value,
+            'keputusan' => $this->keputusan?->value,
+            'tanggapan_admin' => $this->tanggapan_admin,
+            'bagi_porsi_freelancer' => $this->bagi_porsi_freelancer,
+            'bagi_biaya_freelancer' => $this->bagi_biaya_freelancer,
+            'bagi_biaya_klien' => $this->bagi_biaya_klien,
+            'bagi_porsi_klien' => $this->bagi_porsi_klien,
+            'bagi_milestone' => $this->bagi_milestone,
+        ];
+    }
+
+    /**
      * Factory model berada di database/factories, bukan di namespace modul.
      */
     protected static function newFactory(): LaporanKendalaFactory

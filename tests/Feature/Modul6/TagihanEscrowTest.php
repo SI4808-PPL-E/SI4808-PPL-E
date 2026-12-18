@@ -241,6 +241,72 @@ class TagihanEscrowTest extends TestCase
         $this->assertDatabaseHas('log_aktivitas', ['aksi' => 'SETOR_ESCROW', 'user_id' => $klien->id, 'entitas_id' => $invoice->id]);
     }
 
+    /**
+     * Isi audit diambil dari event model, bukan dibaca ulang dari database, karena kolom jsonb
+     * PostgreSQL tidak mempertahankan urutan kunci. assertSame ikut memeriksa urutan dan tipe.
+     */
+    public function test_data_audit_tagihan_lengkap_dengan_kunci_urutan_dan_format_tetap(): void
+    {
+        $audit = [];
+        LogAktivitas::created(function (LogAktivitas $log) use (&$audit): void {
+            $audit[$log->aksi] = [$log->data_lama, $log->data_baru];
+        });
+        $proyek = fn (): Proyek => $this->buatProyek('1234567.89');
+
+        $this->travelTo('2026-12-01 03:00:00');
+        $dilepas = $this->terbitkan($proyek());
+        $awal = [
+            'proyek_id' => $dilepas->proyek_id,
+            'status' => 'Belum Dibayar',
+            'nominal_proyek' => '1234567.89',
+            'persen_biaya_klien' => '5.00',
+            'biaya_klien' => '61728.39',
+            'persen_biaya_freelancer' => '5.00',
+            'biaya_freelancer' => '61728.39',
+            'total' => '1296296.28',
+            'jatuh_tempo' => '2026-12-03T03:00:00.000000Z',
+            'waktu_bayar' => null,
+            'waktu_lepas' => null,
+            'waktu_kembali' => null,
+            'waktu_batal' => null,
+        ];
+        $this->assertSame([null, $awal], $audit['TERBITKAN_TAGIHAN']);
+
+        $dikembalikan = $this->terbitkan($proyek());
+        $dibatalkan = $this->terbitkan($proyek());
+
+        $this->travelTo('2026-12-01 04:00:00');
+        $this->service->setor($this->klienDari($dikembalikan), $dikembalikan);
+        $this->service->setor($this->klienDari($dilepas), $dilepas);
+        $ditahan = array_replace($awal, ['status' => 'Dana Ditahan', 'waktu_bayar' => '2026-12-01T04:00:00.000000Z']);
+        $this->assertSame([$awal, $ditahan], $audit['SETOR_ESCROW']);
+
+        $this->travelTo('2026-12-01 05:00:00');
+        $dilepas->proyek()->update(['status' => StatusProyek::SELESAI]);
+        $mutasi = $this->service->lepasDana($dilepas->proyek_id)['mutasi'];
+        $this->assertSame([$ditahan, array_replace($ditahan, [
+            'status' => 'Dilepas',
+            'waktu_lepas' => '2026-12-01T05:00:00.000000Z',
+        ]) + ['nominal_bersih' => '1172839.50', 'mutasi_id' => $mutasi->id]], $audit['LEPAS_DANA_ESCROW']);
+
+        $this->travelTo('2026-12-01 06:00:00');
+        $dikembalikan->proyek()->update(['status' => StatusProyek::DIHENTIKAN]);
+        $this->service->kembalikanDana($dikembalikan->proyek_id);
+        $ditahan['proyek_id'] = $dikembalikan->proyek_id;
+        $this->assertSame([$ditahan, array_replace($ditahan, [
+            'status' => 'Dikembalikan',
+            'waktu_kembali' => '2026-12-01T06:00:00.000000Z',
+        ])], $audit['KEMBALIKAN_DANA_ESCROW']);
+
+        $this->travelTo('2026-12-01 07:00:00');
+        $this->service->batalkanOlehKlien($this->klienDari($dibatalkan), $dibatalkan);
+        $awal['proyek_id'] = $dibatalkan->proyek_id;
+        $this->assertSame([$awal, array_replace($awal, [
+            'status' => 'Dibatalkan',
+            'waktu_batal' => '2026-12-01T07:00:00.000000Z',
+        ]) + ['alasan' => 'Tagihan escrow dibatalkan Klien']], $audit['BATALKAN_TAGIHAN']);
+    }
+
     public function test_setor_ganda_tidak_diproses_dua_kali(): void
     {
         $invoice = $this->terbitkan();
@@ -477,6 +543,43 @@ class TagihanEscrowTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tagihan.lewat_jatuh_tempo', true)
                 ->where('izin.setor', false));
+    }
+
+    public function test_progres_escrow_memuat_waktu_terbit_dan_reload_parsial_mengikuti_status(): void
+    {
+        $this->travelTo('2026-12-16 03:00:00');
+        $invoice = $this->terbitkan();
+        $klien = $this->klienDari($invoice);
+
+        $this->actingAs($this->freelancerDari($invoice))
+            ->get(route('tagihan.show', $invoice))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tagihan.waktu_terbit', '2026-12-16T03:00:00.000000Z')
+                ->where('tagihan.waktu_bayar', null)
+                ->where('tagihan.kendala_aktif', false));
+
+        $this->travelTo('2026-12-16 05:30:00');
+
+        $this->actingAs($klien)
+            ->get(route('tagihan.show', $invoice))
+            ->assertOk()
+            ->assertInertia(function (Assert $page) use ($klien, $invoice): void {
+                $page->has('nav_counts')
+                    ->where('tagihan.status', 'Belum Dibayar')
+                    ->where('izin.setor', true);
+
+                // Status berubah setelah halaman dibuka; polling hanya meminta tagihan dan izin.
+                $this->service->setor($klien, $invoice);
+
+                $page->reloadOnly(['tagihan', 'izin'], fn (Assert $reload) => $reload
+                    ->where('tagihan.status', 'Dana Ditahan')
+                    ->where('tagihan.waktu_terbit', '2026-12-16T03:00:00.000000Z')
+                    ->where('tagihan.waktu_bayar', '2026-12-16T05:30:00.000000Z')
+                    ->where('izin.setor', false)
+                    ->where('izin.batal', false)
+                    ->missing('nav_counts'));
+            });
     }
 
     public function test_admin_memantau_ringkasan_dan_filter_escrow(): void

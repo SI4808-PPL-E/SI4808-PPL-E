@@ -1,9 +1,11 @@
 import BuktiKerja, { type BuktiKerjaData } from '@/components/proyek/bukti-kerja';
 import DiskusiProyek, { type DiskusiProyekProps } from '@/components/proyek/diskusi-proyek';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
+import KonfirmasiPenyelesaian from '@/components/proyek/konfirmasi-penyelesaian';
+import PanduanRencanaKerja from '@/components/proyek/panduan-rencana-kerja';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 
 interface MilestoneData {
     id: number;
@@ -13,6 +15,8 @@ interface MilestoneData {
     deadline: string;
     status: 'To-Do' | 'In Progress' | 'In Review' | 'Perlu Perbaikan' | 'Done';
     can_be_marked_done: boolean;
+    kriteria_penerimaan: string | null;
+    panduan_bukti: string | null;
     bukti: BuktiKerjaData[];
 }
 
@@ -37,13 +41,17 @@ interface ProyekDetail {
 }
 
 interface ShowProps {
+    rencana: ComponentProps<typeof PanduanRencanaKerja>['rencana'];
+    templateRencana: ComponentProps<typeof PanduanRencanaKerja>['templates'] | null;
+    escrow: string | null;
+    penghalangPenyelesaian: string | null;
     proyek: ProyekDetail;
     diskusi: DiskusiProyekProps['diskusi'];
     can: {
         manage_task: boolean;
         lihat_bukti: boolean;
         kirim_bukti: boolean;
-        minta_perbaikan: boolean;
+        tinjau_bukti: boolean;
         is_freelancer: boolean;
         is_klien: boolean;
     };
@@ -52,7 +60,7 @@ interface ShowProps {
 
 type WorkspaceTab = 'milestone' | 'diskusi';
 
-export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
+export default function ProyekShow({ proyek, diskusi, can, escrow, penghalangPenyelesaian, rencana, templateRencana }: ShowProps) {
     const initialTab: WorkspaceTab =
         typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('page') ? 'diskusi' : 'milestone';
 
@@ -166,6 +174,8 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
     };
 
     const handleTandaiDone = (m: MilestoneData) => {
+        if (!m.can_be_marked_done || m.bukti[0]?.umpan_balik_klien) return;
+
         setMarkingId(m.id);
         router.post(
             `/proyek/${proyek.id}/milestone/${m.id}/done`,
@@ -364,7 +374,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                 </span>
                             </div>
 
-                            <p className="text-xs text-[#5A6270] sm:text-sm">
+                            <p className="wrap-anywhere text-xs text-[#5A6270] sm:text-sm">
                                 Klien: <strong className="text-[#0F1115]">{proyek.klien.nama_organisasi}</strong> ({proyek.klien.user_name}){' · '}
                                 Talenta: <strong className="text-[#0F1115]">{proyek.freelancer.user_name}</strong>
                                 {(proyek.tgl_mulai || proyek.tgl_selesai) && (
@@ -393,7 +403,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                     </div>
 
                     {/* Baris 2: Inline KPI Strip (Ringkas, langsung terbaca tanpa scroll) */}
-                    <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-3 sm:grid-cols-4 sm:gap-4">
+                    <div className="wrap-anywhere grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-3 rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-3 sm:gap-4">
                         <div className="flex flex-col">
                             <span className="text-[11px] font-semibold text-[#5A6270]">Nilai Kontrak (Escrow)</span>
                             <span className="mt-0.5 text-sm font-extrabold text-[#0F1115] sm:text-base">{formatRupiah(proyek.harga_disepakati)}</span>
@@ -408,7 +418,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                         </div>
 
                         <div className="flex flex-col justify-center">
-                            <div className="flex items-center justify-between text-[11px]">
+                            <div className="flex flex-wrap items-center justify-between gap-x-2 text-[11px]">
                                 <span className="font-semibold text-[#5A6270]">Progres Task</span>
                                 <span className="font-bold text-[#0F1115]">
                                     {progressPercent}% ({doneMilestones}/{totalMilestones})
@@ -433,16 +443,28 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                             </span>
                         </div>
                     </div>
+                    {templateRencana && (
+                        <PanduanRencanaKerja
+                            proyekId={proyek.id}
+                            harga={proyek.harga_disepakati}
+                            adaMilestone={proyek.milestones.length > 0}
+                            dapatMengelola={can.manage_task}
+                            rencana={rencana}
+                            templates={templateRencana}
+                        />
+                    )}
                     {can.lihat_bukti && (proyek.is_berjalan || proyek.status === 'Selesai') && (
-                        <p className="text-sm text-[#5A6270]">
-                            {proyek.is_berjalan
-                                ? 'Task selesai tidak berarti proyek sudah disetujui. Konfirmasi akhir belum tersedia.'
-                                : 'Status proyek: Selesai. Workspace belum dapat menampilkan status pelepasan dana.'}
-                        </p>
+                        <KonfirmasiPenyelesaian
+                            proyekId={proyek.id}
+                            aktif={proyek.is_berjalan}
+                            dapatMengelola={can.manage_task}
+                            statusEscrow={escrow}
+                            penghalang={penghalangPenyelesaian}
+                        />
                     )}
 
                     {/* Baris 3: Local Workspace Tabs */}
-                    <div role="tablist" aria-label="Area kerja proyek" className="-mb-px flex items-center gap-6">
+                    <div role="tablist" aria-label="Area kerja proyek" className="-mb-px flex flex-wrap items-center gap-x-6 gap-y-1">
                         <button
                             id="tab-milestone"
                             type="button"
@@ -452,7 +474,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                             tabIndex={activeTab === 'milestone' ? 0 : -1}
                             onClick={() => setActiveTab('milestone')}
                             onKeyDown={handleTabKeyDown}
-                            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 border-b-2 px-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7C3AED] ${
+                            className={`wrap-anywhere inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 border-b-2 px-1 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7C3AED] ${
                                 activeTab === 'milestone'
                                     ? 'border-[#7C3AED] text-[#0F1115]'
                                     : 'border-transparent text-[#5A6270] hover:text-[#0F1115]'
@@ -474,7 +496,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                             tabIndex={activeTab === 'diskusi' ? 0 : -1}
                             onClick={() => setActiveTab('diskusi')}
                             onKeyDown={handleTabKeyDown}
-                            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 border-b-2 px-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7C3AED] ${
+                            className={`wrap-anywhere inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 border-b-2 px-1 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7C3AED] ${
                                 activeTab === 'diskusi' ? 'border-[#7C3AED] text-[#0F1115]' : 'border-transparent text-[#5A6270] hover:text-[#0F1115]'
                             }`}
                         >
@@ -514,8 +536,11 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                     ) : (
                         <>
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6270]">
-                                <p className="inline-flex items-center gap-1.5">
-                                    <span className="material-symbols-outlined text-base text-[#7C3AED]" aria-hidden="true">
+                                <p className="wrap-anywhere flex max-w-full min-w-0 items-start gap-1.5">
+                                    <span
+                                        className="material-symbols-outlined w-[1em] shrink-0 overflow-hidden text-base text-[#7C3AED]"
+                                        aria-hidden="true"
+                                    >
                                         {can.is_freelancer ? 'drag_pan' : 'info'}
                                     </span>
                                     <span>
@@ -589,9 +614,9 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                                                         >
                                                             {col.icon}
                                                         </span>
-                                                        <h2 className={`truncate text-sm font-bold ${col.titleClass}`}>{col.label}</h2>
+                                                        <h2 className={`wrap-anywhere text-sm font-bold ${col.titleClass}`}>{col.label}</h2>
                                                     </div>
-                                                    <p className={`mt-0.5 text-[11px] font-semibold tabular-nums ${col.mutedClass}`}>
+                                                    <p className={`wrap-anywhere mt-0.5 text-[11px] font-semibold tabular-nums ${col.mutedClass}`}>
                                                         {formatRupiah(sumNominal(col.items))}
                                                     </p>
                                                 </div>
@@ -899,7 +924,7 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                 draggable={canDrag}
                 onDragStart={(event) => handleDragStart(event, m)}
                 onDragEnd={handleDragEnd}
-                className={`flex flex-col gap-3 rounded-xl border bg-white p-4 shadow-xs transition-all ${
+                className={`wrap-anywhere flex min-w-0 flex-col gap-3 rounded-xl border bg-white p-4 shadow-xs transition-all ${
                     isBeingDragged
                         ? 'scale-[0.98] border-[#7C3AED] opacity-50'
                         : canDrag
@@ -949,28 +974,43 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-2.5 text-xs">
-                    <span className="inline-flex items-center gap-1 font-bold text-[#7C3AED]">
-                        <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                    <span className="inline-flex max-w-full min-w-0 items-center gap-1 font-bold text-[#7C3AED]">
+                        <span className="material-symbols-outlined w-[1em] shrink-0 overflow-hidden text-sm" aria-hidden="true">
                             payments
                         </span>
-                        {formatRupiah(m.bobot_nominal)}
+                        <span>{formatRupiah(m.bobot_nominal)}</span>
                     </span>
 
                     <span
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold ${
+                        className={`inline-flex max-w-full min-w-0 items-center gap-1 rounded-md px-2 py-0.5 font-semibold ${
                             overdue ? 'bg-[#ffdad6] text-[#93000a]' : 'text-[#5A6270]'
                         }`}
                     >
-                        <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                        <span className="material-symbols-outlined w-[1em] shrink-0 overflow-hidden text-sm" aria-hidden="true">
                             {overdue ? 'event_busy' : 'calendar_today'}
                         </span>
                         <span>{overdue ? `Melewati tenggat (${m.deadline})` : m.deadline}</span>
                     </span>
                 </div>
 
+                {m.kriteria_penerimaan && (
+                    <div className="mt-3 rounded-lg bg-[#F6F6F9] p-3 text-sm">
+                        <p className="font-semibold text-[#0F1115]">Kriteria penerimaan</p>
+                        <p className="mt-1 text-[#46505D]">{m.kriteria_penerimaan}</p>
+                        {m.panduan_bukti && (
+                            <p className="mt-2 text-[#46505D]">
+                                <span className="font-semibold text-[#0F1115]">Bukti yang diperiksa: </span>
+                                {m.panduan_bukti}
+                            </p>
+                        )}
+                    </div>
+                )}
                 {can.lihat_bukti && renderBuktiKerja(m)}
 
-                {can.is_freelancer && m.can_be_marked_done && (
+                {can.is_freelancer && m.can_be_marked_done && m.bukti[0]?.umpan_balik_klien && (
+                    <p className="text-sm text-[#46505D]">Kirim bukti pengganti sebelum menandai milestone selesai.</p>
+                )}
+                {can.is_freelancer && m.can_be_marked_done && !m.bukti[0]?.umpan_balik_klien && (
                     <button
                         type="button"
                         disabled={isMarking}
@@ -993,9 +1033,11 @@ export default function ProyekShow({ proyek, diskusi, can }: ShowProps) {
                 proyekId={proyek.id}
                 milestoneId={m.id}
                 judul={m.judul}
+                kriteria={m.kriteria_penerimaan}
+                panduanBukti={m.panduan_bukti}
                 bukti={m.bukti}
                 bolehKirim={can.kirim_bukti}
-                bolehMintaPerbaikan={can.minta_perbaikan}
+                bolehMeninjau={can.tinjau_bukti}
             />
         );
     }
