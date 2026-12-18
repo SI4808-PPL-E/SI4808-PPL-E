@@ -15,6 +15,8 @@ Riwayat percakapan sebelumnya tersedia sebagai ringkasan sesi, bukan transkrip b
 |---|---|---|---|---|---|
 | Tidak terdokumentasikan | Pengguna | Meminta KE-25 Modul 2 diselesaikan sampai DoD | PBI-M2-04 adalah bagian Sprint 2 Noval | Analitik dikerjakan sesuai scope; data escrow tidak direkayasa tanpa kontrak K07 | Halaman, service, penyimpanan laporan, ekspor CSV, dan tes ditambahkan |
 | Tidak terdokumentasikan | Pengguna | Meminta alur bisnis mengambil rekomendasi marketplace kerja seperti Upwork | Referensi untuk alur bisnis, bukan penyalinan produk | Implementasi tetap mengikuti PBI dan identitas JobMate | Filter, tren, laporan tersimpan, dan ekspor disediakan tanpa klaim data escrow |
+| 2026-12-16 17:19 WIB | Pengguna | Meminta commit dan push perubahan lokal pada laporan Slack | Perubahan membatasi panjang section log commit dan menambah tes | Commit hanya perubahan KE-25 yang relevan; branch tetap `feat/noval` digunakan | Tes terarah dan Pint dijalankan; perubahan kode, tes, dan log PBI disiapkan |
+| 2026-12-18 22:27 WIB | Pengguna | Meminta penguatan `SendSlackDailyReport`, uji edge-case/RBAC analitik, dan sinkronisasi bukti validasi PR #96 | Sanitasi triple backtick Slack (`54ca18c`) dan uji akses/ekspor (`62985df`) sudah ter-commit di `feat/noval`; tersisa perapian format halaman analitik serta pembaruan log | Memperkuat bukti regresi tanpa menambah fitur di luar PBI dan mencatat hasil validasi mentah terbaru | Commit `54ca18c`, `62985df`, `810933e`, dan pembaruan log |
 
 ## 2. Konteks dan Kriteria Penerimaan
 
@@ -30,6 +32,8 @@ Design Read: layar analitik untuk Admin yang meninjau aktivitas dan memutuskan l
 
 Status: implementasi dan validasi lokal selesai, tetapi DoD keseluruhan belum terpenuhi karena angka escrow belum dapat diintegrasikan, keputusan dependensi grafik belum ada, dan UAT reviewer kedua/PR/demo belum tercatat.
 
+Pembaruan 16 Desember 2026: section log commit pada laporan Slack dibatasi maksimum 3.000 karakter. Jika isinya lebih panjang, teks dipotong dan diakhiri elipsis agar memenuhi batas section Slack.
+
 ## 4. Berkas & Tabel yang Berubah
 
 ### Tabel Database (Migrations / Seeders)
@@ -43,9 +47,9 @@ Status: implementasi dan validasi lokal selesai, tetapi DoD keseluruhan belum te
 - `app/Modules/Analitik/Services/AnalitikService.php`
 - `app/Modules/Analitik/Controllers/AnalitikController.php`
 - `routes/modul2.php`
-- `app/Console/Commands/SendSlackDailyReport.php`: menghapus ringkasan fitur, identitas PIC, jumlah tes, dan status blocker yang hardcoded; laporan kini memakai bukti yang diberikan pemanggil.
+- `app/Console/Commands/SendSlackDailyReport.php`: menghapus ringkasan fitur, identitas PIC, jumlah tes, dan status blocker yang hardcoded; laporan kini memakai bukti yang diberikan pemanggil. Section log commit dibatasi maksimum 3.000 karakter.
 - `config/services.php`: konfigurasi `SLACK_WEBHOOK_URL` melalui config, bukan pemanggilan `env()` di command.
-- `tests/Feature/Commands/SendSlackDailyReportTest.php`: menguji payload dinamis dan preview tanpa klaim hasil tes/kendala yang tidak tersedia.
+- `tests/Feature/Commands/SendSlackDailyReportTest.php`: menguji payload dinamis, preview tanpa klaim hasil tes/kendala yang tidak tersedia, serta batas panjang section log commit Slack.
 
 ### Frontend (Pages, Components, Types)
 - `resources/js/pages/admin/analitik/index.tsx`
@@ -105,6 +109,13 @@ Status: implementasi dan validasi lokal selesai, tetapi DoD keseluruhan belum te
 - Node 22.24.0: Vite `built in 5.22s`, ESLint keluar 0. Pint melaporkan `passed`. `git diff --check` terhadap parent `develop` tidak melaporkan masalah baru.
 - Chromium 360/1280 px: skill, rating, salin tautan, undangan Klien, halaman Skill & CV, dan halaman analitik Admin. Uji browser ini bukan UAT anggota kedua.
 
+### Validasi batas panjang laporan Slack (16 Desember 2026)
+
+- `php artisan test tests\Feature\Commands\SendSlackDailyReportTest.php`: gagal dengan PHP 8.2.12 karena dependensi proyek memerlukan PHP >= 8.4.1.
+- `& 'C:\Users\afria\AppData\Local\Programs\php-8.4.27\php.exe' artisan test tests\Feature\Commands\SendSlackDailyReportTest.php`: **3 passed (7 assertions)**, durasi 3.47s.
+- `& 'C:\Users\afria\AppData\Local\Programs\php-8.4.27\php.exe' vendor\bin\pint --test app\Console\Commands\SendSlackDailyReport.php tests\Feature\Commands\SendSlackDailyReportTest.php`: `passed`.
+- `git diff --check`: exit code 0; tidak ada whitespace error.
+
 ## 7. Catatan Sisa / Ketergantungan ke Modul Lain
 
 - K07 escrow berstatus usulan pada `docs/00-integrasi.md`; perlu kontrak skema/interface final dari PIC Modul 6 sebelum agregat transaksi dibuat.
@@ -132,3 +143,16 @@ Rekomendasi berikut belum diimplementasikan karena sebagian mengubah scope PBI a
 ### Rekonsiliasi 18 Desember 2026
 
 Ringkasan dan funnel menggunakan hitungan status yang sama. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).
+
+### Penguatan & Validasi Penuh PR #96 (18 Desember 2026)
+
+1. **Sanitasi Slack (`SendSlackDailyReport` & `SendSlackDailyReportTest`, commit `54ca18c`)**: output log commit menukar triple backtick menjadi karakter zero-width separator agar tidak memutus blok kode Slack; `test_truncates_long_commit_log_to_slack_section_limit` memverifikasi akhiran `"\n```"` dan `test_sanitizes_commit_fences_and_uses_five_commit_fallback` menguji fallback 5 commit terakhir saat rentang 24 jam kosong (`4 passed`).
+2. **Edge-case & RBAC Analitik (`AnalitikAdminTest`, commit `62985df`)**: menguji akses ditolak `403` untuk Freelancer/Klien pada `index`, `ekspor`, dan `laporan.simpan`, validasi rentang tanggal terbalik pada filter & ekspor, ekspor CSV pada periode kosong tetap menghasilkan header `['Metrik', 'Status', 'Jumlah', 'Konversi (%)']` dan baris ringkasan `Pendaftar = 0`, serta penolakan buka/ubah/hapus `laporan_tersimpan` milik Admin lain (`9 passed`).
+3. **Format Halaman Analitik (commit `810933e`)**: `resources/js/pages/admin/analitik/index.tsx` dirapikan dengan Prettier.
+4. **Validasi Penuh (18 Desember 2026)**:
+   - `php artisan migrate:fresh --seed` (PHP 8.4.27, PostgreSQL lokal `jobmate_pg_test`): exit code 0; 50 migrasi `DONE` dan `Database\Seeders\PbiM501Seeder` selesai (`1,047 ms DONE`).
+   - `php artisan test` (PHP 8.4.27, SQLite sesuai `phpunit.xml`): exit code 0; **`7 skipped, 569 passed (4587 assertions)`**, durasi `162.88s` (`2m46s`). Ketujuh tes yang dilewati adalah uji khusus PostgreSQL (`RUN_PG_KONKURENSI=1` / trigger & constraint PostgreSQL).
+   - `npm.cmd run build`: exit code 0; `✓ 2079 modules transformed.`, `✓ built in 51.63s`.
+   - `npm.cmd run lint`: exit code 0; `eslint . --fix` bersih.
+   - `php vendor\bin\pint --test`: exit code 0; `{"tool":"pint","result":"passed"}`.
+   - `npx.cmd tsc --noEmit`: exit code 0; bersih tanpa error TypeScript.

@@ -1,13 +1,13 @@
 import InputError from '@/components/input-error';
+import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { type SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { FileUser, Trash2 } from 'lucide-react';
-import { type FormEventHandler, useRef } from 'react';
+import { type FormEventHandler, useMemo, useRef, useState } from 'react';
 
 type SkillOption = {
     id: number;
@@ -26,11 +26,33 @@ type Props = {
     cv: Cv | null;
 };
 
+const MAX_CV_SIZE = 5 * 1024 * 1024;
+
+function validasiBerkasCv(file: File | null): string | null {
+    if (!file || (file.type !== '' && file.type !== 'application/pdf') || !file.name.toLowerCase().endsWith('.pdf')) {
+        return 'Pilih berkas PDF dengan ekstensi .pdf.';
+    }
+
+    if (file.size > MAX_CV_SIZE) {
+        return 'Ukuran CV tidak boleh melebihi 5 MB.';
+    }
+
+    return null;
+}
+
 export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: Props) {
     const fileInput = useRef<HTMLInputElement>(null);
     const skillForm = useForm({ keahlian_ids: selectedSkillIds });
     const cvForm = useForm<{ cv: File | null }>({ cv: null });
+    const [skillQuery, setSkillQuery] = useState('');
+    const [cvClientError, setCvClientError] = useState<string | null>(null);
+    const [cvAction, setCvAction] = useState<'upload' | 'delete' | null>(null);
     const { flash } = usePage<SharedData & { flash?: { success?: string | null } }>().props;
+    const filteredSkills = useMemo(() => {
+        const query = skillQuery.trim().toLocaleLowerCase();
+
+        return skillOptions.filter((skill) => skill.nama.toLocaleLowerCase().includes(query));
+    }, [skillOptions, skillQuery]);
 
     const simpanKeahlian: FormEventHandler = (event) => {
         event.preventDefault();
@@ -46,19 +68,34 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
 
     const unggahCv: FormEventHandler = (event) => {
         event.preventDefault();
+
+        const error = validasiBerkasCv(cvForm.data.cv);
+        if (error) {
+            setCvClientError(error);
+            return;
+        }
+
+        setCvClientError(null);
+        setCvAction('upload');
         cvForm.post(route('freelancer-profile.keahlian-cv.cv.upload'), {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
                 cvForm.reset();
+                setCvClientError(null);
                 if (fileInput.current) fileInput.current.value = '';
             },
+            onFinish: () => setCvAction(null),
         });
     };
 
     const hapusCv = () => {
         if (window.confirm('Hapus CV dari profil? Berkas privat akan ikut dihapus.')) {
-            cvForm.delete(route('freelancer-profile.keahlian-cv.cv.destroy'), { preserveScroll: true });
+            setCvAction('delete');
+            cvForm.delete(route('freelancer-profile.keahlian-cv.cv.destroy'), {
+                preserveScroll: true,
+                onFinish: () => setCvAction(null),
+            });
         }
     };
 
@@ -82,7 +119,7 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                     </p>
                 )}
 
-                <section className="grid gap-4 rounded-xl border bg-background p-4 md:p-6">
+                <section className="bg-background grid gap-4 rounded-xl border p-4 md:p-6">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-semibold">Keahlian profil</h2>
@@ -90,7 +127,7 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                                 Pilih hingga 15 skill. Skill aktif dapat ditambahkan; skill yang dinonaktifkan Admin bisa dilepas.
                             </p>
                         </div>
-                        <Badge variant="secondary">{skillForm.data.keahlian_ids.length}/15 dipilih</Badge>
+                        <Badge variant="secondary">{skillForm.data.keahlian_ids.length} / 15 skill terpilih</Badge>
                     </div>
 
                     {skillOptions.length === 0 ? (
@@ -98,14 +135,27 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                             Belum ada skill aktif. Silakan kembali setelah Admin mengisi master keahlian.
                         </p>
                     ) : (
-                        <form onSubmit={simpanKeahlian} className="grid gap-4">
+                        <form onSubmit={simpanKeahlian} className="grid gap-4" aria-busy={skillForm.processing}>
+                            <div className="grid gap-2">
+                                <Label htmlFor="skill-search">Cari skill</Label>
+                                <Input
+                                    id="skill-search"
+                                    type="search"
+                                    value={skillQuery}
+                                    onChange={(event) => setSkillQuery(event.target.value)}
+                                    placeholder="Masukkan nama skill"
+                                    className="min-h-11"
+                                    disabled={skillForm.processing}
+                                />
+                            </div>
                             <fieldset
+                                disabled={skillForm.processing}
                                 aria-invalid={Boolean(skillForm.errors.keahlian_ids)}
                                 aria-describedby={skillForm.errors.keahlian_ids ? 'keahlian-error' : undefined}
                                 className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
                             >
                                 <legend className="sr-only">Pilih skill profil</legend>
-                                {skillOptions.map((skill) => {
+                                {filteredSkills.map((skill) => {
                                     const checked = skillForm.data.keahlian_ids.includes(skill.id);
                                     const limitReached = !checked && skillForm.data.keahlian_ids.length >= 15;
 
@@ -113,7 +163,7 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                                         <label
                                             key={skill.id}
                                             className={`flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm ${
-                                                limitReached ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-muted/50'
+                                                limitReached ? 'cursor-not-allowed opacity-60' : 'hover:bg-muted/50 cursor-pointer'
                                             }`}
                                         >
                                             <input
@@ -122,26 +172,36 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                                                 disabled={limitReached}
                                                 onChange={(event) => ubahKeahlian(skill.id, event.target.checked)}
                                             />
-                                            <span className="flex-1">{skill.nama}</span>
+                                            <span className="min-w-0 flex-1 break-words">{skill.nama}</span>
                                             {!skill.aktif && <Badge variant="outline">Nonaktif</Badge>}
                                         </label>
                                     );
                                 })}
                             </fieldset>
+                            {filteredSkills.length === 0 && (
+                                <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
+                                    Tidak ada skill yang cocok dengan pencarian.
+                                </p>
+                            )}
                             <InputError id="keahlian-error" role="alert" message={skillForm.errors.keahlian_ids} />
-                            <Button className="min-h-11 w-full sm:w-fit" type="submit" disabled={skillForm.processing}>
+                            <Button
+                                className="min-h-11 w-full sm:w-fit"
+                                type="submit"
+                                disabled={skillForm.processing}
+                                aria-busy={skillForm.processing}
+                            >
                                 {skillForm.processing ? 'Menyimpan...' : 'Simpan keahlian'}
                             </Button>
                         </form>
                     )}
                 </section>
 
-                <section className="grid gap-4 rounded-xl border bg-background p-4 md:p-6">
+                <section className="bg-background grid gap-4 rounded-xl border p-4 md:p-6">
                     <div>
                         <h2 className="text-lg font-semibold">CV PDF</h2>
                         <p className="text-muted-foreground max-w-2xl text-sm">
-                            CV tidak ditampilkan pada profil publik. Hanya kamu, Admin, dan Klien pemilik lowongan dengan lamaran
-                            berstatus Dikirim, Under Review, atau Accepted yang dapat mengunduhnya.
+                            CV tidak ditampilkan pada profil publik. Hanya kamu, Admin, dan Klien pemilik lowongan dengan lamaran berstatus Dikirim,
+                            Under Review, atau Accepted yang dapat mengunduhnya.
                         </p>
                     </div>
 
@@ -155,9 +215,16 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                                 <Button asChild variant="outline" className="min-h-11">
                                     <a href={cv.url}>Unduh CV</a>
                                 </Button>
-                                <Button type="button" variant="destructive" className="min-h-11" onClick={hapusCv} disabled={cvForm.processing}>
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    className="min-h-11"
+                                    onClick={hapusCv}
+                                    disabled={cvForm.processing}
+                                    aria-busy={cvForm.processing && cvAction === 'delete'}
+                                >
                                     <Trash2 aria-hidden="true" className="size-4" />
-                                    Hapus CV
+                                    {cvForm.processing && cvAction === 'delete' ? 'Menghapus...' : 'Hapus CV'}
                                 </Button>
                             </div>
                         </div>
@@ -166,24 +233,35 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                     )}
 
                     <form onSubmit={unggahCv} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                        <div className="grid gap-2">
+                        <div className="grid min-w-0 gap-2">
                             <Label htmlFor="cv-upload">{cv ? 'Ganti CV' : 'Pilih CV PDF'}</Label>
                             <Input
                                 ref={fileInput}
                                 id="cv-upload"
-                                className="min-h-11"
+                                className="min-h-11 w-full min-w-0"
                                 type="file"
                                 accept="application/pdf,.pdf"
                                 required={!cv}
-                                aria-invalid={Boolean(cvForm.errors.cv)}
-                                aria-describedby={cvForm.errors.cv ? 'cv-error' : undefined}
-                                onChange={(event) => cvForm.setData('cv', event.target.files?.[0] ?? null)}
+                                disabled={cvForm.processing}
+                                aria-invalid={Boolean(cvForm.errors.cv || cvClientError)}
+                                aria-describedby={cvForm.errors.cv || cvClientError ? 'cv-error' : undefined}
+                                onChange={(event) => {
+                                    const file = event.target.files?.[0] ?? null;
+                                    cvForm.setData('cv', file);
+                                    cvForm.clearErrors('cv');
+                                    setCvClientError(file ? validasiBerkasCv(file) : null);
+                                }}
                             />
                             <p className="text-muted-foreground text-xs">PDF saja, maksimal 5 MB.</p>
-                            <InputError id="cv-error" role="alert" message={cvForm.errors.cv} />
+                            <InputError id="cv-error" role="alert" message={cvClientError ?? cvForm.errors.cv} />
                         </div>
-                        <Button type="submit" className="min-h-11" disabled={cvForm.processing || !cvForm.data.cv}>
-                            {cvForm.processing ? 'Mengunggah...' : cv ? 'Ganti CV' : 'Unggah CV'}
+                        <Button
+                            type="submit"
+                            className="min-h-11"
+                            disabled={cvForm.processing || !cvForm.data.cv || Boolean(cvClientError)}
+                            aria-busy={cvForm.processing && cvAction === 'upload'}
+                        >
+                            {cvForm.processing && cvAction === 'upload' ? 'Mengunggah...' : cv ? 'Ganti CV' : 'Unggah CV'}
                         </Button>
                     </form>
                 </section>

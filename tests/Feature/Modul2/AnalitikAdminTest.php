@@ -177,14 +177,21 @@ class AnalitikAdminTest extends TestCase
 
     public function test_non_admin_tidak_dapat_mengakses_analitik_atau_laporan(): void
     {
-        $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
-        $this->actingAs($freelancer)
-            ->get(route('admin.analitik.index'))
-            ->assertForbidden();
+        foreach ([Role::FREELANCER, Role::KLIEN] as $role) {
+            $user = User::factory()->create(['role' => $role]);
 
-        $this->actingAs($freelancer)
-            ->post(route('admin.analitik.laporan.simpan'), $this->dataLaporan())
-            ->assertForbidden();
+            $this->actingAs($user)
+                ->get(route('admin.analitik.index'))
+                ->assertForbidden();
+
+            $this->actingAs($user)
+                ->get(route('admin.analitik.ekspor'))
+                ->assertForbidden();
+
+            $this->actingAs($user)
+                ->post(route('admin.analitik.laporan.simpan'), $this->dataLaporan())
+                ->assertForbidden();
+        }
     }
 
     public function test_laporan_dapat_disimpan_dan_perubahannya_dicatat(): void
@@ -239,7 +246,12 @@ class AnalitikAdminTest extends TestCase
             ->delete(route('admin.analitik.laporan.hapus', $id))
             ->assertForbidden();
 
+        $this->actingAs($adminLain)
+            ->put(route('admin.analitik.laporan.perbarui', $id), $this->dataLaporan('Laporan diubah'))
+            ->assertForbidden();
+
         $this->assertDatabaseHas('laporan_tersimpan', ['id' => $id, 'admin_id' => $pemilik->id]);
+        $this->assertDatabaseHas('laporan_tersimpan', ['id' => $id, 'nama' => 'Laporan Desember']);
     }
 
     public function test_ekspor_csv_menggunakan_streamed_response(): void
@@ -258,5 +270,39 @@ class AnalitikAdminTest extends TestCase
         $this->assertStringContainsString('Pendaftar', $response->streamedContent());
         $this->assertStringContainsString('Proyek mulai berjalan', $response->streamedContent());
         $this->assertStringContainsString('menunggu_integrasi_modul_6', $response->streamedContent());
+    }
+
+    public function test_filter_dan_ekspor_menolak_rentang_tanggal_terbalik(): void
+    {
+        $admin = $this->admin();
+        $periode = ['dari' => '2026-12-11', 'sampai' => '2026-12-01'];
+
+        $this->actingAs($admin)
+            ->get(route('admin.analitik.index', $periode))
+            ->assertSessionHasErrors('sampai');
+
+        $this->actingAs($admin)
+            ->get(route('admin.analitik.ekspor', $periode))
+            ->assertSessionHasErrors('sampai');
+    }
+
+    public function test_ekspor_csv_periode_kosong_tetap_menghasilkan_header_dan_baris_ringkasan(): void
+    {
+        $response = $this->actingAs($this->admin())
+            ->get(route('admin.analitik.ekspor', [
+                'dari' => '2000-01-01',
+                'sampai' => '2000-01-02',
+            ]));
+
+        $response->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $csv = $response->streamedContent();
+        $rows = array_map(
+            static fn (string $row): array => str_getcsv($row),
+            array_filter(explode("\n", trim($csv)))
+        );
+        $this->assertSame(['Metrik', 'Status', 'Jumlah', 'Konversi (%)'], $rows[0]);
+        $this->assertSame(['Pendaftar', '', '0', ''], $rows[1]);
     }
 }
