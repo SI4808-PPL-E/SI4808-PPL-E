@@ -76,12 +76,7 @@ function TrendChart({ title, points }: { title: string; points: TrendPoint[] }) 
                 <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="#D4D4D8" />
                 <polyline points={chartPoints} fill="none" stroke="#7C3AED" strokeWidth="3" vectorEffect="non-scaling-stroke" />
                 {points.length === 1 && (
-                    <circle
-                        cx={padding}
-                        cy={height - padding - (points[0].jumlah / maximum) * (height - padding * 2)}
-                        r="5"
-                        fill="#7C3AED"
-                    />
+                    <circle cx={padding} cy={height - padding - (points[0].jumlah / maximum) * (height - padding * 2)} r="5" fill="#7C3AED" />
                 )}
             </svg>
             <div className="text-jm-ink-soft flex justify-between text-xs">
@@ -152,9 +147,7 @@ function SavedReportRow({ report }: { report: SavedReport }) {
                         id={`laporan-mode-${report.id}`}
                         className="border-jm-line bg-jm-panel min-h-11 rounded-md border px-3 text-sm"
                         value={form.data.filter.mode_lowongan ?? ''}
-                        onChange={(event) =>
-                            form.setData('filter', { mode_lowongan: event.target.value || null })
-                        }
+                        onChange={(event) => form.setData('filter', { mode_lowongan: event.target.value || null })}
                     >
                         <option value="">Semua mode</option>
                         <option value="Freelance">Freelance</option>
@@ -374,15 +367,23 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
                             <table className="w-full min-w-[560px] text-left text-sm">
                                 <thead className="bg-jm-panel-muted text-jm-ink-soft">
                                     <tr>
-                                        <th scope="col" className="px-4 py-3 font-medium">Tahap</th>
-                                        <th scope="col" className="px-4 py-3 text-right font-medium">Jumlah</th>
-                                        <th scope="col" className="px-4 py-3 text-right font-medium">Dari tahap sebelumnya</th>
+                                        <th scope="col" className="px-4 py-3 font-medium">
+                                            Tahap
+                                        </th>
+                                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                                            Jumlah
+                                        </th>
+                                        <th scope="col" className="px-4 py-3 text-right font-medium">
+                                            Dari tahap sebelumnya
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-jm-line divide-y">
                                     {analitik.funnel.map((tahap, index) => (
                                         <tr key={tahap.key}>
-                                            <th scope="row" className="px-4 py-3 font-medium">{tahap.label}</th>
+                                            <th scope="row" className="px-4 py-3 font-medium">
+                                                {tahap.label}
+                                            </th>
                                             <td className="px-4 py-3 text-right tabular-nums">{tahap.jumlah.toLocaleString('id-ID')}</td>
                                             <td className="px-4 py-3 text-right tabular-nums">
                                                 {index === 0
