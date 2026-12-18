@@ -95,13 +95,7 @@ class SubmissionService
     {
         DB::transaction(function () use ($proyek, $milestone, $submission, $umpanBalik, $userId): void {
             $task = $this->kunciTask($proyek, $milestone);
-            $buktiTerbaru = $task->submissions()->latest('id')->firstOrFail();
-
-            if (! $buktiTerbaru->is($submission) || $buktiTerbaru->umpan_balik_klien !== null) {
-                throw ValidationException::withMessages([
-                    'umpan_balik_klien' => 'Bukti ini sudah ditinjau atau bukan kiriman terbaru.',
-                ]);
-            }
+            $buktiTerbaru = $this->buktiUntukDitinjau($task, $submission, 'umpan_balik_klien');
 
             $statusLama = $task->status->value;
             $buktiTerbaru->update(['umpan_balik_klien' => $umpanBalik]);
@@ -115,6 +109,33 @@ class SubmissionService
                 'umpan_balik_klien' => $umpanBalik,
             ]);
         });
+    }
+
+    public function terima(Proyek $proyek, Milestone $milestone, Submission $submission, int $userId): void
+    {
+        DB::transaction(function () use ($proyek, $milestone, $submission, $userId): void {
+            $task = $this->kunciTask($proyek, $milestone);
+            $bukti = $this->buktiUntukDitinjau($task, $submission, 'kriteria_diperiksa');
+            $bukti->diterima_klien_pada = now();
+            $bukti->save();
+
+            $this->audit->catat($userId, 'TERIMA_BUKTI_KERJA', $bukti, ['diterima_klien_pada' => null], [
+                'diterima_klien_pada' => $bukti->diterima_klien_pada->toIso8601String(),
+                'milestone_id' => $task->id,
+                'acuan_diperiksa' => $task->kriteria_penerimaan ?? $task->judul,
+            ]);
+        });
+    }
+
+    private function buktiUntukDitinjau(Milestone $task, Submission $submission, string $field): Submission
+    {
+        $terbaru = $task->submissions()->latest('id')->firstOrFail();
+
+        if (! $terbaru->is($submission) || $terbaru->sudahDitinjau()) {
+            throw ValidationException::withMessages([$field => 'Bukti ini sudah ditinjau atau bukan kiriman terbaru.']);
+        }
+
+        return $terbaru;
     }
 
     private function kunciTask(Proyek $proyek, Milestone $milestone): Milestone

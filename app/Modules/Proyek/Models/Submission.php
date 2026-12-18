@@ -20,6 +20,17 @@ class Submission extends Model
 
     protected $hidden = ['file_path'];
 
+    protected function casts(): array
+    {
+        return ['diterima_klien_pada' => 'datetime'];
+    }
+
+    public function sudahDitinjau(): bool
+    {
+        return $this->umpan_balik_klien !== null || $this->diterima_klien_pada !== null;
+    }
+
+    /** @return BelongsTo<Milestone, $this> */
     public function milestone(): BelongsTo
     {
         return $this->belongsTo(Milestone::class);

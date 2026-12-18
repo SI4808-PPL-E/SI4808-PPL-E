@@ -55,9 +55,9 @@ Status: Partial CRUD (C, R, U)
 
 ## Siklus Status Proyek
 ```
-Menunggu Pendanaan ──[Setoran Escrow]──> Berjalan ──[Konfirmasi Selesai]──> Selesai
-        │                                   │
-        └───[Jatuh Tempo/Batal]             └───[Sengketa/Refund]──> Dihentikan / Dibatalkan
+Menunggu Pendanaan â”€â”€[Setoran Escrow]â”€â”€> Berjalan â”€â”€[Konfirmasi Selesai]â”€â”€> Selesai
+        â”‚                                   â”‚
+        â””â”€â”€â”€[Jatuh Tempo/Batal]             â””â”€â”€â”€[Sengketa/Refund]â”€â”€> Dihentikan / Dibatalkan
 ```
 - **Aturan Ruang Kerja (Workspace)**: Workspace proyek **HANYA AKTIF** ketika proyek berstatus `Berjalan` (yaitu setelah Klien melunasi setoran escrow dan dana berstatus `Dana Ditahan`).
 
@@ -69,10 +69,10 @@ dapat memakainya tanpa bergantung pada model `Lamaran`.
 
 | Operasi | Status awal | Status akhir | Efek wajib |
 |---|---|---|---|
-| `bentukDariLamaran(int $lamaranId, int $klienProfileId, int $freelancerProfileId, string $hargaDisepakati)` | — | `Menunggu Pendanaan` | Membentuk proyek dari parameter primitif |
+| `bentukDariLamaran(int $lamaranId, int $klienProfileId, int $freelancerProfileId, string $hargaDisepakati)` | â€” | `Menunggu Pendanaan` | Membentuk proyek dari parameter primitif |
 | `aktifkan(Proyek)` | `Menunggu Pendanaan` | `Berjalan` | Mengisi `tgl_mulai` |
 | `batalkan(Proyek, string $alasan)` | `Menunggu Pendanaan` | `Dibatalkan` | Mengisi `dibatalkan_at` dan `alasan_batal` |
-| `hentikan(Proyek)` | `Berjalan` | `Dihentikan` | — |
+| `hentikan(Proyek)` | `Berjalan` | `Dihentikan` | â€” |
 
 Setiap operasi berjalan dalam `DB::transaction`, mengunci baris proyek dengan
 `lockForUpdate()`, dan mencatat perubahan status melalui
@@ -169,6 +169,17 @@ Perluasan PM di luar Proposal V02 untuk membantu Klien non-teknis menyusun miles
 - Workspace proyek diaktifkan setelah proses setoran dana escrow berhasil diverifikasi di **Modul 6 (UC-29)**.
 - Konfirmasi penyelesaian proyek (UC-23) memicu pemanggilan proses pelepasan dana virtual (UC-24 di **Modul 6**), yang wajib dieksekusi secara **atomik**.
 - **Aturan Bebas Tumpang Tindih**: PBI Modul 5 tidak boleh tumpang tindih atau bentrok dengan cakupan lowongan di Modul 3 milik Dawai.
+
+---
+
+## Usulan PBI-M5-05 Tinjauan dan Penerimaan Hasil Milestone (Perluasan Modul 5)
+
+- Dialog bukti mempertemukan hasil, kriteria penerimaan, panduan bukti, dan kiriman terbaru. Satu konfirmasi mencakup teks kriteria yang tersimpan; untuk milestone lama tanpa kriteria tertulis, acuan tinjauan adalah hasil yang dijanjikan pada judul milestone.
+- Hanya Klien pemilik proyek `Berjalan` boleh menerima hasil atau meminta perbaikan atas kiriman terbaru. Satu kiriman hanya menerima satu keputusan; kiriman pengganti mulai sebagai `Menunggu tinjauan`. Peserta tetap dapat membaca hasil tinjauan sebelumnya.
+- Penerimaan menyimpan waktu pada kiriman dan mencatat aktor serta acuan tinjauan di audit. Permintaan perbaikan tetap menggunakan alasan dan transisi `Perlu Perbaikan` yang sudah ada di UC-23.
+- `Diterima Klien` adalah status tinjauan, bukan status task atau dana. Penerimaan tidak mengubah `Done`, harga, bobot, atau escrow. Syarat KE-20 dan dasar Bagi Dana tetap sama. Tidak ada perubahan akses Admin atau Modul 6.
+- Skenario nilai tambah: Klien non-teknis meninjau desain menu UMKM, menjelaskan kriteria yang belum terpenuhi, lalu menerima kiriman pengganti tanpa memindahkan dana. Nomor Jira belum didaftarkan.
+- Selama revisi terbaru belum dijawab dengan bukti pengganti, Freelancer tidak dapat menandai milestone Done melalui tombol atau papan progres. Setelah ada bukti, judul dan bobot milestone manual tidak boleh berubah.
 
 ---
 

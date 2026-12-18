@@ -11,7 +11,7 @@ class SubmissionPolicy
 {
     public function viewAny(User $user, Proyek $proyek): bool
     {
-        return $this->create($user, $proyek) || $this->requestRevision($user, $proyek);
+        return $this->create($user, $proyek) || $this->review($user, $proyek);
     }
 
     public function create(User $user, Proyek $proyek): bool
@@ -19,7 +19,7 @@ class SubmissionPolicy
         return $user->isFreelancer() && $user->freelancerProfile?->id === $proyek->freelancer_profile_id;
     }
 
-    public function requestRevision(User $user, Proyek $proyek): bool
+    public function review(User $user, Proyek $proyek): bool
     {
         return $user->isKlien() && $user->klienProfile?->id === $proyek->klien_profile_id;
     }

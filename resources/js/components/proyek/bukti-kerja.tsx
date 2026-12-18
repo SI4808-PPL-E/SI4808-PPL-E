@@ -9,15 +9,18 @@ export interface BuktiKerjaData {
     catatan_freelancer: string | null;
     umpan_balik_klien: string | null;
     dikirim_pada: string | null;
+    diterima_klien_pada: string | null;
 }
 
 interface Props {
     proyekId: number;
     milestoneId: number;
     judul: string;
+    kriteria: string | null;
+    panduanBukti: string | null;
     bukti: BuktiKerjaData[];
     bolehKirim: boolean;
-    bolehMintaPerbaikan: boolean;
+    bolehMeninjau: boolean;
 }
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]';
@@ -31,7 +34,7 @@ const waktuKirim = new Intl.DateTimeFormat('id-ID', {
     timeZone: 'Asia/Jakarta',
 });
 
-export default function BuktiKerja({ proyekId, milestoneId, judul, bukti, bolehKirim, bolehMintaPerbaikan }: Props) {
+export default function BuktiKerja({ proyekId, milestoneId, judul, kriteria, panduanBukti, bukti, bolehKirim, bolehMeninjau }: Props) {
     const id = useId();
     const [fileInputVersion, setFileInputVersion] = useState(0);
     const [status, setStatus] = useState('');
@@ -40,15 +43,8 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, bukti, bolehK
         tautan: '',
         catatan_freelancer: '',
     });
-    const revisi = useForm<{ umpan_balik_klien: string; proyek?: string }>({ umpan_balik_klien: '' });
     const terbaru = bukti[0];
-    const statusTerbaru = terbaru
-        ? terbaru.umpan_balik_klien
-            ? 'Perbaikan diminta'
-            : bolehMintaPerbaikan
-              ? 'Siap ditinjau'
-              : null
-        : null;
+    const statusTerbaru = terbaru ? statusTinjauan(terbaru) : 'Belum ada kiriman';
     const endpoint = `/proyek/${proyekId}/milestone/${milestoneId}/bukti`;
 
     function kirim(event: FormEvent<HTMLFormElement>) {
@@ -67,16 +63,6 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, bukti, bolehK
         });
     }
 
-    function mintaPerbaikan(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        if (!terbaru || revisi.processing) return;
-
-        revisi.post(`${endpoint}/${terbaru.id}/perbaikan`, {
-            preserveScroll: true,
-            onSuccess: () => revisi.reset(),
-        });
-    }
-
     return (
         <Dialog>
             <DialogTrigger asChild>
@@ -85,16 +71,34 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, bukti, bolehK
                     aria-label={`Bukti kerja untuk ${judul} (${bukti.length})`}
                     className={`flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 rounded-xl border border-[#D4D4D8] px-3 py-2 text-left text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] ${focus}`}
                 >
-                    <span>Bukti kerja</span>
-                    <span className="text-xs font-medium text-[#52525B]">{statusTerbaru ?? `${bukti.length} kiriman`}</span>
+                    <span>{bolehMeninjau && terbaru ? 'Tinjau bukti kerja' : 'Bukti kerja'}</span>
+                    <span className="text-xs font-medium text-[#52525B]">{statusTerbaru}</span>
                 </button>
             </DialogTrigger>
 
             <DialogContent className="max-h-[calc(100dvh-2rem)] min-w-0 overflow-y-auto bg-white text-[#0F1115] sm:max-w-xl">
                 <DialogHeader className="min-w-0 pr-5">
-                    <DialogTitle>Bukti kerja</DialogTitle>
-                    <DialogDescription className="wrap-anywhere text-[#52525B]">{judul}</DialogDescription>
+                    <DialogTitle>{bolehMeninjau && terbaru ? 'Tinjau hasil milestone' : 'Bukti kerja'}</DialogTitle>
+                    <DialogDescription className="wrap-anywhere text-[#52525B]">Hasil yang dijanjikan: {judul}</DialogDescription>
                 </DialogHeader>
+
+                <dl className="grid min-w-0 gap-2 rounded-xl bg-[#F6F6F9] px-4 py-3 text-sm">
+                    <div>
+                        <dt className="font-semibold">Kriteria penerimaan</dt>
+                        <dd className="wrap-anywhere whitespace-pre-wrap">
+                            {kriteria ?? 'Tidak ada kriteria tertulis. Gunakan hasil yang dijanjikan sebagai acuan.'}
+                        </dd>
+                    </div>
+                    {panduanBukti && (
+                        <div>
+                            <dt className="font-semibold">Contoh bukti yang diharapkan</dt>
+                            <dd className="wrap-anywhere whitespace-pre-wrap">{panduanBukti}</dd>
+                        </div>
+                    )}
+                </dl>
+                <p role="status" className="text-sm font-semibold">
+                    Tinjauan kiriman terbaru: {statusTerbaru}
+                </p>
 
                 {bukti.length === 0 ? (
                     <p className="rounded-xl bg-[#F6F6F9] px-4 py-3 text-sm text-[#52525B]">Belum ada bukti yang dikirim untuk milestone ini.</p>
@@ -132,32 +136,18 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, bukti, bolehK
                                         <p className="wrap-anywhere mt-1 whitespace-pre-wrap">{item.umpan_balik_klien}</p>
                                     </div>
                                 )}
+                                {item.diterima_klien_pada && (
+                                    <p className="rounded-lg bg-[#ECFDF5] px-3 py-2 text-sm text-[#166534]">
+                                        Diterima Klien pada{' '}
+                                        <time dateTime={item.diterima_klien_pada}>{waktuKirim.format(new Date(item.diterima_klien_pada))} WIB</time>
+                                    </p>
+                                )}
+                                {index === 0 && bolehMeninjau && !item.umpan_balik_klien && !item.diterima_klien_pada && (
+                                    <FormTinjauan key={item.id} endpoint={`${endpoint}/${item.id}`} adaKriteria={Boolean(kriteria)} />
+                                )}
                             </li>
                         ))}
                     </ol>
-                )}
-
-                {bolehMintaPerbaikan && terbaru && !terbaru.umpan_balik_klien && (
-                    <form onSubmit={mintaPerbaikan} className="grid min-w-0 gap-3 border-t border-[#E4E4E7] pt-4">
-                        <label htmlFor={`${id}-revisi`} className="text-sm font-semibold">
-                            Umpan balik untuk kiriman terbaru
-                        </label>
-                        <textarea
-                            id={`${id}-revisi`}
-                            rows={3}
-                            maxLength={2000}
-                            required
-                            value={revisi.data.umpan_balik_klien}
-                            onChange={(event) => revisi.setData('umpan_balik_klien', event.target.value)}
-                            aria-invalid={Boolean(revisi.errors.umpan_balik_klien)}
-                            aria-describedby={revisi.errors.umpan_balik_klien ? `${id}-revisi-error` : undefined}
-                            className={field}
-                        />
-                        <FormError id={`${id}-revisi-error`} message={revisi.errors.umpan_balik_klien || revisi.errors.proyek} />
-                        <button type="submit" disabled={revisi.processing} className={action}>
-                            {revisi.processing ? 'Menyimpan umpan balik...' : 'Minta perbaikan'}
-                        </button>
-                    </form>
                 )}
 
                 {bolehKirim && (
@@ -225,6 +215,85 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, bukti, bolehK
                 )}
             </DialogContent>
         </Dialog>
+    );
+}
+
+function statusTinjauan(item: BuktiKerjaData) {
+    if (item.diterima_klien_pada) return 'Diterima Klien';
+    if (item.umpan_balik_klien) return 'Perlu perbaikan';
+    return 'Menunggu tinjauan';
+}
+
+function FormTinjauan({ endpoint, adaKriteria }: { endpoint: string; adaKriteria: boolean }) {
+    const id = useId();
+    const terima = useForm<{ kriteria_diperiksa: boolean; proyek?: string }>({ kriteria_diperiksa: false });
+    const revisi = useForm<{ umpan_balik_klien: string; proyek?: string }>({ umpan_balik_klien: '' });
+    const memproses = terima.processing || revisi.processing;
+    const galatTerima = terima.errors.kriteria_diperiksa || terima.errors.proyek;
+    const galatRevisi = revisi.errors.umpan_balik_klien || revisi.errors.proyek;
+
+    return (
+        <div className="mt-2 grid min-w-0 gap-4 border-t border-[#E4E4E7] pt-4">
+            <form
+                className="grid gap-2"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!memproses) terima.post(`${endpoint}/terima`, { preserveScroll: true });
+                }}
+            >
+                <p id={`${id}-dana`} className="text-sm text-[#52525B]">
+                    Menerima kiriman ini tidak menyelesaikan proyek atau melepas dana.
+                </p>
+                <label className="flex min-h-11 items-start gap-2 py-2 text-sm">
+                    <input
+                        type="checkbox"
+                        required
+                        checked={terima.data.kriteria_diperiksa}
+                        onChange={(event) => terima.setData('kriteria_diperiksa', event.target.checked)}
+                        aria-invalid={Boolean(galatTerima)}
+                        aria-describedby={`${id}-dana${galatTerima ? ` ${id}-terima-error` : ''}`}
+                        className={`mt-0.5 size-4 shrink-0 ${focus}`}
+                    />
+                    {adaKriteria
+                        ? 'Saya sudah memeriksa bukti dan hasilnya memenuhi kriteria.'
+                        : 'Saya sudah memeriksa bukti dan hasilnya sesuai dengan yang dijanjikan.'}
+                </label>
+                <FormError id={`${id}-terima-error`} message={galatTerima} />
+                <button type="submit" disabled={memproses} className={action}>
+                    {terima.processing ? 'Menyimpan penerimaan...' : 'Terima hasil'}
+                </button>
+            </form>
+            <form
+                className="grid min-w-0 gap-2"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    if (!memproses) revisi.post(`${endpoint}/perbaikan`, { preserveScroll: true });
+                }}
+            >
+                <label htmlFor={`${id}-revisi`} className="text-sm font-semibold">
+                    Bagian mana yang perlu diperbaiki?
+                </label>
+                <textarea
+                    id={`${id}-revisi`}
+                    rows={3}
+                    maxLength={2000}
+                    required
+                    value={revisi.data.umpan_balik_klien}
+                    onChange={(event) => revisi.setData('umpan_balik_klien', event.target.value)}
+                    aria-invalid={Boolean(galatRevisi)}
+                    aria-describedby={galatRevisi ? `${id}-revisi-error` : undefined}
+                    className={field}
+                />
+                <FormError id={`${id}-revisi-error`} message={galatRevisi} />
+                <button
+                    type="submit"
+                    disabled={memproses}
+                    className={`min-h-11 w-fit cursor-pointer rounded-full border border-[#D4D4D8] px-4 text-sm font-semibold hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-60 ${focus}`}
+                >
+                    {revisi.processing ? 'Menyimpan umpan balik...' : 'Minta perbaikan'}
+                </button>
+            </form>
+        </div>
     );
 }
 
