@@ -346,11 +346,7 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
     };
 
     const ubahStatusKeahlian = (item: Keahlian) => {
-        router.put(
-            route('admin.konfigurasi.keahlian.update', item.id),
-            { nama: item.nama, aktif: !item.aktif },
-            { preserveScroll: true },
-        );
+        router.put(route('admin.konfigurasi.keahlian.update', item.id), { nama: item.nama, aktif: !item.aktif }, { preserveScroll: true });
     };
 
     const hapusJenis = (jenis: JenisDokumen) => {
@@ -396,8 +392,8 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                     <div>
                         <h2 className="text-lg font-semibold">Tingkat pengalaman dan kuota</h2>
                         <p className="text-muted-foreground text-sm">
-                            Rentang bulan diperbarui langsung. Kuota mengikuti konfigurasi yang berlaku dan perubahan baru dijadwalkan untuk
-                            tengah malam WIB berikutnya. Jika ada jadwal tertunda, menyimpan kuota aktif akan membatalkannya.
+                            Rentang bulan diperbarui langsung. Kuota mengikuti konfigurasi yang berlaku dan perubahan baru dijadwalkan untuk tengah
+                            malam WIB berikutnya. Jika ada jadwal tertunda, menyimpan kuota aktif akan membatalkannya.
                         </p>
                     </div>
                     {tingkatPengalaman.length > 0 ? (

@@ -249,12 +249,9 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                             className="border-jm-line flex flex-wrap items-center justify-center gap-1 border-t p-3"
                         >
                             {dokumen.links.map((link, index) => {
-                                const label =
-                                    index === 0 ? 'Sebelumnya' : index === dokumen.links.length - 1 ? 'Berikutnya' : link.label;
+                                const label = index === 0 ? 'Sebelumnya' : index === dokumen.links.length - 1 ? 'Berikutnya' : link.label;
                                 const className = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:ring-jm-accent focus-visible:outline-none ${
-                                    link.active
-                                        ? 'border-jm-solid bg-jm-solid text-white'
-                                        : 'border-jm-line text-jm-ink hover:bg-jm-panel-muted'
+                                    link.active ? 'border-jm-solid bg-jm-solid text-white' : 'border-jm-line text-jm-ink hover:bg-jm-panel-muted'
                                 } ${link.url ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`;
 
                                 return link.url ? (

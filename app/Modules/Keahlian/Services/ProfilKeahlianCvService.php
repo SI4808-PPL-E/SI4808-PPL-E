@@ -57,7 +57,7 @@ class ProfilKeahlianCvService
             'selectedSkillIds' => $selectedSkillIds,
             'cv' => $profile->cv_path
                 ? [
-                    'nama' => $profile->cv_nama_asli ?? 'CV.pdf',
+                    'nama' => $this->namaBerkasCvAman($profile->cv_nama_asli),
                     'url' => route('freelancer-profile.cv.download', $profile),
                 ]
                 : null,
@@ -69,7 +69,29 @@ class ProfilKeahlianCvService
      */
     public function perbaruiKeahlian(User $freelancer, FreelancerProfile $profile, array $keahlianIds): void
     {
-        $keahlianIds = array_map('intval', $keahlianIds);
+        $validatedIds = [];
+        foreach ($keahlianIds as $keahlianId) {
+            $id = is_int($keahlianId) || is_string($keahlianId)
+                ? filter_var($keahlianId, FILTER_VALIDATE_INT)
+                : false;
+
+            if ($id === false || $id < 1) {
+                throw ValidationException::withMessages([
+                    'keahlian_ids' => 'Setiap skill harus memiliki ID yang valid.',
+                ]);
+            }
+
+            $validatedIds[] = $id;
+        }
+
+        $keahlianIds = array_values(array_unique($validatedIds));
+        if (count($keahlianIds) > 15) {
+            throw ValidationException::withMessages([
+                'keahlian_ids' => 'Maksimal 15 skill dapat dipilih.',
+            ]);
+        }
+
+        sort($keahlianIds);
 
         DB::transaction(function () use ($freelancer, $profile, $keahlianIds): void {
             $profile = FreelancerProfile::query()
@@ -158,7 +180,7 @@ class ProfilKeahlianCvService
                 ];
 
                 $profile->setAttribute('cv_path', $pathBaru);
-                $profile->setAttribute('cv_nama_asli', $file->getClientOriginalName());
+                $profile->setAttribute('cv_nama_asli', $this->namaBerkasCvAman($file->getClientOriginalName()));
                 $profile->save();
 
                 $this->logAktivitasService->catat(
@@ -234,12 +256,30 @@ class ProfilKeahlianCvService
 
         return Storage::disk('local')->download(
             $path,
-            $profile->cv_nama_asli ?? 'CV.pdf',
+            $this->namaBerkasCvAman($profile->cv_nama_asli),
             [
                 'Content-Type' => 'application/pdf',
                 'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff',
             ]
         );
+    }
+
+    private function namaBerkasCvAman(?string $nama): string
+    {
+        $nama = basename(str_replace('\\', '/', $nama ?? ''));
+        $nama = preg_replace('/[\x00-\x1F\x7F]/', '', $nama) ?? '';
+        $nama = trim($nama);
+
+        if ($nama === '') {
+            return 'CV.pdf';
+        }
+
+        if (mb_strlen($nama) > 255) {
+            $isPdf = str_ends_with(mb_strtolower($nama), '.pdf');
+            $nama = mb_substr($nama, 0, $isPdf ? 251 : 255).($isPdf ? '.pdf' : '');
+        }
+
+        return $nama;
     }
 }

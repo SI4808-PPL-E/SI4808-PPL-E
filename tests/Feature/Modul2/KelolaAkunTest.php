@@ -8,8 +8,10 @@ use App\Models\User;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Enums\StatusAkun;
 use App\Modules\Shared\Models\LogAktivitas;
+use App\Modules\Verifikasi\Services\KelolaAkunService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -192,5 +194,67 @@ class KelolaAkunTest extends TestCase
             'aksi' => 'AKTIFKAN_AKUN',
             'entitas_id' => $target->id,
         ]);
+    }
+
+    public function test_service_menolak_nonaktifkan_akun_sendiri_atau_admin_terakhir_dan_menghentikan_semua_sesi_target(): void
+    {
+        $service = app(KelolaAkunService::class);
+        $adminAktif = $this->admin();
+        $adminNonaktif = User::factory()->nonaktif()->admin()->create();
+        $target = User::factory()->create(['role' => Role::FREELANCER]);
+        $penggunaLain = User::factory()->create(['role' => Role::KLIEN]);
+
+        try {
+            $service->ubahStatus($adminAktif, $adminAktif, StatusAkun::NONAKTIF, 'Uji diri sendiri.');
+            $this->fail('Service seharusnya menolak penonaktifan akun sendiri.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        try {
+            $service->ubahStatus($adminNonaktif, $adminAktif, StatusAkun::NONAKTIF, 'Uji admin terakhir.');
+            $this->fail('Service seharusnya menolak penonaktifan admin terakhir.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertSame(StatusAkun::AKTIF, $adminAktif->refresh()->status);
+        $this->assertDatabaseCount('log_aktivitas', 0);
+
+        DB::table('sessions')->insert([
+            [
+                'id' => 'sesi-target-1',
+                'user_id' => $target->id,
+                'ip_address' => '127.0.0.1',
+                'user_agent' => 'Browser A',
+                'payload' => 'payload-1',
+                'last_activity' => now()->timestamp,
+            ],
+            [
+                'id' => 'sesi-target-2',
+                'user_id' => $target->id,
+                'ip_address' => '127.0.0.2',
+                'user_agent' => 'Browser B',
+                'payload' => 'payload-2',
+                'last_activity' => now()->timestamp,
+            ],
+            [
+                'id' => 'sesi-pengguna-lain',
+                'user_id' => $penggunaLain->id,
+                'ip_address' => '127.0.0.3',
+                'user_agent' => 'Browser C',
+                'payload' => 'payload-3',
+                'last_activity' => now()->timestamp,
+            ],
+        ]);
+
+        $service->ubahStatus($adminAktif, $target, StatusAkun::NONAKTIF, 'Pelanggaran syarat penggunaan.');
+        $service->ubahStatus($adminAktif, $target->fresh(), StatusAkun::NONAKTIF, 'Panggilan ulang idempoten.');
+
+        $this->assertSame(StatusAkun::NONAKTIF, $target->refresh()->status);
+        $this->assertDatabaseMissing('sessions', ['id' => 'sesi-target-1']);
+        $this->assertDatabaseMissing('sessions', ['id' => 'sesi-target-2']);
+        $this->assertDatabaseHas('sessions', ['id' => 'sesi-pengguna-lain']);
+        $this->assertSame(1, LogAktivitas::query()->where('aksi', 'NONAKTIFKAN_AKUN')->count());
     }
 }
