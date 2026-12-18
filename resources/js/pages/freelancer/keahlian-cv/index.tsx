@@ -28,6 +28,18 @@ type Props = {
 
 const MAX_CV_SIZE = 5 * 1024 * 1024;
 
+function validasiBerkasCv(file: File | null): string | null {
+    if (!file || (file.type !== '' && file.type !== 'application/pdf') || !file.name.toLowerCase().endsWith('.pdf')) {
+        return 'Pilih berkas PDF dengan ekstensi .pdf.';
+    }
+
+    if (file.size > MAX_CV_SIZE) {
+        return 'Ukuran CV tidak boleh melebihi 5 MB.';
+    }
+
+    return null;
+}
+
 export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: Props) {
     const fileInput = useRef<HTMLInputElement>(null);
     const skillForm = useForm({ keahlian_ids: selectedSkillIds });
@@ -57,14 +69,9 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
     const unggahCv: FormEventHandler = (event) => {
         event.preventDefault();
 
-        const file = cvForm.data.cv;
-        if (!file || file.type !== 'application/pdf' || !file.name.toLowerCase().endsWith('.pdf')) {
-            setCvClientError('Pilih berkas PDF dengan ekstensi .pdf.');
-            return;
-        }
-
-        if (file.size > MAX_CV_SIZE) {
-            setCvClientError('Ukuran CV tidak boleh melebihi 5 MB.');
+        const error = validasiBerkasCv(cvForm.data.cv);
+        if (error) {
+            setCvClientError(error);
             return;
         }
 
@@ -226,12 +233,12 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                     )}
 
                     <form onSubmit={unggahCv} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                        <div className="grid gap-2">
+                        <div className="grid min-w-0 gap-2">
                             <Label htmlFor="cv-upload">{cv ? 'Ganti CV' : 'Pilih CV PDF'}</Label>
                             <Input
                                 ref={fileInput}
                                 id="cv-upload"
-                                className="min-h-11 min-w-0"
+                                className="min-h-11 w-full min-w-0"
                                 type="file"
                                 accept="application/pdf,.pdf"
                                 required={!cv}
@@ -242,13 +249,7 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                                     const file = event.target.files?.[0] ?? null;
                                     cvForm.setData('cv', file);
                                     cvForm.clearErrors('cv');
-                                    setCvClientError(null);
-
-                                    if (file && (file.type !== 'application/pdf' || !file.name.toLowerCase().endsWith('.pdf'))) {
-                                        setCvClientError('Pilih berkas PDF dengan ekstensi .pdf.');
-                                    } else if (file && file.size > MAX_CV_SIZE) {
-                                        setCvClientError('Ukuran CV tidak boleh melebihi 5 MB.');
-                                    }
+                                    setCvClientError(file ? validasiBerkasCv(file) : null);
                                 }}
                             />
                             <p className="text-muted-foreground text-xs">PDF saja, maksimal 5 MB.</p>
