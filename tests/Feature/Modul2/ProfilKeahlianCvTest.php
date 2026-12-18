@@ -237,6 +237,42 @@ class ProfilKeahlianCvTest extends TestCase
         $this->assertDatabaseCount('log_aktivitas', 3);
     }
 
+    public function test_nama_cv_disanitasi_saat_disimpan_ditampilkan_dan_diunduh(): void
+    {
+        Storage::fake('local');
+        [$freelancer, $profile] = $this->freelancer();
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'cv-upload-');
+        file_put_contents($temporaryFile, '%PDF-1.4 test');
+        $originalName = '..\\..\\'.str_repeat('a', 260)."\r\n.pdf";
+        $file = new UploadedFile($temporaryFile, $originalName, 'application/pdf', UPLOAD_ERR_OK, true);
+
+        try {
+            app(ProfilKeahlianCvService::class)->unggahCv($freelancer, $profile, $file);
+        } finally {
+            if (is_file($temporaryFile)) {
+                unlink($temporaryFile);
+            }
+        }
+
+        $profile->refresh();
+        $safeName = $profile->cv_nama_asli;
+        $this->assertSame(255, mb_strlen($safeName));
+        $this->assertStringEndsWith('.pdf', $safeName);
+        $this->assertStringNotContainsString('..', $safeName);
+        $this->assertStringNotContainsString('\\', $safeName);
+        $this->assertStringNotContainsString("\r", $safeName);
+        $this->assertStringNotContainsString("\n", $safeName);
+
+        $this->assertSame($safeName, app(ProfilKeahlianCvService::class)->dataHalaman($profile)['cv']['nama']);
+        $response = $this->actingAs($freelancer)
+            ->get(route('freelancer-profile.cv.download', $profile->id))
+            ->assertOk();
+        $contentDisposition = $response->headers->get('content-disposition');
+        $this->assertStringNotContainsString("\r", $contentDisposition);
+        $this->assertStringNotContainsString("\n", $contentDisposition);
+        $this->assertStringContainsString('.pdf', $contentDisposition);
+    }
+
     public function test_cv_tidak_dapat_dihapus_jika_belum_diunggah(): void
     {
         [$freelancer] = $this->freelancer();
