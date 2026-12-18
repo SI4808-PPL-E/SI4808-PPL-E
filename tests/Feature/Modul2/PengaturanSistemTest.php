@@ -349,6 +349,41 @@ class PengaturanSistemTest extends TestCase
         $this->assertDatabaseHas('keahlian', ['id' => $keahlian->id]);
     }
 
+    public function test_skill_terpakai_dapat_dinonaktifkan_dan_diaktifkan_kembali_tanpa_menghapus_pemakaian(): void
+    {
+        $keahlian = Keahlian::query()->create(['nama' => 'Laravel']);
+        $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
+        $profil = FreelancerProfile::query()->create(['user_id' => $freelancer->id]);
+        $keahlian->freelancerProfiles()->attach($profil->id);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->put(route('admin.konfigurasi.keahlian.update', $keahlian->id), [
+                'nama' => $keahlian->nama,
+                'aktif' => false,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('keahlian', ['id' => $keahlian->id, 'aktif' => false]);
+        $this->assertDatabaseHas('freelancer_keahlian', [
+            'freelancer_profile_id' => $profil->id,
+            'keahlian_id' => $keahlian->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.konfigurasi.keahlian.update', $keahlian->id), [
+                'nama' => $keahlian->nama,
+                'aktif' => true,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('keahlian', ['id' => $keahlian->id, 'aktif' => true]);
+        $this->assertDatabaseHas('freelancer_keahlian', [
+            'freelancer_profile_id' => $profil->id,
+            'keahlian_id' => $keahlian->id,
+        ]);
+    }
+
     public function test_nama_master_skill_harus_unik(): void
     {
         Keahlian::query()->create(['nama' => 'Laravel']);
