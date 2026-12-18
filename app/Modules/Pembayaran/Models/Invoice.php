@@ -67,4 +67,28 @@ class Invoice extends Model
     {
         return $this->jatuh_tempo !== null && now()->greaterThan($this->jatuh_tempo);
     }
+
+    /**
+     * Potret tagihan untuk data_lama/data_baru di log_aktivitas.
+     *
+     * @return array<string, mixed>
+     */
+    public function dataAudit(): array
+    {
+        return [
+            'proyek_id' => $this->proyek_id,
+            'status' => $this->status?->value,
+            'nominal_proyek' => $this->nominal_proyek,
+            'persen_biaya_klien' => $this->persen_biaya_klien,
+            'biaya_klien' => $this->biaya_klien,
+            'persen_biaya_freelancer' => $this->persen_biaya_freelancer,
+            'biaya_freelancer' => $this->biaya_freelancer,
+            'total' => $this->total,
+            'jatuh_tempo' => $this->jatuh_tempo?->toISOString(),
+            'waktu_bayar' => $this->waktu_bayar?->toISOString(),
+            'waktu_lepas' => $this->waktu_lepas?->toISOString(),
+            'waktu_kembali' => $this->waktu_kembali?->toISOString(),
+            'waktu_batal' => $this->waktu_batal?->toISOString(),
+        ];
+    }
 }

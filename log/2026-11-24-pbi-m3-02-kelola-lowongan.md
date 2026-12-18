@@ -159,3 +159,7 @@ Implementasi **PBI-M3-02 (KE-16)** mencakup:
   - PIC Dawai (`feat/dawai`) melakukan commit lokal berformat:
     `KE-16 feat(lowongan): implementasi kelola lowongan terbit dan penggandaan draf`
   - Menunggu instruksi/nomor tiket resmi untuk PBI-M3-04 sebelum membuka Pull Request ke branch `develop`.
+
+### Rekonsiliasi 18 Desember 2026
+
+Tipe galat formulir mencakup pesan dari server untuk lowongan. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

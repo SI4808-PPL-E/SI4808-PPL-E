@@ -184,3 +184,7 @@ Lihat [spesifikasi integrasi teknis](00-integrasi.md): matriks PBI, data bersama
 | Uji bersama | Lowongan aktif/draf, edit setelah pelamar, larangan hapus terkait proyek | Dimas, Galih |
 
 Status dan signature mengikuti dokumen induk; hubungan di tabel bukan bukti persetujuan atau tes bersama.
+
+### Catatan integrasi lokal
+
+Halaman Lowongan Tersimpan memakai ringkasan kuota yang sama dengan pengiriman lamaran. Jika tingkat belum ditetapkan, halaman tidak menampilkan angka kuota pengganti.

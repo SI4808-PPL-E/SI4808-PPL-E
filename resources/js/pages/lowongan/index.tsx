@@ -218,8 +218,8 @@ export default function IndexLowongan({
         return 'Anggaran didiskusikan';
     };
 
-    const applyFilters = (newParams: Record<string, unknown> = {}) => {
-        const params: Record<string, unknown> = {
+    const applyFilters = (newParams: NonNullable<IndexProps['filters']> = {}) => {
+        const params: NonNullable<IndexProps['filters']> = {
             q: searchQuery || undefined,
             mode: selectedMode || undefined,
             kategori_id: selectedKategori || undefined,

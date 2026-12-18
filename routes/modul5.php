@@ -38,6 +38,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/', [SubmissionController::class, 'store'])->middleware('role:Freelancer')->name('store');
             Route::get('{submission}/unduh', [SubmissionController::class, 'download'])->middleware('role:Klien,Freelancer')->name('download');
             Route::post('{submission}/perbaikan', [SubmissionController::class, 'mintaPerbaikan'])->middleware('role:Klien')->name('perbaikan');
+            Route::post('{submission}/terima', [SubmissionController::class, 'terima'])->middleware('role:Klien')->name('terima');
         });
 
     // PBI-M5-03: Diskusi proyek berulir (UC-25).

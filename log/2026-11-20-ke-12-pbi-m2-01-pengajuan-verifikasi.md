@@ -92,3 +92,7 @@ Menambahkan alur pengajuan dan pembatalan verifikasi untuk Freelancer (PBI-M2-01
 
 - **Batasan yang diketahui**: PostgreSQL 16+ tidak diverifikasi sesuai izin PM; suite dijalankan dengan GD pada konfigurasi sementara. UAT/review anggota lain belum dilakukan.
 - **Tindak lanjut / PIC / target**: Galih melakukan UAT/review; anggota tim melakukan push dan PR `[KE-12] PBI-M2-01: Pengajuan dan Pembatalan Verifikasi Dokumen` ke `develop`. PIC terkait dapat menjalankan migrasi PostgreSQL kemudian.
+
+### Rekonsiliasi 18 Desember 2026
+
+Tipe galat dokumen memuat indeks berkas yang ditolak. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

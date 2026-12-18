@@ -179,6 +179,8 @@ class DiskusiProyekService
                 ]);
             }
 
+            $induk = $lockedProyek->pesans()->withTrashed()->findOrFail($induk->getKey());
+
             if ($induk->isReply()) {
                 throw ValidationException::withMessages([
                     'parent_id' => 'Balasan hanya diperbolehkan pada pesan tingkat atas (satu tingkat).',
@@ -222,6 +224,8 @@ class DiskusiProyekService
                 ]);
             }
 
+            $pesan = $lockedProyek->pesans()->findOrFail($pesan->getKey());
+
             // Hanya kolom pesan yang disunting; tidak ada kode lain yang
             // menyentuh updated_at pesan aktif.
             $pesan->update(['pesan' => $data['pesan']]);
@@ -251,6 +255,7 @@ class DiskusiProyekService
                 ]);
             }
 
+            $pesan = $lockedProyek->pesans()->findOrFail($pesan->getKey());
             $this->logAktivitasService->catat(
                 userId: $userId,
                 aksi: 'HAPUS_PESAN_DISKUSI',

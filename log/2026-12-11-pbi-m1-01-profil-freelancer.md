@@ -114,3 +114,7 @@ Verifikasi ulang setelah resolusi konflik PR #41:
 
 - **Batasan yang diketahui**: verifikasi migrasi PostgreSQL 16+ belum dilakukan; tes memerlukan GD yang dimuat dari konfigurasi sementara karena ekstensi tidak aktif secara default. Review/UAT Galih belum dilakukan.
 - **Tindak lanjut / PIC / target**: Galih melakukan review dan UAT; anggota tim mendorong branch dan membuka PR ke `develop`; demonstrasi pada Sprint Review. PostgreSQL dapat diverifikasi oleh PIC terkait kemudian. Laporan Slack dikirim setelah pemeriksaan akhir.
+
+### Rekonsiliasi 18 Desember 2026
+
+Profil organisasi dan akun memakai satu transaksi. Foto lama masuk antrean penghapusan setelah perubahan berhasil. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

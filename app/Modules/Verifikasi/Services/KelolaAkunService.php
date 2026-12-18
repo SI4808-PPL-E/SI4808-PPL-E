@@ -57,6 +57,10 @@ class KelolaAkunService
     public function ubahStatus(User $admin, User $target, StatusAkun $status, ?string $alasan): User
     {
         return DB::transaction(function () use ($admin, $target, $status, $alasan): User {
+            // Lock the active admins in the same order before locking the target.
+            $adminAktif = $status === StatusAkun::NONAKTIF && $target->role === Role::ADMIN
+                ? $this->jumlahAdminAktifTerkunci()
+                : null;
             $target = User::query()->whereKey($target->getKey())->lockForUpdate()->firstOrFail();
 
             if ($status === StatusAkun::NONAKTIF) {
@@ -66,7 +70,7 @@ class KelolaAkunService
                     ]);
                 }
 
-                if ($target->role === Role::ADMIN && $this->jumlahAdminAktif() <= 1) {
+                if ($adminAktif !== null && $adminAktif <= 1) {
                     throw ValidationException::withMessages([
                         'status' => 'Admin terakhir tidak dapat dinonaktifkan.',
                     ]);
@@ -96,12 +100,14 @@ class KelolaAkunService
         });
     }
 
-    private function jumlahAdminAktif(): int
+    private function jumlahAdminAktifTerkunci(): int
     {
         return User::query()
             ->where('role', Role::ADMIN)
             ->where('status', StatusAkun::AKTIF)
+            ->orderBy('id')
             ->lockForUpdate()
+            ->get(['id'])
             ->count();
     }
 }
