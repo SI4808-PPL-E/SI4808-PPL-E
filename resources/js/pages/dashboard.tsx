@@ -36,6 +36,7 @@ interface FreelancerMyStats {
 
 interface FreelancerSummary {
     status_verifikasi: string;
+    is_terverifikasi?: boolean;
     total_bulan_pengalaman: number;
     tingkat_pengalaman: string;
     pendidikan_count: number;
@@ -248,7 +249,7 @@ function FreelancerDashboardView({
 
     const tingkatPengalaman = summary?.tingkat_pengalaman ?? 'Pemula';
     const statusVerifikasi = summary?.status_verifikasi ?? 'Belum Terverifikasi';
-    const isTerverifikasi = statusVerifikasi.toLowerCase().includes('terverifikasi') && !statusVerifikasi.toLowerCase().includes('belum');
+    const isTerverifikasi = Boolean(summary?.is_terverifikasi);
     const isMenungguVerifikasi = statusVerifikasi.toLowerCase().includes('menunggu') || statusVerifikasi.toLowerCase().includes('proses');
 
     const kelengkapanProfil = summary?.kelengkapan_profil ?? 0;
