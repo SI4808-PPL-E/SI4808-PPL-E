@@ -21,14 +21,6 @@ use Throwable;
 
 class VerifikasiService
 {
-    /**
-     * Nilai status_verifikasi profil yang dianggap sudah terverifikasi
-     * (selaras dengan STATUS_VERIFIKASI_DITERIMA pada Modul 4).
-     *
-     * @var list<string>
-     */
-    private const STATUS_TERVERIFIKASI = ['Approved', 'Verified', 'Terverifikasi'];
-
     private const LABEL_JALUR = [
         'akademik' => 'Jalur Akademik',
         'profesional' => 'Jalur Profesional Mandiri',
@@ -152,7 +144,7 @@ class VerifikasiService
                     ]);
                 }
 
-                if (in_array($profile->status_verifikasi, self::STATUS_TERVERIFIKASI, true)) {
+                if ($profile->isTerverifikasi()) {
                     throw ValidationException::withMessages([
                         'jalur' => 'Profil Anda sudah terverifikasi dan tidak perlu mengajukan ulang.',
                     ]);
@@ -288,7 +280,7 @@ class VerifikasiService
 
     private function bisaMengajukan(FreelancerProfile $profile): bool
     {
-        if (in_array($profile->status_verifikasi, self::STATUS_TERVERIFIKASI, true)) {
+        if ($profile->isTerverifikasi()) {
             return false;
         }
 

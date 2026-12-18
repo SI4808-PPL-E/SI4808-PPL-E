@@ -135,7 +135,7 @@ Status: Full CRUD
 ## PBI-M4-02 Pengelolaan Undangan Lowongan (*Invite to Job*) (UC-39) - Aktor: Klien & Freelancer *(Perluasan Sprint 2)*
 
 ### Alur Klien — Kirim, Pantau, Ubah, dan Batalkan Undangan (`/undangan-lowongan` atau tab di `/pelamar`):
-- **Prakondisi**: Pengguna berperan **Klien** dan memiliki minimal satu lowongan berstatus `aktif`. Target adalah Freelancer dengan `users.status = Aktif` dan `freelancer_profiles.status_verifikasi` terverifikasi.
+- **Prakondisi**: Pengguna berperan **Klien** dan memiliki minimal satu lowongan berstatus `aktif`. Target adalah Freelancer dengan `users.status = Aktif` dan `freelancer_profiles.status_verifikasi` terverifikasi. Nilai status verifikasi yang diterima untuk kompatibilitas data adalah `Approved`, `Verified`, dan `Terverifikasi`; semua alur Modul 4 menggunakan daftar nilai yang sama dengan pencarian talenta.
 - **Create (Kirim Undangan)**:
   - Dapat dipicu dari halaman Profil Publik Freelancer (`/profil/freelancer/{user}`) maupun dari kartu talenta/shortlist hasil `PBI-M3-04` (Dawai).
   - Klien memilih salah satu lowongan `aktif` miliknya dan menulis pesan undangan (`pesan`, wajib, maks. 1000 karakter).
@@ -143,6 +143,7 @@ Status: Full CRUD
     - Tolak jika lowongan bukan milik Klien tersebut atau statusnya bukan `aktif`.
     - Tolak jika Freelancer sudah pernah melamar pada lowongan tersebut (`lamaran` sudah ada dengan status selain `Ditarik`).
     - Tolak duplikasi undangan aktif: hanya boleh ada 1 undangan berstatus `Menunggu` untuk pasangan `(lowongan_id, freelancer_profile_id)`.
+    - Jika pengiriman ditolak karena lamaran atau undangan aktif sebelumnya, tampilkan alasannya pada pilihan lowongan.
   - Simpan record dengan status awal `Menunggu` dan catat di `log_aktivitas`.
 - **Read (Pantau Undangan Terkirim)**:
   - Klien melihat daftar seluruh undangan yang pernah dikirim, difilter berdasarkan lowongan atau status (`Menunggu`, `Diterima`, `Ditolak`, `Dibatalkan`), lengkap dengan tautan profil Freelancer, judul lowongan, pesan, waktu kirim, dan status respons.
@@ -154,6 +155,7 @@ Status: Full CRUD
 
 ### Alur Freelancer — Lihat dan Respons Undangan Masuk (`/undangan` atau tab di `/lamaran`):
 - **Read (Daftar Undangan Masuk)**:
+  - Freelancer terverifikasi dapat membuka daftar melalui menu **Peluang → Undangan** atau rute `/undangan`.
   - Freelancer terverifikasi melihat daftar undangan lowongan yang ditujukan kepadanya (status `Menunggu`, `Diterima`, `Ditolak`, `Dibatalkan`), menampilkan nama Klien/organisasi, judul & mode lowongan, anggaran/tenggat, pesan dari Klien, serta status lowongan (jika lowongan asal sudah ditutup/dibatalkan oleh Klien, tandai `Lowongan tidak aktif` dan nonaktifkan tombol Terima).
 - **Update (Terima atau Tolak Undangan)**:
   - **Terima Undangan**:

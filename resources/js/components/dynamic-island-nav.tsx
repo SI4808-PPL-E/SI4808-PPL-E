@@ -70,7 +70,7 @@ function describeDonutWedge(cx: number, cy: number, innerR: number, outerR: numb
     ].join(' ');
 }
 
-export default function DynamicIslandNav({ userName, hasFoto, bookmarkCount, lamaranCount, proyekAktifCount }: DynamicIslandNavProps) {
+export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, bookmarkCount, lamaranCount, proyekAktifCount }: DynamicIslandNavProps) {
     const page = usePage();
     const currentPath = page.url.split('?')[0];
     const pageProps = page.props as {
@@ -307,9 +307,9 @@ export default function DynamicIslandNav({ userName, hasFoto, bookmarkCount, lam
               {
                   id: 'peluang',
                   label: 'Peluang',
-                  sublabel: peluangTotal > 0 ? `${peluangTotal} item` : '3 menu',
+                  sublabel: peluangTotal > 0 ? `${peluangTotal} item` : `${isTerverifikasi ? 4 : 3} menu`,
                   icon: 'search',
-                  match: (p) => p.startsWith('/lowongan') || p.startsWith('/lamaran'),
+                  match: (p) => p.startsWith('/lowongan') || p.startsWith('/lamaran') || p.startsWith('/undangan'),
                   children: [
                       {
                           id: 'lowongan',
@@ -334,6 +334,17 @@ export default function DynamicIslandNav({ userName, hasFoto, bookmarkCount, lam
                           icon: 'description',
                           match: (p) => p.startsWith('/lamaran'),
                       },
+                      ...(isTerverifikasi
+                          ? [
+                                {
+                                    id: 'undangan',
+                                    label: 'Undangan',
+                                    href: '/undangan',
+                                    icon: 'mail',
+                                    match: (p: string) => p.startsWith('/undangan'),
+                                },
+                            ]
+                          : []),
                   ],
               },
               {

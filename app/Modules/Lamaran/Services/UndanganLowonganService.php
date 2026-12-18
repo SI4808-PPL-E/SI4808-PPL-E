@@ -41,7 +41,7 @@ class UndanganLowonganService
 
         $profile = FreelancerProfile::query()
             ->where('user_id', $user->getKey())
-            ->where('status_verifikasi', 'Terverifikasi')
+            ->whereIn('status_verifikasi', FreelancerProfile::STATUS_VERIFIKASI_DITERIMA)
             ->first();
 
         if ($profile === null) {
@@ -123,7 +123,7 @@ class UndanganLowonganService
                 if (
                     $freelancer === null
                     || ! $freelancer->user?->isFreelancer()
-                    || $freelancer->status_verifikasi !== 'Terverifikasi'
+                    || ! $freelancer->isTerverifikasi()
                     || $freelancer->user?->status !== StatusAkun::AKTIF
                 ) {
                     throw ValidationException::withMessages([
@@ -139,7 +139,7 @@ class UndanganLowonganService
 
                 if ($sudahMelamar) {
                     throw ValidationException::withMessages([
-                        'freelancer_profile_id' => 'Freelancer sudah memiliki lamaran aktif pada lowongan ini.',
+                        'lowongan_id' => 'Freelancer sudah pernah melamar pada lowongan ini dan lamarannya belum ditarik.',
                     ]);
                 }
 
@@ -151,7 +151,7 @@ class UndanganLowonganService
 
                 if ($undanganMenunggu) {
                     throw ValidationException::withMessages([
-                        'freelancer_profile_id' => 'Undangan yang masih menunggu sudah dikirim untuk lowongan ini.',
+                        'lowongan_id' => 'Undangan yang masih menunggu sudah dikirim untuk lowongan ini.',
                     ]);
                 }
 
@@ -178,7 +178,7 @@ class UndanganLowonganService
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
-                'freelancer_profile_id' => 'Undangan yang masih menunggu sudah dikirim untuk lowongan ini.',
+                'lowongan_id' => 'Undangan yang masih menunggu sudah dikirim untuk lowongan ini.',
             ]);
         }
     }

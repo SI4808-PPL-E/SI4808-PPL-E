@@ -20,13 +20,6 @@ use Illuminate\Support\Facades\Schema;
 
 class TalentaService
 {
-    /**
-     * Nilai status_verifikasi yang dianggap terverifikasi (selaras dengan M2 & M4).
-     *
-     * @var list<string>
-     */
-    public const STATUS_VERIFIKASI_DITERIMA = ['Approved', 'Verified', 'Terverifikasi'];
-
     private const FILTER_KEY_QUERY = 'q';
 
     private const FILTER_KEY_TINGKAT = 'tingkat';
@@ -146,7 +139,7 @@ class TalentaService
             $profile = $item->freelancerProfile;
             $user = $profile?->user;
             $isAkunAktif = $user !== null && $user->status === StatusAkun::AKTIF;
-            $isTerverifikasi = $profile !== null && in_array($profile->status_verifikasi, self::STATUS_VERIFIKASI_DITERIMA, true);
+            $isTerverifikasi = $profile?->isTerverifikasi() ?? false;
 
             $ratingInfo = ($profile && isset($ratingMap[$profile->user_id]))
                 ? $ratingMap[$profile->user_id]
@@ -330,7 +323,7 @@ class TalentaService
             ->with($eagerLoads)
             ->join('users', 'freelancer_profiles.user_id', '=', 'users.id')
             ->where('users.status', StatusAkun::AKTIF->value)
-            ->whereIn('freelancer_profiles.status_verifikasi', self::STATUS_VERIFIKASI_DITERIMA);
+            ->whereIn('freelancer_profiles.status_verifikasi', FreelancerProfile::STATUS_VERIFIKASI_DITERIMA);
 
         if ($hasUlasanTable) {
             $query->leftJoinSub($this->buildRatingAggregateQuery(), 'rating_stats', 'users.id', '=', 'rating_stats.penerima_id')

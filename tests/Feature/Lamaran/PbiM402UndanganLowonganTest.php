@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Lamaran;
 
 use App\Models\User;
+use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lamaran\Enums\StatusUndanganLowongan;
+use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Lamaran\Models\UndanganLowongan;
 use App\Modules\Lamaran\Services\UndanganLowonganService;
 use App\Modules\Profil\Models\FreelancerProfile;
@@ -88,6 +90,8 @@ class PbiM402UndanganLowonganTest extends TestCase
 
     public function test_client_can_open_invitation_form_from_verified_public_profile(): void
     {
+        $this->freelancerProfile->update(['status_verifikasi' => 'Approved']);
+
         $this->actingAs($this->klienUser)
             ->get(route('lamaran.undangan.buat', $this->freelancerUser))
             ->assertOk()
@@ -100,6 +104,8 @@ class PbiM402UndanganLowonganTest extends TestCase
 
     public function test_client_can_send_invitation_from_the_profile_entry_point(): void
     {
+        $this->freelancerProfile->update(['status_verifikasi' => 'Approved']);
+
         $this->actingAs($this->klienUser)
             ->post(route('lamaran.undangan.store'), [
                 'lowongan_id' => $this->lowonganId,
@@ -116,8 +122,38 @@ class PbiM402UndanganLowonganTest extends TestCase
         ]);
     }
 
+    public function test_client_sees_application_conflict_on_the_selected_job(): void
+    {
+        Lamaran::create([
+            'lowongan_id' => $this->lowonganId,
+            'freelancer_profile_id' => $this->freelancerProfile->getKey(),
+            'proposal' => 'Proposal sebelumnya.',
+            'penawaran_harga' => '250000.00',
+            'estimasi_hari' => 7,
+            'status' => StatusLamaran::REJECTED,
+        ]);
+
+        $this->actingAs($this->klienUser)
+            ->from(route('lamaran.undangan.buat', $this->freelancerUser))
+            ->post(route('lamaran.undangan.store'), [
+                'lowongan_id' => $this->lowonganId,
+                'freelancer_profile_id' => $this->freelancerProfile->getKey(),
+                'pesan' => 'Mari berdiskusi mengenai lowongan ini.',
+            ])
+            ->assertRedirect(route('lamaran.undangan.buat', $this->freelancerUser))
+            ->assertSessionHasErrors([
+                'lowongan_id' => 'Freelancer sudah pernah melamar pada lowongan ini dan lamarannya belum ditarik.',
+            ]);
+
+        $this->assertDatabaseMissing('undangan_lowongan', [
+            'lowongan_id' => $this->lowonganId,
+            'freelancer_profile_id' => $this->freelancerProfile->getKey(),
+        ]);
+    }
+
     public function test_invited_freelancer_can_accept_and_is_redirected_to_the_standard_application_form(): void
     {
+        $this->freelancerProfile->update(['status_verifikasi' => 'Approved']);
         $undangan = $this->createInvitation();
 
         $this->actingAs($this->freelancerUser)
