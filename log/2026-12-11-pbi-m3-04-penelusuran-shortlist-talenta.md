@@ -1,10 +1,10 @@
 # Log Perubahan PBI
 
-- **Tanggal**: 2026-12-11
+- **Tanggal**: 2026-12-11 (pembaruan catatan UI dual-mode: 2026-12-14)
 - **Penulis (PIC)**: Ardhyarino Dawai Farabi
 - **Kode PBI / UC**: PBI-M3-04 (Penelusuran dan Penyimpanan Talenta / Shortlist oleh Klien)
 - **Branch**: feat/dawai
-- **Prefix Tiket Jira**: TBD *(Perluasan Sprint 2 — dilarang commit/PR sebelum nomor tiket resmi KE-XX diterbitkan PM)*
+- **Prefix Tiket Jira**: KE-30  
 
 ---
 
@@ -116,5 +116,9 @@ Implementasi **PBI-M3-04** mencakup:
 
 ## 8. Batasan dan Tindak Lanjut
 
-- **Batasan yang diketahui**: Nomor tiket Jira untuk `PBI-M3-04` masih berstatus `TBD`. Sesuai aturan proyek, tidak dilakukan commit atau pembuatan PR untuk PBI-M3-04 sebelum nomor tiket resmi `KE-XX` diterbitkan oleh PM.
-- **Tindak lanjut / PIC / target**: Menunggu nomor tiket resmi `KE-XX` dari PM sebelum melakukan commit di branch `feat/dawai` dan membuka PR ke `develop`.
+## 9. Revisi UI Dual-Mode (Arctic Blue & Graphite)
+- **Lingkup**: Halaman Modul 3 (`resources/js/pages/lowongan/*` dan `resources/js/pages/talenta/*`) serta shell `JobMateProyekShell` (`themeVariant="arctic"`).
+- **Token Light Mode (Arctic Blue)**: Canvas `bg-[#EBF4FA]` / `bg-[#F2F7FB]`, Card `bg-white border border-[#D6E6F2] rounded-2xl`, Text utama `text-[#0F172A]`, sekunder `text-[#475569]`, CTA `bg-[#0284C7] hover:bg-[#0369A1] text-white`.
+- **Token Dark Mode (Graphite)**: Canvas `dark:bg-[#060B19]`, Card `dark:bg-[#0C1427]/85 dark:border-slate-800/80`, Text utama `dark:text-slate-100`, sekunder `dark:text-slate-400`, CTA `dark:bg-[#0EA5E9] dark:hover:bg-[#38BDF8] dark:text-slate-950`.
+- **Integrasi**: State tema Modul 3 disimpan pada `localStorage` key `jobmate-m3-theme` dan sinkron dengan class `dark` pada `document.documentElement` tanpa mengubah modul di luar Modul 3.
+- **Validasi**: `npm run build` sukses tanpa mengubah backend PHP, route, maupun logika fitur.
