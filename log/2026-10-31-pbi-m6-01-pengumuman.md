@@ -92,3 +92,7 @@ Implementasi **Pengelolaan Pengumuman (PBI-M6-01)** untuk Admin:
 - **Tindak lanjut / PIC / target**:
   - Penyesuaian `banner_url` di dashboard — M. Rafsanzani — sebelum Sprint Review 1.
   - Menjalankan seluruh suite test, `npm run build`, dan Pint sebelum merge — I Gede Satriya — sebelum PR di-approve.
+
+### Rekonsiliasi 18 Desember 2026
+
+Lampiran lama dipertahankan saat transaksi gagal. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

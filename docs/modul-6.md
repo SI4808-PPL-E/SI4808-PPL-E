@@ -281,3 +281,7 @@ Lihat [spesifikasi integrasi teknis](00-integrasi.md): matriks PBI, data bersama
 | Uji bersama | Registrasi-dompet, setoran-aktivasi, selesai-pelepasan, refund dan rating | Rafsan, Dimas, Galih |
 
 Status dan signature mengikuti dokumen induk; hubungan di tabel bukan bukti persetujuan atau tes bersama.
+
+### Catatan integrasi lokal
+
+Penggantian dan penghapusan lampiran pengumuman memakai antrean penghapusan berkas privat setelah transaksi berhasil. Jika transaksi gagal, lampiran sebelumnya tetap tersedia.
