@@ -363,6 +363,29 @@ class PengaturanSistemTest extends TestCase
         $this->assertDatabaseCount('keahlian', 1);
     }
 
+    public function test_nama_master_skill_normalisasi_spasi_dan_tidak_membedakan_huruf_besar_kecil(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.konfigurasi.keahlian.store'), [
+                'nama' => '  Product   Design  ',
+                'aktif' => true,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('keahlian', ['nama' => 'Product Design']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.konfigurasi.keahlian.store'), [
+                'nama' => 'product design',
+                'aktif' => true,
+            ])
+            ->assertSessionHasErrors('nama');
+
+        $this->assertDatabaseCount('keahlian', 1);
+    }
+
     public function test_admin_dapat_memperbarui_nilai_dan_audit_menyimpan_nilai_lama_baru(): void
     {
         $this->seedPengaturan();
