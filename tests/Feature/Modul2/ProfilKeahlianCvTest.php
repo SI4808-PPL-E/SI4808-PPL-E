@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -101,6 +102,42 @@ class ProfilKeahlianCvTest extends TestCase
 
         $this->assertSame([$backend->id, $frontend->id], $selectedIds);
         $this->assertDatabaseCount('freelancer_keahlian', 2);
+    }
+
+    public function test_service_menolak_skill_lebih_dari_lima_belas_tanpa_mengubah_profil(): void
+    {
+        [$freelancer, $profile] = $this->freelancer();
+        $skillIds = collect(range(1, 16))
+            ->map(fn (int $number): Keahlian => Keahlian::query()->create(['nama' => "Skill {$number}"]))
+            ->pluck('id')
+            ->all();
+
+        try {
+            app(ProfilKeahlianCvService::class)->perbaruiKeahlian($freelancer, $profile, $skillIds);
+            $this->fail('Service seharusnya menolak lebih dari 15 skill.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('keahlian_ids', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('freelancer_keahlian', 0);
+        $this->assertDatabaseCount('log_aktivitas', 0);
+    }
+
+    public function test_service_menolak_id_skill_tidak_valid_sebelum_mengubah_profil(): void
+    {
+        [$freelancer, $profile] = $this->freelancer();
+
+        foreach ([[0], [-1], ['invalid'], [999999999999999999999999]] as $invalidIds) {
+            try {
+                app(ProfilKeahlianCvService::class)->perbaruiKeahlian($freelancer, $profile, $invalidIds);
+                $this->fail('Service seharusnya menolak ID skill tidak valid.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('keahlian_ids', $exception->errors());
+            }
+        }
+
+        $this->assertDatabaseCount('freelancer_keahlian', 0);
+        $this->assertDatabaseCount('log_aktivitas', 0);
     }
 
     public function test_hal_skill_dan_cv_menampilkan_state_kosong(): void

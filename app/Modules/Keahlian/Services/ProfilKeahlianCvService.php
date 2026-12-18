@@ -69,8 +69,28 @@ class ProfilKeahlianCvService
      */
     public function perbaruiKeahlian(User $freelancer, FreelancerProfile $profile, array $keahlianIds): void
     {
-        $keahlianIds = array_map('intval', $keahlianIds);
-        $keahlianIds = array_values(array_unique($keahlianIds));
+        $validatedIds = [];
+        foreach ($keahlianIds as $keahlianId) {
+            $id = is_int($keahlianId) || is_string($keahlianId)
+                ? filter_var($keahlianId, FILTER_VALIDATE_INT)
+                : false;
+
+            if ($id === false || $id < 1) {
+                throw ValidationException::withMessages([
+                    'keahlian_ids' => 'Setiap skill harus memiliki ID yang valid.',
+                ]);
+            }
+
+            $validatedIds[] = $id;
+        }
+
+        $keahlianIds = array_values(array_unique($validatedIds));
+        if (count($keahlianIds) > 15) {
+            throw ValidationException::withMessages([
+                'keahlian_ids' => 'Maksimal 15 skill dapat dipilih.',
+            ]);
+        }
+
         sort($keahlianIds);
 
         DB::transaction(function () use ($freelancer, $profile, $keahlianIds): void {
