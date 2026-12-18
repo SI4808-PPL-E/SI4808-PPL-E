@@ -15,6 +15,7 @@ interface FreelancerProfileData {
     bio: string | null;
     foto_path: string | null;
     status_verifikasi: string;
+    is_terverifikasi?: boolean;
     total_bulan_pengalaman: number;
     tingkat_pengalaman: string | null;
 }
@@ -146,8 +147,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
         _method: 'post',
     });
 
-    const isTerverifikasi =
-        profile.status_verifikasi.toLowerCase().includes('terverifikasi') && !profile.status_verifikasi.toLowerCase().includes('belum');
+    const isTerverifikasi = Boolean(profile.is_terverifikasi);
     const isMenunggu = profile.status_verifikasi.toLowerCase().includes('menunggu') || profile.status_verifikasi.toLowerCase().includes('proses');
 
     const tingkatLabel = profile.tingkat_pengalaman ?? 'Belum Ditetapkan';
@@ -389,7 +389,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
             />
 
             <main className="mx-auto max-w-[1280px] px-5 pt-10 pb-16 sm:px-8 sm:pt-12 lg:pr-12 lg:pl-16">
-                <ProfilSubnav active="edit" userId={profile.user_id} statusVerifikasi={profile.status_verifikasi} />
+                <ProfilSubnav active="edit" userId={profile.user_id} isTerverifikasi={isTerverifikasi} />
                 <div className="overflow-hidden rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)]">
                     {/* Upwork-Style Profile Header Strip */}
                     <header className="flex flex-col justify-between gap-6 border-b border-[var(--fp-line)] p-6 sm:p-8 md:flex-row md:items-center">

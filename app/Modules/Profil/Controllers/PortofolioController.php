@@ -46,6 +46,7 @@ class PortofolioController extends Controller
                 'bio' => $profile->bio,
                 'foto_path' => $profile->foto_path,
                 'status_verifikasi' => $profile->status_verifikasi,
+                'is_terverifikasi' => $profile->isTerverifikasi(),
                 'total_bulan_pengalaman' => $profile->total_bulan_pengalaman,
                 'tingkat_pengalaman' => $profile->tingkatPengalaman?->nama ?? null,
             ],

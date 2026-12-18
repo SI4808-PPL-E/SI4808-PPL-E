@@ -399,4 +399,62 @@ class FreelancerProfileTest extends TestCase
 
         $response->assertSessionHasErrors(['foto']);
     }
+
+    /**
+     * @return array<string, array{status: string, expected: bool}>
+     */
+    public static function profileVerificationStatusProvider(): array
+    {
+        return [
+            'approved' => ['status' => 'Approved', 'expected' => true],
+            'verified' => ['status' => 'Verified', 'expected' => true],
+            'terverifikasi' => ['status' => 'Terverifikasi', 'expected' => true],
+            'belum terverifikasi' => ['status' => 'Belum Terverifikasi', 'expected' => false],
+            'menunggu' => ['status' => 'Menunggu', 'expected' => false],
+            'rejected' => ['status' => 'Rejected', 'expected' => false],
+        ];
+    }
+
+    #[DataProvider('profileVerificationStatusProvider')]
+    public function test_profile_pages_expose_canonical_is_terverifikasi_boolean(string $status, bool $expected): void
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+        FreelancerProfile::create([
+            'user_id' => $user->id,
+            'status_verifikasi' => $status,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('freelancer-profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/edit')
+                ->where('profile.status_verifikasi', $status)
+                ->where('profile.is_terverifikasi', $expected)
+            );
+
+        $this->actingAs($user)
+            ->get(route('freelancer-profile.pendidikan-pengalaman'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/pendidikan-pengalaman')
+                ->where('profile.is_terverifikasi', $expected)
+            );
+
+        $this->actingAs($user)
+            ->get(route('portofolio.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/portofolio')
+                ->where('profile.is_terverifikasi', $expected)
+            );
+
+        $this->actingAs($user)
+            ->get(route('freelancer-profile.show', $user))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/show')
+                ->where('freelancer.is_terverifikasi', $expected)
+            );
+    }
 }
