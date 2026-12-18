@@ -38,7 +38,10 @@ class AnalitikService
         $lowongan = $this->lowonganQuery($awal, $akhir, $modeLowongan);
         $lamaran = $this->lamaranQuery($awal, $akhir, $modeLowongan);
         $proyek = $this->proyekQuery($awal, $akhir, $modeLowongan);
-        $funnel = $this->funnelLamaran($awal, $akhir, $modeLowongan);
+        $statusLowongan = $this->jumlahPerStatus(clone $lowongan, 'lowongan.status');
+        $statusLamaran = $this->jumlahPerStatus(clone $lamaran, 'lamaran.status');
+        $statusProyek = $this->jumlahPerStatus(clone $proyek, 'proyek.status');
+        $funnel = $this->funnelLamaran($awal, $akhir, $modeLowongan, $lamaran, $statusLamaran);
 
         return [
             'periode' => [
@@ -52,16 +55,16 @@ class AnalitikService
                 'pendaftar' => (clone $pendaftar)->count(),
                 'hasil_verifikasi' => $this->jumlahPerStatus(clone $verifikasi, 'pengajuan_verifikasi.status'),
                 'lowongan' => [
-                    'total' => (clone $lowongan)->count(),
-                    'status' => $this->jumlahPerStatus(clone $lowongan, 'lowongan.status'),
+                    'total' => array_sum($statusLowongan),
+                    'status' => $statusLowongan,
                 ],
                 'lamaran' => [
-                    'total' => (clone $lamaran)->count(),
-                    'status' => $this->jumlahPerStatus(clone $lamaran, 'lamaran.status'),
+                    'total' => array_sum($statusLamaran),
+                    'status' => $statusLamaran,
                 ],
                 'proyek' => [
-                    'total' => (clone $proyek)->count(),
-                    'status' => $this->jumlahPerStatus(clone $proyek, 'proyek.status'),
+                    'total' => array_sum($statusProyek),
+                    'status' => $statusProyek,
                 ],
             ],
             'funnel' => $funnel,
@@ -238,24 +241,31 @@ class AnalitikService
     private function funnelLamaran(
         CarbonImmutable $dari,
         CarbonImmutable $sampai,
-        ?string $modeLowongan
+        ?string $modeLowongan,
+        Builder $lamaran,
+        array $statusLamaran,
     ): array {
-        $lamaran = $this->lamaranQuery($dari, $sampai, $modeLowongan);
-        $totalLamaran = (clone $lamaran)->count();
         $ditinjau = (clone $lamaran)->whereNotNull('lamaran.waktu_tinjau')->count();
-        $diterima = (clone $lamaran)->where('lamaran.status', 'Accepted')->count();
 
         $proyek = $this->proyekDariCohortQuery($dari, $sampai, $modeLowongan);
-        $terbentuk = (clone $proyek)->count('proyek.id');
-        $mulaiBerjalan = (clone $proyek)->whereNotNull('proyek.tgl_mulai')->count('proyek.id');
-        $selesai = (clone $proyek)->where('proyek.status', 'Selesai')->count('proyek.id');
+        $tahapProyek = (clone $proyek)
+            ->selectRaw('COUNT(*) AS terbentuk, COUNT(proyek.tgl_mulai) AS berjalan, COUNT(CASE WHEN proyek.status = ? THEN 1 END) AS selesai', ['Selesai'])
+            ->first();
         $diulas = (clone $proyek)
             ->join('ulasan', 'ulasan.proyek_id', '=', 'proyek.id')
             ->whereNull('ulasan.deleted_at')
             ->distinct()
             ->count('proyek.id');
 
-        $jumlahTahap = [$totalLamaran, $ditinjau, $diterima, $terbentuk, $mulaiBerjalan, $selesai, $diulas];
+        $jumlahTahap = [
+            array_sum($statusLamaran),
+            $ditinjau,
+            $statusLamaran['Accepted'] ?? 0,
+            (int) $tahapProyek->terbentuk,
+            (int) $tahapProyek->berjalan,
+            (int) $tahapProyek->selesai,
+            $diulas,
+        ];
         $labelTahap = [
             ['lamaran', 'Lamaran masuk'],
             ['ditinjau', 'Lamaran ditinjau'],
