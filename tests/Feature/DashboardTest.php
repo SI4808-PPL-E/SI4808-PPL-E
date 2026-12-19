@@ -17,6 +17,7 @@ use App\Modules\Verifikasi\Models\PengajuanVerifikasi;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -44,6 +45,7 @@ class DashboardTest extends TestCase
             ->component('dashboard')
             ->where('role', 'Freelancer')
             ->where('summary.status_verifikasi', 'Belum Terverifikasi')
+            ->where('summary.is_terverifikasi', false)
             ->where('summary.total_bulan_pengalaman', 18)
         );
     }
@@ -182,5 +184,44 @@ class DashboardTest extends TestCase
             ->where('summary.escrow_perputaran_total', 0)
             ->has('summary.antrean_verifikasi', 1)
         );
+    }
+
+    /**
+     * @return array<string, array{status: ?string, expected: bool}>
+     */
+    public static function freelancerVerificationProvider(): array
+    {
+        return [
+            'approved' => ['status' => 'Approved', 'expected' => true],
+            'verified' => ['status' => 'Verified', 'expected' => true],
+            'terverifikasi' => ['status' => 'Terverifikasi', 'expected' => true],
+            'belum terverifikasi' => ['status' => 'Belum Terverifikasi', 'expected' => false],
+            'menunggu' => ['status' => 'Menunggu', 'expected' => false],
+            'rejected' => ['status' => 'Rejected', 'expected' => false],
+            'tanpa profil' => ['status' => null, 'expected' => false],
+        ];
+    }
+
+    #[DataProvider('freelancerVerificationProvider')]
+    public function test_freelancer_dashboard_exposes_canonical_is_terverifikasi_boolean(?string $status, bool $expected): void
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+
+        if ($status !== null) {
+            FreelancerProfile::create([
+                'user_id' => $user->id,
+                'status_verifikasi' => $status,
+                'total_bulan_pengalaman' => 6,
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('dashboard')
+                ->where('summary.status_verifikasi', $status ?? 'Belum Terverifikasi')
+                ->where('summary.is_terverifikasi', $expected)
+            );
     }
 }

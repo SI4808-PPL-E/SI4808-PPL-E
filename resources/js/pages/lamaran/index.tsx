@@ -48,6 +48,11 @@ interface IndexProps {
     status: ApplicationStatus | '';
     statistik: ApplicationSummary;
     quota: QuotaSummary;
+    freelancer?: {
+        status_verifikasi: string;
+        is_terverifikasi: boolean;
+        has_foto?: boolean;
+    };
 }
 
 const activeStatuses: ApplicationStatus[] = ['Accepted', 'Under Review', 'Dikirim'];
@@ -99,7 +104,7 @@ function formatDate(value: string): string {
     return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' }).format(new Date(value));
 }
 
-export default function IndexLamaran({ lamarans, status, statistik, quota }: IndexProps) {
+export default function IndexLamaran({ lamarans, status, statistik, quota, freelancer }: IndexProps) {
     useFlashToast();
 
     const { auth } = usePage().props as {
@@ -211,9 +216,9 @@ export default function IndexLamaran({ lamarans, status, statistik, quota }: Ind
                 userName={userName}
                 userEmail={userEmail}
                 tingkatPengalaman={quota.tingkat || 'Freelancer'}
-                statusVerifikasi="Aktif"
-                isTerverifikasi={true}
-                hasFoto={false}
+                statusVerifikasi={freelancer?.status_verifikasi ?? 'Belum Terverifikasi'}
+                isTerverifikasi={Boolean(freelancer?.is_terverifikasi)}
+                hasFoto={Boolean(freelancer?.has_foto)}
                 bookmarkCount={0}
                 lamaranCount={statistik.total}
                 proyekAktifCount={0}
