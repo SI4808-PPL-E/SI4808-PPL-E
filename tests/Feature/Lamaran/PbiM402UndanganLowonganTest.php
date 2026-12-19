@@ -265,6 +265,106 @@ class PbiM402UndanganLowonganTest extends TestCase
             ->assertForbidden();
     }
 
+    #[DataProvider('supportedVerificationStatusesProvider')]
+    public function test_invited_freelancer_can_decline_across_supported_verification_statuses(string $status): void
+    {
+        $this->freelancerProfile->update(['status_verifikasi' => $status]);
+        $undangan = $this->createInvitation();
+
+        $this->actingAs($this->freelancerUser->fresh())
+            ->post(route('lamaran.undangan.tolak', $undangan), [
+                'alasan_tolak' => "Ditolak pada status {$status}.",
+            ])
+            ->assertRedirect(route('lamaran.undangan.masuk'));
+
+        $this->assertSame(StatusUndanganLowongan::DITOLAK, $undangan->fresh()->status);
+        $this->assertSame("Ditolak pada status {$status}.", $undangan->fresh()->alasan_tolak);
+    }
+
+    public function test_freelancer_with_revoked_verification_or_inactive_account_cannot_respond_to_invitation(): void
+    {
+        $undangan = $this->createInvitation();
+
+        foreach (['Belum Terverifikasi', 'Menunggu', 'Rejected'] as $status) {
+            $this->freelancerProfile->update(['status_verifikasi' => $status]);
+
+            $this->actingAs($this->freelancerUser->fresh())
+                ->post(route('lamaran.undangan.terima', $undangan))
+                ->assertForbidden();
+
+            $this->actingAs($this->freelancerUser->fresh())
+                ->post(route('lamaran.undangan.tolak', $undangan), ['alasan_tolak' => 'Tidak valid.'])
+                ->assertForbidden();
+        }
+
+        $this->freelancerProfile->update(['status_verifikasi' => 'Approved']);
+        $this->freelancerUser->update(['status' => StatusAkun::NONAKTIF]);
+
+        $this->actingAs($this->freelancerUser->fresh())
+            ->post(route('lamaran.undangan.terima', $undangan))
+            ->assertForbidden();
+
+        $this->assertSame(StatusUndanganLowongan::MENUNGGU, $undangan->fresh()->status);
+    }
+
+    public function test_unrelated_freelancer_and_non_freelancer_cannot_decline_or_accept_invitation(): void
+    {
+        $undangan = $this->createInvitation();
+        $this->post(route('lamaran.undangan.tolak', $undangan))->assertRedirect(route('login'));
+
+        $unrelatedUser = User::factory()->create(['role' => Role::FREELANCER]);
+        $this->createFreelancerProfile($unrelatedUser);
+
+        $this->actingAs($unrelatedUser)
+            ->post(route('lamaran.undangan.tolak', $undangan), ['alasan_tolak' => 'Bukan pemilik.'])
+            ->assertForbidden();
+
+        $this->actingAs($this->klienUser)
+            ->post(route('lamaran.undangan.terima', $undangan))
+            ->assertForbidden();
+
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+        $this->actingAs($admin)
+            ->post(route('lamaran.undangan.tolak', $undangan))
+            ->assertForbidden();
+
+        $this->get(route('lamaran.undangan.terima', $undangan))->assertMethodNotAllowed();
+
+        $this->assertSame(StatusUndanganLowongan::MENUNGGU, $undangan->fresh()->status);
+    }
+
+    /**
+     * @return array<string, array{0: StatusUndanganLowongan}>
+     */
+    public static function nonPendingInvitationStatusesProvider(): array
+    {
+        return [
+            'diterima' => [StatusUndanganLowongan::DITERIMA],
+            'ditolak' => [StatusUndanganLowongan::DITOLAK],
+            'dibatalkan' => [StatusUndanganLowongan::DIBATALKAN],
+        ];
+    }
+
+    #[DataProvider('nonPendingInvitationStatusesProvider')]
+    public function test_non_pending_invitation_cannot_be_accepted_or_declined(StatusUndanganLowongan $status): void
+    {
+        $undangan = $this->createInvitation();
+        $undangan->update([
+            'status' => $status,
+            'waktu_respons' => now(),
+        ]);
+
+        $this->actingAs($this->freelancerUser)
+            ->post(route('lamaran.undangan.terima', $undangan))
+            ->assertForbidden();
+
+        $this->actingAs($this->freelancerUser)
+            ->post(route('lamaran.undangan.tolak', $undangan), ['alasan_tolak' => 'Sudah final.'])
+            ->assertForbidden();
+
+        $this->assertSame($status, $undangan->fresh()->status);
+    }
+
     private function createInvitation(): UndanganLowongan
     {
         return $this->app->make(UndanganLowonganService::class)->kirim(
