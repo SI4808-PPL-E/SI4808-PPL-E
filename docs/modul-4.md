@@ -156,6 +156,7 @@ Status: Full CRUD
 ### Alur Freelancer — Lihat dan Respons Undangan Masuk (`/undangan` atau tab di `/lamaran`):
 - **Read (Daftar Undangan Masuk)**:
   - Freelancer terverifikasi dapat membuka daftar melalui menu **Peluang → Undangan** atau rute `/undangan`.
+  - Visibilitas menu **Undangan** dan lencana terverifikasi di seluruh halaman Freelancer (`Dashboard`, `Profil`, `Lamaran`, serta halaman yang memakai `JobMateProyekShell` dan `DynamicIslandNav`) bersumber dari boolean `is_terverifikasi` yang dihitung backend lewat `FreelancerProfile::isTerverifikasi()` (`Approved`, `Verified`, `Terverifikasi`) dan dibagikan melalui props halaman serta `nav_counts`, tanpa pemeriksaan substring maupun hardcode `true` di frontend.
   - Freelancer terverifikasi melihat daftar undangan lowongan yang ditujukan kepadanya (status `Menunggu`, `Diterima`, `Ditolak`, `Dibatalkan`), menampilkan nama Klien/organisasi, judul & mode lowongan, anggaran/tenggat, pesan dari Klien, serta status lowongan (jika lowongan asal sudah ditutup/dibatalkan oleh Klien, tandai `Lowongan tidak aktif` dan nonaktifkan tombol Terima).
 - **Update (Terima atau Tolak Undangan)**:
   - **Terima Undangan**:
