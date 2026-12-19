@@ -12,9 +12,11 @@ use App\Modules\Lamaran\Models\UndanganLowongan;
 use App\Modules\Lamaran\Services\UndanganLowonganService;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Shared\Enums\Role;
+use App\Modules\Shared\Enums\StatusAkun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PbiM402UndanganLowonganTest extends TestCase
@@ -185,6 +187,82 @@ class PbiM402UndanganLowonganTest extends TestCase
 
         $this->assertSame(StatusUndanganLowongan::DITOLAK, $undangan->fresh()->status);
         $this->assertSame('Saat ini belum tersedia.', $undangan->fresh()->alasan_tolak);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function supportedVerificationStatusesProvider(): array
+    {
+        return [
+            'approved' => ['Approved'],
+            'verified' => ['Verified'],
+            'terverifikasi' => ['Terverifikasi'],
+        ];
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function ineligibleVerificationStatusesProvider(): array
+    {
+        return [
+            'belum terverifikasi' => ['Belum Terverifikasi'],
+            'menunggu' => ['Menunggu'],
+            'pending' => ['Pending'],
+            'rejected' => ['Rejected'],
+            'ditolak' => ['Ditolak'],
+            'dibatalkan' => ['Dibatalkan'],
+        ];
+    }
+
+    #[DataProvider('supportedVerificationStatusesProvider')]
+    public function test_verified_freelancer_can_access_incoming_invitations_across_supported_statuses(string $status): void
+    {
+        $this->freelancerProfile->update(['status_verifikasi' => $status]);
+        $undangan = $this->createInvitation();
+
+        $this->actingAs($this->freelancerUser->fresh())
+            ->get(route('lamaran.undangan.masuk'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('lamaran/undangan/masuk', false)
+                ->has('undangans.data', 1)
+                ->where('undangans.data.0.id', $undangan->getKey()));
+    }
+
+    #[DataProvider('ineligibleVerificationStatusesProvider')]
+    public function test_unverified_freelancer_cannot_access_incoming_invitations(string $status): void
+    {
+        $this->freelancerProfile->update(['status_verifikasi' => $status]);
+
+        $this->actingAs($this->freelancerUser->fresh())
+            ->get(route('lamaran.undangan.masuk'))
+            ->assertForbidden();
+    }
+
+    public function test_inactive_freelancer_and_unauthorized_roles_cannot_access_incoming_invitations(): void
+    {
+        $this->get(route('lamaran.undangan.masuk'))->assertRedirect(route('login'));
+
+        $this->freelancerUser->update(['status' => StatusAkun::NONAKTIF]);
+        $this->actingAs($this->freelancerUser->fresh())
+            ->get(route('lamaran.undangan.masuk'))
+            ->assertForbidden();
+
+        $freelancerWithoutProfile = User::factory()->create(['role' => Role::FREELANCER]);
+        $this->actingAs($freelancerWithoutProfile)
+            ->get(route('lamaran.undangan.masuk'))
+            ->assertForbidden();
+
+        $this->actingAs($this->klienUser)
+            ->get(route('lamaran.undangan.masuk'))
+            ->assertForbidden();
+
+        $admin = User::factory()->create(['role' => Role::ADMIN]);
+        $this->actingAs($admin)
+            ->get(route('lamaran.undangan.masuk'))
+            ->assertForbidden();
     }
 
     private function createInvitation(): UndanganLowongan
