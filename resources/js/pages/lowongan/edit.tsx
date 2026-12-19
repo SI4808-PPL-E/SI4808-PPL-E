@@ -253,6 +253,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                 </label>
                                 <input
                                     type="text"
+                                    dusk="edit-judul-input"
                                     disabled={isLocked}
                                     value={data.judul}
                                     onChange={(e) => setData('judul', e.target.value)}
@@ -346,6 +347,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                     <Calendar className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#475569] dark:text-slate-400" />
                                     <input
                                         type="date"
+                                        dusk="edit-tenggat-input"
                                         min={today}
                                         disabled={isLocked}
                                         value={data.tenggat}
@@ -372,6 +374,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                         <>
                                             <button
                                                 type="button"
+                                                dusk="edit-simpan-draf"
                                                 disabled={processing}
                                                 onClick={(e) => handleSubmit(e, 'draf')}
                                                 className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#CBDCEB] bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
@@ -381,6 +384,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                             </button>
                                             <button
                                                 type="button"
+                                                dusk="edit-terbitkan-sekarang"
                                                 disabled={processing}
                                                 onClick={(e) => handleSubmit(e, 'publish')}
                                                 className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
@@ -392,6 +396,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
                                     ) : (
                                         <button
                                             type="button"
+                                            dusk="edit-simpan-perubahan"
                                             disabled={processing}
                                             onClick={(e) => handleSubmit(e, 'update')}
                                             className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0284C7] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
