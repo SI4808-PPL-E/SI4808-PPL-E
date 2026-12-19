@@ -18,10 +18,9 @@ interface CreateProps {
     freelancer: {
         name: string;
         status_verifikasi: string | null;
+        is_terverifikasi?: boolean;
     };
 }
-
-const isVerified = (status: string | null) => ['Approved', 'Verified', 'Terverifikasi'].includes(status ?? '');
 
 function formatCurrency(value: string | number): string {
     const amount = Number(value);
@@ -53,7 +52,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
 
     const remaining = quota.tersisa ?? 0;
     const hasQuota = quota.batas !== null && remaining > 0;
-    const verified = isVerified(freelancer.status_verifikasi);
+    const verified = Boolean(freelancer.is_terverifikasi);
     const usedPercent = quota.batas ? Math.min(100, Math.round((quota.terpakai / quota.batas) * 100)) : 0;
     const fullName = freelancer.name;
     const initials = fullName
