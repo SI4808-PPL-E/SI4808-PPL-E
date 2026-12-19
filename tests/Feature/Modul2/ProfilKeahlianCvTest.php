@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -80,6 +81,102 @@ class ProfilKeahlianCvTest extends TestCase
         $this->assertDatabaseCount('freelancer_keahlian', 0);
     }
 
+    public function test_service_menormalisasi_daftar_skill_agar_tidak_menyimpan_duplikat(): void
+    {
+        [$freelancer, $profile] = $this->freelancer();
+        $backend = Keahlian::query()->create(['nama' => 'Backend Laravel']);
+        $frontend = Keahlian::query()->create(['nama' => 'Frontend React']);
+
+        app(ProfilKeahlianCvService::class)->perbaruiKeahlian(
+            $freelancer,
+            $profile,
+            [$frontend->id, $backend->id, $frontend->id, $backend->id]
+        );
+
+        $selectedIds = DB::table('freelancer_keahlian')
+            ->where('freelancer_profile_id', $profile->id)
+            ->orderBy('keahlian_id')
+            ->pluck('keahlian_id')
+            ->map(static fn (int|string $id): int => (int) $id)
+            ->all();
+
+        $this->assertSame([$backend->id, $frontend->id], $selectedIds);
+        $this->assertDatabaseCount('freelancer_keahlian', 2);
+    }
+
+    public function test_service_menolak_skill_lebih_dari_lima_belas_tanpa_mengubah_profil(): void
+    {
+        [$freelancer, $profile] = $this->freelancer();
+        $skillIds = collect(range(1, 16))
+            ->map(fn (int $number): Keahlian => Keahlian::query()->create(['nama' => "Skill {$number}"]))
+            ->pluck('id')
+            ->all();
+
+        try {
+            app(ProfilKeahlianCvService::class)->perbaruiKeahlian($freelancer, $profile, $skillIds);
+            $this->fail('Service seharusnya menolak lebih dari 15 skill.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('keahlian_ids', $exception->errors());
+        }
+
+        $this->assertDatabaseCount('freelancer_keahlian', 0);
+    }
+
+    public function test_freelancer_dapat_mempertahankan_skill_nonaktif_yang_sudah_dipilih(): void
+    {
+        [$freelancer, $profile] = $this->freelancer();
+        $inactive = Keahlian::query()->create(['nama' => 'Legacy Skill', 'aktif' => false]);
+        $active = Keahlian::query()->create(['nama' => 'Current Skill']);
+        $profile->keahlian()->attach($inactive);
+
+        $this->actingAs($freelancer)
+            ->put(route('freelancer-profile.keahlian-cv.skills.update'), [
+                'keahlian_ids' => [$inactive->id, $active->id],
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('freelancer_keahlian', [
+            'freelancer_profile_id' => $profile->id,
+            'keahlian_id' => $inactive->id,
+        ]);
+        $this->assertDatabaseHas('freelancer_keahlian', [
+            'freelancer_profile_id' => $profile->id,
+            'keahlian_id' => $active->id,
+        ]);
+    }
+
+    public function test_freelancer_dapat_mengosongkan_semua_skill(): void
+    {
+        [$freelancer, $profile] = $this->freelancer();
+        $skill = Keahlian::query()->create(['nama' => 'Skill yang dilepas']);
+        $profile->keahlian()->attach($skill);
+
+        $this->actingAs($freelancer)
+            ->put(route('freelancer-profile.keahlian-cv.skills.update'), ['keahlian_ids' => []])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('freelancer_keahlian', 0);
+    }
+
+    public function test_service_menolak_id_skill_tidak_valid_sebelum_mengubah_profil(): void
+    {
+        [$freelancer, $profile] = $this->freelancer();
+
+        foreach ([[0], [-1], ['invalid'], [999999999999999999999999]] as $invalidIds) {
+            try {
+                app(ProfilKeahlianCvService::class)->perbaruiKeahlian($freelancer, $profile, $invalidIds);
+                $this->fail('Service seharusnya menolak ID skill tidak valid.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('keahlian_ids', $exception->errors());
+            }
+        }
+
+        $this->assertDatabaseCount('freelancer_keahlian', 0);
+        $this->assertDatabaseCount('log_aktivitas', 0);
+    }
+
     public function test_hal_skill_dan_cv_menampilkan_state_kosong(): void
     {
         [$freelancer] = $this->freelancer();
@@ -138,6 +235,70 @@ class ProfilKeahlianCvTest extends TestCase
         $this->assertNull($profile->cv_nama_asli);
         Storage::disk('local')->assertMissing($pathBaru);
         $this->assertDatabaseCount('log_aktivitas', 3);
+    }
+
+    public function test_nama_cv_disanitasi_saat_disimpan_ditampilkan_dan_diunduh(): void
+    {
+        Storage::fake('local');
+        [$freelancer, $profile] = $this->freelancer();
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'cv-upload-');
+        file_put_contents($temporaryFile, '%PDF-1.4 test');
+        $originalName = '..\\..\\'.str_repeat('a', 260)."\r\n.pdf";
+        $file = new UploadedFile($temporaryFile, $originalName, 'application/pdf', UPLOAD_ERR_OK, true);
+
+        try {
+            app(ProfilKeahlianCvService::class)->unggahCv($freelancer, $profile, $file);
+        } finally {
+            if (is_file($temporaryFile)) {
+                unlink($temporaryFile);
+            }
+        }
+
+        $profile->refresh();
+        $safeName = $profile->cv_nama_asli;
+        $this->assertSame(255, mb_strlen($safeName));
+        $this->assertStringEndsWith('.pdf', $safeName);
+        $this->assertStringNotContainsString('..', $safeName);
+        $this->assertStringNotContainsString('\\', $safeName);
+        $this->assertStringNotContainsString("\r", $safeName);
+        $this->assertStringNotContainsString("\n", $safeName);
+
+        $this->assertSame($safeName, app(ProfilKeahlianCvService::class)->dataHalaman($profile)['cv']['nama']);
+        $response = $this->actingAs($freelancer)
+            ->get(route('freelancer-profile.cv.download', $profile->id))
+            ->assertOk();
+        $contentDisposition = $response->headers->get('content-disposition');
+        $this->assertStringNotContainsString("\r", $contentDisposition);
+        $this->assertStringNotContainsString("\n", $contentDisposition);
+        $this->assertStringContainsString('.pdf', $contentDisposition);
+    }
+
+    public function test_cv_tidak_dapat_dihapus_jika_belum_diunggah(): void
+    {
+        [$freelancer] = $this->freelancer();
+
+        $this->actingAs($freelancer)
+            ->delete(route('freelancer-profile.keahlian-cv.cv.destroy'))
+            ->assertRedirect()
+            ->assertSessionHasErrors('cv');
+
+        $this->assertDatabaseCount('log_aktivitas', 0);
+    }
+
+    public function test_unduh_cv_menghasilkan_404_jika_path_atau_berkas_fisik_tidak_ada(): void
+    {
+        Storage::fake('local');
+        [$freelancer, $profile] = $this->freelancer();
+        $route = route('freelancer-profile.cv.download', $profile->id);
+
+        $this->actingAs($freelancer)->get($route)->assertNotFound();
+
+        $profile->forceFill([
+            'cv_path' => "cv/{$freelancer->id}/missing.pdf",
+            'cv_nama_asli' => 'missing.pdf',
+        ])->save();
+
+        $this->actingAs($freelancer)->get($route)->assertNotFound();
     }
 
     public static function perubahanCv(): array
@@ -328,5 +489,56 @@ class ProfilKeahlianCvTest extends TestCase
         $audit = LogAktivitas::query()->where('aksi', 'UNDUH_CV_FREELANCER')->latest('id')->firstOrFail();
         $this->assertSame(['cv_path' => $path], $audit->data_baru);
         $this->assertArrayNotHasKey('isi_berkas', $audit->data_baru);
+    }
+
+    public function test_tamu_ditolak_dan_salah_satu_lamaran_aktif_mengizinkan_klien_mengunduh_cv(): void
+    {
+        Storage::fake('local');
+        [$freelancer, $profile] = $this->freelancer();
+        $path = "cv/{$freelancer->id}/resume.pdf";
+        Storage::disk('local')->put($path, '%PDF-1.4 test');
+        $profile->forceFill(['cv_path' => $path, 'cv_nama_asli' => 'resume.pdf'])->save();
+        $downloadUrl = route('freelancer-profile.cv.download', $profile->id);
+
+        $this->get($downloadUrl)->assertRedirect(route('login'));
+
+        $client = User::factory()->create(['role' => Role::KLIEN]);
+        $clientProfile = $client->klienProfile()->create([
+            'nama_organisasi' => 'Klien multi lamaran',
+            'jenis' => 'UMKM',
+            'alamat' => 'Alamat uji',
+        ]);
+        $category = KategoriKeahlian::query()->create(['nama' => 'Teknologi']);
+
+        foreach (['Rejected', 'Under Review'] as $status) {
+            $jobId = DB::table('lowongan')->insertGetId([
+                'klien_profile_id' => $clientProfile->id,
+                'kategori_id' => $category->id,
+                'mode' => 'Karier',
+                'judul' => "Posisi {$status}",
+                'deskripsi' => 'Posisi untuk uji akses CV.',
+                'anggaran_min' => '1000000.00',
+                'anggaran_maks' => '2000000.00',
+                'tenggat' => now()->addMonth()->toDateString(),
+                'status' => 'aktif',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('lamaran')->insert([
+                'lowongan_id' => $jobId,
+                'freelancer_profile_id' => $profile->id,
+                'proposal' => "Lamaran {$status}.",
+                'penawaran_harga' => '1500000.00',
+                'estimasi_hari' => 14,
+                'status' => $status,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($client)
+            ->get($downloadUrl)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 }
