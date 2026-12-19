@@ -33,7 +33,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
     const today = new Date().toISOString().split('T')[0];
     const safeKategori = useMemo(() => (Array.isArray(kategori) ? kategori : []), [kategori]);
 
-    const { data, setData, put, processing, errors } = useForm({
+    const { data, setData, put, processing, errors: fieldErrors } = useForm({
         mode: lowongan.mode,
         kategori_id: String(lowongan.kategori_id),
         judul: lowongan.judul,
@@ -43,6 +43,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
         tenggat: lowongan.tenggat || '',
         action: lowongan.status === 'draf' ? 'draf' : 'update',
     });
+    const errors: typeof fieldErrors & { lowongan?: string } = fieldErrors;
 
     const isLocked = lowongan.has_pelamar;
 

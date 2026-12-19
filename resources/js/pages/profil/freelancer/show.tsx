@@ -9,6 +9,7 @@ interface PublicFreelancer {
     has_photo: boolean;
     photo_url: string | null;
     status_verifikasi: string;
+    is_terverifikasi?: boolean;
     total_bulan_pengalaman: number;
     tingkat_pengalaman: string | null;
     rating_avg?: number | null;
@@ -89,8 +90,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
     const [copyStatus, setCopyStatus] = useState<'idle' | 'success' | 'error'>('idle');
     const isClient = auth?.user?.role === 'Klien';
 
-    const isTerverifikasi =
-        freelancer.status_verifikasi.toLowerCase().includes('terverifikasi') && !freelancer.status_verifikasi.toLowerCase().includes('belum');
+    const isTerverifikasi = Boolean(freelancer.is_terverifikasi);
     const isMenunggu =
         freelancer.status_verifikasi.toLowerCase().includes('menunggu') || freelancer.status_verifikasi.toLowerCase().includes('proses');
 

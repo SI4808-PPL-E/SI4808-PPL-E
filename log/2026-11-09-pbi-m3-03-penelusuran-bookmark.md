@@ -127,3 +127,6 @@ Pengerjaan fitur ini mencakup penyelesaian fungsionalitas penelusuran lowongan (
   - Membuka Pull Request ke branch `develop` dengan format tiket `[KE-17] PBI-M3-03: Penelusuran dan Penyimpanan Lowongan (Bookmark)`.
   - PIC: Ardhyarino Dawai Farabi.
 
+### Rekonsiliasi 18 Desember 2026
+
+Kuota tanpa tingkat tidak lagi memakai angka pengganti. Catatan divalidasi melalui Form Request. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

@@ -6,6 +6,7 @@ namespace App\Modules\Kendala\Requests;
 
 use App\Modules\Kendala\Enums\KategoriKendala;
 use App\Modules\Kendala\Models\LaporanKendala;
+use App\Modules\Pembayaran\Requests\Concerns\WajibKonfirmasi;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
  */
 class BuatLaporanKendalaRequest extends FormRequest
 {
+    use WajibKonfirmasi;
+
     /**
      * Hanya Klien berprofil (LaporanKendalaPolicy::create).
      */
@@ -32,12 +35,15 @@ class BuatLaporanKendalaRequest extends FormRequest
             'proyek_id' => ['required', 'integer'],
             'kategori' => ['required', Rule::enum(KategoriKendala::class)],
             'deskripsi' => ['required', 'string', 'min:20', 'max:2000'],
-            'konfirmasi' => ['required', 'accepted'],
+            ...$this->aturanKonfirmasi(),
         ];
     }
 
     /**
-     * @return array<string, string>
+     * 'kategori.enum' harus tetap datar: dalam bentuk bertingkat, Laravel mencari nama kelas
+     * Enum sebagai kunci dan memakai pesan bawaan.
+     *
+     * @return array<string, string|array<string, string>>
      */
     public function messages(): array
     {
@@ -46,12 +52,13 @@ class BuatLaporanKendalaRequest extends FormRequest
             'proyek_id.integer' => 'Proyek yang dilaporkan tidak valid.',
             'kategori.required' => 'Kategori kendala wajib dipilih.',
             'kategori.enum' => 'Kategori kendala tidak valid.',
-            'deskripsi.required' => 'Deskripsi kendala wajib diisi.',
-            'deskripsi.string' => 'Deskripsi kendala tidak valid.',
-            'deskripsi.min' => 'Deskripsi kendala minimal 20 karakter.',
-            'deskripsi.max' => 'Deskripsi kendala maksimal 2000 karakter.',
-            'konfirmasi.required' => 'Konfirmasi laporan wajib disetujui.',
-            'konfirmasi.accepted' => 'Konfirmasi laporan wajib disetujui.',
+            'deskripsi' => [
+                'required' => 'Deskripsi kendala wajib diisi.',
+                'string' => 'Deskripsi kendala tidak valid.',
+                'min' => 'Deskripsi kendala minimal 20 karakter.',
+                'max' => 'Deskripsi kendala maksimal 2000 karakter.',
+            ],
+            ...$this->pesanKonfirmasi('Konfirmasi laporan'),
         ];
     }
 }

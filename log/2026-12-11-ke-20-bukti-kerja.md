@@ -87,3 +87,7 @@ Tambah bukti privat dan riwayat revisi pada workspace milestone. Server memisahk
 - Retry cleanup memerlukan database yang menerima entri antrean serta scheduler/command yang berjalan. Penghentian paksa proses sebelum kompensasi belum diuji.
 - Tidak ada aksi konfirmasi akhir, transisi `Selesai`, atau pencairan sementara pada tahap pertama. Jangan menutup KE-20 sebelum integrasi, uji rollback dan uji pelepasan tunggal di PostgreSQL, serta review PIC.
 - Pengujian browser dilakukan oleh pembuat perubahan pada akun fixture. Belum ada UAT anggota tim kedua atau tes konkurensi escrow.
+
+### Rekonsiliasi 18 Desember 2026
+
+Tinjauan per versi memperluas UC-23. Usulan M5-05 belum memiliki tiket tersendiri. Keputusan dicatat tanpa mengubah escrow. Hasil uji ada di [log rekonsiliasi](2026-12-18-rekonsiliasi-lokal-galih.md).

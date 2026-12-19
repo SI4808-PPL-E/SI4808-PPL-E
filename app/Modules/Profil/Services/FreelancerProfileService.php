@@ -6,14 +6,19 @@ namespace App\Modules\Profil\Services;
 
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Shared\Services\LogAktivitasService;
+use App\Modules\Shared\Services\PrivateFileCleanupService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class FreelancerProfileService
 {
     public function __construct(
-        protected LogAktivitasService $logAktivitasService
+        protected LogAktivitasService $logAktivitasService,
+        private readonly PrivateFileCleanupService $fileCleanup,
     ) {}
 
     /**
@@ -24,43 +29,25 @@ class FreelancerProfileService
         ?string $bio,
         ?UploadedFile $photo
     ): FreelancerProfile {
-        $dataLama = [
-            'bio' => $profile->bio,
-            'foto_path' => $profile->foto_path,
-        ];
-
-        $profile->bio = $bio;
-
-        if ($photo !== null) {
-            $oldPhoto = $profile->foto_path;
-
-            $newPath = $photo->store('profile-photos', 'local');
-
-            if ($newPath !== false) {
-                $profile->foto_path = $newPath;
-
-                if ($oldPhoto && Storage::disk('local')->exists($oldPhoto)) {
-                    Storage::disk('local')->delete($oldPhoto);
-                }
-            }
+        $newPath = $photo?->store('profile-photos', 'local');
+        if ($newPath === false) {
+            throw new RuntimeException('Foto profil baru gagal disimpan ke disk privat.');
         }
 
-        $profile->save();
+        try {
+            return $this->persistProfile(
+                $profile,
+                'UPDATE_PROFIL_FREELANCER',
+                ['bio' => $bio] + ($newPath === null ? [] : ['foto_path' => $newPath]),
+                ['bio', 'foto_path'],
+            );
+        } catch (Throwable $exception) {
+            if ($newPath !== null) {
+                $this->fileCleanup->discardUncommittedUpload($newPath);
+            }
 
-        $dataBaru = [
-            'bio' => $profile->bio,
-            'foto_path' => $profile->foto_path,
-        ];
-
-        $this->logAktivitasService->catat(
-            userId: $profile->user_id,
-            aksi: 'UPDATE_PROFIL_FREELANCER',
-            entitas: $profile,
-            dataLama: $dataLama,
-            dataBaru: $dataBaru
-        );
-
-        return $profile;
+            throw $exception;
+        }
     }
 
     /**
@@ -68,25 +55,34 @@ class FreelancerProfileService
      */
     public function deletePhoto(FreelancerProfile $profile): FreelancerProfile
     {
-        $oldPhoto = $profile->foto_path;
+        return $this->persistProfile($profile, 'HAPUS_FOTO_PROFIL', ['foto_path' => null], ['foto_path']);
+    }
 
-        if ($oldPhoto && Storage::disk('local')->exists($oldPhoto)) {
-            Storage::disk('local')->delete($oldPhoto);
-        }
+    private function persistProfile(FreelancerProfile $profile, string $action, array $changes, array $auditFields): FreelancerProfile
+    {
+        return DB::transaction(function () use ($profile, $action, $changes, $auditFields): FreelancerProfile {
+            $locked = FreelancerProfile::query()->whereKey($profile->getKey())->lockForUpdate()->firstOrFail();
+            $oldPath = $locked->foto_path;
+            $before = $locked->only($auditFields);
 
-        $dataLama = ['foto_path' => $oldPhoto];
-        $profile->foto_path = null;
-        $profile->save();
+            if (! $locked->fill($changes)->save()) {
+                throw new RuntimeException('Perubahan profil gagal disimpan.');
+            }
 
-        $this->logAktivitasService->catat(
-            userId: $profile->user_id,
-            aksi: 'HAPUS_FOTO_PROFIL',
-            entitas: $profile,
-            dataLama: $dataLama,
-            dataBaru: ['foto_path' => null]
-        );
+            $this->logAktivitasService->catat(
+                userId: $locked->user_id,
+                aksi: $action,
+                entitas: $locked,
+                dataLama: $before,
+                dataBaru: $locked->only($auditFields),
+            );
 
-        return $profile;
+            if ($oldPath && $oldPath !== $locked->foto_path) {
+                $this->fileCleanup->enqueueAfterCommitCleanup($oldPath);
+            }
+
+            return $locked;
+        });
     }
 
     /**

@@ -13,11 +13,15 @@ use App\Modules\Profil\Models\TingkatPengalaman;
 use App\Modules\Proyek\Enums\StatusProyek;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
+use App\Modules\Shared\Services\LogAktivitasService;
+use App\Modules\Shared\Services\PrivateFileCleanupService;
 use App\Modules\Ulasan\Models\Ulasan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class FreelancerProfileTest extends TestCase
@@ -119,22 +123,6 @@ class FreelancerProfileTest extends TestCase
         $response->assertSessionHasErrors(['foto']);
     }
 
-    public function test_webp_profile_photo_is_rejected(): void
-    {
-        $user = User::factory()->create(['role' => Role::FREELANCER]);
-        FreelancerProfile::create([
-            'user_id' => $user->id,
-        ]);
-
-        $file = UploadedFile::fake()->create('avatar.webp', 500, 'image/webp');
-
-        $response = $this->actingAs($user)->put(route('freelancer-profile.update'), [
-            'foto' => $file,
-        ]);
-
-        $response->assertSessionHasErrors(['foto']);
-    }
-
     public function test_old_photo_is_safely_deleted_when_replaced(): void
     {
         $user = User::factory()->create(['role' => Role::FREELANCER]);
@@ -181,6 +169,61 @@ class FreelancerProfileTest extends TestCase
 
         $this->assertNull($profile->foto_path);
         Storage::disk('local')->assertMissing($oldPath);
+    }
+
+    #[DataProvider('photoChanges')]
+    public function test_photo_change_rolls_back_when_audit_fails(string $method, string $route): void
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+        $oldPath = 'profile-photos/original.jpg';
+        Storage::disk('local')->put($oldPath, 'original');
+        $profile = FreelancerProfile::create([
+            'user_id' => $user->id,
+            'bio' => 'Bio lama',
+            'foto_path' => $oldPath,
+        ]);
+        $this->mock(LogAktivitasService::class)
+            ->shouldReceive('catat')->once()->andThrow(new RuntimeException('Audit gagal.'));
+
+        $data = $method === 'PUT'
+            ? ['bio' => 'Bio baru', 'foto' => UploadedFile::fake()->image('new.jpg')]
+            : [];
+
+        $this->actingAs($user)->call($method, route($route), $data)->assertServerError();
+
+        $this->assertSame($oldPath, $profile->fresh()->foto_path);
+        $this->assertSame('Bio lama', $profile->fresh()->bio);
+        Storage::disk('local')->assertExists($oldPath);
+        $this->assertSame([$oldPath], Storage::disk('local')->files('profile-photos'));
+    }
+
+    public static function photoChanges(): array
+    {
+        return [
+            'replace photo' => ['PUT', 'freelancer-profile.update'],
+            'delete photo' => ['DELETE', 'freelancer-profile.photo.destroy'],
+        ];
+    }
+
+    public function test_photo_delete_keeps_pending_cleanup_if_disk_is_unavailable(): void
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+        $path = 'profile-photos/retry.jpg';
+        Storage::disk('local')->put($path, 'original');
+        $profile = FreelancerProfile::create(['user_id' => $user->id, 'foto_path' => $path]);
+        $cleanup = app(PrivateFileCleanupService::class);
+        $this->partialMock(PrivateFileCleanupService::class)
+            ->shouldReceive('process')->once()->andThrow(new RuntimeException('Disk tidak tersedia.'));
+
+        $this->actingAs($user)->delete(route('freelancer-profile.photo.destroy'))->assertRedirect();
+
+        $this->assertNull($profile->fresh()->foto_path);
+        $this->assertDatabaseHas('private_file_deletions', ['file_path' => $path]);
+        Storage::disk('local')->assertExists($path);
+
+        $this->assertSame(1, $cleanup->retryPending());
+        Storage::disk('local')->assertMissing($path);
+        $this->assertDatabaseMissing('private_file_deletions', ['file_path' => $path]);
     }
 
     public function test_klien_and_admin_cannot_access_or_update_freelancer_profile(): void
@@ -339,5 +382,79 @@ class FreelancerProfileTest extends TestCase
             ->has('reviews', 2)
             ->where('portofolio.0.is_image', true)
         );
+    }
+
+    public function test_webp_profile_photo_is_rejected(): void
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+        FreelancerProfile::create([
+            'user_id' => $user->id,
+        ]);
+
+        $file = UploadedFile::fake()->create('avatar.webp', 500, 'image/webp');
+
+        $response = $this->actingAs($user)->put(route('freelancer-profile.update'), [
+            'foto' => $file,
+        ]);
+
+        $response->assertSessionHasErrors(['foto']);
+    }
+
+    /**
+     * @return array<string, array{status: string, expected: bool}>
+     */
+    public static function profileVerificationStatusProvider(): array
+    {
+        return [
+            'approved' => ['status' => 'Approved', 'expected' => true],
+            'verified' => ['status' => 'Verified', 'expected' => true],
+            'terverifikasi' => ['status' => 'Terverifikasi', 'expected' => true],
+            'belum terverifikasi' => ['status' => 'Belum Terverifikasi', 'expected' => false],
+            'menunggu' => ['status' => 'Menunggu', 'expected' => false],
+            'rejected' => ['status' => 'Rejected', 'expected' => false],
+        ];
+    }
+
+    #[DataProvider('profileVerificationStatusProvider')]
+    public function test_profile_pages_expose_canonical_is_terverifikasi_boolean(string $status, bool $expected): void
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+        FreelancerProfile::create([
+            'user_id' => $user->id,
+            'status_verifikasi' => $status,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('freelancer-profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/edit')
+                ->where('profile.status_verifikasi', $status)
+                ->where('profile.is_terverifikasi', $expected)
+            );
+
+        $this->actingAs($user)
+            ->get(route('freelancer-profile.pendidikan-pengalaman'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/pendidikan-pengalaman')
+                ->where('profile.is_terverifikasi', $expected)
+            );
+
+        $this->actingAs($user)
+            ->get(route('portofolio.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/portofolio')
+                ->where('profile.is_terverifikasi', $expected)
+            );
+
+        $this->actingAs($user)
+            ->get(route('freelancer-profile.show', $user))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('profil/freelancer/show')
+                ->where('freelancer.is_terverifikasi', $expected)
+            );
     }
 }

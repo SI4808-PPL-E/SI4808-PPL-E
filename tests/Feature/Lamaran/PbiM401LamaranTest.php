@@ -76,6 +76,7 @@ class PbiM401LamaranTest extends TestCase
                 ->where('lowonganId', '45')
                 ->where('quota.batas', 10)
                 ->where('quota.tersisa', 10)
+                ->where('freelancer.is_terverifikasi', true)
                 ->missing('quota.reset_at')
                 ->missing('portofolio')
                 ->missing('lowongan'));
@@ -103,7 +104,19 @@ class PbiM401LamaranTest extends TestCase
                     'Ditarik' => 0,
                     'Ditutup' => 0,
                 ])
-                ->where('quota.batas', 10));
+                ->where('quota.batas', 10)
+                ->where('freelancer.is_terverifikasi', true)
+                ->where('freelancer.status_verifikasi', 'Verified'));
+
+        $this->freelancerProfile->update(['status_verifikasi' => 'Belum Terverifikasi']);
+
+        $this->actingAs($this->freelancerUser->fresh())
+            ->get(route('lamaran.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('lamaran/index', false)
+                ->where('freelancer.is_terverifikasi', false)
+                ->where('freelancer.status_verifikasi', 'Belum Terverifikasi'));
     }
 
     public function test_verified_freelancer_can_submit_and_audit_excludes_proposal(): void

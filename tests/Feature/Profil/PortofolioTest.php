@@ -8,9 +8,12 @@ use App\Models\User;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Profil\Models\Portofolio;
 use App\Modules\Shared\Enums\Role;
+use App\Modules\Shared\Services\LogAktivitasService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class PortofolioTest extends TestCase
@@ -129,6 +132,46 @@ class PortofolioTest extends TestCase
         $response->assertRedirect();
         $this->assertDatabaseMissing('portofolio', ['id' => $portofolio->id]);
         Storage::disk('local')->assertMissing($path);
+    }
+
+    #[DataProvider('portfolioWrites')]
+    public function test_portfolio_write_rolls_back_when_audit_fails(string $operation, string $action): void
+    {
+        $user = User::factory()->create(['role' => Role::FREELANCER]);
+        $profile = FreelancerProfile::create(['user_id' => $user->id]);
+        $path = 'portofolio/original.jpg';
+        Storage::disk('local')->put($path, 'original');
+        $portfolio = $profile->portofolio()->create(['judul' => 'Judul lama', 'file_path' => $path]);
+        $file = UploadedFile::fake()->image('revised.jpg');
+        $this->mock(LogAktivitasService::class)->shouldReceive('catat')->once()
+            ->withArgs(fn ($userId, $loggedAction) => $loggedAction === $action)
+            ->andThrow(new RuntimeException('Audit gagal.'));
+
+        $this->actingAs($user);
+        $response = match ($operation) {
+            'create' => $this->post(route('portofolio.store'), ['judul' => 'Judul baru', 'berkas' => $file]),
+            'replace' => $this->put(route('portofolio.update', $portfolio), ['judul' => 'Judul baru', 'berkas' => $file]),
+            'remove' => $this->put(route('portofolio.update', $portfolio), [
+                'judul' => 'Judul baru', 'remove_berkas' => true, 'tautan' => 'https://example.test/karya',
+            ]),
+            'delete' => $this->delete(route('portofolio.destroy', $portfolio)),
+        };
+
+        $response->assertServerError();
+        $this->assertSame(1, $profile->portofolio()->count());
+        $this->assertSame('Judul lama', $portfolio->fresh()?->judul);
+        $this->assertSame($path, $portfolio->fresh()?->file_path);
+        $this->assertSame([$path], Storage::disk('local')->files('portofolio'));
+    }
+
+    public static function portfolioWrites(): array
+    {
+        return [
+            'create' => ['create', 'TAMBAH_PORTOFOLIO'],
+            'replace attachment' => ['replace', 'UPDATE_PORTOFOLIO'],
+            'remove attachment' => ['remove', 'UPDATE_PORTOFOLIO'],
+            'delete item' => ['delete', 'HAPUS_PORTOFOLIO'],
+        ];
     }
 
     public function test_portfolio_file_can_be_downloaded_by_authorized_user(): void

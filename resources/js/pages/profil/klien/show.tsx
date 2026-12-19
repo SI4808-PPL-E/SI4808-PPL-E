@@ -113,7 +113,7 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
     const isOwnProfile = auth?.user?.id === klien.user_id;
 
     return (
-        <JobMateProyekShell title={`Profil Klien: ${klien.nama_organisasi}`} activeNav="lowongan">
+        <JobMateProyekShell activeNav="lowongan">
             <Head title={`${klien.nama_organisasi} | Profil Klien JobMate`} />
 
             <div className="space-y-8">

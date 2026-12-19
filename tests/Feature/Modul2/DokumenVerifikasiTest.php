@@ -9,15 +9,19 @@ use App\Modules\Konfigurasi\Models\JenisDokumen;
 use App\Modules\Profil\Models\FreelancerProfile;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\LogAktivitas;
+use App\Modules\Shared\Services\PrivateFileCleanupService;
 use App\Modules\Verifikasi\Enums\JalurVerifikasi;
 use App\Modules\Verifikasi\Enums\StatusPengajuan;
 use App\Modules\Verifikasi\Models\DokumenVerifikasi;
 use App\Modules\Verifikasi\Models\PengajuanVerifikasi;
+use App\Modules\Verifikasi\Services\DokumenVerifikasiService;
 use Database\Seeders\JenisDokumenSeeder;
 use Database\Seeders\PengaturanSistemSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery;
 use Tests\TestCase;
 
 class DokumenVerifikasiTest extends TestCase
@@ -334,5 +338,59 @@ class DokumenVerifikasiTest extends TestCase
         $this->assertNull($dokumen->lewat_retensi_ditandai_pada);
         $this->assertDatabaseCount('log_aktivitas', 3);
         $this->assertDatabaseHas('log_aktivitas', ['aksi' => 'HAPUS_TANDA_DOKUMEN_LEWAT_RETENSI']);
+    }
+
+    public function test_service_hapus_baris_terakhir_memperbarui_paginasi_dan_ringkasan(): void
+    {
+        $dokumenTerakhir = null;
+
+        foreach (range(1, 26) as $number) {
+            $dokumenTerakhir = $this->buatDokumen(
+                $this->buatPengajuan(),
+                "verifikasi/service-page-{$number}.pdf",
+                now()->subDay()->toDateString()
+            );
+        }
+
+        $service = app(DokumenVerifikasiService::class);
+        $this->assertSame(2, $service->daftar('kedaluwarsa')->lastPage());
+        $this->assertSame(26, $service->ringkasan()['kedaluwarsa']);
+
+        $service->hapus($this->admin(), $dokumenTerakhir);
+
+        $halamanSetelahHapus = $service->daftar('kedaluwarsa');
+        $this->assertSame(1, $halamanSetelahHapus->lastPage());
+        $this->assertSame(25, $halamanSetelahHapus->total());
+        $this->assertSame(25, $service->ringkasan()['kedaluwarsa']);
+        Storage::disk('local')->assertMissing('verifikasi/service-page-26.pdf');
+    }
+
+    public function test_service_hapus_dokumen_gagal_hapus_fisik_mencatat_cleanup_dan_melempar_validasi(): void
+    {
+        $disk = Storage::fake('local');
+        $path = 'verifikasi/gagal-hapus-fisik.pdf';
+        $dokumen = $this->buatDokumen($this->buatPengajuan(), $path, now()->subDay()->toDateString());
+
+        $diskGagal = Mockery::mock($disk);
+        $diskGagal->shouldReceive('exists')->with($path)->andReturnTrue();
+        $diskGagal->shouldReceive('delete')->once()->with($path)->andReturnFalse();
+        Storage::set('local', $diskGagal);
+
+        try {
+            app(DokumenVerifikasiService::class)->hapus($this->admin(), $dokumen);
+            $this->fail('Service seharusnya melempar ValidationException saat penghapusan fisik gagal.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('dokumen', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('dokumen_verifikasi', ['id' => $dokumen->id]);
+        $this->assertDatabaseHas('private_file_deletions', ['file_path' => $path, 'attempts' => 1]);
+        $this->assertDatabaseHas('log_aktivitas', ['aksi' => 'HAPUS_DOKUMEN_VERIFIKASI', 'entitas_id' => $dokumen->id]);
+        $disk->assertExists($path);
+
+        Storage::set('local', $disk);
+        $this->assertSame(1, app(PrivateFileCleanupService::class)->retryPending());
+        $disk->assertMissing($path);
+        $this->assertDatabaseEmpty('private_file_deletions');
     }
 }

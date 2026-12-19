@@ -1,6 +1,7 @@
 import KlienDashboard, { type KlienSummaryData } from '@/components/dashboard/klien-dashboard';
 import type { AdminSummary } from '@/components/dashboard/spatial-admin';
 import DynamicIslandNav from '@/components/dynamic-island-nav';
+import type { SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 
@@ -35,6 +36,7 @@ interface FreelancerMyStats {
 
 interface FreelancerSummary {
     status_verifikasi: string;
+    is_terverifikasi?: boolean;
     total_bulan_pengalaman: number;
     tingkat_pengalaman: string;
     pendidikan_count: number;
@@ -93,20 +95,7 @@ interface Props {
 }
 
 export default function Dashboard({ role, summary, pengumuman = [], lowongan_feed = [] }: Props) {
-    const { props, url } = usePage();
-    const { auth, flash } = props as {
-        auth: {
-            user: {
-                id: number;
-                name: string;
-                email: string;
-            };
-        };
-        flash?: {
-            success?: string | null;
-            error?: string | null;
-        };
-    };
+    const { props: { auth, flash }, url } = usePage<SharedData>();
 
     const userName = auth.user?.name ?? 'Pengguna';
     const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -260,7 +249,7 @@ function FreelancerDashboardView({
 
     const tingkatPengalaman = summary?.tingkat_pengalaman ?? 'Pemula';
     const statusVerifikasi = summary?.status_verifikasi ?? 'Belum Terverifikasi';
-    const isTerverifikasi = statusVerifikasi.toLowerCase().includes('terverifikasi') && !statusVerifikasi.toLowerCase().includes('belum');
+    const isTerverifikasi = Boolean(summary?.is_terverifikasi);
     const isMenungguVerifikasi = statusVerifikasi.toLowerCase().includes('menunggu') || statusVerifikasi.toLowerCase().includes('proses');
 
     const kelengkapanProfil = summary?.kelengkapan_profil ?? 0;

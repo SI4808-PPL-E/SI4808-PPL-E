@@ -13,6 +13,11 @@ interface PageProps {
     auth?: {
         user?: AuthUser;
     };
+    nav_counts?: {
+        is_terverifikasi?: boolean;
+        status_verifikasi?: string;
+        has_foto?: boolean;
+    } | null;
     flash?: {
         success?: string;
         error?: string;
@@ -36,7 +41,7 @@ interface JobMateProyekShellProps {
 const M3_THEME_STORAGE_KEY = 'jobmate-m3-theme';
 
 export default function JobMateProyekShell({ children, activeNav = 'proyek', themeVariant = 'default' }: JobMateProyekShellProps) {
-    const { auth, flash } = usePage<PageProps>().props;
+    const { auth, flash, nav_counts } = usePage<PageProps>().props;
     const isArctic = themeVariant === 'arctic';
 
     const [isDark, setIsDark] = useState<boolean>(() => {
@@ -173,9 +178,9 @@ export default function JobMateProyekShell({ children, activeNav = 'proyek', the
                     userName={userName}
                     userEmail={userEmail}
                     tingkatPengalaman={isFreelancer ? 'Freelancer' : 'Klien'}
-                    statusVerifikasi="Aktif"
-                    isTerverifikasi={true}
-                    hasFoto={false}
+                    statusVerifikasi={isFreelancer ? (nav_counts?.status_verifikasi ?? 'Belum Terverifikasi') : 'Aktif'}
+                    isTerverifikasi={isFreelancer ? Boolean(nav_counts?.is_terverifikasi) : false}
+                    hasFoto={isFreelancer ? Boolean(nav_counts?.has_foto) : false}
                     bookmarkCount={0}
                     lamaranCount={0}
                     proyekAktifCount={0}

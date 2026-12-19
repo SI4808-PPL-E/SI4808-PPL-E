@@ -93,7 +93,7 @@ class PbiM402UndanganLowonganServiceTest extends TestCase
                 'Undangan duplikat.',
                 (int) $this->klienUser->getKey()
             ),
-            'freelancer_profile_id'
+            'lowongan_id'
         );
 
         $applicant = $this->createFreelancer();
@@ -114,7 +114,7 @@ class PbiM402UndanganLowonganServiceTest extends TestCase
                 'Undangan untuk pelamar aktif.',
                 (int) $this->klienUser->getKey()
             ),
-            'freelancer_profile_id'
+            'lowongan_id'
         );
 
         $previouslyWithdrawnFreelancer = $this->createFreelancer();
@@ -190,6 +190,27 @@ class PbiM402UndanganLowonganServiceTest extends TestCase
             ),
             'freelancer_profile_id'
         );
+    }
+
+    public function test_invitation_accepts_every_status_value_supported_as_verified(): void
+    {
+        foreach (FreelancerProfile::STATUS_VERIFIKASI_DITERIMA as $status) {
+            $freelancer = $this->createFreelancer($status);
+            $lowonganId = $this->createLowongan($this->klienProfileId);
+
+            $target = $this->service->freelancerUntukDiundang($freelancer->user);
+            $this->assertSame($freelancer->getKey(), $target['id']);
+
+            $undangan = $this->service->kirim(
+                $this->klienProfileId,
+                $lowonganId,
+                (int) $freelancer->getKey(),
+                'Pesan.',
+                (int) $this->klienUser->getKey()
+            );
+
+            $this->assertSame(StatusUndanganLowongan::MENUNGGU, $undangan->status);
+        }
     }
 
     public function test_client_can_edit_or_cancel_only_pending_invitation(): void

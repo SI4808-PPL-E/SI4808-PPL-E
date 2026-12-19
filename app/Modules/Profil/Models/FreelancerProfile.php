@@ -17,6 +17,8 @@ class FreelancerProfile extends Model
 {
     use HasFactory;
 
+    public const STATUS_VERIFIKASI_DITERIMA = ['Approved', 'Verified', 'Terverifikasi'];
+
     protected $table = 'freelancer_profiles';
 
     /**
@@ -42,6 +44,11 @@ class FreelancerProfile extends Model
             'total_bulan_pengalaman' => 'integer',
             'reviewed_at' => 'datetime',
         ];
+    }
+
+    public function isTerverifikasi(): bool
+    {
+        return in_array($this->status_verifikasi, self::STATUS_VERIFIKASI_DITERIMA, true);
     }
 
     public function user(): BelongsTo

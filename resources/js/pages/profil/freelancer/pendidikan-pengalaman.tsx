@@ -15,6 +15,7 @@ interface FreelancerProfileData {
     bio: string | null;
     foto_path: string | null;
     status_verifikasi: string;
+    is_terverifikasi?: boolean;
     total_bulan_pengalaman: number;
     tingkat_pengalaman: string | null;
 }
@@ -219,7 +220,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
             <Head title="Pendidikan & Pengalaman Kerja - JobMate" />
 
             <div className="freelancer-arctic-content mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
-                <ProfilSubnav active="pendidikan-pengalaman" userId={profile.user_id} statusVerifikasi={profile.status_verifikasi} />
+                <ProfilSubnav active="pendidikan-pengalaman" userId={profile.user_id} isTerverifikasi={Boolean(profile.is_terverifikasi)} />
 
                 {/* Header Summary Banner */}
                 <section className="mb-6 flex flex-col justify-between gap-6 rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)] p-6 sm:p-8 lg:flex-row lg:items-center">
