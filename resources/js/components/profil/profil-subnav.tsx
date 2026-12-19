@@ -3,11 +3,10 @@ import { Link } from '@inertiajs/react';
 interface ProfilSubnavProps {
     active: 'edit' | 'pendidikan-pengalaman' | 'portofolio';
     userId: number;
-    statusVerifikasi: string;
+    isTerverifikasi: boolean;
 }
 
-export default function ProfilSubnav({ active, userId, statusVerifikasi }: ProfilSubnavProps) {
-    const isTerverifikasi = statusVerifikasi.toLowerCase().includes('terverifikasi') && !statusVerifikasi.toLowerCase().includes('belum');
+export default function ProfilSubnav({ active, userId, isTerverifikasi }: ProfilSubnavProps) {
 
     const tabs: Array<{ key: 'edit' | 'pendidikan-pengalaman' | 'portofolio'; label: string; href: string }> = [
         { key: 'edit', label: 'Ringkasan & Bio', href: '/profil/freelancer/edit' },

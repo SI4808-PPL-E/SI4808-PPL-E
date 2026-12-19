@@ -35,6 +35,11 @@ class LamaranController
             'status' => $request->validated('status') ?? '',
             'statistik' => $service->statistikLamaran($profile),
             'quota' => $service->ringkasanKuota($profile),
+            'freelancer' => [
+                'status_verifikasi' => $profile?->status_verifikasi ?? 'Belum Terverifikasi',
+                'is_terverifikasi' => $profile?->isTerverifikasi() ?? false,
+                'has_foto' => ! empty($profile?->foto_path),
+            ],
         ]);
     }
 
@@ -52,6 +57,7 @@ class LamaranController
             'freelancer' => [
                 'name' => $user->name,
                 'status_verifikasi' => $profile?->status_verifikasi,
+                'is_terverifikasi' => $profile?->isTerverifikasi() ?? false,
             ],
         ]);
     }

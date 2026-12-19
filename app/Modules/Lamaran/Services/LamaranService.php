@@ -18,9 +18,6 @@ class LamaranService
 {
     private const STATUS_LOWONGAN_AKTIF = 'aktif'; // Nilai status dari Modul 3: StatusLowongan::AKTIF.
 
-    // TODO M2-02: replace after Modul 2 confirms the canonical verification status.
-    private const STATUS_VERIFIKASI_DITERIMA = ['Approved', 'Verified', 'Terverifikasi'];
-
     public function __construct(
         protected LogAktivitasService $logAktivitasService,
         private ConfigurationService $configurationService,
@@ -53,7 +50,7 @@ class LamaranService
                     ]);
                 }
 
-                if (! in_array($lockedProfile->status_verifikasi, self::STATUS_VERIFIKASI_DITERIMA, true)) {
+                if (! $lockedProfile->isTerverifikasi()) {
                     // TODO: link this guidance to the verification route owned by Modul 2.
                     throw ValidationException::withMessages([
                         'status_verifikasi' => 'Akun Freelancer belum terverifikasi. Selesaikan verifikasi akun pada menu verifikasi sebelum mengirim lamaran.',

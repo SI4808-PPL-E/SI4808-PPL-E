@@ -7,6 +7,9 @@ interface NavCounts {
     lowongan_aktif?: number;
     pelamar?: number;
     proyek_aktif?: number;
+    is_terverifikasi?: boolean;
+    status_verifikasi?: string;
+    has_foto?: boolean;
 }
 
 interface DynamicIslandNavProps {
@@ -70,7 +73,7 @@ function describeDonutWedge(cx: number, cy: number, innerR: number, outerR: numb
     ].join(' ');
 }
 
-export default function DynamicIslandNav({ userName, hasFoto, bookmarkCount, lamaranCount, proyekAktifCount }: DynamicIslandNavProps) {
+export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, bookmarkCount, lamaranCount, proyekAktifCount }: DynamicIslandNavProps) {
     const page = usePage();
     const currentPath = page.url.split('?')[0];
     const pageProps = page.props as {
@@ -85,6 +88,7 @@ export default function DynamicIslandNav({ userName, hasFoto, bookmarkCount, lam
     const resolvedLowonganAktifCount = sharedNavCounts?.lowongan_aktif ?? 0;
     const resolvedPelamarCount = sharedNavCounts?.pelamar ?? 0;
     const resolvedProyekAktifCount = sharedNavCounts?.proyek_aktif ?? proyekAktifCount ?? 0;
+    const resolvedIsTerverifikasi = isKlien ? false : (sharedNavCounts?.is_terverifikasi ?? isTerverifikasi);
 
     const [open, setOpen] = useState(false);
     const [activeParentId, setActiveParentId] = useState<string | null>(null);
@@ -307,9 +311,9 @@ export default function DynamicIslandNav({ userName, hasFoto, bookmarkCount, lam
               {
                   id: 'peluang',
                   label: 'Peluang',
-                  sublabel: peluangTotal > 0 ? `${peluangTotal} item` : '3 menu',
+                  sublabel: peluangTotal > 0 ? `${peluangTotal} item` : `${resolvedIsTerverifikasi ? 4 : 3} menu`,
                   icon: 'search',
-                  match: (p) => p.startsWith('/lowongan') || p.startsWith('/lamaran'),
+                  match: (p) => p.startsWith('/lowongan') || p.startsWith('/lamaran') || p.startsWith('/undangan'),
                   children: [
                       {
                           id: 'lowongan',
@@ -334,6 +338,17 @@ export default function DynamicIslandNav({ userName, hasFoto, bookmarkCount, lam
                           icon: 'description',
                           match: (p) => p.startsWith('/lamaran'),
                       },
+                      ...(resolvedIsTerverifikasi
+                          ? [
+                                {
+                                    id: 'undangan',
+                                    label: 'Undangan',
+                                    href: '/undangan',
+                                    icon: 'mail',
+                                    match: (p: string) => p.startsWith('/undangan'),
+                                },
+                            ]
+                          : []),
                   ],
               },
               {

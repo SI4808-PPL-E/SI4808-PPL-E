@@ -64,7 +64,7 @@ class UndanganLowonganPolicy
         if (
             $user->status !== StatusAkun::AKTIF
             || $profile === null
-            || $profile->status_verifikasi !== 'Terverifikasi'
+            || ! $profile->isTerverifikasi()
         ) {
             return null;
         }
