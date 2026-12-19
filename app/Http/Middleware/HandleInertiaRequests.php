@@ -61,6 +61,9 @@ class HandleInertiaRequests extends Middleware
                             'bookmark' => 0,
                             'lamaran' => 0,
                             'proyek_aktif' => 0,
+                            'is_terverifikasi' => false,
+                            'status_verifikasi' => 'Belum Terverifikasi',
+                            'has_foto' => false,
                         ];
                     }
 
@@ -76,6 +79,9 @@ class HandleInertiaRequests extends Middleware
                         'bookmark' => (int) ($row->bookmark ?? 0),
                         'lamaran' => (int) ($row->lamaran ?? 0),
                         'proyek_aktif' => (int) ($row->proyek_aktif ?? 0),
+                        'is_terverifikasi' => $profile->isTerverifikasi(),
+                        'status_verifikasi' => $profile->status_verifikasi ?? 'Belum Terverifikasi',
+                        'has_foto' => ! empty($profile->foto_path),
                     ];
                 }
 

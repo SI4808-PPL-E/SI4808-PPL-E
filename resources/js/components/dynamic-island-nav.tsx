@@ -7,6 +7,9 @@ interface NavCounts {
     lowongan_aktif?: number;
     pelamar?: number;
     proyek_aktif?: number;
+    is_terverifikasi?: boolean;
+    status_verifikasi?: string;
+    has_foto?: boolean;
 }
 
 interface DynamicIslandNavProps {
@@ -85,6 +88,7 @@ export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, b
     const resolvedLowonganAktifCount = sharedNavCounts?.lowongan_aktif ?? 0;
     const resolvedPelamarCount = sharedNavCounts?.pelamar ?? 0;
     const resolvedProyekAktifCount = sharedNavCounts?.proyek_aktif ?? proyekAktifCount ?? 0;
+    const resolvedIsTerverifikasi = isKlien ? false : (sharedNavCounts?.is_terverifikasi ?? isTerverifikasi);
 
     const [open, setOpen] = useState(false);
     const [activeParentId, setActiveParentId] = useState<string | null>(null);
@@ -307,7 +311,7 @@ export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, b
               {
                   id: 'peluang',
                   label: 'Peluang',
-                  sublabel: peluangTotal > 0 ? `${peluangTotal} item` : `${isTerverifikasi ? 4 : 3} menu`,
+                  sublabel: peluangTotal > 0 ? `${peluangTotal} item` : `${resolvedIsTerverifikasi ? 4 : 3} menu`,
                   icon: 'search',
                   match: (p) => p.startsWith('/lowongan') || p.startsWith('/lamaran') || p.startsWith('/undangan'),
                   children: [
@@ -334,7 +338,7 @@ export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, b
                           icon: 'description',
                           match: (p) => p.startsWith('/lamaran'),
                       },
-                      ...(isTerverifikasi
+                      ...(resolvedIsTerverifikasi
                           ? [
                                 {
                                     id: 'undangan',
