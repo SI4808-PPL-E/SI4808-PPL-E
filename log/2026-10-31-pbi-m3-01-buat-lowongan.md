@@ -4,7 +4,7 @@
 - **Penulis (PIC)**: Ardhyarino Dawai Farabi
 - **Kode PBI / UC**: PBI-M3-01 / UC-11 (Buat Lowongan dan Draf)
 - **Branch**: feat/dawai
-- **Prefix Commit**: KE-8
+- **Prefix Tiket Jira**: KE-8
 
 ---
 
