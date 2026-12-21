@@ -136,17 +136,10 @@ class DiskusiProyekService
     public function kirim(Proyek $proyek, User $user, array $data): DiskusiProyek
     {
         return DB::transaction(function () use ($proyek, $user, $data) {
-            /** @var Proyek $lockedProyek */
-            $lockedProyek = Proyek::query()
-                ->where('id', $proyek->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (! $lockedProyek->isBerjalan()) {
-                throw ValidationException::withMessages([
-                    'proyek' => 'Diskusi hanya dapat ditulis pada proyek yang berstatus Berjalan.',
-                ]);
-            }
+            $lockedProyek = $this->kunciProyekBerjalan(
+                $proyek->id,
+                'Diskusi hanya dapat ditulis pada proyek yang berstatus Berjalan.'
+            );
 
             return $lockedProyek->pesans()->create([
                 'user_id' => $user->id,
@@ -167,17 +160,10 @@ class DiskusiProyekService
     public function balas(DiskusiProyek $induk, User $user, array $data): DiskusiProyek
     {
         return DB::transaction(function () use ($induk, $user, $data) {
-            /** @var Proyek $lockedProyek */
-            $lockedProyek = Proyek::query()
-                ->where('id', $induk->proyek_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (! $lockedProyek->isBerjalan()) {
-                throw ValidationException::withMessages([
-                    'proyek' => 'Diskusi hanya dapat ditulis pada proyek yang berstatus Berjalan.',
-                ]);
-            }
+            $lockedProyek = $this->kunciProyekBerjalan(
+                $induk->proyek_id,
+                'Diskusi hanya dapat ditulis pada proyek yang berstatus Berjalan.'
+            );
 
             $induk = $lockedProyek->pesans()->withTrashed()->findOrFail($induk->getKey());
 
@@ -212,17 +198,10 @@ class DiskusiProyekService
     public function sunting(DiskusiProyek $pesan, array $data): DiskusiProyek
     {
         return DB::transaction(function () use ($pesan, $data) {
-            /** @var Proyek $lockedProyek */
-            $lockedProyek = Proyek::query()
-                ->where('id', $pesan->proyek_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (! $lockedProyek->isBerjalan()) {
-                throw ValidationException::withMessages([
-                    'proyek' => 'Pesan hanya dapat disunting pada proyek yang berstatus Berjalan.',
-                ]);
-            }
+            $lockedProyek = $this->kunciProyekBerjalan(
+                $pesan->proyek_id,
+                'Pesan hanya dapat disunting pada proyek yang berstatus Berjalan.'
+            );
 
             $pesan = $lockedProyek->pesans()->findOrFail($pesan->getKey());
 
@@ -243,17 +222,10 @@ class DiskusiProyekService
     public function hapus(DiskusiProyek $pesan, ?int $userId = null): void
     {
         DB::transaction(function () use ($pesan, $userId) {
-            /** @var Proyek $lockedProyek */
-            $lockedProyek = Proyek::query()
-                ->where('id', $pesan->proyek_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (! $lockedProyek->isBerjalan()) {
-                throw ValidationException::withMessages([
-                    'proyek' => 'Pesan hanya dapat dihapus pada proyek yang berstatus Berjalan.',
-                ]);
-            }
+            $lockedProyek = $this->kunciProyekBerjalan(
+                $pesan->proyek_id,
+                'Pesan hanya dapat dihapus pada proyek yang berstatus Berjalan.'
+            );
 
             $pesan = $lockedProyek->pesans()->findOrFail($pesan->getKey());
             $this->logAktivitasService->catat(
@@ -268,6 +240,21 @@ class DiskusiProyekService
         });
     }
 
+    private function kunciProyekBerjalan(int $proyekId, string $pesan): Proyek
+    {
+        /** @var Proyek $lockedProyek */
+        $lockedProyek = Proyek::query()
+            ->where('id', $proyekId)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if (! $lockedProyek->isBerjalan()) {
+            throw ValidationException::withMessages(['proyek' => $pesan]);
+        }
+
+        return $lockedProyek;
+    }
+
     /**
      * Serialisasi EKSPLISIT pesan ke array. Untuk pesan terhapus, kunci `pesan`
      * TIDAK ADA di hasil (bukan null) sehingga isi aslinya tidak bocor ke props.
@@ -275,8 +262,8 @@ class DiskusiProyekService
     private function serialisasiPesan(DiskusiProyek $pesan, GateInstance $gate): array
     {
         $penulis = [
-            'id' => $pesan->user->id,
-            'name' => $pesan->user->name,
+            'id' => $pesan->user?->id,
+            'name' => $pesan->user?->name ?? 'Pengguna',
         ];
 
         if ($pesan->trashed()) {

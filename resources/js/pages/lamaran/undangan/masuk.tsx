@@ -65,6 +65,7 @@ function formatDate(value: string): string {
 function IncomingInvitationCard({ invitation }: { invitation: Invitation }) {
     const [declining, setDeclining] = useState(false);
     const [accepting, setAccepting] = useState(false);
+    const [galatTerima, setGalatTerima] = useState<string | null>(null);
     const form = useForm({ alasan_tolak: '' });
     const lowonganAktif = invitation.lowongan?.aktif ?? false;
     const pending = invitation.status === 'Menunggu';
@@ -118,6 +119,12 @@ function IncomingInvitationCard({ invitation }: { invitation: Invitation }) {
                 </p>
             )}
 
+            {pending && galatTerima && (
+                <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                    {galatTerima}
+                </p>
+            )}
+
             {pending && (
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
                     {lowonganAktif && (
@@ -126,11 +133,13 @@ function IncomingInvitationCard({ invitation }: { invitation: Invitation }) {
                             disabled={accepting}
                             onClick={() => {
                                 setAccepting(true);
+                                setGalatTerima(null);
                                 router.post(
                                     route('lamaran.undangan.terima', invitation.id),
                                     {},
                                     {
                                         preserveScroll: true,
+                                        onError: (errors) => setGalatTerima(errors.undangan ?? errors.status ?? 'Undangan belum dapat diterima.'),
                                         onFinish: () => setAccepting(false),
                                     },
                                 );

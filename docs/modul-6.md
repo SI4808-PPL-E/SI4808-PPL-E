@@ -125,15 +125,18 @@ Status: Partial CRUD (C, R, U)
 - Klien dan Freelancer dapat melihat daftar tagihan miliknya (Admin dapat melihat seluruh tagihan di sistem).
 - Rincian invoice memuat: nominal proyek, persentase dan nominal biaya layanan, total pembayaran, batas waktu jatuh tempo, dan status tagihan.
 - **Progres escrow (16 Desember 2026)**: rincian tagihan menampilkan 3 tahap, yaitu Tagihan terbit, Dana ditahan, dan Selesai (Dilepas, Dikembalikan, atau Dibagi), beserta waktunya. Laporan kendala aktif ditandai "Dalam peninjauan Admin" di tahap Dana ditahan. Tagihan `Dibatalkan` menghentikan progres dengan keterangan batas setor terlewat atau dibatalkan Klien. Selama status `Belum Dibayar` atau `Dana Ditahan`, halaman memuat ulang data tagihan tiap 15 detik (bukan notifikasi).
-- Klien dapat membatalkan tagihan yang berstatus `Belum Dibayar`.
+- Klien dapat membatalkan tagihan yang berstatus `Belum Dibayar` selama batas waktu setoran belum lewat.
 - **3a Sudah disetor**: pembatalan ditolak sistem.
 - **3b Dibatalkan**: status proyek ikut berubah menjadi `Dibatalkan` dan terlihat oleh Freelancer di daftar proyeknya.
+- **3c Batas setoran sudah lewat**: pembatalan oleh Klien ditolak sistem; tombol batal disembunyikan dari antarmuka dan pembatalan dilakukan scheduler (UC-29 butir 6a).
 - **Arsip tagihan (revisi 14 Desember 2026, masukan dosen, diajukan ke PM Galih)**: Klien mengarsipkan tagihan `Dibatalkan` miliknya dan Admin mengarsipkan tagihan `Dibatalkan` mana pun. Alasan wajib untuk Admin dan Klien, 10–500 karakter (review PM Galih, 15 Desember 2026). Tagihan yang diarsipkan disembunyikan dari daftar Klien dan daftar default Admin. Admin melihatnya lewat filter **Diarsipkan** dan dapat memulihkannya. Tidak ada penghapusan data. Detail di catatan revisi di bawah tabel skema.
 
 ### UC-29 Setor Dana Escrow (Simulasi oleh Klien):
 - Tagihan berstatus `Belum Dibayar` dan masih berada dalam rentang batas waktu setoran (dari konfigurasi sistem, usulan awal: 2 hari).
 - Klien membuka rincian tagihan -> klik tombol **Setor Dana (Simulasi)** -> konfirmasi modal -> sistem mengubah status tagihan menjadi `Dana Ditahan`, status proyek berubah menjadi `Berjalan`, dan ruang kerja (workspace) proyek otomatis aktif.
 - **6a Batas waktu setoran lewat**: tagihan dan proyek otomatis dibatalkan oleh sistem melalui Laravel Scheduler (cron); status pembatalan langsung terlihat di halaman terkait tanpa notifikasi.
+
+> **Revisi 20 Desember 2026 — batal hanya sistem dan perputaran escrow Admin**: setelah `jatuh_tempo` lewat, Klien tidak dapat lagi membatalkan tagihan `Belum Dibayar`. `TagihanEscrowService::batalkanOlehKlien()` menolak dengan pesan "Batas setoran sudah lewat. Tagihan dibatalkan otomatis oleh sistem.", tombol batal disembunyikan dari halaman rincian tagihan, dan pembatalan dijalankan `batalkanKedaluwarsa()` melalui Laravel Scheduler. Sejalan dengan itu, analitik Admin tidak lagi menampilkan pesan "belum terintegrasi": perputaran escrow dihitung dari `invoice` berstatus `Dana Ditahan`, `Dilepas`, atau `Dibagi` yang `waktu_bayar`-nya berada dalam periode, lalu ditampilkan sebagai total rupiah beserta jumlah tagihan. Periode tanpa setoran menampilkan "Belum ada setoran escrow pada periode yang dipilih."; tagihan `Dibatalkan` dan `Dikembalikan` tidak dihitung.
 
 ---
 

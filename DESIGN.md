@@ -48,6 +48,8 @@
 
 ## 6. Pilot Admin: Soft Spatial Glass
 
+**Adaptasi Beranda publik.** Halaman `/` memakai palet Arctic Blue terang seperti dashboard Admin: kanvas biru es, panel putih dingin, dan aksen biru samudra. Token lokal ada di [welcome.css](resources/css/welcome.css). Refraksi SVG menggeser bidang biru di balik pratinjau tanpa mendistorsi teks; blur CSS menjadi fallback. Saat pratinjau pertama masuk layar, orb muncul, bidang kaca mengembang dari orb, lalu isi menyusul. Gerakan tidak berulang sendiri. Pemilih peran memakai radio biasa. Reduce Motion dan kontras paksa menampilkan panel langsung; kontras paksa dan transparansi rendah memakai permukaan solid. Masuk dan Daftar tetap memakai palet sebelumnya.
+
 **Arah.** Admin bekerja dari daftar yang menunggu tindakan. Jadikan jumlah pengajuan dan jalur menuju antrean sebagai fokus dashboard, lalu kelompokkan ringkasan pengguna dan aktivitas sebagai konteks. Palet Arctic Blue menggunakan kanvas biru es, panel mendekati putih, dan aksen biru samudra pada tindakan serta fokus. Tema gelap memakai turunan biru yang redup. Dial: ENERGY 2 / RHYTHM 2 / MOTION 1.
 
 **Fondasi.** Token lokal berada di [spatial-admin.css](resources/css/spatial-admin.css). Pakai token permukaan, teks, garis, fokus, dan aksen sesuai fungsi. Lima tingkat elevasi: kanvas, permukaan dasar, panel terangkat, kontrol mengambang, dan dialog modal. Panel data, filter, serta formulir memakai permukaan solid. Gunakan blur hanya pada panel ringkasan yang menonjol, dengan permukaan semiopak saat blur tidak tersedia. Hindari blur bertumpuk, animasi ambient, dan aset atau pustaka tambahan untuk pilot.

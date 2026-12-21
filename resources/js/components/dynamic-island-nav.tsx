@@ -73,7 +73,14 @@ function describeDonutWedge(cx: number, cy: number, innerR: number, outerR: numb
     ].join(' ');
 }
 
-export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, bookmarkCount, lamaranCount, proyekAktifCount }: DynamicIslandNavProps) {
+export default function DynamicIslandNav({
+    userName,
+    isTerverifikasi,
+    hasFoto,
+    bookmarkCount,
+    lamaranCount,
+    proyekAktifCount,
+}: DynamicIslandNavProps) {
     const page = usePage();
     const currentPath = page.url.split('?')[0];
     const pageProps = page.props as {
@@ -81,6 +88,7 @@ export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, b
         nav_counts?: NavCounts | null;
     };
     const isKlien = pageProps.auth?.user?.role === 'Klien';
+    const isFreelancer = pageProps.auth?.user?.role === 'Freelancer';
     const sharedNavCounts = pageProps.nav_counts;
 
     const resolvedBookmarkCount = sharedNavCounts?.bookmark ?? bookmarkCount ?? 0;
@@ -200,9 +208,14 @@ export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, b
               {
                   id: 'pelamar-group',
                   label: 'Pelamar',
-                  sublabel: resolvedPelamarCount > 0 ? `${resolvedPelamarCount} masuk` : '5 menu',
+                  sublabel: resolvedPelamarCount > 0 ? `${resolvedPelamarCount} masuk` : '6 menu',
                   icon: 'groups',
-                  match: (p) => p.startsWith('/pelamar') || p.startsWith('/lamaran') || p.startsWith('/lowongan') || p.startsWith('/talenta'),
+                  match: (p) =>
+                      p.startsWith('/pelamar') ||
+                      p.startsWith('/lamaran') ||
+                      p.startsWith('/lowongan') ||
+                      p.startsWith('/talenta') ||
+                      p.startsWith('/undangan-lowongan'),
                   children: [
                       {
                           id: 'pelamar',
@@ -241,14 +254,22 @@ export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, b
                           icon: 'add_circle',
                           match: (p) => p.startsWith('/lowongan/buat') || p.startsWith('/lowongan/create'),
                       },
+                      {
+                          id: 'undangan-terkirim',
+                          label: 'Undangan',
+                          href: '/undangan-lowongan',
+                          icon: 'outgoing_mail',
+                          match: (p) => p.startsWith('/undangan-lowongan'),
+                      },
                   ],
               },
               {
                   id: 'proyek-group',
                   label: 'Proyek',
-                  sublabel: resolvedProyekAktifCount > 0 ? `${resolvedProyekAktifCount} aktif` : '2 menu',
+                  sublabel: resolvedProyekAktifCount > 0 ? `${resolvedProyekAktifCount} aktif` : '4 menu',
                   icon: 'work',
-                  match: (p) => p.startsWith('/proyek') || p.startsWith('/ulasan'),
+                  match: (p) =>
+                      p.startsWith('/proyek') || p.startsWith('/ulasan') || p === '/tagihan' || p.startsWith('/tagihan/') || p.startsWith('/kendala'),
                   children: [
                       {
                           id: 'proyek-klien',
@@ -264,6 +285,20 @@ export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, b
                           href: '/ulasan',
                           icon: 'star',
                           match: (p) => p.startsWith('/ulasan'),
+                      },
+                      {
+                          id: 'tagihan-klien',
+                          label: 'Tagihan',
+                          href: '/tagihan',
+                          icon: 'receipt_long',
+                          match: (p) => p === '/tagihan' || p.startsWith('/tagihan/'),
+                      },
+                      {
+                          id: 'kendala-klien',
+                          label: 'Kendala',
+                          href: '/kendala',
+                          icon: 'report',
+                          match: (p) => p.startsWith('/kendala'),
                       },
                   ],
               },
@@ -354,9 +389,13 @@ export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, b
               {
                   id: 'proyek',
                   label: 'Proyek',
-                  sublabel: resolvedProyekAktifCount > 0 ? `${resolvedProyekAktifCount} aktif` : '2 menu',
+                  sublabel: resolvedProyekAktifCount > 0 ? `${resolvedProyekAktifCount} aktif` : isFreelancer ? '5 menu' : '2 menu',
                   icon: 'work',
-                  match: (p) => p.startsWith('/proyek') || p.startsWith('/ulasan'),
+                  match: (p) =>
+                      p.startsWith('/proyek') ||
+                      p.startsWith('/ulasan') ||
+                      p.startsWith('/kendala') ||
+                      (isFreelancer && (p === '/dompet' || p === '/tagihan' || p.startsWith('/tagihan/'))),
                   children: [
                       {
                           id: 'proyek-list',
@@ -372,6 +411,31 @@ export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, b
                           href: '/ulasan',
                           icon: 'star',
                           match: (p) => p.startsWith('/ulasan'),
+                      },
+                      ...(isFreelancer
+                          ? [
+                                {
+                                    id: 'tagihan-freelancer',
+                                    label: 'Tagihan',
+                                    href: '/tagihan',
+                                    icon: 'receipt_long',
+                                    match: (p: string) => p === '/tagihan' || p.startsWith('/tagihan/'),
+                                },
+                                {
+                                    id: 'dompet',
+                                    label: 'Dompet',
+                                    href: '/dompet',
+                                    icon: 'account_balance_wallet',
+                                    match: (p: string) => p === '/dompet',
+                                },
+                            ]
+                          : []),
+                      {
+                          id: 'kendala',
+                          label: 'Kendala',
+                          href: '/kendala',
+                          icon: 'report',
+                          match: (p) => p.startsWith('/kendala'),
                       },
                   ],
               },
@@ -450,7 +514,7 @@ export default function DynamicIslandNav({ userName, isTerverifikasi, hasFoto, b
         if (!activeParent?.children || activeParentIndex < 0) return [];
         const children = activeParent.children;
         const parentMidDeg = fanStart + (activeParentIndex + 0.5) * parentSliceDeg;
-        const childSpan = 21.5;
+        const childSpan = Math.min(21.5, fanSpan / children.length);
         const totalArc = children.length * childSpan;
         const idealStart = parentMidDeg - totalArc / 2;
         const start = Math.max(fanStart, Math.min(fanEnd - totalArc, idealStart));

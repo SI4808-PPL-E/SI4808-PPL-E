@@ -6,6 +6,7 @@ import type { FormEvent } from 'react';
 
 interface Freelancer {
     id: number;
+    user_id: number;
     name: string;
 }
 
@@ -38,7 +39,7 @@ export default function BuatUndangan({ freelancer, lowongans }: Props) {
 
             <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
                 <Link
-                    href={`/profil/freelancer/${freelancer.id}`}
+                    href={`/profil/freelancer/${freelancer.user_id}`}
                     className="inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-medium text-[#52696a] hover:text-[#06494a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b7777]"
                 >
                     <ArrowLeft aria-hidden="true" className="size-4" />
@@ -80,6 +81,11 @@ export default function BuatUndangan({ freelancer, lowongans }: Props) {
                         </div>
 
                         <input type="hidden" name="freelancer_profile_id" value={form.data.freelancer_profile_id} />
+                        {form.errors.freelancer_profile_id && (
+                            <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                                {form.errors.freelancer_profile_id}
+                            </p>
+                        )}
 
                         <div className="mt-6">
                             <label htmlFor="lowongan_id" className="text-sm font-semibold text-[#183b3c]">

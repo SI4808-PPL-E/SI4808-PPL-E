@@ -211,6 +211,12 @@ class TagihanEscrowService
                 ]);
             }
 
+            if ($terkunci->lewatJatuhTempo()) {
+                throw ValidationException::withMessages([
+                    'tagihan' => 'Batas setoran sudah lewat. Tagihan dibatalkan otomatis oleh sistem.',
+                ]);
+            }
+
             $this->batalkan($terkunci, $proyek, 'Tagihan escrow dibatalkan Klien', $klien->id, 'BATALKAN_TAGIHAN');
 
             return $terkunci;
@@ -602,7 +608,18 @@ class TagihanEscrowService
     /**
      * Tagihan milik pengguna: Klien lewat klien_profile_id, Freelancer lewat freelancer_profile_id.
      */
-    public function daftarUntuk(User $user, int $perPage = 10): LengthAwarePaginator
+    /**
+     * Tagihan Dibatalkan yang masih boleh diarsipkan (tanpa mutasi dompet dan kendala).
+     */
+    public function dapatDiarsipkan(Invoice $invoice): bool
+    {
+        return $invoice->status === StatusInvoice::DIBATALKAN
+            && $invoice->diarsipkan_pada === null
+            && ! MutasiDompet::query()->where('invoice_id', $invoice->id)->exists()
+            && ! LaporanKendala::query()->where('proyek_id', $invoice->proyek_id)->exists();
+    }
+
+    public function daftarUntuk(User $user, int $perPage = 10, ?StatusInvoice $status = null): LengthAwarePaginator
     {
         [$kolom, $profileId] = match (true) {
             $user->isKlien() => ['klien_profile_id', $this->idProfilKlien($user)],
@@ -611,6 +628,7 @@ class TagihanEscrowService
         };
 
         return $this->queryDenganRelasi()
+            ->when($status, fn ($query) => $query->where('status', $status))
             ->whereHas('proyek', function ($query) use ($kolom, $profileId): void {
                 if ($kolom === null || $profileId === null) {
                     $query->whereRaw('1 = 0');
@@ -731,6 +749,15 @@ class TagihanEscrowService
         // ditangani ProyekService (transisi tidak sah -> ValidationException -> rollback).
         if ($proyek->status !== StatusProyek::DIBATALKAN) {
             $this->proyekService->batalkan($proyek, $alasan);
+        }
+
+        // Bebaskan lowongan: lamaran yang sudah dikonfirmasi ditutup agar lowongan
+        // dapat menerima kandidat lain setelah proyeknya dibatalkan.
+        if ($proyek->lamaran_id !== null) {
+            DB::table('lamaran')
+                ->where('id', $proyek->lamaran_id)
+                ->where('status', 'Accepted')
+                ->update(['status' => 'Ditutup', 'updated_at' => now()]);
         }
 
         $this->logAktivitasService->catat(
