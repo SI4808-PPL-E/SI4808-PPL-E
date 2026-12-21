@@ -57,7 +57,9 @@ class PenyelesaianProyekTest extends TestCase
             'deadline' => now()->addWeek(),
             'status' => StatusTask::DONE,
         ]);
-        $this->task->submissions()->create(['tautan' => 'https://example.test/hasil']);
+        $submission = $this->task->submissions()->create(['tautan' => 'https://example.test/hasil']);
+        $submission->diterima_klien_pada = now();
+        $submission->save();
         $this->invoice = Invoice::create([
             'proyek_id' => $this->proyek->id,
             'nominal_proyek' => '1000000.00',

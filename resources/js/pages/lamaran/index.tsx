@@ -410,11 +410,14 @@ export default function IndexLamaran({ lamarans, status, statistik, quota, freel
                                                                 <p role="status" className="text-xs font-medium text-emerald-800">
                                                                     Penerimaan dikonfirmasi {formatDate(item.waktu_konfirmasi)}.
                                                                 </p>
-                                                            ) : item.lowongan?.mode === 'Karier' ? (
+                                                            ) : item.lowongan?.mode === 'Karier' || item.lowongan?.mode === 'Freelance' ? (
                                                                 <>
                                                                     {item.waktu_diterima && (
                                                                         <p className="text-xs text-[#5A6270]">
-                                                                            Diterima {formatDate(item.waktu_diterima)} · Tinjau penerimaan Klien.
+                                                                            Diterima {formatDate(item.waktu_diterima)} ·{' '}
+                                                                            {item.lowongan?.mode === 'Freelance'
+                                                                                ? 'Konfirmasi untuk membuat proyek dan tagihan escrow.'
+                                                                                : 'Tinjau penerimaan Klien.'}
                                                                         </p>
                                                                     )}
                                                                     <Button
@@ -435,11 +438,6 @@ export default function IndexLamaran({ lamarans, status, statistik, quota, freel
                                                                         Tolak penerimaan
                                                                     </Button>
                                                                 </>
-                                                            ) : item.lowongan?.mode === 'Freelance' ? (
-                                                                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                                                                    Konfirmasi proyek Freelance belum tersedia karena layanan tagihan escrow belum
-                                                                    terintegrasi.
-                                                                </p>
                                                             ) : (
                                                                 <p className="text-xs text-amber-900">
                                                                     Detail lowongan tidak tersedia; respons belum dapat dilakukan.

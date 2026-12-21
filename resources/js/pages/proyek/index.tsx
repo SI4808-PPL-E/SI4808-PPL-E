@@ -1,3 +1,4 @@
+import { formatRupiah } from '@/components/proyek/format';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
@@ -50,13 +51,6 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
 
     const [statusFilter, setStatusFilter] = useState<string>('Semua');
     const [searchQuery, setSearchQuery] = useState<string>('');
-
-    const formatRupiah = (val: string | number) =>
-        new Intl.NumberFormat('id-ID', {
-            style: 'currency',
-            currency: 'IDR',
-            maximumFractionDigits: 0,
-        }).format(Number(val) || 0);
 
     const runningProjects = useMemo(() => proyekList.data.filter((item) => item.status === 'Berjalan'), [proyekList.data]);
 

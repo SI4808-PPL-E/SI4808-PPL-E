@@ -28,7 +28,7 @@ class UndanganLowonganService
     ) {}
 
     /**
-     * @return array{id: int, name: string}
+     * @return array{id: int, user_id: int, name: string}
      */
     public function freelancerUntukDiundang(User $user): array
     {
@@ -50,6 +50,7 @@ class UndanganLowonganService
 
         return [
             'id' => (int) $profile->getKey(),
+            'user_id' => (int) $user->getKey(),
             'name' => $user->name,
         ];
     }
@@ -113,6 +114,8 @@ class UndanganLowonganService
                         'lowongan_id' => 'Pilih lowongan aktif milik Anda.',
                     ]);
                 }
+
+                $this->pastikanLowonganBelumTerisi($lowonganId);
 
                 $freelancer = FreelancerProfile::query()
                     ->with('user')
@@ -391,6 +394,8 @@ class UndanganLowonganService
                         'undangan' => 'Undangan hanya dapat diterima selama lowongan masih aktif.',
                     ]);
                 }
+
+                $this->pastikanLowonganBelumTerisi((int) $terkunci->lowongan_id, 'undangan');
             }
 
             $terkunci->update([
@@ -414,6 +419,31 @@ class UndanganLowonganService
 
             return $terkunci;
         });
+    }
+
+    /**
+     * Lowongan yang sudah memiliki kandidat diterima atau proyek aktif tidak dapat diundang lagi.
+     *
+     * @throws ValidationException
+     */
+    private function pastikanLowonganBelumTerisi(int $lowonganId, string $kunci = 'lowongan_id'): void
+    {
+        $adaKandidat = Lamaran::query()
+            ->where('lowongan_id', $lowonganId)
+            ->where('status', StatusLamaran::ACCEPTED)
+            ->exists();
+
+        $adaProyek = DB::table('proyek')
+            ->join('lamaran', 'lamaran.id', '=', 'proyek.lamaran_id')
+            ->where('lamaran.lowongan_id', $lowonganId)
+            ->where('proyek.status', '!=', 'Dibatalkan')
+            ->exists();
+
+        if ($adaKandidat || $adaProyek) {
+            throw ValidationException::withMessages([
+                $kunci => 'Lowongan ini sudah memiliki kandidat yang diterima.',
+            ]);
+        }
     }
 
     private function kunciUndangan(UndanganLowongan $undangan): UndanganLowongan

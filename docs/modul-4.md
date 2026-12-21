@@ -99,6 +99,9 @@ Status: Full CRUD
 ## PBI-M4-03 Seleksi Pelamar dan Catatan Privat (UC-18, UC-35) - Aktor: Klien
 
 ### UC-18 Kelola Pelamar:
+
+> **Revisi 20 Desember 2026 — satu lowongan satu Freelancer**: satu lowongan hanya boleh memiliki satu lamaran `Accepted`. Menetapkan `Accepted` pada lamaran kedua di lowongan yang sama ditolak sistem dengan pesan "Lowongan ini sudah memiliki kandidat yang diterima. Satu lowongan hanya untuk satu Freelancer." Konfirmasi pada UC-19 juga ditolak bila lowongan sudah tidak `aktif`/terhapus atau sudah memiliki proyek dari kandidat lain.
+
 - Klien dapat membuka daftar lowongan miliknya untuk memilih lowongan, lalu melihat daftar pelamar pada lowongan tersebut.
 - Klien dapat membuka detail isi proposal dan meninjau profil lengkap Freelancer.
 - Klien dapat memperbarui status pelamar menjadi:

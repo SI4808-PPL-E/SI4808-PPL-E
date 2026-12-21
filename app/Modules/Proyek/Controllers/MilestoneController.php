@@ -37,11 +37,6 @@ class MilestoneController extends Controller
      */
     public function update(UpdateMilestoneRequest $request, Proyek $proyek, Milestone $milestone): RedirectResponse
     {
-        // Pastikan milestone milik proyek yang sama
-        if ($milestone->proyek_id !== $proyek->id) {
-            abort(404);
-        }
-
         $this->milestoneService->updateTask($milestone, $request->validated());
 
         return back()->with('success', 'Milestone berhasil diperbarui.');
@@ -52,10 +47,6 @@ class MilestoneController extends Controller
      */
     public function destroy(Request $request, Proyek $proyek, Milestone $milestone): RedirectResponse
     {
-        if ($milestone->proyek_id !== $proyek->id) {
-            abort(404);
-        }
-
         Gate::authorize('delete', $milestone);
 
         $this->milestoneService->deleteTask($milestone, $request->user()->id);
@@ -68,10 +59,6 @@ class MilestoneController extends Controller
      */
     public function tandaiDone(Request $request, Proyek $proyek, Milestone $milestone): RedirectResponse
     {
-        if ($milestone->proyek_id !== $proyek->id) {
-            abort(404);
-        }
-
         Gate::authorize('tandaiDone', $milestone);
 
         $this->milestoneService->tandaiDone($milestone);

@@ -23,13 +23,17 @@ Route::middleware(['auth'])->group(function () {
     Route::get('proyek/{proyek}', [ProyekController::class, 'show'])->name('proyek.show');
     Route::post('proyek/{proyek}/konfirmasi-selesai', [PenyelesaianProyekController::class, 'store'])->name('proyek.selesai');
     Route::post('proyek/{proyek}/rencana', [RencanaKerjaController::class, 'store'])->name('proyek.rencana.simpan');
-    Route::post('proyek/{proyek}/rencana/terapkan', [RencanaKerjaController::class, 'terapkan'])->name('proyek.rencana.terapkan');
+    Route::post('proyek/{proyek}/rencana/ajukan', [RencanaKerjaController::class, 'ajukan'])->name('proyek.rencana.ajukan');
+    Route::post('proyek/{proyek}/rencana/setujui', [RencanaKerjaController::class, 'setujui'])->name('proyek.rencana.setujui');
+    Route::post('proyek/{proyek}/rencana/revisi', [RencanaKerjaController::class, 'revisi'])->name('proyek.rencana.revisi');
 
     Route::post('proyek/{proyek}/milestone', [MilestoneController::class, 'store'])->name('proyek.milestone.store');
-    Route::put('proyek/{proyek}/milestone/{milestone}', [MilestoneController::class, 'update'])->name('proyek.milestone.update');
-    Route::delete('proyek/{proyek}/milestone/{milestone}', [MilestoneController::class, 'destroy'])->name('proyek.milestone.destroy');
-    Route::post('proyek/{proyek}/milestone/{milestone}/done', [MilestoneController::class, 'tandaiDone'])->name('proyek.milestone.done');
-    Route::patch('proyek/{proyek}/milestone/{milestone}/status', [MilestoneController::class, 'ubahStatus'])->name('proyek.milestone.status');
+    Route::scopeBindings()->group(function () {
+        Route::put('proyek/{proyek}/milestone/{milestone}', [MilestoneController::class, 'update'])->name('proyek.milestone.update');
+        Route::delete('proyek/{proyek}/milestone/{milestone}', [MilestoneController::class, 'destroy'])->name('proyek.milestone.destroy');
+        Route::post('proyek/{proyek}/milestone/{milestone}/done', [MilestoneController::class, 'tandaiDone'])->name('proyek.milestone.done');
+        Route::patch('proyek/{proyek}/milestone/{milestone}/status', [MilestoneController::class, 'ubahStatus'])->name('proyek.milestone.status');
+    });
 
     Route::scopeBindings()
         ->prefix('proyek/{proyek}/milestone/{milestone}/bukti')

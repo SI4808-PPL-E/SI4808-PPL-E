@@ -25,7 +25,7 @@ class AnalitikService
      *     ringkasan:array<string,mixed>,
      *     funnel:list<array{key:string,label:string,jumlah:int,konversi_dari_sebelumnya:float|null}>,
      *     tren:array<string,array<int,array{tanggal:string,jumlah:int}>>,
-     *     escrow:array{status:string,jumlah:null,pesan:string}
+     *     escrow:array{status:string,jumlah:string,jumlah_tagihan:int,pesan:string}
      * }
      */
     public function ringkasan(CarbonImmutable $dari, CarbonImmutable $sampai, ?string $modeLowongan = null): array
@@ -75,11 +75,33 @@ class AnalitikService
                 'lamaran' => $this->tren(clone $lamaran, 'lamaran.created_at'),
                 'proyek' => $this->tren(clone $proyek, 'proyek.created_at'),
             ],
-            'escrow' => [
-                'status' => 'menunggu_integrasi_modul_6',
-                'jumlah' => null,
-                'pesan' => 'Data perputaran escrow belum tersedia karena skema Modul 6 belum terintegrasi.',
-            ],
+            'escrow' => $this->escrowRingkasan($awal, $akhir),
+        ];
+    }
+
+    /**
+     * Perputaran escrow simulasi: total tagihan yang benar-benar disetor pada periode.
+     *
+     * @return array{status:string,jumlah:string,jumlah_tagihan:int,pesan:string}
+     */
+    private function escrowRingkasan(CarbonImmutable $awal, CarbonImmutable $akhir): array
+    {
+        $hasil = DB::table('invoice')
+            ->whereBetween('waktu_bayar', [$awal, $akhir])
+            ->whereIn('status', ['Dana Ditahan', 'Dilepas', 'Dibagi'])
+            ->selectRaw('COUNT(*) as jumlah_tagihan, COALESCE(SUM(total), 0) as total')
+            ->first();
+
+        $jumlahTagihan = (int) ($hasil->jumlah_tagihan ?? 0);
+        $total = number_format((float) ($hasil->total ?? 0), 2, '.', '');
+
+        return [
+            'status' => 'tersedia',
+            'jumlah' => $total,
+            'jumlah_tagihan' => $jumlahTagihan,
+            'pesan' => $jumlahTagihan === 0
+                ? 'Belum ada setoran escrow pada periode yang dipilih.'
+                : '',
         ];
     }
 

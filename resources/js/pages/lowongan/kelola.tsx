@@ -531,9 +531,12 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                             </div>
                                             <div className="flex items-center gap-1.5">
                                                 <Users className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-                                                <span className="font-semibold text-[#0369A1] dark:text-sky-300">
+                                                <Link
+                                                    href={route('lamaran.pelamar.index', job.id)}
+                                                    className="font-semibold text-[#0369A1] hover:underline dark:text-sky-300"
+                                                >
                                                     {job.pelamar_count} Pelamar Terdaftar
-                                                </span>
+                                                </Link>
                                             </div>
                                         </div>
                                     </div>

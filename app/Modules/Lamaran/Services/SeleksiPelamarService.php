@@ -176,6 +176,32 @@ class SeleksiPelamarService
                 ]);
             }
 
+            if ($statusBaru === StatusLamaran::ACCEPTED) {
+                $lowongan = DB::table('lowongan')
+                    ->where('id', $lamaranTerkunci->lowongan_id)
+                    ->whereNull('deleted_at')
+                    ->lockForUpdate()
+                    ->first(['status']);
+
+                if ($lowongan === null || $lowongan->status !== 'aktif') {
+                    throw ValidationException::withMessages([
+                        'status' => 'Lowongan sudah tidak aktif sehingga kandidat tidak dapat diterima.',
+                    ]);
+                }
+
+                $sudahAdaKandidat = Lamaran::query()
+                    ->where('lowongan_id', $lamaranTerkunci->lowongan_id)
+                    ->whereKeyNot($lamaranTerkunci->getKey())
+                    ->where('status', StatusLamaran::ACCEPTED)
+                    ->exists();
+
+                if ($sudahAdaKandidat) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Lowongan ini sudah memiliki kandidat yang diterima. Satu lowongan hanya untuk satu Freelancer.',
+                    ]);
+                }
+            }
+
             $perubahan = ['status' => $statusBaru];
             if ($statusLama === StatusLamaran::DIKIRIM) {
                 $perubahan['waktu_tinjau'] = now();
