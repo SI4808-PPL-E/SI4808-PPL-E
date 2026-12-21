@@ -157,6 +157,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                             </Link>
                             <Link
                                 href="/talenta/tersimpan"
+                                dusk="btn-ke-shortlist"
                                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
                             >
                                 <Bookmark className="h-4 w-4" aria-hidden="true" />
@@ -175,6 +176,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                 />
                                 <input
                                     type="text"
+                                    dusk="talenta-search-input"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Cari nama talenta atau ringkasan keahlian..."
@@ -190,6 +192,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                 </div>
 
                                 <select
+                                    dusk="talenta-tingkat-select"
                                     value={selectedTingkat}
                                     onChange={(e) => {
                                         setSelectedTingkat(e.target.value);
@@ -207,6 +210,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                 </select>
 
                                 <select
+                                    dusk="talenta-skill-select"
                                     value={selectedSkill}
                                     onChange={(e) => {
                                         setSelectedSkill(e.target.value);
@@ -225,6 +229,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                 </select>
 
                                 <select
+                                    dusk="talenta-sort-select"
                                     value={selectedSort}
                                     onChange={(e) => {
                                         setSelectedSort(e.target.value);
@@ -241,6 +246,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                 {hasActiveFilters && (
                                     <button
                                         type="button"
+                                        dusk="talenta-reset-filter"
                                         onClick={handleResetFilters}
                                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
                                     >
@@ -290,6 +296,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                 return (
                                     <article
                                         key={talenta.id}
+                                        dusk={`talenta-card-${talenta.id}`}
                                         className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#0284C7]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50"
                                     >
                                         <div className="space-y-4">
@@ -328,6 +335,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
 
                                                 <button
                                                     type="button"
+                                                    dusk={`btn-toggle-shortlist-${talenta.id}`}
                                                     disabled={isBusy}
                                                     onClick={() => handleToggleShortlist(talenta.id)}
                                                     aria-label={
