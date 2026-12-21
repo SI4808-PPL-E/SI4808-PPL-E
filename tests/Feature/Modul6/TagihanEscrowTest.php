@@ -511,6 +511,7 @@ class TagihanEscrowTest extends TestCase
                 ->component('tagihan/index')
                 ->has('tagihan.data', 1)
                 ->where('tagihan.data.0.id', $milikSaya->id)
+                ->where('tagihan.data.0.dapat_disetor', true)
                 ->where('tagihan.data.0.total', '1575000.00'));
 
         $this->actingAs($this->freelancerDari($milikSaya))
@@ -518,7 +519,57 @@ class TagihanEscrowTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('tagihan.data', 1)
-                ->where('tagihan.data.0.id', $milikSaya->id));
+                ->where('tagihan.data.0.id', $milikSaya->id)
+                ->where('tagihan.data.0.dapat_disetor', false));
+    }
+
+    public function test_pintasan_simulasi_hanya_membuka_konfirmasi_untuk_klien_dengan_tagihan_aktif(): void
+    {
+        $invoice = $this->terbitkan();
+        $url = route('tagihan.show', ['invoice' => $invoice, 'aksi' => 'simulasi']);
+
+        $this->actingAs($this->klienDari($invoice))->get($url)
+            ->assertInertia(fn (Assert $page) => $page->where('buka_simulasi', true));
+        $this->assertSame(StatusInvoice::BELUM_DIBAYAR, $invoice->refresh()->status);
+
+        $this->actingAs($this->freelancerDari($invoice))->get($url)
+            ->assertInertia(fn (Assert $page) => $page->where('buka_simulasi', false));
+
+        $this->travel(49)->hours();
+
+        $this->actingAs($this->klienDari($invoice))->get($url)
+            ->assertInertia(fn (Assert $page) => $page->where('buka_simulasi', false));
+        $this->get(route('tagihan.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('tagihan.data.0.dapat_disetor', false));
+    }
+
+    public function test_daftar_tagihan_dapat_disaring_status_tanpa_membuka_milik_orang_lain(): void
+    {
+        $milikSaya = $this->terbitkan();
+        $this->actingAs($this->klienDari($milikSaya))->post(route('tagihan.setor', $milikSaya), ['konfirmasi' => true]);
+        $lain = $this->terbitkan();
+
+        $this->actingAs($this->klienDari($milikSaya))
+            ->get(route('tagihan.index', ['status' => 'Dana Ditahan']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('tagihan.data', 1)
+                ->where('tagihan.data.0.id', $milikSaya->id)
+                ->where('filter.status', 'Dana Ditahan'));
+
+        $this->actingAs($this->klienDari($milikSaya))
+            ->get(route('tagihan.index', ['status' => 'Belum Dibayar']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('tagihan.data', 0)
+                ->where('filter.status', 'Belum Dibayar'));
+
+        $this->actingAs($this->klienDari($milikSaya))
+            ->get(route('tagihan.index', ['status' => 'tidak-valid']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('tagihan.data', 1)
+                ->where('filter.status', null));
+
+        $this->assertSame($milikSaya->id, $milikSaya->fresh()->id);
+        $this->assertNotSame($milikSaya->proyek_id, $lain->proyek_id);
     }
 
     public function test_rincian_klien_menampilkan_izin_setor_dan_batal(): void

@@ -1,5 +1,6 @@
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Head, Link, usePage } from '@inertiajs/react';
+import { ReceiptText } from 'lucide-react';
 
 interface PublicKlien {
     id: number;
@@ -118,7 +119,7 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
 
             <div className="space-y-8">
                 {/* Back breadcrumb */}
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <Link
                         href={isFreelancer ? '/lowongan' : '/dashboard'}
                         className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5A6270] transition-colors hover:text-[#0F1115]"
@@ -128,13 +129,24 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
                     </Link>
 
                     {isOwnProfile && (
-                        <Link
-                            href="/settings/profile"
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED]/40 hover:text-[#6D28D9]"
-                        >
-                            <span className="material-symbols-outlined text-[16px]">edit</span>
-                            <span>Ubah Detail Organisasi</span>
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-2">
+                            {userRole === 'Klien' && (
+                                <Link
+                                    href="/tagihan"
+                                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED]/40 hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2"
+                                >
+                                    <ReceiptText size={16} aria-hidden="true" />
+                                    Tagihan
+                                </Link>
+                            )}
+                            <Link
+                                href="/settings/profile"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED]/40 hover:text-[#6D28D9]"
+                            >
+                                <span className="material-symbols-outlined text-[16px]">edit</span>
+                                <span>Ubah Detail Organisasi</span>
+                            </Link>
+                        </div>
                     )}
                 </div>
 

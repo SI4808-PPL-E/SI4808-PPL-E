@@ -34,7 +34,7 @@ type Analytics = {
     };
     funnel: FunnelStage[];
     tren: Record<string, TrendPoint[]>;
-    escrow: { status: string; jumlah: string | null; pesan: string };
+    escrow: { status: string; jumlah: string; jumlah_tagihan: number; pesan: string };
 };
 type Props = { analitik: Analytics; laporanTersimpan: SavedReport[] };
 
@@ -406,12 +406,19 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
 
                 <section className="border-jm-line bg-jm-panel rounded-2xl border p-4 md:p-6">
                     <h2 className="mb-4 text-lg font-bold">Perputaran escrow simulasi</h2>
-                    {analitik.escrow.jumlah === null ? (
+                    {analitik.escrow.jumlah_tagihan === 0 ? (
                         <p role="status" className="text-jm-ink-soft rounded-lg bg-amber-50 p-4 text-sm text-amber-950">
                             {analitik.escrow.pesan}
                         </p>
                     ) : (
-                        <p className="text-2xl font-bold tabular-nums">{analitik.escrow.jumlah}</p>
+                        <div className="flex flex-wrap items-baseline gap-3">
+                            <p className="text-2xl font-bold tabular-nums">
+                                {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(
+                                    Number(analitik.escrow.jumlah),
+                                )}
+                            </p>
+                            <p className="text-jm-ink-soft text-sm">{analitik.escrow.jumlah_tagihan} tagihan disetor pada periode ini</p>
+                        </div>
                     )}
                 </section>
 

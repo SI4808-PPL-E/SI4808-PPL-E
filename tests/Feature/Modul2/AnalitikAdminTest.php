@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Modul2;
 
 use App\Models\User;
+use App\Modules\Pembayaran\Enums\StatusInvoice;
+use App\Modules\Pembayaran\Models\Invoice;
+use App\Modules\Profil\Models\KlienProfile;
+use App\Modules\Proyek\Enums\StatusProyek;
+use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Shared\Enums\Role;
 use App\Modules\Shared\Models\LogAktivitas;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,7 +44,7 @@ class AnalitikAdminTest extends TestCase
         ];
     }
 
-    public function test_admin_melihat_agregat_dalam_periode_dan_data_escrow_ditandai_belum_terintegrasi(): void
+    public function test_admin_melihat_agregat_dalam_periode_dan_perputaran_escrow(): void
     {
         $admin = $this->admin();
         $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
@@ -61,10 +66,47 @@ class AnalitikAdminTest extends TestCase
                 ->where('analitik.tren.pendaftar.0.tanggal', '2026-12-02')
                 ->where('analitik.funnel.0.jumlah', 0)
                 ->where('analitik.funnel.1.konversi_dari_sebelumnya', null)
-                ->where('analitik.escrow.status', 'menunggu_integrasi_modul_6')
-                ->where('analitik.escrow.jumlah', null)
+                ->where('analitik.escrow.status', 'tersedia')
+                ->where('analitik.escrow.jumlah', '0.00')
+                ->where('analitik.escrow.jumlah_tagihan', 0)
                 ->has('laporanTersimpan', 0)
             );
+    }
+
+    public function test_perputaran_escrow_menghitung_tagihan_yang_disetor_pada_periode(): void
+    {
+        $admin = $this->admin();
+        $klien = User::factory()->create(['role' => Role::KLIEN]);
+        $freelancer = User::factory()->create(['role' => Role::FREELANCER]);
+        $klienProfile = KlienProfile::create(['user_id' => $klien->id, 'nama_organisasi' => 'Klien Analitik']);
+        $freelancerProfile = $freelancer->freelancerProfile()->create([]);
+
+        $proyek = Proyek::create([
+            'klien_profile_id' => $klienProfile->id,
+            'freelancer_profile_id' => $freelancerProfile->id,
+            'status' => StatusProyek::BERJALAN,
+            'harga_disepakati' => '1500000.00',
+        ]);
+
+        Invoice::create([
+            'proyek_id' => $proyek->id,
+            'nominal_proyek' => '1500000.00',
+            'persen_biaya_klien' => '5.00',
+            'biaya_klien' => '75000.00',
+            'persen_biaya_freelancer' => '5.00',
+            'biaya_freelancer' => '75000.00',
+            'total' => '1575000.00',
+            'jatuh_tempo' => '2026-12-06 09:00:00',
+            'waktu_bayar' => '2026-12-05 09:00:00',
+            'status' => StatusInvoice::DANA_DITAHAN,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.analitik.index', ['dari' => '2026-12-01', 'sampai' => '2026-12-11']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analitik.escrow.jumlah', '1575000.00')
+                ->where('analitik.escrow.jumlah_tagihan', 1)
+                ->where('analitik.escrow.pesan', ''));
     }
 
     public function test_funnel_menghitung_tahap_cohort_dan_menghormati_filter_mode(): void
@@ -269,7 +311,7 @@ class AnalitikAdminTest extends TestCase
             ->assertHeader('content-disposition');
         $this->assertStringContainsString('Pendaftar', $response->streamedContent());
         $this->assertStringContainsString('Proyek mulai berjalan', $response->streamedContent());
-        $this->assertStringContainsString('menunggu_integrasi_modul_6', $response->streamedContent());
+        $this->assertStringContainsString('"Perputaran escrow",tersedia,0.00', $response->streamedContent());
     }
 
     public function test_filter_dan_ekspor_menolak_rentang_tanggal_terbalik(): void

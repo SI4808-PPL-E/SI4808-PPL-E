@@ -115,6 +115,10 @@ class PenyelesaianProyekService
             if ($task->status !== StatusTask::DONE || $bukti === null) {
                 return 'Setiap milestone harus berstatus Done dan memiliki bukti kerja.';
             }
+
+            if ($bukti->diterima_klien_pada === null) {
+                return 'Terima bukti kerja terbaru setiap milestone sebelum mengonfirmasi penyelesaian.';
+            }
         }
 
         return null;

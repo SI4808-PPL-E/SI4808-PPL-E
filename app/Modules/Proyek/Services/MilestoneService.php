@@ -7,6 +7,7 @@ namespace App\Modules\Proyek\Services;
 use App\Modules\Proyek\Enums\StatusTask;
 use App\Modules\Proyek\Models\Milestone;
 use App\Modules\Proyek\Models\Proyek;
+use App\Modules\Proyek\Models\RencanaKerja;
 use App\Modules\Shared\Services\LogAktivitasService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +19,23 @@ class MilestoneService
     ) {}
 
     /**
+     * Cegah task manual dibuat saat usulan milestone masih ditinjau atau direvisi,
+     * karena persetujuan usulan mensyaratkan proyek belum memiliki milestone.
+     *
+     * @throws ValidationException
+     */
+    private function pastikanTidakAdaUsulanMenunggu(Proyek $proyek): void
+    {
+        $status = RencanaKerja::query()->where('proyek_id', $proyek->id)->value('status');
+
+        if (in_array($status, [RencanaKerjaService::STATUS_DIAJUKAN, RencanaKerjaService::STATUS_REVISI], true)) {
+            throw ValidationException::withMessages([
+                'milestone' => 'Selesaikan usulan milestone yang sedang ditinjau sebelum menambah task manual.',
+            ]);
+        }
+    }
+
+    /**
      * Tambah task baru pada proyek.
      *
      * @param  array{judul: string, bobot_nominal: string|float|int, deadline: string}  $data
@@ -27,25 +45,12 @@ class MilestoneService
     public function createTask(Proyek $proyek, array $data): Milestone
     {
         return DB::transaction(function () use ($proyek, $data) {
-            /** @var Proyek $lockedProyek */
-            $lockedProyek = Proyek::where('id', $proyek->id)->lockForUpdate()->firstOrFail();
-
-            if (! $lockedProyek->isBerjalan()) {
-                throw ValidationException::withMessages([
-                    'proyek' => 'Task hanya dapat ditambahkan pada proyek yang berstatus Berjalan.',
-                ]);
-            }
-
-            $currentTotal = (string) $lockedProyek->milestones()->sum('bobot_nominal');
-            $newNominal = number_format((float) $data['bobot_nominal'], 2, '.', '');
-            $calculatedTotal = bcadd($currentTotal, $newNominal, 2);
-            $maxHarga = number_format((float) $lockedProyek->harga_disepakati, 2, '.', '');
-
-            if (bccomp($calculatedTotal, $maxHarga, 2) === 1) {
-                throw ValidationException::withMessages([
-                    'bobot_nominal' => 'Total alokasi bobot milestone (Rp '.number_format((float) $calculatedTotal, 0, ',', '.').') melebihi nilai kontrak kerja (Rp '.number_format((float) $maxHarga, 0, ',', '.').').',
-                ]);
-            }
+            $lockedProyek = $this->kunciProyekBerjalan(
+                $proyek->id,
+                'Task hanya dapat ditambahkan pada proyek yang berstatus Berjalan.'
+            );
+            $this->pastikanTidakAdaUsulanMenunggu($lockedProyek);
+            $newNominal = $this->validasiBatasBobot($lockedProyek, (string) $data['bobot_nominal']);
 
             return $lockedProyek->milestones()->create([
                 'judul' => $data['judul'],
@@ -66,15 +71,10 @@ class MilestoneService
     public function updateTask(Milestone $milestone, array $data): Milestone
     {
         return DB::transaction(function () use ($milestone, $data) {
-            /** @var Proyek $lockedProyek */
-            $lockedProyek = Proyek::where('id', $milestone->proyek_id)->lockForUpdate()->firstOrFail();
-
-            if (! $lockedProyek->isBerjalan()) {
-                throw ValidationException::withMessages([
-                    'proyek' => 'Task hanya dapat diubah pada proyek yang berstatus Berjalan.',
-                ]);
-            }
-
+            $lockedProyek = $this->kunciProyekBerjalan(
+                $milestone->proyek_id,
+                'Task hanya dapat diubah pada proyek yang berstatus Berjalan.'
+            );
             $milestone = $lockedProyek->milestones()->findOrFail($milestone->getKey());
 
             if ($milestone->submissions()->exists() && (
@@ -87,19 +87,7 @@ class MilestoneService
                 ]);
             }
 
-            $otherMilestonesSum = (string) $lockedProyek->milestones()
-                ->where('id', '!=', $milestone->id)
-                ->sum('bobot_nominal');
-
-            $newNominal = number_format((float) $data['bobot_nominal'], 2, '.', '');
-            $calculatedTotal = bcadd($otherMilestonesSum, $newNominal, 2);
-            $maxHarga = number_format((float) $lockedProyek->harga_disepakati, 2, '.', '');
-
-            if (bccomp($calculatedTotal, $maxHarga, 2) === 1) {
-                throw ValidationException::withMessages([
-                    'bobot_nominal' => 'Total alokasi bobot milestone (Rp '.number_format((float) $calculatedTotal, 0, ',', '.').') melebihi nilai kontrak kerja (Rp '.number_format((float) $maxHarga, 0, ',', '.').').',
-                ]);
-            }
+            $newNominal = $this->validasiBatasBobot($lockedProyek, (string) $data['bobot_nominal'], $milestone->id);
 
             $milestone->update([
                 'judul' => $data['judul'],
@@ -204,12 +192,53 @@ class MilestoneService
 
     private function ambilTaskAktif(Milestone $milestone, string $pesan): Milestone
     {
-        $proyek = Proyek::query()->lockForUpdate()->findOrFail($milestone->proyek_id);
+        $proyek = $this->kunciProyekBerjalan($milestone->proyek_id, $pesan);
+
+        return $proyek->milestones()->findOrFail($milestone->getKey());
+    }
+
+    private function kunciProyekBerjalan(int $proyekId, string $pesan): Proyek
+    {
+        /** @var Proyek $proyek */
+        $proyek = Proyek::query()->lockForUpdate()->findOrFail($proyekId);
 
         if (! $proyek->isBerjalan()) {
             throw ValidationException::withMessages(['proyek' => $pesan]);
         }
 
-        return $proyek->milestones()->findOrFail($milestone->getKey());
+        return $proyek;
+    }
+
+    private function validasiBatasBobot(Proyek $proyek, string $nominalInput, ?int $kecualiMilestoneId = null): string
+    {
+        $query = $proyek->milestones()->select('bobot_nominal');
+
+        if ($kecualiMilestoneId !== null) {
+            $query->where('id', '!=', $kecualiMilestoneId);
+        }
+
+        $totalSaatIni = $query->cursor()->reduce(
+            fn (string $total, Milestone $item): string => bcadd($total, (string) $item->bobot_nominal, 2),
+            '0.00'
+        );
+
+        $newNominal = bcadd($nominalInput, '0', 2);
+        $calculatedTotal = bcadd($totalSaatIni, $newNominal, 2);
+        $maxHarga = bcadd((string) $proyek->harga_disepakati, '0', 2);
+
+        if (bccomp($calculatedTotal, $maxHarga, 2) === 1) {
+            throw ValidationException::withMessages([
+                'bobot_nominal' => 'Total alokasi bobot milestone (Rp '.$this->formatNominal($calculatedTotal).') melebihi nilai kontrak kerja (Rp '.$this->formatNominal($maxHarga).').',
+            ]);
+        }
+
+        return $newNominal;
+    }
+
+    private function formatNominal(string $nominal): string
+    {
+        $bulat = explode('.', $nominal)[0];
+
+        return preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $bulat) ?? $bulat;
     }
 }

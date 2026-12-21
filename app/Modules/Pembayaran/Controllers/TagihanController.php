@@ -35,9 +35,11 @@ class TagihanController extends Controller
 
         /** @var User $user */
         $user = $request->user();
+        // Nilai filter di luar enum diabaikan (tampilkan semua), bukan error.
+        $status = StatusInvoice::tryFrom((string) $request->query('status', ''));
 
         $tagihan = $this->tagihanEscrowService
-            ->daftarUntuk($user)
+            ->daftarUntuk($user, status: $status)
             ->through(fn (Invoice $invoice) => [
                 'id' => $invoice->id,
                 'proyek_id' => $invoice->proyek_id,
@@ -47,12 +49,15 @@ class TagihanController extends Controller
                 'jatuh_tempo' => $invoice->jatuh_tempo?->toISOString(),
                 'lewat_jatuh_tempo' => $this->menungguSetoranLewat($invoice),
                 // Daftar Klien sudah tanpa tagihan diarsipkan; kepemilikan dijamin daftarUntuk().
-                'dapat_diarsipkan' => $user->isKlien() && $invoice->status === StatusInvoice::DIBATALKAN,
+                'dapat_disetor' => $user->isKlien() && $this->menungguSetoran($invoice),
+                'dapat_diarsipkan' => $user->isKlien() && $this->tagihanEscrowService->dapatDiarsipkan($invoice),
             ]);
 
         return Inertia::render('tagihan/index', [
             'tagihan' => $tagihan,
             'peran' => $user->role->value,
+            'filter' => ['status' => $status?->value],
+            'daftarStatus' => array_map(fn (StatusInvoice $s) => $s->value, StatusInvoice::cases()),
         ]);
     }
 
@@ -70,7 +75,7 @@ class TagihanController extends Controller
             'proyek.freelancerProfile.user:id,name',
         ]);
 
-        $dapatDiproses = $invoice->status === StatusInvoice::BELUM_DIBAYAR && ! $invoice->lewatJatuhTempo();
+        $dapatDisetor = $this->menungguSetoran($invoice) && $user->can('setor', $invoice);
 
         return Inertia::render('tagihan/show', [
             'tagihan' => [
@@ -103,12 +108,13 @@ class TagihanController extends Controller
                     : null,
             ],
             'izin' => [
-                'setor' => $dapatDiproses && $user->can('setor', $invoice),
-                'batal' => $invoice->status === StatusInvoice::BELUM_DIBAYAR && $user->can('batalkan', $invoice),
-                'arsip' => $invoice->status === StatusInvoice::DIBATALKAN
-                    && $invoice->diarsipkan_pada === null
-                    && $user->can('arsipkan', $invoice),
+                'setor' => $dapatDisetor,
+                'batal' => $invoice->status === StatusInvoice::BELUM_DIBAYAR
+                    && ! $this->menungguSetoranLewat($invoice)
+                    && $user->can('batalkan', $invoice),
+                'arsip' => $user->can('arsipkan', $invoice) && $this->tagihanEscrowService->dapatDiarsipkan($invoice),
             ],
+            'buka_simulasi' => $dapatDisetor && $request->query('aksi') === 'simulasi',
         ]);
     }
 
@@ -156,5 +162,10 @@ class TagihanController extends Controller
     private function menungguSetoranLewat(Invoice $invoice): bool
     {
         return $invoice->status === StatusInvoice::BELUM_DIBAYAR && $invoice->lewatJatuhTempo();
+    }
+
+    private function menungguSetoran(Invoice $invoice): bool
+    {
+        return $invoice->status === StatusInvoice::BELUM_DIBAYAR && ! $invoice->lewatJatuhTempo();
     }
 }

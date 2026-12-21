@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Proyek\Services;
 
 use App\Models\User;
+use App\Modules\Proyek\Enums\StatusTask;
 use App\Modules\Proyek\Models\Proyek;
 use App\Modules\Proyek\Models\RencanaKerja;
 use App\Modules\Shared\Services\LogAktivitasService;
@@ -13,6 +14,14 @@ use Illuminate\Validation\ValidationException;
 
 class RencanaKerjaService
 {
+    public const STATUS_DRAF = 'Draf';
+
+    public const STATUS_DIAJUKAN = 'Diajukan';
+
+    public const STATUS_REVISI = 'Revisi';
+
+    public const STATUS_DITERAPKAN = 'Diterapkan';
+
     public function __construct(private readonly LogAktivitasService $audit) {}
 
     /** @return array<string, array{nama: string, item: list<array<string, string>>}> */
@@ -39,14 +48,24 @@ class RencanaKerjaService
     }
 
     /** @param array<string, mixed> $data */
-    public function simpanDraf(User $klien, Proyek $proyek, array $data): RencanaKerja
+    public function simpanDraf(User $freelancer, Proyek $proyek, array $data): RencanaKerja
     {
-        return DB::transaction(function () use ($klien, $proyek, $data): RencanaKerja {
-            $proyek = $this->kunciDanOtorisasi($klien, $proyek);
+        return DB::transaction(function () use ($freelancer, $proyek, $data): RencanaKerja {
+            $proyek = $this->kunciProyekBerjalan($proyek);
+            $this->pastikanFreelancerPemilik($freelancer, $proyek);
+
             $rencana = RencanaKerja::query()->where('proyek_id', $proyek->id)->lockForUpdate()->first();
 
-            if ($rencana?->status === 'Diterapkan') {
-                $this->tolak('Rencana yang sudah diterapkan tidak dapat ditimpa. Ubah milestone secara terpisah.');
+            if ($rencana?->status === self::STATUS_DITERAPKAN) {
+                $this->tolak('Rencana yang sudah disetujui tidak dapat ditimpa. Ubah milestone secara terpisah.');
+            }
+
+            if ($rencana?->status === self::STATUS_DIAJUKAN) {
+                $this->tolak('Usulan sedang ditinjau Klien. Tunggu keputusan sebelum mengubah draf.');
+            }
+
+            if ($proyek->milestones()->exists()) {
+                $this->tolak('Usulan hanya dapat disusun pada proyek yang belum memiliki milestone.');
             }
 
             $items = $this->validasiItem($data['item'], (string) $proyek->harga_disepakati);
@@ -56,31 +75,78 @@ class RencanaKerjaService
                 'hasil_utama' => trim($data['hasil_utama']),
                 'batas_lingkup' => $data['batas_lingkup'] ?? null,
                 'acuan' => $data['acuan'] ?? null,
-                'status' => 'Draf',
+                'status' => self::STATUS_DRAF,
+                'catatan_revisi' => null,
                 'item' => $items,
             ]);
-            $this->audit->catat($klien->id, 'SIMPAN_DRAF_RENCANA_KERJA', $rencana, $lama, $rencana->only(['jenis', 'hasil_utama', 'batas_lingkup', 'acuan', 'item']));
+            $this->audit->catat($freelancer->id, 'SIMPAN_DRAF_RENCANA_KERJA', $rencana, $lama, $rencana->only(['jenis', 'hasil_utama', 'batas_lingkup', 'acuan', 'item']));
 
             return $rencana;
         });
     }
 
-    public function terapkan(User $klien, Proyek $proyek, string $versiDraf): RencanaKerja
+    /**
+     * Freelancer mengajukan draf agar ditinjau Klien.
+     */
+    public function ajukan(User $freelancer, Proyek $proyek, string $versiDraf): RencanaKerja
     {
-        return DB::transaction(function () use ($klien, $proyek, $versiDraf): RencanaKerja {
-            $proyek = $this->kunciDanOtorisasi($klien, $proyek);
+        return DB::transaction(function () use ($freelancer, $proyek, $versiDraf): RencanaKerja {
+            $proyek = $this->kunciProyekBerjalan($proyek);
+            $this->pastikanFreelancerPemilik($freelancer, $proyek);
+
             $rencana = RencanaKerja::query()->where('proyek_id', $proyek->id)->lockForUpdate()->first();
 
             if ($rencana === null || ! hash_equals($rencana->versiDraf(), $versiDraf)) {
                 $this->tolak('Draf tidak tersedia atau sudah berubah. Muat ulang halaman dan tinjau draf terbaru.');
             }
 
-            if ($rencana->status === 'Diterapkan') {
+            if ($rencana->status === self::STATUS_DITERAPKAN) {
                 return $rencana;
             }
 
+            if (! in_array($rencana->status, [self::STATUS_DRAF, self::STATUS_REVISI], true)) {
+                $this->tolak('Usulan ini sudah diajukan dan sedang menunggu keputusan Klien.');
+            }
+
             if ($proyek->milestones()->exists()) {
-                $this->tolak('Rencana hanya dapat diterapkan pada proyek yang belum memiliki milestone. Ubah rencana atau kelola milestone yang sudah ada.');
+                $this->tolak('Usulan hanya dapat diajukan pada proyek yang belum memiliki milestone.');
+            }
+
+            $this->validasiItem($rencana->item, (string) $proyek->harga_disepakati);
+
+            $statusLama = $rencana->status;
+            $rencana->update(['status' => self::STATUS_DIAJUKAN, 'catatan_revisi' => null]);
+            $this->audit->catat($freelancer->id, 'AJUKAN_RENCANA_KERJA', $rencana, ['status' => $statusLama], ['status' => self::STATUS_DIAJUKAN]);
+
+            return $rencana;
+        });
+    }
+
+    /**
+     * Klien menyetujui usulan Freelancer dan milestone dibuat dalam transaksi yang sama.
+     */
+    public function setujui(User $klien, Proyek $proyek, string $versiDraf): RencanaKerja
+    {
+        return DB::transaction(function () use ($klien, $proyek, $versiDraf): RencanaKerja {
+            $proyek = $this->kunciProyekBerjalan($proyek);
+            $this->pastikanKlienPemilik($klien, $proyek);
+
+            $rencana = RencanaKerja::query()->where('proyek_id', $proyek->id)->lockForUpdate()->first();
+
+            if ($rencana === null || ! hash_equals($rencana->versiDraf(), $versiDraf)) {
+                $this->tolak('Usulan tidak tersedia atau sudah berubah. Muat ulang halaman dan tinjau usulan terbaru.');
+            }
+
+            if ($rencana->status === self::STATUS_DITERAPKAN) {
+                return $rencana;
+            }
+
+            if ($rencana->status !== self::STATUS_DIAJUKAN) {
+                $this->tolak('Hanya usulan yang diajukan Freelancer yang dapat disetujui.');
+            }
+
+            if ($proyek->milestones()->exists()) {
+                $this->tolak('Rencana hanya dapat disetujui pada proyek yang belum memiliki milestone. Ubah rencana atau kelola milestone yang sudah ada.');
             }
 
             $items = $this->validasiItem($rencana->item, (string) $proyek->harga_disepakati);
@@ -92,32 +158,71 @@ class RencanaKerjaService
                     'deadline' => $item['deadline'],
                     'kriteria_penerimaan' => $item['kriteria_penerimaan'],
                     'panduan_bukti' => $item['panduan_bukti'],
-                    'status' => 'To-Do',
+                    'status' => StatusTask::TODO,
                 ]);
             }
 
-            $rencana->update(['status' => 'Diterapkan', 'diterapkan_pada' => now()]);
-            $this->audit->catat($klien->id, 'TERAPKAN_RENCANA_KERJA', $rencana, ['status' => 'Draf'], [
-                'status' => 'Diterapkan', 'item' => $items,
+            $rencana->update(['status' => self::STATUS_DITERAPKAN, 'diterapkan_pada' => now()]);
+            $this->audit->catat($klien->id, 'SETUJUI_RENCANA_KERJA', $rencana, ['status' => self::STATUS_DIAJUKAN], [
+                'status' => self::STATUS_DITERAPKAN, 'item' => $items,
             ]);
 
             return $rencana;
         });
     }
 
-    private function kunciDanOtorisasi(User $klien, Proyek $proyek): Proyek
+    /**
+     * Klien meminta revisi usulan disertai alasan.
+     */
+    public function mintaRevisi(User $klien, Proyek $proyek, string $alasan): RencanaKerja
+    {
+        return DB::transaction(function () use ($klien, $proyek, $alasan): RencanaKerja {
+            $proyek = $this->kunciProyekBerjalan($proyek);
+            $this->pastikanKlienPemilik($klien, $proyek);
+
+            $rencana = RencanaKerja::query()->where('proyek_id', $proyek->id)->lockForUpdate()->first();
+
+            if ($rencana === null || $rencana->status !== self::STATUS_DIAJUKAN) {
+                $this->tolak('Hanya usulan yang sedang diajukan yang dapat diminta revisi.');
+            }
+
+            $alasan = trim($alasan);
+            if ($alasan === '') {
+                $this->tolak('Alasan revisi wajib diisi.');
+            }
+
+            $rencana->update(['status' => self::STATUS_REVISI, 'catatan_revisi' => $alasan]);
+            $this->audit->catat($klien->id, 'MINTA_REVISI_RENCANA_KERJA', $rencana, ['status' => self::STATUS_DIAJUKAN], [
+                'status' => self::STATUS_REVISI, 'alasan' => $alasan,
+            ]);
+
+            return $rencana;
+        });
+    }
+
+    private function kunciProyekBerjalan(Proyek $proyek): Proyek
     {
         $proyek = Proyek::query()->whereKey($proyek->id)->lockForUpdate()->firstOrFail();
-
-        if (! $klien->isKlien() || $klien->klienProfile?->id !== $proyek->klien_profile_id) {
-            abort(403);
-        }
 
         if (! $proyek->isBerjalan()) {
             $this->tolak('Rencana kerja hanya dapat disusun saat proyek Berjalan.');
         }
 
         return $proyek;
+    }
+
+    private function pastikanFreelancerPemilik(User $user, Proyek $proyek): void
+    {
+        if (! $user->isFreelancer() || $user->freelancerProfile?->id !== $proyek->freelancer_profile_id) {
+            abort(403);
+        }
+    }
+
+    private function pastikanKlienPemilik(User $user, Proyek $proyek): void
+    {
+        if (! $user->isKlien() || $user->klienProfile?->id !== $proyek->klien_profile_id) {
+            abort(403);
+        }
     }
 
     /** @return list<array{judul: string, bobot_nominal: string, deadline: string, kriteria_penerimaan: string, panduan_bukti: string}> */

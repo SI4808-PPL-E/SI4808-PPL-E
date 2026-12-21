@@ -1,3 +1,4 @@
+import { formatRupiahDesimal } from '@/components/proyek/format';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { router } from '@inertiajs/react';
@@ -16,12 +17,15 @@ interface Template {
     item: (Omit<ItemRencana, 'bobot_nominal' | 'deadline'> & { persen: string })[];
 }
 
+type StatusRencana = 'Draf' | 'Diajukan' | 'Revisi' | 'Diterapkan';
+
 interface Rencana {
     jenis: 'website' | 'desain';
     hasil_utama: string;
     batas_lingkup: string | null;
     acuan: string | null;
-    status: 'Draf' | 'Diterapkan';
+    status: StatusRencana;
+    catatan_revisi?: string | null;
     item: ItemRencana[];
     versi_draf: string;
 }
@@ -30,10 +34,19 @@ interface Props {
     proyekId: number;
     harga: string;
     adaMilestone: boolean;
-    dapatMengelola: boolean;
+    peran: 'Freelancer' | 'Klien';
+    dapatSusun: boolean;
+    dapatSetujui: boolean;
     rencana: Rencana | null;
-    templates: Record<'website' | 'desain', Template>;
+    templates: Record<'website' | 'desain', Template> | null;
 }
+
+const LABEL_STATUS: Record<StatusRencana, string> = {
+    Draf: 'Draf privat Freelancer',
+    Diajukan: 'Menunggu persetujuan Klien',
+    Revisi: 'Diminta revisi oleh Klien',
+    Diterapkan: 'Disetujui dan diterapkan',
+};
 
 function keSen(nominal: string): number {
     if (!/^\d{1,13}(?:\.\d{1,2})?$/.test(nominal)) return NaN;
@@ -43,7 +56,135 @@ function keSen(nominal: string): number {
     return Number(rupiah) * 100 + Number(sen.padEnd(2, '0'));
 }
 
-export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, dapatMengelola, rencana, templates }: Props) {
+function RingkasanRencana({ rencana, harga }: { rencana: Rencana; harga: string }) {
+    const totalSen = rencana.item.reduce((jumlah, item) => jumlah + keSen(item.bobot_nominal || '0'), 0);
+
+    return (
+        <div className="wrap-anywhere grid gap-3 text-sm">
+            <p>
+                <strong>Hasil utama:</strong> {rencana.hasil_utama}
+            </p>
+            <p>
+                <strong>Total bobot:</strong> {formatRupiahDesimal(totalSen / 100)} dari kontrak {formatRupiahDesimal(Number(harga))}.
+            </p>
+            <ol className="grid gap-2">
+                {rencana.item.map((item, index) => (
+                    <li key={index} className="rounded-lg border border-[#D1D5DB] p-3">
+                        <p className="font-semibold">
+                            {index + 1}. {item.judul}
+                        </p>
+                        <p>
+                            {formatRupiahDesimal(Number(item.bobot_nominal))} · Tenggat: {item.deadline}
+                        </p>
+                        <p>Kriteria: {item.kriteria_penerimaan}</p>
+                        <p>Bukti: {item.panduan_bukti}</p>
+                    </li>
+                ))}
+            </ol>
+        </div>
+    );
+}
+
+function PanelPersetujuan({ proyekId, rencana, harga }: { proyekId: number; rencana: Rencana; harga: string }) {
+    const [memproses, setMemproses] = useState(false);
+    const [galat, setGalat] = useState<string | null>(null);
+    const [revisiTerbuka, setRevisiTerbuka] = useState(false);
+    const [alasan, setAlasan] = useState('');
+
+    const setujui = () => {
+        setGalat(null);
+        setMemproses(true);
+        router.post(
+            route('proyek.rencana.setujui', proyekId),
+            { konfirmasi: true, versi_draf: rencana.versi_draf },
+            {
+                preserveScroll: true,
+                onError: (errors) => setGalat(errors.rencana ?? errors.versi_draf ?? errors.konfirmasi ?? 'Usulan belum dapat disetujui.'),
+                onFinish: () => setMemproses(false),
+            },
+        );
+    };
+
+    const mintaRevisi = () => {
+        setGalat(null);
+        setMemproses(true);
+        router.post(
+            route('proyek.rencana.revisi', proyekId),
+            { alasan },
+            {
+                preserveScroll: true,
+                onError: (errors) => setGalat(errors.alasan ?? errors.rencana ?? 'Permintaan revisi belum terkirim.'),
+                onSuccess: () => {
+                    setRevisiTerbuka(false);
+                    setAlasan('');
+                },
+                onFinish: () => setMemproses(false),
+            },
+        );
+    };
+
+    return (
+        <section aria-labelledby="usulan-milestone" className="rounded-xl border border-[#D1D5DB] bg-white p-4">
+            <h2 id="usulan-milestone" className="text-sm font-bold text-[#0F1115]">
+                Usulan milestone dari Freelancer
+            </h2>
+            <p className="mt-1 text-sm text-[#5A6270]">
+                Tinjau hasil, bobot, tenggat, dan kriteria penerimaan. Persetujuan membuat milestone dan membuka papan progres.
+            </p>
+            <div className="mt-3">
+                <RingkasanRencana rencana={rencana} harga={harga} />
+            </div>
+            {galat && (
+                <p role="alert" className="mt-3 text-sm text-[#93000a]">
+                    {galat}
+                </p>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+                <Button type="button" disabled={memproses} onClick={setujui}>
+                    {memproses ? 'Memproses...' : 'Setujui usulan'}
+                </Button>
+                <Button type="button" variant="outline" disabled={memproses} onClick={() => setRevisiTerbuka(true)}>
+                    Minta revisi
+                </Button>
+            </div>
+
+            <Dialog open={revisiTerbuka} onOpenChange={(buka) => !memproses && setRevisiTerbuka(buka)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Minta revisi usulan?</DialogTitle>
+                        <DialogDescription>Freelancer akan menerima alasan Anda dan dapat memperbaiki usulan.</DialogDescription>
+                    </DialogHeader>
+                    <label className="grid gap-1 text-sm font-medium">
+                        Alasan revisi
+                        <textarea
+                            required
+                            rows={4}
+                            value={alasan}
+                            onChange={(event) => setAlasan(event.target.value)}
+                            className="rounded-md border px-3 py-2"
+                            placeholder="Contoh: Bobot tahap 2 terlalu besar, pecah menjadi dua tahap."
+                        />
+                    </label>
+                    {galat && (
+                        <p role="alert" className="text-sm text-[#93000a]">
+                            {galat}
+                        </p>
+                    )}
+                    <DialogFooter className="gap-2">
+                        <Button type="button" variant="outline" disabled={memproses} onClick={() => setRevisiTerbuka(false)}>
+                            Kembali
+                        </Button>
+                        <Button type="button" disabled={memproses || alasan.trim() === ''} onClick={mintaRevisi}>
+                            {memproses ? 'Mengirim...' : 'Kirim permintaan revisi'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </section>
+    );
+}
+
+export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, peran, dapatSusun, dapatSetujui, rencana, templates }: Props) {
     const [terbuka, setTerbuka] = useState(false);
     const [langkah, setLangkah] = useState(0);
     const [jenis, setJenis] = useState<'website' | 'desain'>(rencana?.jenis ?? 'website');
@@ -53,17 +194,43 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, dap
     const [items, setItems] = useState<ItemRencana[]>(rencana?.item ?? []);
     const [memproses, setMemproses] = useState(false);
     const [galat, setGalat] = useState<string | null>(null);
-    const terkunci = rencana?.status === 'Diterapkan' || adaMilestone;
+    const terkunci = rencana?.status === 'Diterapkan' || rencana?.status === 'Diajukan' || adaMilestone;
 
-    if (!dapatMengelola) return null;
+    if (peran === 'Klien') {
+        if (!rencana || rencana.status === 'Draf') return null;
+
+        if (dapatSetujui && rencana.status === 'Diajukan') {
+            return <PanelPersetujuan proyekId={proyekId} rencana={rencana} harga={harga} />;
+        }
+
+        return (
+            <section aria-labelledby="status-usulan" className="rounded-xl border border-[#D1D5DB] bg-white p-4">
+                <h2 id="status-usulan" className="text-sm font-bold text-[#0F1115]">
+                    Rencana milestone
+                </h2>
+                <p className="mt-1 text-sm text-[#5A6270]">Status: {LABEL_STATUS[rencana.status]}</p>
+                {rencana.catatan_revisi && (
+                    <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
+                        Revisi diminta: {rencana.catatan_revisi}
+                    </p>
+                )}
+                <div className="mt-3">
+                    <RingkasanRencana rencana={rencana} harga={harga} />
+                </div>
+            </section>
+        );
+    }
+
+    if (!dapatSusun && !rencana) return null;
 
     const ubahDialog = (buka: boolean) => {
         if (memproses) return;
-        if (buka && !rencana && items.length === 0) pilihTemplate(jenis);
+        if (buka && !rencana && items.length === 0 && templates) pilihTemplate(jenis);
         setTerbuka(buka);
     };
 
     const pilihTemplate = (pilihan: 'website' | 'desain') => {
+        if (!templates) return;
         setJenis(pilihan);
         setItems(
             templates[pilihan].item.map(({ persen, ...item }) => ({
@@ -97,17 +264,17 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, dap
                 item.deadline === saatIni.deadline
             );
         });
-    const kirim = (terapkan: boolean) => {
+    const kirim = (ajukan: boolean) => {
         setGalat(null);
         setMemproses(true);
         const selesai = () => setMemproses(false);
-        if (terapkan && rencana) {
+        if (ajukan && rencana) {
             router.post(
-                route('proyek.rencana.terapkan', proyekId),
+                route('proyek.rencana.ajukan', proyekId),
                 { konfirmasi: true, versi_draf: rencana.versi_draf },
                 {
                     preserveScroll: true,
-                    onError: (errors) => setGalat(errors.rencana ?? errors.versi_draf ?? errors.konfirmasi ?? 'Rencana belum dapat diterapkan.'),
+                    onError: (errors) => setGalat(errors.rencana ?? errors.versi_draf ?? errors.konfirmasi ?? 'Usulan belum dapat diajukan.'),
                     onSuccess: () => setTerbuka(false),
                     onFinish: selesai,
                 },
@@ -125,20 +292,24 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, dap
     const totalSen = items.reduce((jumlah, item) => jumlah + keSen(item.bobot_nominal || '0'), 0);
     const nominalValid = Number.isSafeInteger(totalSen);
     const lewatBatas = nominalValid && totalSen > hargaSen;
-    const formatRupiah = (nilai: number) =>
-        new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(nilai);
-    const judulLangkah = ['Pilih hasil pekerjaan', 'Susun tahapan', 'Tinjau dan terapkan'];
+    const judulLangkah = ['Pilih hasil pekerjaan', 'Susun tahapan', 'Tinjau dan ajukan'];
 
     return (
         <section className="rounded-xl border border-[#D1D5DB] bg-white p-4">
-            <h2 className="text-sm font-bold text-[#0F1115]">Panduan rencana kerja</h2>
+            <h2 className="text-sm font-bold text-[#0F1115]">Usulan milestone</h2>
             <p className="mt-1 text-sm text-[#5A6270]">
-                Tidak perlu memahami development. Tentukan hasil, bobot, tenggat, dan bukti yang dapat Anda nilai.
+                Susun tahapan, bobot, tenggat, dan bukti kerja. Klien akan menyetujui atau meminta revisi sebelum milestone aktif.
             </p>
+            {rencana && <p className="mt-2 text-xs font-medium text-[#5A6270]">Status: {LABEL_STATUS[rencana.status]}</p>}
+            {rencana?.status === 'Revisi' && rencana.catatan_revisi && (
+                <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
+                    Revisi dari Klien: {rencana.catatan_revisi}
+                </p>
+            )}
             <Dialog open={terbuka} onOpenChange={ubahDialog}>
                 <DialogTrigger asChild>
                     <Button type="button" variant="outline" className="mt-3 h-auto min-h-11 max-w-full text-left whitespace-normal">
-                        {rencana ? 'Buka rencana kerja' : 'Buat dengan panduan'}
+                        {rencana ? 'Buka usulan milestone' : 'Susun usulan milestone'}
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
@@ -161,7 +332,7 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, dap
                                 </select>
                             </label>
                             <label className="grid gap-1 text-sm font-medium">
-                                Hasil yang ingin Anda terima
+                                Hasil yang akan diterima Klien
                                 <textarea
                                     required
                                     value={hasil}
@@ -210,7 +381,7 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, dap
                                         />
                                     </label>
                                     <label className="grid gap-1 text-sm">
-                                        Kriteria yang dapat Anda nilai
+                                        Kriteria yang dinilai Klien
                                         <textarea
                                             required
                                             value={item.kriteria_penerimaan}
@@ -267,15 +438,15 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, dap
                                 <strong>Hasil utama:</strong> {hasil}
                             </p>
                             <p>
-                                <strong>Total bobot:</strong> {nominalValid ? formatRupiah(totalSen / 100) : 'Belum valid'} dari kontrak{' '}
-                                {formatRupiah(hargaSen / 100)}.
+                                <strong>Total bobot:</strong> {nominalValid ? formatRupiahDesimal(totalSen / 100) : 'Belum valid'} dari kontrak{' '}
+                                {formatRupiahDesimal(hargaSen / 100)}.
                             </p>
                             <p className={lewatBatas || !nominalValid ? 'text-[#93000a]' : 'text-[#5A6270]'}>
                                 {!nominalValid
                                     ? 'Periksa format bobot di setiap tahap.'
                                     : lewatBatas
                                       ? 'Total melebihi kontrak. Kembali dan kurangi bobot.'
-                                      : `Sisa anggaran yang belum dialokasikan: ${formatRupiah((hargaSen - totalSen) / 100)}.`}
+                                      : `Sisa anggaran yang belum dialokasikan: ${formatRupiahDesimal((hargaSen - totalSen) / 100)}.`}
                             </p>
                             <ol className="grid gap-3">
                                 {items.map((item, index) => (
@@ -284,7 +455,7 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, dap
                                             {index + 1}. {item.judul}
                                         </p>
                                         <p>
-                                            {formatRupiah(Number(item.bobot_nominal))} · Tenggat: {item.deadline || 'Belum diisi'}
+                                            {formatRupiahDesimal(Number(item.bobot_nominal))} · Tenggat: {item.deadline || 'Belum diisi'}
                                         </p>
                                         <p>Kriteria: {item.kriteria_penerimaan}</p>
                                         <p>Bukti: {item.panduan_bukti}</p>
@@ -294,9 +465,9 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, dap
                             {!terkunci && (
                                 <>
                                     <p role="status">
-                                        {drafSesuai ? 'Draf tersimpan dan siap diterapkan.' : 'Simpan draf sebelum menerapkan rencana ini.'}
+                                        {drafSesuai ? 'Draf tersimpan dan siap diajukan.' : 'Simpan draf sebelum mengajukan usulan ini.'}
                                     </p>
-                                    <p>Penerapan membuat {items.length} milestone tanpa menyelesaikan task atau melepas dana.</p>
+                                    <p>Persetujuan Klien membuat {items.length} milestone tanpa menyelesaikan task atau melepas dana.</p>
                                 </>
                             )}
                         </div>
@@ -331,7 +502,7 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, dap
                                         disabled={memproses || !drafSesuai || !nominalValid || lewatBatas}
                                         onClick={() => kirim(true)}
                                     >
-                                        Terapkan rencana
+                                        Ajukan ke Klien
                                     </Button>
                                 </>
                             )

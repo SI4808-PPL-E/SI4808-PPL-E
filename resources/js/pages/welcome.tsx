@@ -1,6 +1,7 @@
-import LottiePlayer from '@/components/lottie-player';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { ArrowRight, BriefcaseBusiness, Check, ClipboardList, Handshake } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import '../../css/welcome.css';
 
 interface PageProps {
     auth?: {
@@ -35,7 +36,29 @@ interface CategoryData {
     talents: TalentSample[];
 }
 
-const PARTNER_NAMES = ['Kampus Merdeka', 'Kopi Kenangan Senja', 'Toko Roti Lestari', 'Koperasi Lereng Kawi', 'Batik Srikandi', 'UMKM Digital ID'];
+const LANDING_NAV = [
+    { href: '#eksplorasi', label: 'Eksplorasi' },
+    { href: '#cara-kerja', label: 'Cara Kerja' },
+    { href: '#mode-kerja', label: 'Mode Kerja' },
+    { href: '#faq', label: 'FAQ' },
+];
+
+const HERO_PREVIEW = {
+    talenta: {
+        label: 'Ruang proyek',
+        title: 'Desain katalog produk',
+        status: 'Proyek berjalan',
+        steps: ['Sepakati ruang lingkup', 'Kirim draf katalog', 'Serahkan hasil akhir'],
+        note: 'Dana virtual dilepas setelah hasil dikonfirmasi.',
+    },
+    klien: {
+        label: 'Ruang rekrutmen',
+        title: 'Desainer katalog produk',
+        status: 'Seleksi berjalan',
+        steps: ['Terbitkan lowongan', 'Tinjau lamaran masuk', 'Pilih kandidat'],
+        note: 'Tinjau profil dan penawaran sebelum memilih kandidat.',
+    },
+};
 
 const CATEGORIES: CategoryData[] = [
     {
@@ -328,7 +351,7 @@ const TESTIMONIALS = [
 const FAQ_ITEMS = [
     {
         q: 'Bagaimana sistem Escrow JobMate melindungi Klien dan Freelancer?',
-        a: 'Sebelum pengerjaan dimulai pada Mode Freelance, Klien menyetorkan dana sesuai nilai kontrak ke Rekening Bersama (Escrow). Dana ditahan sistem dan dicairkan ke dompet virtual Freelancer setelah seluruh milestone berstatus Done dan dikonfirmasi.',
+        a: 'JobMate mensimulasikan Escrow. Klien mengisi tagihan virtual sebelum proyek dimulai. Dana virtual ditahan dan masuk ke dompet Freelancer setelah milestone selesai dan Klien mengonfirmasi hasil. Tidak ada transfer uang sungguhan.',
     },
     {
         q: 'Mengapa ada batas kuota lamaran harian untuk Freelancer?',
@@ -344,6 +367,35 @@ const FAQ_ITEMS = [
     },
 ];
 
+function LandingBrandMark({ compact = false }: { compact?: boolean }) {
+    return (
+        <span className={`landing-brand-mark ${compact ? 'size-6 rounded-md' : 'size-9 rounded-xl'}`} aria-hidden="true">
+            <Handshake size={compact ? 15 : 22} strokeWidth={1.9} />
+        </span>
+    );
+}
+
+function LandingAudience({ audience, onChange }: { audience: AudienceMode; onChange: (mode: AudienceMode) => void }) {
+    return (
+        <fieldset className="landing-audience">
+            <legend className="sr-only">Pilih peran pengunjung</legend>
+            {(['talenta', 'klien'] as const).map((mode) => (
+                <label key={mode}>
+                    <input
+                        className="sr-only"
+                        type="radio"
+                        name="landing-audience"
+                        value={mode}
+                        checked={audience === mode}
+                        onChange={() => onChange(mode)}
+                    />
+                    <span>{mode === 'talenta' ? 'Untuk Talenta' : 'Untuk Klien'}</span>
+                </label>
+            ))}
+        </fieldset>
+    );
+}
+
 export default function Welcome() {
     const { auth } = usePage<PageProps>().props;
     const isLoggedIn = Boolean(auth?.user);
@@ -352,108 +404,150 @@ export default function Welcome() {
     const [activeCategory, setActiveCategory] = useState<CategoryKey>('dev');
     const [openFaq, setOpenFaq] = useState<number | null>(0);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [previewInView, setPreviewInView] = useState(false);
+    const mobileMenuButton = useRef<HTMLButtonElement>(null);
+    const previewStage = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const stage = previewStage.current;
+        if (!stage || !('IntersectionObserver' in window)) return;
+
+        stage.dataset.observing = '';
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setPreviewInView(true);
+                    observer.disconnect();
+                }
+            },
+            { threshold: 0.2 },
+        );
+        observer.observe(stage);
+        return () => {
+            observer.disconnect();
+            delete stage.dataset.observing;
+        };
+    }, []);
 
     const selectedCategory = CATEGORIES.find((c) => c.key === activeCategory) ?? CATEGORIES[0];
     const currentSteps = HOW_IT_WORKS[audience];
+    const preview = HERO_PREVIEW[audience];
 
     return (
-        <div className="jm-public-icons min-h-screen bg-white font-sans text-[#0F1115] antialiased selection:bg-[#EDE9FE] selection:text-[#5B21B6]">
+        <div className="jm-landing jm-public-icons min-h-screen bg-white font-sans text-(color:--landing-ink) antialiased selection:bg-(color:--landing-tint) selection:text-(color:--landing-accent-hover)">
             <Head title="JobMate - Platform Karier dan Proyek Freelance Terpercaya" />
+            <svg className="pointer-events-none absolute size-0" aria-hidden="true" focusable="false">
+                <defs>
+                    <filter id="landing-glass-refraction" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.013 0.028" numOctaves={2} seed={9} result="glassTexture" />
+                        <feDisplacementMap in="SourceGraphic" in2="glassTexture" scale={22} xChannelSelector="R" yChannelSelector="G" />
+                    </filter>
+                </defs>
+            </svg>
 
-            {/* Sticky Clean White Navbar (Closewise Visual + Upwork Clarity) */}
-            <header className="sticky top-0 z-50 border-b border-[#E4E4E7]/80 bg-white/95 backdrop-blur-md">
-                <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-                    <Link
-                        href="/"
-                        className="inline-flex min-h-[44px] items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
-                    >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#7C3AED] text-xs font-extrabold text-white shadow-xs">
-                            JM
-                        </span>
-                        <span className="text-lg font-extrabold tracking-tight text-[#0F1115]">JobMate</span>
-                    </Link>
+            <a
+                href="#konten-landing"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:p-3"
+            >
+                Lewati ke konten utama
+            </a>
+            <header
+                className="landing-header sticky top-0 z-50"
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape' && mobileMenuOpen) {
+                        setMobileMenuOpen(false);
+                        mobileMenuButton.current?.focus();
+                    }
+                }}
+            >
+                <div className="landing-rail mx-auto max-w-6xl">
+                    <div className="flex min-h-14 items-center justify-between gap-3 px-3 sm:px-5">
+                        <Link
+                            href="/"
+                            className="inline-flex min-h-[44px] items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--landing-accent)"
+                        >
+                            <LandingBrandMark />
+                            <span className="text-lg font-extrabold tracking-tight text-(color:--landing-ink)">JobMate</span>
+                        </Link>
 
-                    <nav aria-label="Navigasi utama" className="hidden items-center gap-7 text-sm font-medium text-[#52525B] md:flex">
-                        <a href="#eksplorasi" className="transition-colors hover:text-[#0F1115]">
-                            Kategori &amp; Talenta
-                        </a>
-                        <a href="#cara-kerja" className="transition-colors hover:text-[#0F1115]">
-                            Cara Kerja
-                        </a>
-                        <a href="#mode-kerja" className="transition-colors hover:text-[#0F1115]">
-                            Dual-Mode
-                        </a>
-                        <a href="#testimoni" className="transition-colors hover:text-[#0F1115]">
-                            Testimoni
-                        </a>
-                        <a href="#faq" className="transition-colors hover:text-[#0F1115]">
-                            FAQ
-                        </a>
-                    </nav>
-
-                    <div className="hidden items-center gap-2.5 md:flex">
-                        {isLoggedIn ? (
-                            <Link
-                                href="/dashboard"
-                                className="inline-flex min-h-[40px] items-center rounded-full bg-[#0F1115] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#27272A]"
-                            >
-                                Buka Dashboard
-                            </Link>
-                        ) : (
-                            <>
-                                <Link
-                                    href="/login"
-                                    className="inline-flex min-h-[40px] items-center rounded-full px-4 text-xs font-semibold text-[#52525B] transition-colors hover:text-[#0F1115]"
+                        <nav
+                            aria-label="Navigasi utama"
+                            className="hidden items-center gap-6 text-sm font-medium text-(color:--landing-muted) md:flex"
+                        >
+                            {LANDING_NAV.map(({ href, label }) => (
+                                <a
+                                    key={href}
+                                    href={href}
+                                    className="inline-flex min-h-11 items-center transition-colors hover:text-(color:--landing-ink)"
                                 >
-                                    Masuk
-                                </Link>
+                                    {label}
+                                </a>
+                            ))}
+                        </nav>
+
+                        <div className="hidden items-center gap-2.5 md:flex">
+                            {isLoggedIn ? (
                                 <Link
-                                    href="/register"
-                                    className="inline-flex min-h-[40px] items-center rounded-full bg-[#0F1115] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#27272A]"
+                                    href="/dashboard"
+                                    className="inline-flex min-h-[40px] items-center rounded-full bg-(color:--landing-ink) px-5 text-xs font-semibold text-white transition-colors hover:bg-(color:--landing-deep)"
                                 >
-                                    Daftar Gratis
+                                    Buka Dashboard
                                 </Link>
-                            </>
-                        )}
+                            ) : (
+                                <>
+                                    <Link
+                                        href="/login"
+                                        className="inline-flex min-h-[40px] items-center rounded-full px-4 text-xs font-semibold text-(color:--landing-muted) transition-colors hover:text-(color:--landing-ink)"
+                                    >
+                                        Masuk
+                                    </Link>
+                                    <Link
+                                        href="/register"
+                                        className="inline-flex min-h-[40px] items-center rounded-full bg-(color:--landing-ink) px-5 text-xs font-semibold text-white transition-colors hover:bg-(color:--landing-deep)"
+                                    >
+                                        Daftar Gratis
+                                    </Link>
+                                </>
+                            )}
+                        </div>
+
+                        <button
+                            type="button"
+                            ref={mobileMenuButton}
+                            onClick={() => setMobileMenuOpen((prev) => !prev)}
+                            aria-controls="landing-mobile-navigation"
+                            aria-expanded={mobileMenuOpen}
+                            aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+                            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-(color:--landing-ink) hover:bg-(color:--landing-base) md:hidden"
+                        >
+                            <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                                {mobileMenuOpen ? 'close' : 'menu'}
+                            </span>
+                        </button>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={() => setMobileMenuOpen((prev) => !prev)}
-                        aria-expanded={mobileMenuOpen}
-                        aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-                        className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-[#0F1115] hover:bg-[#F6F6F9] md:hidden"
+                    <nav
+                        id="landing-mobile-navigation"
+                        aria-label="Navigasi utama"
+                        hidden={!mobileMenuOpen}
+                        className="landing-mobile-nav border-t border-(color:--landing-line) px-3 py-3 md:hidden"
                     >
-                        <span className="material-symbols-outlined text-2xl" aria-hidden="true">
-                            {mobileMenuOpen ? 'close' : 'menu'}
-                        </span>
-                    </button>
-                </div>
-
-                {mobileMenuOpen && (
-                    <div className="border-t border-[#E4E4E7] bg-white px-4 py-4 md:hidden">
                         <div className="flex flex-col gap-1">
-                            {[
-                                { href: '#eksplorasi', label: 'Kategori & Talenta' },
-                                { href: '#cara-kerja', label: 'Cara Kerja' },
-                                { href: '#mode-kerja', label: 'Dual-Mode' },
-                                { href: '#testimoni', label: 'Testimoni' },
-                                { href: '#faq', label: 'FAQ' },
-                            ].map((item) => (
+                            {LANDING_NAV.map((item) => (
                                 <a
                                     key={item.href}
                                     href={item.href}
                                     onClick={() => setMobileMenuOpen(false)}
-                                    className="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-[#0F1115] hover:bg-[#F6F6F9]"
+                                    className="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-(color:--landing-ink) hover:bg-(color:--landing-base)"
                                 >
                                     {item.label}
                                 </a>
                             ))}
-                            <div className="mt-2 flex flex-col gap-2 border-t border-[#E4E4E7] pt-3">
+                            <div className="mt-2 flex flex-col gap-2 border-t border-(color:--landing-line) pt-3">
                                 {isLoggedIn ? (
                                     <Link
                                         href="/dashboard"
-                                        className="flex min-h-[44px] items-center justify-center rounded-full bg-[#0F1115] text-sm font-semibold text-white"
+                                        className="flex min-h-[44px] items-center justify-center rounded-full bg-(color:--landing-ink) text-sm font-semibold text-white"
                                     >
                                         Buka Dashboard
                                     </Link>
@@ -461,13 +555,13 @@ export default function Welcome() {
                                     <>
                                         <Link
                                             href="/login"
-                                            className="flex min-h-[44px] items-center justify-center rounded-full border border-[#E4E4E7] text-sm font-semibold text-[#0F1115]"
+                                            className="flex min-h-[44px] items-center justify-center rounded-full border border-(color:--landing-line) text-sm font-semibold text-(color:--landing-ink)"
                                         >
                                             Masuk
                                         </Link>
                                         <Link
                                             href="/register"
-                                            className="flex min-h-[44px] items-center justify-center rounded-full bg-[#7C3AED] text-sm font-semibold text-white"
+                                            className="flex min-h-[44px] items-center justify-center rounded-full bg-(color:--landing-accent) text-sm font-semibold text-white"
                                         >
                                             Daftar Gratis
                                         </Link>
@@ -475,74 +569,37 @@ export default function Welcome() {
                                 )}
                             </div>
                         </div>
-                    </div>
-                )}
+                    </nav>
+                </div>
             </header>
 
-            <main>
-                {/* SECTION 1: HERO (Closewise Visual Hierarchy + Upwork Two-Sided Audience Toggle + Welcome Lottie) */}
-                <section className="bg-gradient-to-b from-white via-[#FAF8FF] to-white pt-10 pb-16 sm:pt-14 sm:pb-20">
+            <main id="konten-landing" tabIndex={-1}>
+                <section className="landing-hero pb-16 sm:pb-20">
                     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-                        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+                        <div className="grid grid-cols-1 items-center gap-9 lg:grid-cols-12 lg:gap-14">
                             <div className="flex flex-col items-start text-left lg:col-span-7">
-                                {/* Two-Sided Audience Toggle (Synced with How It Works) */}
-                                <div
-                                    role="tablist"
-                                    aria-label="Pilih peran pengunjung"
-                                    className="inline-flex items-center rounded-full border border-[#E4E4E7] bg-[#F6F6F9] p-1"
-                                >
-                                    <button
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={audience === 'talenta'}
-                                        onClick={() => setAudience('talenta')}
-                                        className={`min-h-[38px] cursor-pointer rounded-full px-4 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9] sm:px-5 ${
-                                            audience === 'talenta' ? 'bg-[#0F1115] text-white shadow-xs' : 'text-[#52525B] hover:text-[#0F1115]'
-                                        }`}
-                                    >
-                                        Untuk Talenta (Cari Kerja)
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={audience === 'klien'}
-                                        onClick={() => setAudience('klien')}
-                                        className={`min-h-[38px] cursor-pointer rounded-full px-4 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6D28D9] sm:px-5 ${
-                                            audience === 'klien' ? 'bg-[#0F1115] text-white shadow-xs' : 'text-[#52525B] hover:text-[#0F1115]'
-                                        }`}
-                                    >
-                                        Untuk Klien UMKM (Rekrut)
-                                    </button>
-                                </div>
+                                <LandingAudience audience={audience} onChange={setAudience} />
 
-                                <h1 className="mt-6 text-4xl leading-[1.08] font-extrabold tracking-tight text-[#0F1115] sm:text-5xl">
-                                    {audience === 'talenta' ? (
-                                        <>
-                                            Bangun karier dan proyek freelance <span className="text-[#7C3AED]">lebih aman.</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            Rekrut talenta mahasiswa terverifikasi <span className="text-[#7C3AED]">lebih cepat.</span>
-                                        </>
-                                    )}
+                                <h1 className="landing-title mt-6 font-extrabold text-(color:--landing-ink)">
+                                    {audience === 'talenta' ? 'Mulai karier. Kerjakan proyek nyata.' : 'Temukan talenta untuk pekerjaan Anda.'}
                                 </h1>
 
-                                <p className="mt-5 max-w-xl text-base leading-relaxed text-[#52525B]">
+                                <p className="mt-5 max-w-xl text-base leading-relaxed text-(color:--landing-muted)">
                                     {audience === 'talenta'
-                                        ? 'Temukan lowongan magang, kerja tetap, dan proyek UMKM dengan sistem kuota lamaran adil, papan Kanban milestone, serta proteksi dana Escrow.'
-                                        : 'Pasang lowongan gratis, seleksi pelamar berdasarkan portofolio terverifikasi, pantau progres milestone Kanban, dan bayar aman lewat Rekening Bersama.'}
+                                        ? 'Cari magang, pekerjaan tetap, atau proyek freelance dari UMKM. Ajukan lamaran dan pantau progres proyek di JobMate.'
+                                        : 'Terbitkan lowongan, tinjau lamaran dan portofolio, lalu pantau hasil kerja berdasarkan milestone.'}
                                 </p>
 
                                 <div className="mt-7 flex flex-wrap items-center gap-3">
                                     <Link
                                         href={isLoggedIn ? '/dashboard' : '/register'}
-                                        className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-[#7C3AED] px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]"
+                                        className="inline-flex min-h-[46px] items-center justify-center rounded-full bg-(color:--landing-accent) px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-(color:--landing-accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--landing-accent)"
                                     >
-                                        {isLoggedIn ? 'Buka Dashboard' : audience === 'talenta' ? 'Daftar Sebagai Talenta' : 'Pasang Lowongan Gratis'}
+                                        {isLoggedIn ? 'Buka Dashboard' : audience === 'talenta' ? 'Daftar sebagai Talenta' : 'Daftar sebagai Klien'}
                                     </Link>
                                     <Link
                                         href={isLoggedIn ? '/proyek' : '/login'}
-                                        className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-[#E4E4E7] bg-white px-6 text-sm font-semibold text-[#0F1115] transition-colors hover:bg-[#F6F6F9]"
+                                        className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-(color:--landing-line) bg-white px-6 text-sm font-semibold text-(color:--landing-ink) transition-colors hover:bg-(color:--landing-base)"
                                     >
                                         <span>{isLoggedIn ? 'Buka Workspace Proyek' : 'Masuk ke Akun'}</span>
                                         <span className="material-symbols-outlined text-base" aria-hidden="true">
@@ -552,50 +609,66 @@ export default function Welcome() {
                                 </div>
                             </div>
 
-                            {/* Right Column: Lottie Welcome Animation */}
-                            <div className="lg:col-span-5">
-                                <div className="overflow-hidden rounded-3xl border border-[#E4E4E7] bg-gradient-to-br from-[#F3EEFF]/70 via-white to-[#F6F6F9] p-4 shadow-[0_20px_50px_-24px_rgba(124,58,237,0.22)]">
-                                    <LottiePlayer
-                                        src="/animations/welcome.json"
-                                        label="Ilustrasi kolaborasi talenta dan klien di JobMate"
-                                        className="aspect-[4/3] w-full"
-                                    />
-                                </div>
+                            <div ref={previewStage} data-in-view={previewInView} className="landing-preview-stage min-w-0 lg:col-span-5">
+                                <figure key={audience} className="landing-preview">
+                                    <figcaption className="flex items-center justify-between gap-3 text-xs font-semibold">
+                                        <span className="landing-preview-orb" aria-hidden="true">
+                                            {audience === 'talenta' ? <BriefcaseBusiness size={21} /> : <ClipboardList size={21} />}
+                                        </span>
+                                        <span className="landing-preview-name mr-auto">{preview.label}</span>
+                                        <span className="landing-preview-label">Contoh alur</span>
+                                    </figcaption>
+                                    <div className="landing-preview-body">
+                                        <p className="landing-preview-status">{preview.status}</p>
+                                        <h2 className="mt-2 text-2xl leading-tight font-bold tracking-tight">{preview.title}</h2>
+                                        <ol className="landing-preview-steps">
+                                            {preview.steps.map((step, index) => (
+                                                <li key={step} className={index === 1 ? 'landing-preview-current' : undefined}>
+                                                    <span className="landing-preview-index" aria-hidden="true">
+                                                        {index === 0 ? <Check size={14} /> : `0${index + 1}`}
+                                                    </span>
+                                                    <span>{step}</span>
+                                                    {index === 1 && <span className="sr-only">, tahap saat ini</span>}
+                                                </li>
+                                            ))}
+                                        </ol>
+                                        <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-(color:--landing-muted)">
+                                            <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+                                            {preview.note}
+                                        </p>
+                                    </div>
+                                </figure>
                             </div>
                         </div>
 
                         {/* Closewise Crisp Dashboard Preview (Adapts to Talenta vs Klien) */}
-                        <div className="mt-10 rounded-3xl border border-[#E4E4E7] bg-[#F6F6F9] p-3 shadow-[0_24px_60px_-20px_rgba(15,17,21,0.12)] sm:p-5">
-                            <div className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white">
-                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] px-5 py-3.5">
+                        <div className="mt-10 rounded-3xl border border-(color:--landing-line) bg-(color:--landing-base) p-3 shadow-[0_24px_60px_-20px_rgba(15,17,21,0.12)] sm:p-5">
+                            <div className="overflow-hidden rounded-2xl border border-(color:--landing-line) bg-white">
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(color:--landing-line) px-5 py-3.5">
                                     <div className="flex items-center gap-2.5">
-                                        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#7C3AED] text-[10px] font-bold text-white">
-                                            JM
-                                        </span>
-                                        <span className="text-sm font-bold text-[#0F1115]">
+                                        <LandingBrandMark compact />
+                                        <span className="text-sm font-bold text-(color:--landing-ink)">
                                             {audience === 'talenta'
                                                 ? 'Ruang Kerja Talenta · Proyek #PRJ-0001'
                                                 : 'Panel Perekrutan Klien · Toko Roti Lestari'}
                                         </span>
-                                        <span className="rounded-full bg-[#F3EEFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#6D28D9]">
+                                        <span className="rounded-full bg-(color:--landing-tint) px-2.5 py-0.5 text-[11px] font-semibold text-(color:--landing-accent)">
                                             {audience === 'talenta' ? 'Escrow Aktif' : '3 Kandidat Ditinjau'}
                                         </span>
                                     </div>
-                                    <span className="font-mono text-xs text-[#52525B]">
-                                        {audience === 'talenta' ? 'app.jobmate.id/proyek/1' : 'app.jobmate.id/lowongan'}
-                                    </span>
+                                    <span className="font-mono text-xs text-(color:--landing-muted)">Data ilustrasi</span>
                                 </div>
 
                                 <div className="p-5 sm:p-6">
                                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                                        <div className="rounded-2xl bg-[#0F1115] p-4 text-white">
-                                            <span className="text-xs font-medium text-[#A1A1AA]">
+                                        <div className="rounded-2xl bg-(color:--landing-ink) p-4 text-white">
+                                            <span className="text-xs font-medium text-(color:--landing-tint)">
                                                 {audience === 'talenta' ? 'Nilai Kontrak Escrow' : 'Total Anggaran Aktif'}
                                             </span>
                                             <p className="mt-1.5 text-2xl font-extrabold tracking-tight">
                                                 {audience === 'talenta' ? 'Rp 1.500.000' : 'Rp 4.500.000'}
                                             </p>
-                                            <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#C4B5FD]">
+                                            <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-(color:--landing-tint)">
                                                 <span className="material-symbols-outlined text-sm" aria-hidden="true">
                                                     verified_user
                                                 </span>
@@ -603,11 +676,11 @@ export default function Welcome() {
                                             </span>
                                         </div>
 
-                                        <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4">
-                                            <span className="text-xs font-medium text-[#52525B]">
+                                        <div className="rounded-2xl border border-(color:--landing-line) bg-white p-4">
+                                            <span className="text-xs font-medium text-(color:--landing-muted)">
                                                 {audience === 'talenta' ? 'Progres Milestone' : 'Pelamar Terverifikasi'}
                                             </span>
-                                            <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F1115]">
+                                            <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-(color:--landing-ink)">
                                                 {audience === 'talenta' ? '2 / 3 Done' : '14 Pelamar'}
                                             </p>
                                             <span className="mt-2 inline-block text-[11px] font-semibold text-[#166534]">
@@ -615,26 +688,26 @@ export default function Welcome() {
                                             </span>
                                         </div>
 
-                                        <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4">
-                                            <span className="text-xs font-medium text-[#52525B]">
+                                        <div className="rounded-2xl border border-(color:--landing-line) bg-white p-4">
+                                            <span className="text-xs font-medium text-(color:--landing-muted)">
                                                 {audience === 'talenta' ? 'Kuota Lamaran Harian' : 'Proyek Berjalan'}
                                             </span>
-                                            <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F1115]">
+                                            <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-(color:--landing-ink)">
                                                 {audience === 'talenta' ? '3 / 5 Tersisa' : '2 Kontrak'}
                                             </p>
-                                            <span className="mt-2 inline-block text-[11px] text-[#52525B]">
+                                            <span className="mt-2 inline-block text-[11px] text-(color:--landing-muted)">
                                                 {audience === 'talenta' ? 'Tier Menengah · reset 00:00 WIB' : 'Terpantau lewat papan Kanban'}
                                             </span>
                                         </div>
 
-                                        <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4">
-                                            <span className="text-xs font-medium text-[#52525B]">
+                                        <div className="rounded-2xl border border-(color:--landing-line) bg-white p-4">
+                                            <span className="text-xs font-medium text-(color:--landing-muted)">
                                                 {audience === 'talenta' ? 'Rating Reputasi' : 'Biaya Layanan'}
                                             </span>
-                                            <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F1115]">
+                                            <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-(color:--landing-ink)">
                                                 {audience === 'talenta' ? '4.9 / 5.0' : '5% Transparan'}
                                             </p>
-                                            <span className="mt-2 inline-block text-[11px] font-semibold text-[#6D28D9]">
+                                            <span className="mt-2 inline-block text-[11px] font-semibold text-(color:--landing-accent)">
                                                 {audience === 'talenta' ? 'Dari 14 proyek selesai' : 'Tanpa biaya langganan bulanan'}
                                             </span>
                                         </div>
@@ -642,55 +715,27 @@ export default function Welcome() {
                                 </div>
                             </div>
                         </div>
-
-                        {/* Partner Strip + Headline Metrics */}
-                        <div className="mt-12 flex flex-col items-center gap-8">
-                            <div className="text-center">
-                                <p className="font-mono text-[11px] font-semibold tracking-widest text-[#52525B] uppercase">
-                                    DIPERCAYA KOMUNITAS TALENTA KAMPUS &amp; MITRA UMKM INDONESIA
-                                </p>
-                                <div className="mt-5 flex flex-wrap items-center justify-center gap-x-10 gap-y-3">
-                                    {PARTNER_NAMES.map((partner) => (
-                                        <span key={partner} className="text-sm font-bold tracking-tight text-[#71717A]">
-                                            {partner}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="grid w-full grid-cols-1 gap-6 border-t border-[#E4E4E7] pt-8 text-center sm:grid-cols-3">
-                                <div>
-                                    <p className="text-3xl font-extrabold tracking-tight text-[#0F1115]">Rp 1,2M+</p>
-                                    <p className="mt-1 text-xs text-[#52525B]">Nilai simulasi kontrak Escrow berbasis milestone</p>
-                                </div>
-                                <div>
-                                    <p className="text-3xl font-extrabold tracking-tight text-[#0F1115]">2.400+</p>
-                                    <p className="mt-1 text-xs text-[#52525B]">Mahasiswa, fresh graduate, dan mitra UMKM terdaftar</p>
-                                </div>
-                                <div>
-                                    <p className="text-3xl font-extrabold tracking-tight text-[#7C3AED]">96%</p>
-                                    <p className="mt-1 text-xs text-[#52525B]">Tingkat penyelesaian milestone tepat sesuai tenggat</p>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </section>
 
                 {/* SECTION 2: EKSPLORASI KATEGORI & TALENTA TERVERIFIKASI (Upwork Combined Section — Reduced Cognitive Load) */}
-                <section id="eksplorasi" className="border-t border-[#E4E4E7] bg-white py-20">
+                <section id="eksplorasi" className="border-t border-(color:--landing-line) bg-white py-14 sm:py-20">
                     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
                             <div>
-                                <span className="font-mono text-[11px] font-semibold tracking-widest text-[#6D28D9] uppercase">
+                                <span className="font-mono text-[11px] font-semibold tracking-widest text-(color:--landing-accent) uppercase">
                                     KATEGORI KEAHLIAN &amp; TALENTA
                                 </span>
-                                <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0F1115] sm:text-4xl">
-                                    Temukan talenta untuk <span className="text-[#7C3AED]">setiap jenis pekerjaan.</span>
+                                <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-(color:--landing-ink) sm:text-4xl">
+                                    Temukan talenta untuk <span className="text-(color:--landing-accent)">setiap jenis pekerjaan.</span>
                                 </h2>
+                                <p className="mt-3 text-sm text-(color:--landing-muted)">
+                                    Jumlah dan profil di bagian ini adalah contoh, bukan data pengguna aktif.
+                                </p>
                             </div>
                             <Link
                                 href="/lowongan"
-                                className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-[#6D28D9] hover:underline"
+                                className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-(color:--landing-accent) hover:underline"
                             >
                                 <span>Jelajahi semua lowongan</span>
                                 <span className="material-symbols-outlined text-base" aria-hidden="true">
@@ -699,11 +744,11 @@ export default function Welcome() {
                             </Link>
                         </div>
 
-                        {/* Category Tabs (Upwork Style, Closewise Violet Active Border) */}
+                        {/* Category Tabs (Upwork Style, Active category) */}
                         <div
-                            role="tablist"
+                            role="group"
                             aria-label="Kategori keahlian JobMate"
-                            className="mt-8 flex items-center gap-2 overflow-x-auto border-b border-[#E4E4E7] pb-3"
+                            className="mt-8 flex items-center gap-2 overflow-x-auto border-b border-(color:--landing-line) pb-3"
                         >
                             {CATEGORIES.map((category) => {
                                 const active = activeCategory === category.key;
@@ -711,11 +756,12 @@ export default function Welcome() {
                                     <button
                                         key={category.key}
                                         type="button"
-                                        role="tab"
-                                        aria-selected={active}
+                                        aria-pressed={active}
                                         onClick={() => setActiveCategory(category.key)}
-                                        className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9] ${
-                                            active ? 'bg-[#0F1115] text-white' : 'bg-[#F6F6F9] text-[#52525B] hover:bg-[#EDE9FE] hover:text-[#5B21B6]'
+                                        className={`inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--landing-accent) ${
+                                            active
+                                                ? 'bg-(color:--landing-ink) text-white'
+                                                : 'bg-(color:--landing-base) text-(color:--landing-muted) hover:bg-(color:--landing-tint) hover:text-(color:--landing-accent-hover)'
                                         }`}
                                     >
                                         <span className="material-symbols-outlined text-base" aria-hidden="true">
@@ -733,10 +779,12 @@ export default function Welcome() {
                                 <Link
                                     key={spec.title}
                                     href="/lowongan"
-                                    className="group flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-[#FAFAFC] p-4 transition-all hover:border-[#7C3AED] hover:bg-white"
+                                    className="group flex flex-col justify-between rounded-2xl border border-(color:--landing-line) bg-(color:--landing-solid) p-4 transition-all hover:border-(color:--landing-accent) hover:bg-white"
                                 >
-                                    <span className="text-sm font-bold text-[#0F1115] group-hover:text-[#6D28D9]">{spec.title}</span>
-                                    <span className="mt-2 text-xs font-medium text-[#52525B]">{spec.count}</span>
+                                    <span className="text-sm font-bold text-(color:--landing-ink) group-hover:text-(color:--landing-accent)">
+                                        {spec.title}
+                                    </span>
+                                    <span className="mt-2 text-xs font-medium text-(color:--landing-muted)">{spec.count}</span>
                                 </Link>
                             ))}
                         </div>
@@ -746,47 +794,47 @@ export default function Welcome() {
                             {selectedCategory.talents.map((talent) => (
                                 <article
                                     key={talent.name}
-                                    className="flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-white p-5 transition-colors hover:border-[#7C3AED]/60"
+                                    className="flex flex-col justify-between rounded-2xl border border-(color:--landing-line) bg-white p-5 transition-colors hover:border-(color:--landing-accent)/60"
                                 >
                                     <div>
                                         <div className="flex items-start gap-3">
-                                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0F1115] text-xs font-bold text-white">
+                                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-(color:--landing-ink) text-xs font-bold text-white">
                                                 {talent.initials}
                                             </span>
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-1.5">
-                                                    <h3 className="truncate text-sm font-bold text-[#0F1115]">{talent.name}</h3>
+                                                    <h3 className="truncate text-sm font-bold text-(color:--landing-ink)">{talent.name}</h3>
                                                     <span
-                                                        className="material-symbols-outlined text-sm text-[#7C3AED]"
+                                                        className="material-symbols-outlined text-sm text-(color:--landing-accent)"
                                                         aria-hidden="true"
                                                         title="Terverifikasi Admin"
                                                     >
                                                         verified
                                                     </span>
                                                 </div>
-                                                <p className="text-xs text-[#52525B]">
+                                                <p className="text-xs text-(color:--landing-muted)">
                                                     {talent.location} · {talent.tier}
                                                 </p>
                                             </div>
                                         </div>
 
-                                        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-semibold text-[#0F1115]">
+                                        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-semibold text-(color:--landing-ink)">
                                             <span className="inline-flex items-center gap-1">
                                                 <span className="material-symbols-outlined text-sm text-[#D97706]" aria-hidden="true">
                                                     star
                                                 </span>
                                                 {talent.rating}
                                             </span>
-                                            <span className="text-[#52525B]">{talent.projects} proyek selesai</span>
+                                            <span className="text-(color:--landing-muted)">{talent.projects} proyek selesai</span>
                                         </div>
 
-                                        <p className="mt-3 text-xs leading-relaxed text-[#52525B]">{talent.bio}</p>
+                                        <p className="mt-3 text-xs leading-relaxed text-(color:--landing-muted)">{talent.bio}</p>
 
                                         <div className="mt-4 flex flex-wrap gap-1.5">
                                             {talent.skills.map((skill) => (
                                                 <span
                                                     key={skill}
-                                                    className="rounded-full bg-[#F6F6F9] px-2.5 py-1 text-[11px] font-semibold text-[#52525B]"
+                                                    className="rounded-full bg-(color:--landing-base) px-2.5 py-1 text-[11px] font-semibold text-(color:--landing-muted)"
                                                 >
                                                     {skill}
                                                 </span>
@@ -796,7 +844,7 @@ export default function Welcome() {
 
                                     <Link
                                         href={isLoggedIn ? '/lowongan' : '/register'}
-                                        className="mt-5 inline-flex min-h-[42px] w-full items-center justify-center rounded-full border border-[#D4D4D8] bg-white px-4 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED] hover:bg-[#F3EEFF] hover:text-[#6D28D9]"
+                                        className="mt-5 inline-flex min-h-[42px] w-full items-center justify-center rounded-full border border-(color:--landing-control-line) bg-white px-4 text-xs font-semibold text-(color:--landing-ink) transition-colors hover:border-(color:--landing-accent) hover:bg-(color:--landing-tint) hover:text-(color:--landing-accent)"
                                     >
                                         Lihat Profil
                                     </Link>
@@ -807,22 +855,26 @@ export default function Welcome() {
                 </section>
 
                 {/* SECTION 3: CARA KERJA DUAL-SISI (Synced with Hero Audience Toggle) */}
-                <section id="cara-kerja" className="border-t border-[#E4E4E7] bg-[#F6F6F9] py-20">
+                <section id="cara-kerja" className="border-t border-(color:--landing-line) bg-(color:--landing-base) py-14 sm:py-20">
                     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
                             <div>
-                                <span className="font-mono text-[11px] font-semibold tracking-widest text-[#6D28D9] uppercase">CARA KERJA</span>
-                                <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0F1115] sm:text-4xl">
-                                    Alur kerja jelas dari awal hingga <span className="text-[#7C3AED]">selesai.</span>
+                                <span className="font-mono text-[11px] font-semibold tracking-widest text-(color:--landing-accent) uppercase">
+                                    CARA KERJA
+                                </span>
+                                <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-(color:--landing-ink) sm:text-4xl">
+                                    Alur kerja jelas dari awal hingga <span className="text-(color:--landing-accent)">selesai.</span>
                                 </h2>
                             </div>
 
-                            <div className="inline-flex self-start rounded-full border border-[#E4E4E7] bg-white p-1 md:self-auto">
+                            <div className="inline-flex self-start rounded-full border border-(color:--landing-line) bg-white p-1 md:self-auto">
                                 <button
                                     type="button"
                                     onClick={() => setAudience('talenta')}
                                     className={`min-h-[38px] cursor-pointer rounded-full px-4 text-xs font-semibold transition-colors ${
-                                        audience === 'talenta' ? 'bg-[#7C3AED] text-white' : 'text-[#52525B] hover:text-[#0F1115]'
+                                        audience === 'talenta'
+                                            ? 'bg-(color:--landing-accent) text-white'
+                                            : 'text-(color:--landing-muted) hover:text-(color:--landing-ink)'
                                     }`}
                                 >
                                     Untuk Talenta
@@ -831,7 +883,9 @@ export default function Welcome() {
                                     type="button"
                                     onClick={() => setAudience('klien')}
                                     className={`min-h-[38px] cursor-pointer rounded-full px-4 text-xs font-semibold transition-colors ${
-                                        audience === 'klien' ? 'bg-[#7C3AED] text-white' : 'text-[#52525B] hover:text-[#0F1115]'
+                                        audience === 'klien'
+                                            ? 'bg-(color:--landing-accent) text-white'
+                                            : 'text-(color:--landing-muted) hover:text-(color:--landing-ink)'
                                     }`}
                                 >
                                     Untuk Klien UMKM
@@ -841,18 +895,21 @@ export default function Welcome() {
 
                         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
                             {currentSteps.map((item) => (
-                                <div key={item.step} className="flex flex-col justify-between rounded-3xl border border-[#E4E4E7] bg-white p-6">
+                                <div
+                                    key={item.step}
+                                    className="flex flex-col justify-between rounded-3xl border border-(color:--landing-line) bg-white p-6"
+                                >
                                     <div>
                                         <div className="flex items-center justify-between">
-                                            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3EEFF] font-mono text-xs font-extrabold text-[#6D28D9]">
+                                            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-(color:--landing-tint) font-mono text-xs font-extrabold text-(color:--landing-accent)">
                                                 {item.step}
                                             </span>
-                                            <span className="rounded-full bg-[#F6F6F9] px-3 py-1 text-[11px] font-semibold text-[#52525B]">
+                                            <span className="rounded-full bg-(color:--landing-base) px-3 py-1 text-[11px] font-semibold text-(color:--landing-muted)">
                                                 {item.tag}
                                             </span>
                                         </div>
-                                        <h3 className="mt-5 text-lg font-bold text-[#0F1115]">{item.title}</h3>
-                                        <p className="mt-2 text-sm leading-relaxed text-[#52525B]">{item.desc}</p>
+                                        <h3 className="mt-5 text-lg font-bold text-(color:--landing-ink)">{item.title}</h3>
+                                        <p className="mt-2 text-sm leading-relaxed text-(color:--landing-muted)">{item.desc}</p>
                                     </div>
                                 </div>
                             ))}
@@ -861,51 +918,65 @@ export default function Welcome() {
                 </section>
 
                 {/* SECTION 4: DUAL-MODE COMPARISON (Upwork 2-Card Comparison Structure -> Mode Freelance vs Mode Karier) */}
-                <section id="mode-kerja" className="border-t border-[#E4E4E7] bg-white py-20">
+                <section id="mode-kerja" className="border-t border-(color:--landing-line) bg-white py-14 sm:py-20">
                     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                         <div className="mx-auto max-w-2xl text-center">
-                            <span className="font-mono text-[11px] font-semibold tracking-widest text-[#6D28D9] uppercase">PLATFORM HYBRID</span>
-                            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0F1115] sm:text-4xl">
-                                Pilih cara Anda <span className="text-[#7C3AED]">bekerja atau merekrut.</span>
+                            <span className="font-mono text-[11px] font-semibold tracking-widest text-(color:--landing-accent) uppercase">
+                                PLATFORM HYBRID
+                            </span>
+                            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-(color:--landing-ink) sm:text-4xl">
+                                Pilih cara Anda <span className="text-(color:--landing-accent)">bekerja atau merekrut.</span>
                             </h2>
-                            <p className="mt-3 text-sm text-[#52525B] sm:text-base">
+                            <p className="mt-3 text-sm text-(color:--landing-muted) sm:text-base">
                                 Satu akun JobMate mendukung proyek lepas berbasis Escrow sekaligus lowongan magang dan kerja tetap.
                             </p>
                         </div>
 
                         <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
                             {/* Card 1: Mode Karier */}
-                            <div className="flex flex-col justify-between rounded-3xl border border-[#E4E4E7] bg-white p-7 sm:p-8">
+                            <div className="flex flex-col justify-between rounded-3xl border border-(color:--landing-line) bg-white p-7 sm:p-8">
                                 <div>
-                                    <span className="inline-flex rounded-full bg-[#F6F6F9] px-3 py-1 font-mono text-[11px] font-semibold text-[#52525B] uppercase">
+                                    <span className="inline-flex rounded-full bg-(color:--landing-base) px-3 py-1 font-mono text-[11px] font-semibold text-(color:--landing-muted) uppercase">
                                         MODE KARIER
                                     </span>
-                                    <h3 className="mt-4 text-2xl font-extrabold text-[#0F1115]">Magang &amp; Kerja Tetap</h3>
-                                    <p className="mt-2 text-sm leading-relaxed text-[#52525B]">
+                                    <h3 className="mt-4 text-2xl font-extrabold text-(color:--landing-ink)">Magang &amp; Kerja Tetap</h3>
+                                    <p className="mt-2 text-sm leading-relaxed text-(color:--landing-muted)">
                                         Cocok untuk mahasiswa tingkat akhir, program MBKM, dan fresh graduate yang mencari posisi jangka panjang.
                                     </p>
 
-                                    <ul className="mt-6 space-y-3 border-t border-[#E4E4E7] pt-6 text-sm text-[#0F1115]">
+                                    <ul className="mt-6 space-y-3 border-t border-(color:--landing-line) pt-6 text-sm text-(color:--landing-ink)">
                                         <li className="flex items-start gap-2.5">
-                                            <span className="material-symbols-outlined mt-0.5 text-base text-[#6D28D9]" aria-hidden="true">
+                                            <span
+                                                className="material-symbols-outlined mt-0.5 text-base text-(color:--landing-accent)"
+                                                aria-hidden="true"
+                                            >
                                                 check_circle
                                             </span>
                                             <span>Profil pendidikan, pengalaman kerja otomatis, dan portofolio publik</span>
                                         </li>
                                         <li className="flex items-start gap-2.5">
-                                            <span className="material-symbols-outlined mt-0.5 text-base text-[#6D28D9]" aria-hidden="true">
+                                            <span
+                                                className="material-symbols-outlined mt-0.5 text-base text-(color:--landing-accent)"
+                                                aria-hidden="true"
+                                            >
                                                 check_circle
                                             </span>
                                             <span>Pelacak status lamaran real-time (Dikirim, Under Review, Accepted)</span>
                                         </li>
                                         <li className="flex items-start gap-2.5">
-                                            <span className="material-symbols-outlined mt-0.5 text-base text-[#6D28D9]" aria-hidden="true">
+                                            <span
+                                                className="material-symbols-outlined mt-0.5 text-base text-(color:--landing-accent)"
+                                                aria-hidden="true"
+                                            >
                                                 check_circle
                                             </span>
                                             <span>Simpan lowongan favorit (bookmark) lengkap dengan catatan strategi</span>
                                         </li>
                                         <li className="flex items-start gap-2.5">
-                                            <span className="material-symbols-outlined mt-0.5 text-base text-[#6D28D9]" aria-hidden="true">
+                                            <span
+                                                className="material-symbols-outlined mt-0.5 text-base text-(color:--landing-accent)"
+                                                aria-hidden="true"
+                                            >
                                                 check_circle
                                             </span>
                                             <span>Gratis tanpa biaya komisi untuk proses rekrutmen karier</span>
@@ -915,47 +986,61 @@ export default function Welcome() {
 
                                 <Link
                                     href={isLoggedIn ? '/lowongan' : '/register'}
-                                    className="mt-8 inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-[#0F1115] bg-white px-6 text-sm font-semibold text-[#0F1115] transition-colors hover:bg-[#0F1115] hover:text-white"
+                                    className="mt-8 inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-(color:--landing-ink) bg-white px-6 text-sm font-semibold text-(color:--landing-ink) transition-colors hover:bg-(color:--landing-ink) hover:text-white"
                                 >
                                     Mulai di Mode Karier
                                 </Link>
                             </div>
 
-                            {/* Card 2: Mode Freelance (Highlighted Violet Border) */}
-                            <div className="relative flex flex-col justify-between rounded-3xl border-2 border-[#7C3AED] bg-gradient-to-b from-[#FAF8FF] to-white p-7 shadow-sm sm:p-8">
+                            {/* Card 2: Mode Freelance */}
+                            <div className="relative flex flex-col justify-between rounded-3xl border-2 border-(color:--landing-accent) bg-gradient-to-b from-(--landing-solid) to-white p-7 shadow-sm sm:p-8">
                                 <div>
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="inline-flex rounded-full bg-[#F3EEFF] px-3 py-1 font-mono text-[11px] font-semibold text-[#6D28D9] uppercase">
+                                        <span className="inline-flex rounded-full bg-(color:--landing-tint) px-3 py-1 font-mono text-[11px] font-semibold text-(color:--landing-accent) uppercase">
                                             MODE FREELANCE · ESCROW
                                         </span>
-                                        <span className="rounded-full bg-[#7C3AED] px-3 py-0.5 text-[11px] font-bold text-white">Terproteksi</span>
+                                        <span className="rounded-full bg-(color:--landing-accent) px-3 py-0.5 text-[11px] font-bold text-white">
+                                            Terproteksi
+                                        </span>
                                     </div>
-                                    <h3 className="mt-4 text-2xl font-extrabold text-[#0F1115]">Proyek Kontrak &amp; Milestone</h3>
-                                    <p className="mt-2 text-sm leading-relaxed text-[#52525B]">
+                                    <h3 className="mt-4 text-2xl font-extrabold text-(color:--landing-ink)">Proyek Kontrak &amp; Milestone</h3>
+                                    <p className="mt-2 text-sm leading-relaxed text-(color:--landing-muted)">
                                         Untuk pengerjaan proyek lepas berbasis target deliverables, papan Kanban, dan jaminan pembayaran Escrow.
                                     </p>
 
-                                    <ul className="mt-6 space-y-3 border-t border-[#DDD6FE] pt-6 text-sm text-[#0F1115]">
+                                    <ul className="mt-6 space-y-3 border-t border-(color:--landing-line) pt-6 text-sm text-(color:--landing-ink)">
                                         <li className="flex items-start gap-2.5">
-                                            <span className="material-symbols-outlined mt-0.5 text-base text-[#6D28D9]" aria-hidden="true">
+                                            <span
+                                                className="material-symbols-outlined mt-0.5 text-base text-(color:--landing-accent)"
+                                                aria-hidden="true"
+                                            >
                                                 check_circle
                                             </span>
                                             <span>Workspace proyek dengan papan Kanban 3 kolom (drag-and-drop)</span>
                                         </li>
                                         <li className="flex items-start gap-2.5">
-                                            <span className="material-symbols-outlined mt-0.5 text-base text-[#6D28D9]" aria-hidden="true">
+                                            <span
+                                                className="material-symbols-outlined mt-0.5 text-base text-(color:--landing-accent)"
+                                                aria-hidden="true"
+                                            >
                                                 check_circle
                                             </span>
                                             <span>Diskusi proyek berulir langsung di dalam ruang kerja kontrak</span>
                                         </li>
                                         <li className="flex items-start gap-2.5">
-                                            <span className="material-symbols-outlined mt-0.5 text-base text-[#6D28D9]" aria-hidden="true">
+                                            <span
+                                                className="material-symbols-outlined mt-0.5 text-base text-(color:--landing-accent)"
+                                                aria-hidden="true"
+                                            >
                                                 check_circle
                                             </span>
                                             <span>Proteksi Rekening Bersama (Escrow) dan dompet virtual teraudit</span>
                                         </li>
                                         <li className="flex items-start gap-2.5">
-                                            <span className="material-symbols-outlined mt-0.5 text-base text-[#6D28D9]" aria-hidden="true">
+                                            <span
+                                                className="material-symbols-outlined mt-0.5 text-base text-(color:--landing-accent)"
+                                                aria-hidden="true"
+                                            >
                                                 check_circle
                                             </span>
                                             <span>Ulasan &amp; rating pasca-proyek yang membangun reputasi profil</span>
@@ -965,7 +1050,7 @@ export default function Welcome() {
 
                                 <Link
                                     href={isLoggedIn ? '/proyek' : '/register'}
-                                    className="mt-8 inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-[#7C3AED] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9]"
+                                    className="mt-8 inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-(color:--landing-accent) px-6 text-sm font-semibold text-white transition-colors hover:bg-(color:--landing-accent)"
                                 >
                                     Mulai di Mode Freelance
                                 </Link>
@@ -975,16 +1060,18 @@ export default function Welcome() {
                 </section>
 
                 {/* SECTION 5: TESTIMONIALS */}
-                <section id="testimoni" className="border-t border-[#E4E4E7] bg-[#F6F6F9] py-20">
+                <section id="testimoni" className="border-t border-(color:--landing-line) bg-(color:--landing-base) py-20">
                     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
                             <div className="lg:col-span-4">
-                                <span className="font-mono text-[11px] font-semibold tracking-widest text-[#6D28D9] uppercase">CERITA PENGGUNA</span>
-                                <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0F1115]">
-                                    Hasil nyata bersama <span className="text-[#7C3AED]">JobMate.</span>
+                                <span className="font-mono text-[11px] font-semibold tracking-widest text-(color:--landing-accent) uppercase">
+                                    SKENARIO DEMO
+                                </span>
+                                <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-(color:--landing-ink)">
+                                    Contoh penggunaan <span className="text-(color:--landing-accent)">JobMate.</span>
                                 </h2>
-                                <p className="mt-3 text-sm leading-relaxed text-[#52525B]">
-                                    Pengalaman mahasiswa dan pemilik UMKM yang berkolaborasi dalam satu ruang kerja terverifikasi.
+                                <p className="mt-3 text-sm leading-relaxed text-(color:--landing-muted)">
+                                    Skenario ilustratif kolaborasi mahasiswa dan pemilik UMKM, bukan testimoni pengguna.
                                 </p>
                             </div>
 
@@ -992,16 +1079,16 @@ export default function Welcome() {
                                 {TESTIMONIALS.map((item) => (
                                     <article
                                         key={item.name}
-                                        className="flex flex-col justify-between rounded-2xl border border-[#E4E4E7] bg-white p-5"
+                                        className="flex flex-col justify-between rounded-2xl border border-(color:--landing-line) bg-white p-5"
                                     >
-                                        <p className="text-sm leading-relaxed text-[#0F1115]">&ldquo;{item.quote}&rdquo;</p>
-                                        <div className="mt-5 flex items-center gap-3 border-t border-[#E4E4E7] pt-4">
-                                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F1115] text-xs font-bold text-white">
+                                        <p className="text-sm leading-relaxed text-(color:--landing-ink)">&ldquo;{item.quote}&rdquo;</p>
+                                        <div className="mt-5 flex items-center gap-3 border-t border-(color:--landing-line) pt-4">
+                                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-(color:--landing-ink) text-xs font-bold text-white">
                                                 {item.initials}
                                             </span>
                                             <div className="min-w-0">
-                                                <p className="truncate text-xs font-bold text-[#0F1115]">{item.name}</p>
-                                                <p className="truncate text-[11px] text-[#52525B]">{item.role}</p>
+                                                <p className="truncate text-xs font-bold text-(color:--landing-ink)">{item.name}</p>
+                                                <p className="truncate text-[11px] text-(color:--landing-muted)">{item.role}</p>
                                             </div>
                                         </div>
                                     </article>
@@ -1012,15 +1099,17 @@ export default function Welcome() {
                 </section>
 
                 {/* SECTION 6: FAQ + BOTTOM CTA BANNER */}
-                <section id="faq" className="border-t border-[#E4E4E7] bg-white py-20">
+                <section id="faq" className="border-t border-(color:--landing-line) bg-white py-20">
                     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
                             <div className="lg:col-span-4">
-                                <span className="font-mono text-[11px] font-semibold tracking-widest text-[#6D28D9] uppercase">FAQ</span>
-                                <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0F1115]">
-                                    Pertanyaan yang <span className="text-[#7C3AED]">sering diajukan.</span>
+                                <span className="font-mono text-[11px] font-semibold tracking-widest text-(color:--landing-accent) uppercase">
+                                    FAQ
+                                </span>
+                                <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-(color:--landing-ink)">
+                                    Pertanyaan yang <span className="text-(color:--landing-accent)">sering diajukan.</span>
                                 </h2>
-                                <p className="mt-3 text-sm text-[#52525B]">
+                                <p className="mt-3 text-sm text-(color:--landing-muted)">
                                     Jawaban singkat seputar verifikasi akun, kuota lamaran, dan sistem Escrow JobMate.
                                 </p>
                             </div>
@@ -1029,20 +1118,26 @@ export default function Welcome() {
                                 {FAQ_ITEMS.map((item, idx) => {
                                     const isOpen = openFaq === idx;
                                     return (
-                                        <div key={item.q} className="overflow-hidden rounded-2xl border border-[#E4E4E7] bg-[#FAFAFC]">
+                                        <div
+                                            key={item.q}
+                                            className="overflow-hidden rounded-2xl border border-(color:--landing-line) bg-(color:--landing-solid)"
+                                        >
                                             <button
                                                 type="button"
                                                 aria-expanded={isOpen}
                                                 onClick={() => setOpenFaq(isOpen ? null : idx)}
-                                                className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold text-[#0F1115] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#6D28D9]"
+                                                className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold text-(color:--landing-ink) hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-(color:--landing-accent)"
                                             >
                                                 <span>{item.q}</span>
-                                                <span className="material-symbols-outlined shrink-0 text-lg text-[#52525B]" aria-hidden="true">
+                                                <span
+                                                    className="material-symbols-outlined shrink-0 text-lg text-(color:--landing-muted)"
+                                                    aria-hidden="true"
+                                                >
                                                     {isOpen ? 'remove' : 'add'}
                                                 </span>
                                             </button>
                                             {isOpen && (
-                                                <div className="border-t border-[#E4E4E7] bg-white px-5 py-4 text-sm leading-relaxed text-[#52525B]">
+                                                <div className="border-t border-(color:--landing-line) bg-white px-5 py-4 text-sm leading-relaxed text-(color:--landing-muted)">
                                                     {item.a}
                                                 </div>
                                             )}
@@ -1052,22 +1147,22 @@ export default function Welcome() {
                             </div>
                         </div>
 
-                        {/* Bottom Violet CTA Banner */}
-                        <div className="mt-20 rounded-3xl bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4C1D95] px-6 py-14 text-center text-white shadow-[0_24px_60px_-20px_rgba(109,40,217,0.45)] sm:px-12">
+                        {/* Registration CTA */}
+                        <div className="mt-20 rounded-3xl bg-gradient-to-br from-(--landing-accent) via-(--landing-accent) to-(--landing-deep) px-6 py-14 text-center text-white shadow-[0_24px_60px_-20px_rgba(21,85,121,0.3)] sm:px-12">
                             <span className="inline-flex rounded-full bg-white/15 px-3.5 py-1 font-mono text-[11px] font-semibold tracking-wider text-white uppercase">
                                 GRATIS UNTUK MAHASISWA &amp; UMKM
                             </span>
                             <h2 className="mx-auto mt-4 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">
                                 Mulai proyek atau karier pertamamu bersama JobMate
                             </h2>
-                            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#EDE9FE] sm:text-base">
+                            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-(color:--landing-tint) sm:text-base">
                                 Buat akun dalam hitungan menit, verifikasi profil Anda, dan nikmati kolaborasi kerja yang transparan dari awal hingga
                                 selesai.
                             </p>
                             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                                 <Link
                                     href={isLoggedIn ? '/dashboard' : '/register'}
-                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#0F1115] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#27272A]"
+                                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-(color:--landing-ink) px-7 text-sm font-semibold text-white transition-colors hover:bg-(color:--landing-deep)"
                                 >
                                     <span>{isLoggedIn ? 'Buka Dashboard' : 'Daftar Gratis Sekarang'}</span>
                                     <span className="material-symbols-outlined text-base" aria-hidden="true">
@@ -1089,16 +1184,14 @@ export default function Welcome() {
             </main>
 
             {/* Audience-Grouped Footer (Upwork IA + Closewise Crisp White) */}
-            <footer className="border-t border-[#E4E4E7] bg-white">
+            <footer className="border-t border-(color:--landing-line) bg-white">
                 <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-12 sm:px-6 md:grid-cols-12 lg:px-8">
                     <div className="md:col-span-4">
                         <div className="flex items-center gap-2.5">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#7C3AED] text-[11px] font-extrabold text-white">
-                                JM
-                            </span>
-                            <span className="text-base font-extrabold text-[#0F1115]">JobMate</span>
+                            <LandingBrandMark />
+                            <span className="text-base font-extrabold text-(color:--landing-ink)">JobMate</span>
                         </div>
-                        <p className="mt-3 text-xs leading-relaxed text-[#52525B]">
+                        <p className="mt-3 text-xs leading-relaxed text-(color:--landing-muted)">
                             Platform hybrid karier dan proyek freelance terverifikasi untuk mahasiswa, fresh graduate, dan UMKM Indonesia.
                         </p>
                         <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#DCFCE7] bg-[#F0FDF4] px-3 py-1 text-[11px] font-semibold text-[#166534]">
@@ -1109,60 +1202,66 @@ export default function Welcome() {
 
                     <div className="grid grid-cols-2 gap-8 text-xs sm:grid-cols-4 md:col-span-8">
                         <div className="flex flex-col gap-2.5">
-                            <span className="font-mono text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">Untuk Talenta</span>
-                            <Link href="/lowongan" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <span className="font-mono text-[11px] font-semibold tracking-wider text-(color:--landing-muted) uppercase">
+                                Untuk Talenta
+                            </span>
+                            <Link href="/lowongan" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Cari Lowongan
                             </Link>
-                            <Link href="/lamaran" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <Link href="/lamaran" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Pelacak Lamaran
                             </Link>
-                            <Link href="/verifikasi" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <Link href="/verifikasi" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Verifikasi Akun
                             </Link>
                         </div>
 
                         <div className="flex flex-col gap-2.5">
-                            <span className="font-mono text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">Untuk Klien</span>
-                            <Link href="/lowongan/buat" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <span className="font-mono text-[11px] font-semibold tracking-wider text-(color:--landing-muted) uppercase">
+                                Untuk Klien
+                            </span>
+                            <Link href="/lowongan/buat" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Pasang Lowongan
                             </Link>
-                            <Link href="/proyek" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <Link href="/proyek" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Workspace Proyek
                             </Link>
-                            <Link href="/ulasan" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <Link href="/ulasan" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Ulasan &amp; Rating
                             </Link>
                         </div>
 
                         <div className="flex flex-col gap-2.5">
-                            <span className="font-mono text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">Panduan</span>
-                            <a href="#eksplorasi" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <span className="font-mono text-[11px] font-semibold tracking-wider text-(color:--landing-muted) uppercase">Panduan</span>
+                            <a href="#eksplorasi" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Kategori Keahlian
                             </a>
-                            <a href="#cara-kerja" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <a href="#cara-kerja" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Cara Kerja
                             </a>
-                            <a href="#faq" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <a href="#faq" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 FAQ Escrow
                             </a>
                         </div>
 
                         <div className="flex flex-col gap-2.5">
-                            <span className="font-mono text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">Akses Akun</span>
-                            <Link href="/login" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <span className="font-mono text-[11px] font-semibold tracking-wider text-(color:--landing-muted) uppercase">
+                                Akses Akun
+                            </span>
+                            <Link href="/login" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Masuk
                             </Link>
-                            <Link href="/register" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <Link href="/register" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Daftar Gratis
                             </Link>
-                            <Link href="/dashboard" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                            <Link href="/dashboard" className="font-medium text-(color:--landing-ink) hover:text-(color:--landing-accent)">
                                 Dashboard
                             </Link>
                         </div>
                     </div>
                 </div>
-                <div className="border-t border-[#E4E4E7]">
-                    <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-[#52525B] sm:flex-row sm:px-6 lg:px-8">
+                <div className="border-t border-(color:--landing-line)">
+                    <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-(color:--landing-muted) sm:flex-row sm:px-6 lg:px-8">
                         <span>© 2026 JobMate Indonesia. Seluruh hak cipta dilindungi.</span>
                         <span>Mode Karier · Mode Freelance Escrow</span>
                     </div>

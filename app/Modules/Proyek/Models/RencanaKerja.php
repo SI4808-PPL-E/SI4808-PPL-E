@@ -12,7 +12,7 @@ class RencanaKerja extends Model
     protected $table = 'rencana_kerja';
 
     protected $fillable = [
-        'proyek_id', 'jenis', 'hasil_utama', 'batas_lingkup', 'acuan', 'status', 'item', 'diterapkan_pada',
+        'proyek_id', 'jenis', 'hasil_utama', 'batas_lingkup', 'acuan', 'status', 'catatan_revisi', 'item', 'diterapkan_pada',
     ];
 
     protected function casts(): array

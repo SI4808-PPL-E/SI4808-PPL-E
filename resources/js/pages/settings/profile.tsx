@@ -5,6 +5,7 @@ import SettingsLayout from '@/layouts/settings/layout';
 import { type SharedData } from '@/types';
 import { Transition } from '@headlessui/react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { ReceiptText } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
 interface KlienProfileInfo {
@@ -79,9 +80,20 @@ export default function Profile({
             <Head title="Profil & Informasi Akun - Pengaturan" />
 
             <SettingsLayout title="Profil & Informasi Akun">
-                <p className="-mt-4 text-sm text-[#5A6270]">
-                    {isKlien ? 'Ini adalah akun Klien / Organisasi Anda.' : 'Kelola identitas dasar dan keamanan akun Anda.'}
-                </p>
+                <div className="-mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-[#5A6270]">
+                        {isKlien ? 'Ini adalah akun Klien / Organisasi Anda.' : 'Kelola identitas dasar dan keamanan akun Anda.'}
+                    </p>
+                    {isKlien && (
+                        <Link
+                            href="/tagihan"
+                            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED]/40 hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
+                            <ReceiptText size={16} aria-hidden="true" />
+                            Tagihan
+                        </Link>
+                    )}
+                </div>
 
                 {/* Card 1: Akun (Account) */}
                 <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-8">

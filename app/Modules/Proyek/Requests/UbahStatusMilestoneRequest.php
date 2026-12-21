@@ -13,9 +13,8 @@ class UbahStatusMilestoneRequest extends FormRequest
     public function authorize(): bool
     {
         $milestone = $this->route('milestone');
-        abort_unless($milestone->proyek_id === $this->route('proyek')->id, 404);
 
-        return $this->user()->can('tandaiDone', $milestone);
+        return $milestone !== null && $this->user() !== null && $this->user()->can('tandaiDone', $milestone);
     }
 
     public function rules(): array

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Wallet } from 'lucide-react';
 import { FormEventHandler, useEffect, useRef, useState } from 'react';
 
 interface FreelancerProfileData {
@@ -392,7 +393,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                 <ProfilSubnav active="edit" userId={profile.user_id} isTerverifikasi={isTerverifikasi} />
                 <div className="overflow-hidden rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)]">
                     {/* Upwork-Style Profile Header Strip */}
-                    <header className="flex flex-col justify-between gap-6 border-b border-[var(--fp-line)] p-6 sm:p-8 md:flex-row md:items-center">
+                    <header className="flex flex-col justify-between gap-6 border-b border-[var(--fp-line)] p-6 sm:p-8 md:flex-row md:flex-wrap md:items-center">
                         <div className="flex items-center gap-5">
                             <div className="relative shrink-0">
                                 {currentPhotoSrc ? (
@@ -498,6 +499,13 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                 Lihat Profil Publik
                             </Link>
                             <Link
+                                href="/dompet"
+                                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--fp-outline)] px-4 py-2 text-xs font-semibold text-[var(--fp-link)] transition-colors hover:bg-[var(--fp-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-link)]"
+                            >
+                                <Wallet size={16} aria-hidden="true" />
+                                Dompet
+                            </Link>
+                            <Link
                                 href="/settings/profile"
                                 className="rounded-full bg-[var(--fp-brand)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--fp-brand-hover)]"
                             >
@@ -525,7 +533,9 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                 <div className="flex flex-col gap-1.5 border-t border-[var(--fp-line)]/70 pt-2 text-xs">
                                     <div className="flex items-center justify-between">
                                         <span className="text-[var(--fp-muted)]">Total Pengalaman</span>
-                                        <span className="font-semibold text-[var(--fp-text)]">{formatBulanPengalaman(profile.total_bulan_pengalaman)}</span>
+                                        <span className="font-semibold text-[var(--fp-text)]">
+                                            {formatBulanPengalaman(profile.total_bulan_pengalaman)}
+                                        </span>
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <span className="text-[var(--fp-muted)]">Tingkat</span>
@@ -540,7 +550,11 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                 onClick={step.action}
                                                 className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-left text-[11px] transition-colors hover:bg-[var(--fp-panel)]"
                                             >
-                                                <span className={step.done ? 'text-[var(--fp-muted)] line-through' : 'font-medium text-[var(--fp-text)]'}>
+                                                <span
+                                                    className={
+                                                        step.done ? 'text-[var(--fp-muted)] line-through' : 'font-medium text-[var(--fp-text)]'
+                                                    }
+                                                >
                                                     {step.label}
                                                 </span>
                                                 <span
@@ -643,7 +657,9 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                 <div className="flex items-center justify-between gap-3">
                                     <div>
                                         <h2 className="text-lg font-bold text-[var(--fp-text)]">Tentang Saya</h2>
-                                        <p className="text-xs text-[var(--fp-muted)]">Ringkasan keahlian dan pengalaman yang tampil di profil publik Anda.</p>
+                                        <p className="text-xs text-[var(--fp-muted)]">
+                                            Ringkasan keahlian dan pengalaman yang tampil di profil publik Anda.
+                                        </p>
                                     </div>
 
                                     {!editingBio && (
@@ -704,7 +720,8 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                             <section className="flex flex-col gap-4 p-6 sm:p-8">
                                 <div className="flex items-center justify-between gap-3">
                                     <h2 className="text-lg font-bold text-[var(--fp-text)]">
-                                        Portofolio <span className="text-sm font-normal text-[var(--fp-muted)] tabular-nums">({portofolio.length})</span>
+                                        Portofolio{' '}
+                                        <span className="text-sm font-normal text-[var(--fp-muted)] tabular-nums">({portofolio.length})</span>
                                     </h2>
                                     <button
                                         type="button"
@@ -820,7 +837,9 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                 </div>
 
                                 {pengalaman.length === 0 ? (
-                                    <p className="text-sm text-[var(--fp-muted)]">Belum ada riwayat pengalaman kerja. Klik tombol + untuk menambahkan.</p>
+                                    <p className="text-sm text-[var(--fp-muted)]">
+                                        Belum ada riwayat pengalaman kerja. Klik tombol + untuk menambahkan.
+                                    </p>
                                 ) : (
                                     <div className="divide-y divide-[var(--fp-line)]">
                                         {pengalaman.map((exp) => (
@@ -828,7 +847,9 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                 <div className="flex min-w-0 flex-col gap-0.5">
                                                     <h3 className="text-sm font-bold text-[var(--fp-text)]">{exp.posisi}</h3>
                                                     <p className="text-xs font-medium text-[var(--fp-muted)]">{exp.instansi}</p>
-                                                    <p className="text-xs text-[var(--fp-muted)]">{formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}</p>
+                                                    <p className="text-xs text-[var(--fp-muted)]">
+                                                        {formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}
+                                                    </p>
                                                 </div>
                                                 <div className="flex shrink-0 items-center gap-1">
                                                     <button

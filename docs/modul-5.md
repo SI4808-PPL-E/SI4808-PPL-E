@@ -84,16 +84,18 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 
 ## PBI-M5-01 Kelola Milestone dan Papan Progres (UC-20, UC-21)
 
-### UC-20 Kelola Milestone / Task (Aktor: Klien kelola, Freelancer lihat):
-- Klien membuka workspace proyek yang berstatus `Berjalan`.
-- Klien dapat menambah milestone/task: memasukkan judul task, alokasi bobot nominal, dan `deadline` penyelesaian task.
-- **Satu baris `milestone` = satu task** (bukan induk berisi sub-task). Sistem menampilkan seluruh task pada **Papan Progres** datar 3 kolom:
-  - `To-Do`
-  - `Perlu Perbaikan`
-  - `Done`
+### UC-20 Kelola Milestone / Task (Aktor: Freelancer mengusulkan, Klien menyetujui):
+
+> **Revisi PM 20 Desember 2026**: aktor diubah dari "Klien kelola" menjadi "Freelancer mengusulkan, Klien menyetujui". Usulan baru disusun setelah escrow dibayar (proyek `Berjalan`). Templat rencana kerja (PBI-M5-04) berpindah menjadi alat bantu Freelancer saat mengusulkan.
+
+- Freelancer pemilik membuka workspace proyek yang berstatus `Berjalan`.
+- Freelancer menyusun **usulan milestone** (draf privat): judul task, alokasi bobot nominal, `deadline`, kriteria penerimaan, dan panduan bukti. Draf dapat dimulai dari templat Website atau Desain.
+- Freelancer **mengajukan** draf kepada Klien. Selama status `Diajukan`, draf tidak dapat diubah.
+- Klien pemilik **menyetujui** atau **meminta revisi disertai alasan**. Persetujuan membuat milestone `To-Do` dalam satu transaksi; meminta revisi mengembalikan status ke `Revisi` agar Freelancer memperbaiki usulan.
+- **Satu baris `milestone` = satu task** (bukan induk berisi sub-task). Sistem menampilkan seluruh task pada **Papan Progres** datar 3 kolom: `To-Do`, `Perlu Perbaikan`, `Done`.
 - Jumlah `bobot_nominal` seluruh task pada satu proyek **tidak boleh melebihi** `harga_disepakati` (tipe `NUMERIC(15,2)`). Penjumlahan dilakukan dalam transaksi dengan `lockForUpdate` pada baris proyek.
-- Klien pemilik boleh mengubah atau menghapus task berstatus apa pun. Penghapusan meminta dialog konfirmasi dan dicatat di `log_aktivitas` (NFR-12).
-- **1a Proyek belum didanai / bukan `Berjalan`**: workspace belum aktif, semua aksi task ditolak sistem.
+- Setelah disetujui, Klien pemilik tetap boleh mengubah atau menghapus task sebagai jalur cadangan. Penghapusan meminta dialog konfirmasi dan dicatat di `log_aktivitas` (NFR-12).
+- **1a Proyek belum didanai / bukan `Berjalan`**: workspace belum aktif, usulan dan aksi task ditolak sistem.
 
 ### UC-21 Pembaruan Progres Task (Aktor: Freelancer):
 - Freelancer dapat memperbarui task yang berstatus `To-Do` atau `Perlu Perbaikan` menjadi `Done` setelah menyelesaikan pekerjaan.
@@ -131,23 +133,25 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 - **Konfirmasi Penyelesaian**:
   - Jika seluruh pekerjaan telah sesuai, Klien menekan tombol **Konfirmasi Penyelesaian**.
   - **3b Masih ada task yang belum berstatus Done**: sistem **MENOLAK konfirmasi penyelesaian**.
-  - Sistem juga menolak konfirmasi bila proyek belum `Berjalan`, tidak memiliki milestone, ada milestone tanpa bukti atau dengan revisi terbuka, masih ada laporan kendala aktif, atau dana escrow tidak berstatus `Dana Ditahan`.
+  - Sistem juga menolak konfirmasi bila proyek belum `Berjalan`, tidak memiliki milestone, ada milestone tanpa bukti atau dengan revisi terbuka, **bukti terbaru milestone belum diterima Klien**, masih ada laporan kendala aktif, atau dana escrow tidak berstatus `Dana Ditahan`.
   - Hanya Klien pemilik yang dapat mengonfirmasi. Perubahan status proyek, pelepasan dana virtual, dan catatan audit terjadi dalam satu transaksi.
   - Jika valid, status proyek resmi berubah menjadi `Selesai`.
   - Sistem otomatis mengeksekusi proses **Pelepasan Dana Escrow (UC-24, Modul 6 - PBI-M6-04)** ke dompet Freelancer **satu kali** saat proyek berstatus `Selesai` (bukan pencairan per milestone).
 
-**Batas implementasi saat ini:** workspace menandai kiriman terbaru dan membedakan progres task dari status proyek. Persetujuan akhir belum tersedia sampai provider pelepasan KE-27 bisa dipanggil secara atomik. Status task atau proyek bukan bukti bahwa dana sudah dilepas. Aturan proyek tanpa task, kewajiban bukti, dan kapan revisi dianggap selesai masih menunggu keputusan PM.
+**Batas implementasi saat ini:** workspace menandai kiriman terbaru dan membedakan progres task dari status proyek. Status task atau proyek bukan bukti bahwa dana sudah dilepas. Aturan proyek tanpa task dan kapan revisi dianggap selesai mengikuti catatan revisi di bawah; kewajiban bukti sudah diputuskan pada revisi 20 Desember 2026.
+
+> **Revisi 20 Desember 2026 — bukti harus diterima:** kewajiban bukti yang sebelumnya dicatat menunggu keputusan PM ditetapkan sebagai syarat konfirmasi penyelesaian. Untuk setiap milestone, kiriman terbaru wajib memiliki `diterima_klien_pada` (diterima Klien lewat PBI-M5-05); adanya kiriman saja tidak cukup. Penghalang diperiksa `PenyelesaianProyekService::penghalangProyek()` dengan pesan "Terima bukti kerja terbaru setiap milestone sebelum mengonfirmasi penyelesaian." Urutan pemeriksaan: proyek `Berjalan`, tidak ada laporan kendala aktif, milestone tidak kosong, tidak ada revisi terbuka, task `Done` dan punya bukti, lalu bukti terbaru sudah diterima.
 
 ---
 
 ## PBI-M5-04 - Panduan Rencana Kerja dan Kriteria Penerimaan
 
-Perluasan PM di luar Proposal V02 untuk membantu Klien non-teknis menyusun milestone. Tiket Jira: `KE-32`.
+Perluasan PM di luar Proposal V02 untuk membantu menyusun milestone. Tiket Jira: `KE-32`. Revisi PM 20 Desember 2026: templat berpindah ke Freelancer sebagai alat bantu usulan milestone.
 
-- Klien pemilik proyek `Berjalan` bisa memulai dari template Website atau Desain, lalu meninjau hasil, batas lingkup, acuan, bobot, tenggat, kriteria penerimaan, dan panduan bukti.
-- Draf hanya terlihat oleh Klien pemilik. Ringkasan menampilkan total bobot dan sisa anggaran. Penerapan memerlukan versi draf terbaru dan proyek tanpa milestone; penerapan ulang tidak menggandakan milestone.
-- Setelah diterapkan, peserta dapat melihat kriteria dan panduan bukti di workspace. Milestone dari rencana yang sudah memiliki bukti tidak bisa diedit. Tidak ada perubahan akses Admin.
-- Penerapan hanya membuat milestone `To-Do`; tidak menandai proyek selesai, mengubah saldo, atau melepas escrow. Penerimaan hasil per milestone di luar scope.
+- Freelancer pemilik proyek `Berjalan` bisa memulai dari template Website atau Desain, lalu meninjau hasil, batas lingkup, acuan, bobot, tenggat, kriteria penerimaan, dan panduan bukti.
+- Draf hanya terlihat oleh Freelancer pemilik. Ringkasan menampilkan total bobot dan sisa anggaran. Pengajuan memerlukan versi draf terbaru dan proyek tanpa milestone; persetujuan ulang tidak menggandakan milestone.
+- Setelah disetujui, peserta dapat melihat kriteria dan panduan bukti di workspace. Milestone dari rencana yang sudah memiliki bukti tidak bisa diedit. Tidak ada perubahan akses Admin.
+- Persetujuan hanya membuat milestone `To-Do`; tidak menandai proyek selesai, mengubah saldo, atau melepas escrow. Penerimaan hasil per milestone di luar scope.
 
 ## Skema Data Modul 5
 | Tabel | Keterangan Kolom |
@@ -193,9 +197,9 @@ Perluasan PM di luar Proposal V02 untuk membantu Klien non-teknis menyusun miles
 - **Kolom diskusi**: nama `pesan` mengikuti kesepakatan tim dan migrasi/model yang sudah ada; tabel ringkas proposal menjelaskan pesan diskusi tanpa merinci nama kolom tersebut.
 
 ## Kriteria Selesai (Definition of Done)
-- [ ] Workspace proyek terbukti hanya aktif saat proyek berstatus `Berjalan`; milestone hanya dapat ditambah/diubah oleh Klien, dan Freelancer hanya memiliki wewenang menandai task menjadi `Done`.
+- [ ] Workspace proyek terbukti hanya aktif saat proyek berstatus `Berjalan`; Freelancer menyusun usulan milestone, Klien menyetujui atau meminta revisi, dan Freelancer memiliki wewenang menandai task menjadi `Done`.
 - [ ] Hak akses workspace dan diskusi proyek terisolasi ketat hanya untuk partisipan proyek bersangkutan (Klien dan Freelancer terkait).
-- [ ] Konfirmasi penyelesaian proyek ditolak tegas oleh sistem jika masih terdapat task yang belum berstatus `Done`.
+- [ ] Konfirmasi penyelesaian proyek ditolak tegas oleh sistem jika masih terdapat task yang belum berstatus `Done` atau bukti terbaru suatu milestone belum diterima Klien (revisi 20 Desember 2026).
 - [ ] Berkas bukti kerja tidak dapat dihapus oleh pengguna dan tersimpan aman di disk privat Laravel.
 - [ ] Eksekusi konfirmasi penyelesaian berhasil memicu pelepasan saldo escrow ke dompet Freelancer dalam satu transaksi database atomik.
 

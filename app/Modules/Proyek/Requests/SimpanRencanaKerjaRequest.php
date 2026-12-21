@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Proyek\Requests;
 
-use App\Modules\Proyek\Models\Milestone;
+use App\Modules\Proyek\Models\Proyek;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SimpanRencanaKerjaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('create', [Milestone::class, $this->route('proyek')]) ?? false;
+        $user = $this->user();
+        $proyek = $this->route('proyek');
+
+        return $user !== null
+            && $proyek instanceof Proyek
+            && $user->isFreelancer()
+            && $user->freelancerProfile?->id === $proyek->freelancer_profile_id;
     }
 
     public function rules(): array

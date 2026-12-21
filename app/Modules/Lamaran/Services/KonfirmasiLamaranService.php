@@ -41,7 +41,27 @@ class KonfirmasiLamaranService
 
             $lowongan = DB::table('lowongan')
                 ->where('id', $terkunci->lowongan_id)
-                ->first(['mode', 'klien_profile_id']);
+                ->whereNull('deleted_at')
+                ->lockForUpdate()
+                ->first(['mode', 'klien_profile_id', 'status']);
+
+            if ($lowongan === null || $lowongan->status !== 'aktif') {
+                throw ValidationException::withMessages([
+                    'lamaran' => 'Lowongan sudah tidak aktif. Konfirmasi penerimaan tidak dapat diproses.',
+                ]);
+            }
+
+            $sudahAdaProyek = DB::table('proyek')
+                ->join('lamaran', 'lamaran.id', '=', 'proyek.lamaran_id')
+                ->where('lamaran.lowongan_id', $terkunci->lowongan_id)
+                ->where('proyek.status', '!=', 'Dibatalkan')
+                ->exists();
+
+            if ($sudahAdaProyek) {
+                throw ValidationException::withMessages([
+                    'lamaran' => 'Lowongan ini sudah memiliki proyek dari kandidat lain. Satu lowongan hanya untuk satu Freelancer.',
+                ]);
+            }
 
             if ($lowongan?->mode === 'Freelance') {
                 $proyek = $this->proyekService->bentukDariLamaran(

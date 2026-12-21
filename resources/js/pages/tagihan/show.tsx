@@ -54,6 +54,7 @@ type Tagihan = {
 type Props = {
     tagihan: Tagihan;
     izin: { setor: boolean; batal: boolean; arsip: boolean };
+    buka_simulasi: boolean;
 };
 
 type Aksi = 'setor' | 'batal' | null;
@@ -67,9 +68,9 @@ function Baris({ label, nilai, tebal = false }: { label: string; nilai: string; 
     );
 }
 
-export default function RincianTagihan({ tagihan, izin }: Props) {
+export default function RincianTagihan({ tagihan, izin, buka_simulasi }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    const [aksi, setAksi] = useState<Aksi>(null);
+    const [aksi, setAksi] = useState<Aksi>(buka_simulasi && izin.setor ? 'setor' : null);
     const [memproses, setMemproses] = useState(false);
     const [arsipDibuka, setArsipDibuka] = useState(false);
     // Reload parsial mengosongkan props.errors, jadi galat aksi disimpan agar tidak hilang saat polling.
@@ -88,7 +89,7 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
     }, [belumFinal, start, stop]);
 
     const jalankan = () => {
-        if (!aksi) return;
+        if (!aksi || (aksi === 'setor' && !izin.setor)) return;
         const opsi = {
             preserveScroll: true,
             onStart: () => {
@@ -202,7 +203,7 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
                             )}
                             {izin.setor && (
                                 <Button className={tombolUtama} onClick={() => setAksi('setor')}>
-                                    Setor Dana (Simulasi)
+                                    Simulasi Pembayaran
                                 </Button>
                             )}
                         </div>
@@ -210,13 +211,16 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
                 </div>
             </div>
 
-            <Dialog open={aksi !== null} onOpenChange={(buka) => !buka && !memproses && setAksi(null)}>
+            <Dialog
+                open={aksi !== null && (aksi !== 'setor' || izin.setor || memproses)}
+                onOpenChange={(buka) => !buka && !memproses && setAksi(null)}
+            >
                 <DialogContent className={`${dialog} sm:max-w-md`}>
                     <DialogHeader>
-                        <DialogTitle>{aksi === 'setor' ? 'Setor dana ke escrow?' : 'Batalkan tagihan?'}</DialogTitle>
+                        <DialogTitle>{aksi === 'setor' ? 'Konfirmasi simulasi pembayaran' : 'Batalkan tagihan?'}</DialogTitle>
                         <DialogDescription className={teksSekunder}>
                             {aksi === 'setor'
-                                ? `Dana ${formatRupiah(tagihan.total)} akan ditahan di escrow (simulasi) dan proyek langsung berstatus Berjalan.`
+                                ? `Dana virtual ${formatRupiah(tagihan.total)} akan ditahan di escrow dan proyek berubah menjadi Berjalan. Tidak ada uang sungguhan yang ditagih.`
                                 : 'Tagihan dibatalkan dan proyek ikut dibatalkan. Tindakan ini tidak dapat diurungkan.'}
                         </DialogDescription>
                     </DialogHeader>
@@ -227,10 +231,10 @@ export default function RincianTagihan({ tagihan, izin }: Props) {
                         <Button
                             variant={aksi === 'batal' ? 'destructive' : 'default'}
                             className={aksi === 'batal' ? tombolBahaya : tombolUtama}
-                            disabled={memproses}
+                            disabled={memproses || (aksi === 'setor' && !izin.setor)}
                             onClick={jalankan}
                         >
-                            {memproses ? 'Memproses...' : aksi === 'setor' ? 'Ya, setor dana' : 'Ya, batalkan'}
+                            {memproses ? 'Memproses...' : aksi === 'setor' ? 'Ya, simulasikan pembayaran' : 'Ya, batalkan'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
