@@ -4,17 +4,20 @@
 - **Penulis (PIC)**: Ardhyarino Dawai Farabi
 - **Kode PBI / UC**: PBI-M3-04 (Penelusuran dan Penyimpanan Talenta / Shortlist oleh Klien)
 - **Branch**: feat/dawai
-- **Prefix Tiket Jira**: KE-30  
-
+- **Prefix Tiket Jira**: KE-30
 ---
+
+## 1. Prompt, Konteks, dan Interaksi
 
 ## 1. Prompt, Konteks, dan Interaksi
 
 | Waktu | Pihak | Prompt / Permintaan | Konteks yang Diberikan | Respons / Keputusan | Tindakan / Bukti |
 |---|---|---|---|---|---|
 | 2026-12-12 00:47 | Pengguna | Meminta implementasi lengkap **PBI-M3-04: Penelusuran dan Penyimpanan Talenta (Shortlist) oleh Klien** di `app/Modules/Lowongan/` dan `routes/modul3.php` (migrasi `talenta_tersimpan`, model, policy, controller, service bebas N+1, UI Closewise + `DynamicIslandNav`, automated tests, dan log PBI). | `docs/modul-3.md`, `docs/00-aturan-pengembangan.md`, `docs/00-integrasi.md`, `DESIGN.md`, hasil sinkronisasi `origin/develop` yang sudah memiliki `keahlian`/`freelancer_keahlian` (M2-05), `ulasan` (M6-02), dan `undangan_lowongan` (M4-02). | Menginspeksi kontrak lintas modul (`FreelancerProfile`, `Keahlian`, `Ulasan`, `UndanganLowonganController`, `StatusAkun`), lalu mengimplementasikan migrasi `talenta_tersimpan`, `TalentaTersimpan`, `TalentaTersimpanPolicy`, `TalentaService`, `TalentaController`, Form Requests, halaman React `/talenta` dan `/talenta/tersimpan`, menu radial Klien, serta 7 skenario automated tests. | Seluruh quality gate (`pint`, `prettier`, `eslint`, `npm run build`, dan `php artisan test --filter=PbiM3`) lulus 100%. |
+| 2026-12-14 | Pengguna | Menerapkan revisi UI dual-mode (**Arctic Blue** & **Graphite**) pada lingkup Modul 3 (`lowongan/*`, `talenta/*`, dan `JobMateProyekShell`) tanpa mengubah backend PHP maupun logika bisnis. | Referensi palet Arctic Blue (light) & Graphite (dark), isolasi tema Modul 3 (`themeVariant="arctic"` / `jobmate-m3-theme`), serta commit `c86df0c`. | Menyelaraskan dokumentasi log PBI agar mencatat pembaruan dual-mode di bagian 8 dan 9 tanpa menghapus riwayat implementasi awal. | Siap di-commit pada branch `feat/dawai` setelah verifikasi `git status` dan `npm run build`. |
 
 ---
+
 
 ## 2. Konteks dan Kriteria Penerimaan
 
@@ -40,17 +43,16 @@
 
 Implementasi **PBI-M3-04** mencakup:
 1. **Database & Model**:
-   - Migrasi `2026_12_12_000001_create_talenta_tersimpan_table.php` dengan index pada kedua FK dan `UNIQUE(klien_profile_id, freelancer_profile_id)`.
-   - Model `TalentaTersimpan.php` dan relasi `talentaTersimpan()` pada `KlienProfile` serta `FreelancerProfile`.
+  - Migrasi `2026_12_12_000001_create_talenta_tersimpan_table.php` dengan index pada kedua FK dan `UNIQUE(klien_profile_id, freelancer_profile_id)`.
+  - Model `TalentaTersimpan.php` dan relasi `talentaTersimpan()` pada `KlienProfile` serta `FreelancerProfile`.
 2. **Backend (`app/Modules/Lowongan/`)**:
-   - `TalentaTersimpanPolicy.php`: proteksi RBAC & kepemilikan privat Klien.
-   - `ToggleTalentaTersimpanRequest.php` & `UpdateCatatanTalentaRequest.php`: validasi `catatan` maks. 1000 karakter.
-   - `TalentaService.php`: query penelusuran dengan `leftJoinSub` agregat rating `ulasan`, eager loading `keahlian` & `tingkatPengalaman`, batch lookup shortlist, fallback aman `Schema::hasTable`, toggle/simpan idempoten, serta audit log.
-   - `TalentaController.php` & rute di `routes/modul3.php` di bawah middleware `['auth', 'role:Klien']`.
+  - `TalentaTersimpanPolicy.php`: proteksi RBAC & kepemilikan privat Klien.
+  - `ToggleTalentaTersimpanRequest.php` & `UpdateCatatanTalentaRequest.php`: validasi `catatan` maks. 1000 karakter.
+  - `TalentaService.php`: query penelusuran dengan `leftJoinSub` agregat rating `ulasan`, eager loading `keahlian` & `tingkatPengalaman`, batch lookup shortlist, fallback aman `Schema::hasTable`, toggle/simpan idempoten, serta audit log.
+  - `TalentaController.php` & rute di `routes/modul3.php` di bawah middleware `['auth', 'role:Klien']`.
 3. **Frontend (`resources/js/`)**:
-   - Pembaruan `DynamicIslandNav` untuk menambahkan menu **Cari Talenta** (`/talenta`) dan **Shortlist** (`/talenta/tersimpan`) pada grup menu Klien.
-   - Halaman `resources/js/pages/talenta/index.tsx` (`/talenta`) dan `resources/js/pages/talenta/tersimpan.tsx` (`/talenta/tersimpan`) menggunakan `JobMateProyekShell` dan palet Closewise (`DESIGN.md`), bebas fitur notifikasi.
-
+  - Pembaruan `DynamicIslandNav` untuk menambahkan menu **Cari Talenta** (`/talenta`) dan **Shortlist** (`/talenta/tersimpan`) pada grup menu Klien.
+  - Halaman `resources/js/pages/talenta/index.tsx` (`/talenta`) dan `resources/js/pages/talenta/tersimpan.tsx` (`/talenta/tersimpan`) menggunakan `JobMateProyekShell` dan palet Closewise (`DESIGN.md`), bebas fitur notifikasi.
 ---
 
 ## 4. Berkas & Tabel yang Berubah

@@ -342,6 +342,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                             type="button"
                                             role="tab"
                                             aria-selected={isActive}
+                                            dusk={`status-tab-${tab.key || 'semua'}`}
                                             onClick={() => handleStatusTabChange(tab.key)}
                                             className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                                                 isActive
@@ -407,6 +408,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                 />
                                 <input
                                     type="text"
+                                    dusk="kelola-search-input"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Cari judul atau kata kunci..."
@@ -421,6 +423,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                     <span>Filter:</span>
                                 </div>
                                 <select
+                                    dusk="kelola-mode-select"
                                     value={selectedMode}
                                     onChange={(e) => handleModeChange(e.target.value)}
                                     aria-label="Filter berdasarkan mode lowongan"
@@ -432,6 +435,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                 </select>
 
                                 <select
+                                    dusk="kelola-sort-select"
                                     value={selectedSort}
                                     onChange={(e) => handleSortChange(e.target.value)}
                                     aria-label="Urutkan daftar lowongan"
@@ -486,6 +490,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                             {lowonganList.data.map((job) => (
                                 <article
                                     key={job.id}
+                                    dusk={`lowongan-card-${job.id}`}
                                     className={`flex justify-between gap-5 rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#0284C7]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50 ${
                                         viewMode === 'grid' ? 'flex-col' : 'flex-col lg:flex-row lg:items-center'
                                     }`}
@@ -548,6 +553,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                         {job.can_edit ? (
                                             <Link
                                                 href={`/lowongan/${job.id}/edit`}
+                                                dusk={`btn-ubah-${job.id}`}
                                                 className="inline-flex items-center gap-1.5 rounded-full border border-[#0284C7] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0284C7] transition-colors hover:bg-[#F0F8FF] dark:border-[#38BDF8]/70 dark:bg-slate-900/80 dark:text-sky-300 dark:hover:bg-sky-950/60"
                                                 title="Ubah detail lowongan (belum ada pelamar)"
                                             >
@@ -570,6 +576,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                         {job.can_duplicate && (
                                             <button
                                                 type="button"
+                                                dusk={`btn-gandakan-${job.id}`}
                                                 onClick={() => openConfirmModal('gandakan', job)}
                                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-3.5 py-1.5 text-xs font-semibold text-[#0369A1] transition-colors hover:bg-[#BAE6FD]/60 dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/60"
                                                 title="Salin lowongan menjadi draf baru tanpa pelamar/proyek"
@@ -583,6 +590,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                         {job.can_close && (
                                             <button
                                                 type="button"
+                                                dusk={`btn-tutup-${job.id}`}
                                                 onClick={() => openConfirmModal('tutup', job)}
                                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
                                                 title="Tutup pendaftaran lowongan ini"
@@ -596,6 +604,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                         {job.can_cancel && (
                                             <button
                                                 type="button"
+                                                dusk={`btn-batalkan-${job.id}`}
                                                 onClick={() => openConfirmModal('batalkan', job)}
                                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
                                                 title="Batalkan lowongan kerja"
@@ -609,6 +618,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                         {job.can_delete ? (
                                             <button
                                                 type="button"
+                                                dusk={`btn-hapus-${job.id}`}
                                                 onClick={() => openConfirmModal('hapus', job)}
                                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-800/50 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950/80"
                                                 title="Hapus lowongan dengan soft delete"
@@ -751,6 +761,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                         <div className="flex items-center justify-end gap-2.5 pt-2">
                             <button
                                 type="button"
+                                dusk="modal-cancel-action"
                                 onClick={closeConfirmModal}
                                 disabled={isSubmitting}
                                 className="cursor-pointer rounded-full border border-[#CBDCEB] bg-white px-4 py-2 text-xs font-semibold text-[#475569] transition-colors hover:bg-[#F0F8FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -759,6 +770,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                             </button>
                             <button
                                 type="button"
+                                dusk="modal-confirm-action"
                                 onClick={executeModalAction}
                                 disabled={isSubmitting}
                                 className={`cursor-pointer rounded-full px-5 py-2 text-xs font-semibold text-white transition-colors disabled:opacity-50 ${

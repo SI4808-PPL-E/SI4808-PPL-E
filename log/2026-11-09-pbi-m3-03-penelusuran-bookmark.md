@@ -4,6 +4,7 @@
 - **Penulis (PIC)**: Ardhyarino Dawai Farabi
 - **Kode PBI / UC**: PBI-M3-03 / UC-13 & UC-14
 - **Branch**: feat/dawai
+- **Prefix Tiket Jira**: KE-17
 
 ---
 

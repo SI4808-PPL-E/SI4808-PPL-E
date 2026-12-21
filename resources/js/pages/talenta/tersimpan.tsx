@@ -164,6 +164,7 @@ export default function TalentaTersimpan({ shortlist = [], filters = {} }: Tersi
                             />
                             <input
                                 type="text"
+                                dusk="shortlist-search-input"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Cari nama talenta atau isi catatan shortlist..."
@@ -207,6 +208,7 @@ export default function TalentaTersimpan({ shortlist = [], filters = {} }: Tersi
                                 return (
                                     <article
                                         key={item.id}
+                                        dusk={`shortlist-card-${item.id}`}
                                         className="rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#0284C7]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50"
                                     >
                                         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
@@ -294,6 +296,7 @@ export default function TalentaTersimpan({ shortlist = [], filters = {} }: Tersi
                                                         {!isEditing && (
                                                             <button
                                                                 type="button"
+                                                                dusk={`btn-edit-catatan-${item.id}`}
                                                                 onClick={() => startEditCatatan(item)}
                                                                 className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0284C7] hover:text-[#0369A1] dark:text-sky-400 dark:hover:text-sky-300"
                                                             >
@@ -307,6 +310,7 @@ export default function TalentaTersimpan({ shortlist = [], filters = {} }: Tersi
                                                         <div className="mt-2 space-y-2">
                                                             <textarea
                                                                 rows={3}
+                                                                dusk={`input-catatan-${item.id}`}
                                                                 maxLength={1000}
                                                                 value={catatanDraft}
                                                                 onChange={(e) => setCatatanDraft(e.target.value)}
@@ -331,6 +335,7 @@ export default function TalentaTersimpan({ shortlist = [], filters = {} }: Tersi
                                                                     </button>
                                                                     <button
                                                                         type="button"
+                                                                        dusk={`btn-simpan-catatan-${item.id}`}
                                                                         onClick={() => saveCatatan(item.id)}
                                                                         disabled={isSavingNote}
                                                                         className="cursor-pointer rounded-full bg-[#0284C7] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0369A1] disabled:opacity-50 dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
@@ -386,6 +391,7 @@ export default function TalentaTersimpan({ shortlist = [], filters = {} }: Tersi
 
                                                 <button
                                                     type="button"
+                                                    dusk={`btn-hapus-shortlist-${item.id}`}
                                                     onClick={() => setDeleteTarget(item)}
                                                     className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-800/50 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950/80"
                                                 >
@@ -438,6 +444,7 @@ export default function TalentaTersimpan({ shortlist = [], filters = {} }: Tersi
                             </button>
                             <button
                                 type="button"
+                                dusk="modal-confirm-delete-shortlist"
                                 onClick={confirmDelete}
                                 disabled={isDeleting}
                                 className="cursor-pointer rounded-full bg-rose-600 px-5 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
