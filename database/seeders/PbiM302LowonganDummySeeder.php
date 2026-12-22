@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Konfigurasi\Models\Keahlian;
 use App\Modules\Lamaran\Enums\StatusLamaran;
 use App\Modules\Lamaran\Models\Lamaran;
 use App\Modules\Lowongan\Enums\ModeLowongan;
@@ -101,6 +102,39 @@ class PbiM302LowonganDummySeeder extends DemoSeeder
                 'status_verifikasi' => 'Terverifikasi',
             ]
         );
+
+        // 3b. Master Keahlian & relasi skill untuk talenta dummy (PBI-M3-04)
+        $masterKeahlian = [
+            'Laravel',
+            'React.js',
+            'TypeScript',
+            'UI/UX Design',
+            'Figma',
+            'Desain Kemasan',
+            'Copywriting',
+            'Video Editing',
+        ];
+
+        $keahlianMap = [];
+        foreach ($masterKeahlian as $namaSkill) {
+            $skill = Keahlian::firstOrCreate(
+                ['nama' => $namaSkill],
+                ['aktif' => true]
+            );
+            $keahlianMap[$namaSkill] = $skill->id;
+        }
+
+        $freelancerProfile1->keahlian()->syncWithoutDetaching([
+            $keahlianMap['Laravel'],
+            $keahlianMap['React.js'],
+            $keahlianMap['UI/UX Design'],
+        ]);
+
+        $freelancerProfile2->keahlian()->syncWithoutDetaching([
+            $keahlianMap['Figma'],
+            $keahlianMap['Desain Kemasan'],
+            $keahlianMap['UI/UX Design'],
+        ]);
 
         // =====================================================================
         // DATA DUMMY LOWONGAN UNTUK PBI-M3-02
@@ -288,6 +322,25 @@ class PbiM302LowonganDummySeeder extends DemoSeeder
                 'tenggat' => Carbon::now()->addDays(3)->format('Y-m-d'),
                 'status' => StatusLowongan::DIBATALKAN,
                 'waktu_terbit' => Carbon::now()->subDays(6),
+            ]
+        );
+
+        // KASUS 7: Lowongan Aktif Mode Karier (0 Pelamar)
+        // Tujuan Uji: Memastikan filter Mode Karier pada penelusuran lowongan (/lowongan) menampilkan hasil aktif.
+        Lowongan::updateOrCreate(
+            [
+                'klien_profile_id' => $klienProfile->id,
+                'judul' => 'Magang Junior Fullstack Web Developer (Mode Karier)',
+            ],
+            [
+                'kategori_id' => $kategoriWeb->id,
+                'mode' => ModeLowongan::KARIER,
+                'deskripsi' => 'Program magang terstruktur 3 bulan untuk mahasiswa tingkat akhir atau fresh graduate. Fokus membantu pengembangan portal pemesanan online dan dashboard inventaris UMKM.',
+                'anggaran_min' => '1800000.00',
+                'anggaran_maks' => '2500000.00',
+                'tenggat' => Carbon::now()->addDays(21)->format('Y-m-d'),
+                'status' => StatusLowongan::AKTIF,
+                'waktu_terbit' => Carbon::now()->subDay(),
             ]
         );
     }
