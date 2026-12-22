@@ -37,6 +37,7 @@ interface ShortlistItem {
 
 interface TersimpanProps {
     shortlist: ShortlistItem[];
+    totalShortlist?: number;
     filters: {
         q?: string;
     };
@@ -53,8 +54,10 @@ function getInitials(nama: string): string {
     );
 }
 
-export default function TalentaTersimpan({ shortlist = [], filters = {} }: TersimpanProps) {
+export default function TalentaTersimpan({ shortlist = [], totalShortlist, filters = {} }: TersimpanProps) {
     const [searchQuery, setSearchQuery] = useState(filters.q || '');
+    const totalCount = totalShortlist ?? shortlist.length;
+    const activeSearch = (filters.q || '').trim();
     const [editingId, setEditingId] = useState<number | null>(null);
     const [catatanDraft, setCatatanDraft] = useState('');
     const [catatanError, setCatatanError] = useState<string | null>(null);
@@ -173,10 +176,31 @@ export default function TalentaTersimpan({ shortlist = [], filters = {} }: Tersi
                             />
                         </form>
 
-                        <span className="inline-flex items-center gap-2 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-3.5 py-1.5 text-xs font-semibold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
-                            <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{shortlist.length} Talenta di Shortlist</span>
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            {activeSearch !== '' && (
+                                <>
+                                    <span className="text-xs text-[#475569] dark:text-slate-400">
+                                        Menampilkan <strong className="font-semibold text-[#0F172A] dark:text-slate-100">{shortlist.length}</strong> dari{' '}
+                                        <strong className="font-semibold text-[#0F172A] dark:text-slate-100">{totalCount}</strong> talenta tersimpan
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearchQuery('');
+                                            router.get('/talenta/tersimpan', {}, { preserveState: true, preserveScroll: true });
+                                        }}
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#CBDCEB] bg-white px-3 py-1 text-xs font-semibold text-[#475569] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
+                                    >
+                                        Reset
+                                    </button>
+                                </>
+                            )}
+
+                            <span className="inline-flex items-center gap-2 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-3.5 py-1.5 text-xs font-semibold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                                <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>{totalCount} Talenta di Shortlist</span>
+                            </span>
+                        </div>
                     </section>
 
                     {/* Shortlist List */}
@@ -185,19 +209,34 @@ export default function TalentaTersimpan({ shortlist = [], filters = {} }: Tersi
                             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                 <Users className="h-6 w-6" aria-hidden="true" />
                             </div>
-                            <h2 className="text-base font-bold text-[#0F172A] dark:text-slate-100">Daftar shortlist masih kosong</h2>
+                            <h2 className="text-base font-bold text-[#0F172A] dark:text-slate-100">
+                                {activeSearch !== '' ? 'Tidak ada hasil pencarian' : 'Daftar shortlist masih kosong'}
+                            </h2>
                             <p className="mx-auto mt-1 mb-6 max-w-md text-xs leading-relaxed text-[#475569] dark:text-slate-400">
-                                {searchQuery
+                                {activeSearch !== ''
                                     ? 'Tidak ada talenta tersimpan yang cocok dengan kata kunci pencarian Anda.'
                                     : 'Telusuri direktori talenta terverifikasi lalu simpan kandidat potensial ke shortlist untuk dibandingkan.'}
                             </p>
-                            <Link
-                                href="/talenta"
-                                className="inline-flex items-center gap-2 rounded-full bg-[#0284C7] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
-                            >
-                                <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Telusuri Talenta</span>
-                            </Link>
+                            {activeSearch !== '' ? (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearchQuery('');
+                                        router.get('/talenta/tersimpan', {}, { preserveState: true, preserveScroll: true });
+                                    }}
+                                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0284C7] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
+                                >
+                                    <span>Reset Pencarian</span>
+                                </button>
+                            ) : (
+                                <Link
+                                    href="/talenta"
+                                    className="inline-flex items-center gap-2 rounded-full bg-[#0284C7] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
+                                >
+                                    <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>Telusuri Talenta</span>
+                                </Link>
+                            )}
                         </div>
                     ) : (
                         <div className="flex flex-col gap-4">
