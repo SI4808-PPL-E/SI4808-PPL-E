@@ -538,7 +538,15 @@ export default function IndexLowongan({
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="min-w-0">
                                                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475569] dark:text-slate-400">
-                                                        <span>Mode {job.mode}</span>
+                                                        <span
+                                                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                                                job.mode === 'Freelance'
+                                                                    ? 'border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300'
+                                                                    : 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/50 dark:bg-indigo-950/50 dark:text-indigo-300'
+                                                            }`}
+                                                        >
+                                                            Mode {job.mode}
+                                                        </span>
                                                         <span>·</span>
                                                         <span>{job.pelamar_count} pelamar</span>
                                                         {isViewed && (
@@ -632,7 +640,13 @@ export default function IndexLowongan({
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                                                <span className="rounded-full border border-[#DCE8F2] bg-[#F5FAFD] px-2.5 py-0.5 font-semibold text-[#0F172A] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                                                <span
+                                                    className={`rounded-full border px-2.5 py-0.5 font-semibold ${
+                                                        selectedJob.mode === 'Freelance'
+                                                            ? 'border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300'
+                                                            : 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/50 dark:bg-indigo-950/50 dark:text-indigo-300'
+                                                    }`}
+                                                >
                                                     Mode {selectedJob.mode}
                                                 </span>
                                                 {selectedJob.kategori && (
