@@ -312,6 +312,9 @@ class TalentaService
         return fn ($q) => $q->where('aktif', true)->orderBy('nama');
     }
 
+    /**
+     * Menyusun query dasar penelusuran talenta aktif & terverifikasi beserta agregasi rating tanpa N+1.
+     */
     private function buildTelusuriQuery(array $filters, bool $hasKeahlianTables, bool $hasUlasanTable): Builder
     {
         $eagerLoads = ['user', 'tingkatPengalaman'];
@@ -342,6 +345,9 @@ class TalentaService
         return $query;
     }
 
+    /**
+     * Subquery agregasi rata-rata rating dan jumlah ulasan per penerima untuk mencegah query berulang.
+     */
     private function buildRatingAggregateQuery(): QueryBuilder
     {
         return DB::table('ulasan')
@@ -352,6 +358,9 @@ class TalentaService
             ->groupBy('penerima_id');
     }
 
+    /**
+     * Menerapkan filter kata kunci (nama/bio), tingkat pengalaman, dan keahlian/skill tags.
+     */
     private function applyTelusuriFilters(Builder $query, array $filters, bool $hasKeahlianTables): void
     {
         $keyword = $this->normalizeSearchKeyword($filters);
@@ -386,6 +395,9 @@ class TalentaService
         }
     }
 
+    /**
+     * Mengurutkan hasil penelusuran berdasarkan rating tertinggi, pengalaman terbanyak, atau terbaru.
+     */
     private function applyTelusuriSorting(Builder $query, string $sort, bool $hasUlasanTable): void
     {
         if ($sort === 'rating_tertinggi' && $hasUlasanTable) {
