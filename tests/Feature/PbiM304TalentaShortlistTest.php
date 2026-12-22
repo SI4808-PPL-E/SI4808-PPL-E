@@ -389,4 +389,60 @@ class PbiM304TalentaShortlistTest extends TestCase
             ->delete(route('talenta.tersimpan.destroy', $shortlistA->id))
             ->assertStatus(403);
     }
+
+    public function test_filter_keahlian_laravel_menampilkan_fajar_pratama(): void
+    {
+        $skillLaravel = Keahlian::firstOrCreate(['nama' => 'Laravel'], ['aktif' => true]);
+
+        $fajarUser = User::create([
+            'name' => 'Fajar Pratama',
+            'email' => 'fajar.skill@jobmate.test',
+            'password' => bcrypt('password'),
+            'role' => Role::FREELANCER,
+            'status' => StatusAkun::AKTIF,
+        ]);
+
+        $fajarProfile = FreelancerProfile::create([
+            'user_id' => $fajarUser->id,
+            'bio' => 'Backend & Fullstack Laravel Developer.',
+            'total_bulan_pengalaman' => 18,
+            'status_verifikasi' => 'Terverifikasi',
+            'tingkat_id' => $this->tingkatMenengah->id,
+        ]);
+        $fajarProfile->keahlian()->attach($skillLaravel->id);
+
+        $response = $this->actingAs($this->klienUserA)
+            ->get(route('talenta.index', ['skill' => $skillLaravel->id]));
+
+        $response->assertStatus(200);
+        $response->assertInertia(function ($page) {
+            $names = collect($page->toArray()['props']['talentaList']['data'])->pluck('nama')->all();
+            $this->assertContains('Fajar Pratama', $names);
+            $this->assertNotContains('Raka Frontend', $names);
+        });
+    }
+
+    public function test_edge_case_klien_a_tidak_dapat_mengubah_atau_menghapus_catatan_shortlist_klien_b(): void
+    {
+        $shortlistB = TalentaTersimpan::create([
+            'klien_profile_id' => $this->klienProfileB->id,
+            'freelancer_profile_id' => $this->profileAktif2->id,
+            'catatan' => 'Catatan privat Klien B',
+        ]);
+
+        $this->actingAs($this->klienUserA)
+            ->patch(route('talenta.tersimpan.update', $shortlistB->id), [
+                'catatan' => 'Diubah oleh Klien A',
+            ])
+            ->assertStatus(403);
+
+        $this->actingAs($this->klienUserA)
+            ->delete(route('talenta.tersimpan.destroy', $shortlistB->id))
+            ->assertStatus(403);
+
+        $this->assertDatabaseHas('talenta_tersimpan', [
+            'id' => $shortlistB->id,
+            'catatan' => 'Catatan privat Klien B',
+        ]);
+    }
 }
