@@ -498,7 +498,13 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                     <div className="min-w-0 flex-1 space-y-2.5">
                                         <div className="flex flex-wrap items-center gap-2">
                                             {getStatusBadge(job.status)}
-                                            <span className="rounded-full border border-[#DCE8F2] bg-[#F5FAFD] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569] dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-300">
+                                            <span
+                                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                                    job.mode === 'Freelance'
+                                                        ? 'border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300'
+                                                        : 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/50 dark:bg-indigo-950/50 dark:text-indigo-300'
+                                                }`}
+                                            >
                                                 {job.mode === 'Freelance' ? 'Mode Freelance' : 'Mode Karier'}
                                             </span>
                                             {job.kategori && (
