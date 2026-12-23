@@ -189,6 +189,16 @@ class PbiM303PenelusuranBookmarkTest extends TestCase
         $response->assertDontSee('Frontend React Developer Full-time');
     }
 
+    public function test_filter_lowongan_berdasarkan_mode_karier(): void
+    {
+        $response = $this->actingAs($this->freelancerUser)
+            ->get(route('lowongan.index', ['mode' => 'Karier']));
+
+        $response->assertStatus(200);
+        $response->assertSee('Frontend React Developer Full-time');
+        $response->assertDontSee('Redesain Logo dan Brand Kit Kedai Kopi');
+    }
+
     public function test_filter_lowongan_berdasarkan_kategori(): void
     {
         $response = $this->actingAs($this->freelancerUser)

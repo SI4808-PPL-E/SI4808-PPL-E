@@ -80,9 +80,11 @@ class TalentaController extends Controller
         ];
 
         $shortlist = $this->talentaService->getShortlistKlien($klien, $filters);
+        $totalShortlist = TalentaTersimpan::where('klien_profile_id', $klien->id)->count();
 
         return Inertia::render('talenta/tersimpan', [
             'shortlist' => $shortlist,
+            'totalShortlist' => $totalShortlist,
             'filters' => $filters,
         ]);
     }
