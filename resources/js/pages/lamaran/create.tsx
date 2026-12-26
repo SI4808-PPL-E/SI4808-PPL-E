@@ -76,22 +76,22 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
         <JobMateProyekShell activeNav="lamaran">
             <Head title="Ajukan Lamaran & Proposal - JobMate" />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="jm-home jm-page flex-1">
                 <div className="flex flex-col gap-7">
                     {/* Header */}
-                    <header className="flex flex-col justify-between gap-4 border-b border-[#E5E7EB] pb-6 sm:flex-row sm:items-end">
+                    <header className="border-ws-edge flex flex-col justify-between gap-4 border-b pb-6 sm:flex-row sm:items-end">
                         <div>
                             <Link
                                 href={route('lowongan.index')}
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A6270] transition-colors hover:text-[#6D28D9]"
+                                className="text-ws-soft hover:text-ws-action inline-flex items-center gap-1.5 text-xs font-semibold transition-colors"
                             >
                                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                                     arrow_back
                                 </span>
                                 <span>Kembali ke Cari Lowongan</span>
                             </Link>
-                            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">Ajukan Lamaran &amp; Proposal</h1>
-                            <p className="mt-1 max-w-2xl text-sm text-[#5A6270]">
+                            <h1 className="text-ws-ink mt-2 text-2xl font-bold tracking-tight sm:text-[28px]">Ajukan Lamaran &amp; Proposal</h1>
+                            <p className="text-ws-soft mt-1 max-w-2xl text-sm">
                                 Lengkapi proposal, penawaran harga, dan estimasi waktu pengerjaan untuk lowongan #
                                 {numericLowonganId > 0 ? numericLowonganId : 'Belum dipilih'}.
                             </p>
@@ -116,26 +116,26 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
                         {/* Left Column: Summary & Daily Quota */}
                         <aside className="flex flex-col gap-5 lg:col-span-4">
-                            <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+                            <section className="border-ws-edge bg-ws-paper rounded-2xl border p-5">
                                 <div className="flex items-center gap-3">
-                                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#7C3AED] text-xs font-bold text-white">
+                                    <span className="bg-ws-brand flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white">
                                         {initials || 'JM'}
                                     </span>
                                     <div className="min-w-0">
-                                        <p className="truncate text-sm font-bold text-[#0F1115]">{fullName}</p>
-                                        <p className="text-xs text-[#5A6270]">Freelancer · {quota.tingkat ?? 'Tingkat belum tersedia'}</p>
+                                        <p className="text-ws-ink truncate text-sm font-bold">{fullName}</p>
+                                        <p className="text-ws-soft text-xs">Freelancer · {quota.tingkat ?? 'Tingkat belum tersedia'}</p>
                                     </div>
                                 </div>
 
-                                <div className="mt-4 rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-4">
-                                    <p className="text-[11px] font-semibold tracking-wider text-[#6D28D9] uppercase">Lowongan Tujuan</p>
-                                    <p className="mt-1 text-sm font-bold text-[#0F1115]">
+                                <div className="border-ws-edge bg-ws-tint mt-4 rounded-xl border p-4">
+                                    <p className="text-ws-action text-[11px] font-semibold tracking-wider uppercase">Lowongan Tujuan</p>
+                                    <p className="text-ws-ink mt-1 text-sm font-bold">
                                         Lamaran #{numericLowonganId > 0 ? numericLowonganId : 'Belum dipilih'}
                                     </p>
                                 </div>
                             </section>
 
-                            <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+                            <section className="border-ws-edge bg-ws-paper rounded-2xl border p-5">
                                 <div className="flex items-center gap-3.5">
                                     <div
                                         role="progressbar"
@@ -143,24 +143,26 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                                         aria-valuenow={quota.terpakai}
                                         aria-valuemin={0}
                                         aria-valuemax={quota.batas ?? undefined}
-                                        className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[5px] border-[#F3F4F6]"
+                                        className="border-ws-edge relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[5px]"
                                         style={{
-                                            background: quota.batas ? `conic-gradient(#7C3AED ${usedPercent * 3.6}deg, transparent 0deg)` : undefined,
+                                            background: quota.batas
+                                                ? `conic-gradient(var(--ws-action) ${usedPercent * 3.6}deg, transparent 0deg)`
+                                                : undefined,
                                         }}
                                     >
-                                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-center text-[10px] leading-tight font-bold text-[#0F1115] tabular-nums">
+                                        <span className="bg-ws-paper text-ws-ink flex h-10 w-10 items-center justify-center rounded-full text-center text-[10px] leading-tight font-bold tabular-nums">
                                             {quota.batas === null ? '-' : `${quota.terpakai}/${quota.batas}`}
                                         </span>
                                     </div>
                                     <div>
-                                        <h2 className="text-sm font-bold text-[#0F1115]">Kuota Harian</h2>
-                                        <p className="mt-0.5 text-xs text-[#5A6270]">
+                                        <h2 className="text-ws-ink text-sm font-bold">Kuota Harian</h2>
+                                        <p className="text-ws-soft mt-0.5 text-xs">
                                             {quota.batas === null ? 'Kuota belum tersedia' : `Sisa ${remaining} dari ${quota.batas} hari ini`}
                                         </p>
-                                        <p className="mt-1 text-[11px] font-medium text-[#6D28D9]">Reset otomatis pukul 00.00 WIB</p>
+                                        <p className="text-ws-action mt-1 text-[11px] font-medium">Reset otomatis pukul 00.00 WIB</p>
                                     </div>
                                 </div>
-                                <p className="mt-4 border-t border-[#F3F4F6] pt-3 text-xs leading-relaxed text-[#5A6270]">
+                                <p className="border-ws-edge text-ws-soft mt-4 border-t pt-3 text-xs leading-relaxed">
                                     Lamaran yang ditarik tetap terhitung dalam penggunaan kuota harian. Pastikan proposal sesuai sebelum dikirim.
                                 </p>
                             </section>
@@ -168,10 +170,10 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
 
                         {/* Right Column: Form */}
                         <section className="space-y-5 lg:col-span-8">
-                            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
-                                <div className="border-b border-[#F3F4F6] pb-4">
-                                    <h2 className="text-base font-bold text-[#0F1115]">Formulir Proposal &amp; Penawaran</h2>
-                                    <p className="mt-1 text-xs text-[#5A6270]">
+                            <div className="border-ws-edge bg-ws-paper rounded-2xl border p-6">
+                                <div className="border-ws-edge border-b pb-4">
+                                    <h2 className="text-ws-ink text-base font-bold">Formulir Proposal &amp; Penawaran</h2>
+                                    <p className="text-ws-soft mt-1 text-xs">
                                         Lengkapi nilai penawaran, estimasi waktu, dan ringkasan rencana kerja Anda.
                                     </p>
                                 </div>
@@ -181,11 +183,11 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
 
                                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                         <div>
-                                            <label htmlFor="penawaran-harga" className="mb-1.5 block text-xs font-semibold text-[#0F1115]">
+                                            <label htmlFor="penawaran-harga" className="text-ws-ink mb-1.5 block text-xs font-semibold">
                                                 Penawaran Harga (IDR)
                                             </label>
                                             <div className="relative">
-                                                <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs font-bold text-[#5A6270]">
+                                                <span className="text-ws-soft pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs font-bold">
                                                     Rp
                                                 </span>
                                                 <input
@@ -212,17 +214,17 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                                                         if (/^\d*\.?\d{0,2}$/.test(value)) form.setData('penawaran_harga', value);
                                                     }}
                                                     aria-invalid={Boolean(form.errors.penawaran_harga)}
-                                                    className="h-11 w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] pr-4 pl-10 text-sm font-semibold text-[#0F1115] tabular-nums transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                                    className="border-ws-edge bg-ws-tint text-ws-ink focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 h-11 w-full rounded-xl border pr-4 pl-10 text-sm font-semibold tabular-nums transition-colors focus:ring-2 focus:outline-none"
                                                 />
                                             </div>
                                             <ErrorText message={form.errors.penawaran_harga} />
-                                            <p className="mt-2 text-xs text-[#5A6270]">
-                                                Nilai diajukan: <strong className="text-[#0F1115]">{formattedPrice}</strong>
+                                            <p className="text-ws-soft mt-2 text-xs">
+                                                Nilai diajukan: <strong className="text-ws-ink">{formattedPrice}</strong>
                                             </p>
                                         </div>
 
                                         <div>
-                                            <label htmlFor="estimasi-hari" className="mb-1.5 block text-xs font-semibold text-[#0F1115]">
+                                            <label htmlFor="estimasi-hari" className="text-ws-ink mb-1.5 block text-xs font-semibold">
                                                 Estimasi Waktu Pengerjaan
                                             </label>
                                             <div className="relative">
@@ -235,19 +237,19 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                                                     value={form.data.estimasi_hari}
                                                     onChange={(event) => form.setData('estimasi_hari', event.target.value)}
                                                     aria-invalid={Boolean(form.errors.estimasi_hari)}
-                                                    className="h-11 w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] pr-24 pl-3.5 text-sm font-semibold text-[#0F1115] tabular-nums transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                                    className="border-ws-edge bg-ws-tint text-ws-ink focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 h-11 w-full rounded-xl border pr-24 pl-3.5 text-sm font-semibold tabular-nums transition-colors focus:ring-2 focus:outline-none"
                                                 />
-                                                <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs font-medium text-[#5A6270]">
+                                                <span className="text-ws-soft pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs font-medium">
                                                     Hari Kerja
                                                 </span>
                                             </div>
                                             <ErrorText message={form.errors.estimasi_hari} />
-                                            <p className="mt-2 text-xs text-[#5A6270]">Masukkan estimasi durasi pengerjaan dalam hari.</p>
+                                            <p className="text-ws-soft mt-2 text-xs">Masukkan estimasi durasi pengerjaan dalam hari.</p>
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label htmlFor="proposal" className="mb-1.5 block text-xs font-semibold text-[#0F1115]">
+                                        <label htmlFor="proposal" className="text-ws-ink mb-1.5 block text-xs font-semibold">
                                             Surat Lamaran &amp; Proposal
                                         </label>
                                         <textarea
@@ -257,7 +259,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                                             value={form.data.proposal}
                                             onChange={(event) => form.setData('proposal', event.target.value)}
                                             aria-invalid={Boolean(form.errors.proposal)}
-                                            className="w-full resize-y rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-4 text-sm leading-relaxed text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                            className="border-ws-edge bg-ws-tint text-ws-ink placeholder-ws-soft focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 w-full resize-y rounded-xl border p-4 text-sm leading-relaxed transition-colors focus:ring-2 focus:outline-none"
                                         />
                                         <ErrorText message={form.errors.proposal} />
                                     </div>
@@ -292,7 +294,7 @@ export default function CreateLamaran({ lowonganId, quota, freelancer }: CreateP
                                                 !form.data.estimasi_hari ||
                                                 !form.data.lowongan_id
                                             }
-                                            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#7C3AED] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-50"
+                                            className="bg-ws-brand hover:bg-ws-brand-deep focus-visible:outline-ws-action inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             <span>{form.processing ? 'Mengirim Lamaran...' : 'Kirim Lamaran'}</span>
                                             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">

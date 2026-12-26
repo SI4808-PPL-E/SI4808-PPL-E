@@ -1,0 +1,331 @@
+.jm-recruit {
+    --paper: #fcfeff;
+    --edge: #ccdfeb;
+    --frost: #f1fbffb8;
+    --muted: #435e70;
+    --action: #105b80;
+    --shade: 0 5px 16px -8px #15446922;
+    width: 100%;
+    max-width: 1320px;
+    min-width: 0;
+    margin-inline: auto;
+    padding: clamp(28px, 3.4vw, 52px) clamp(18px, 3.8vw, 56px) 88px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+.dark .jm-recruit {
+    --paper: #132a3d;
+    --edge: #335368;
+    --frost: #132e43e6;
+    --muted: #c3d8e8;
+    --action: #95defd;
+}
+.jm-recruit :is(header, section, article, aside, form, .flex > div) {
+    min-width: 0;
+}
+.jm-recruit :is(h1, h2, h3) {
+    text-wrap: pretty;
+}
+.jm-recruit h1 {
+    font-size: clamp(1.55rem, 2.25vw, 2.125rem);
+    line-height: 1.16;
+    color: var(--ink);
+}
+.jm-recruit h1 + p {
+    max-width: 62ch;
+    line-height: 1.6;
+    color: var(--muted);
+    margin-top: 10px;
+}
+.jm-recruit:not(.jm-edit) > div:first-child > :first-child,
+.jm-edit > div:first-child {
+    border-bottom: 1px solid color-mix(in srgb, var(--action) 17%, transparent);
+    padding-bottom: 28px;
+}
+.jm-manage > div > section:first-child > div:last-child,
+.jm-jobs > div > div:first-child > div:last-child {
+    flex-shrink: 0;
+    max-width: 100%;
+}
+.jm-manage > div > section:first-child > div:last-child {
+    justify-content: flex-end;
+}
+.jm-recruit :is(article, aside, section, form).rounded-2xl,
+.jm-recruit .grid > div.rounded-2xl {
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 21px;
+    box-shadow: var(--shade);
+}
+.jm-workspace #konten-utama .jm-recruit :is(.jm-branches, .grid) > div.rounded-2xl,
+.jm-recruit form > section.rounded-2xl:first-child,
+.jm-recruit .jm-toolbar {
+    background: var(--frost);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+}
+.jm-recruit .grid > div.rounded-2xl {
+    font-variant-numeric: tabular-nums;
+}
+.jm-recruit .grid > div.rounded-2xl p.truncate {
+    overflow: visible;
+    white-space: normal;
+}
+.jm-recruit :is(input:not([type='radio'], [type='checkbox'], [type='hidden']), textarea, select):not(.border-none) {
+    border-color: var(--edge);
+    color: var(--ink);
+}
+.jm-recruit :is(input, textarea, select):focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+}
+.jm-recruit :is(a, button).rounded-full {
+    min-height: 36px;
+}
+.jm-recruit :is(a, button)[class~='bg-[#105B80]'] {
+    background: linear-gradient(165deg, #176d94, #094665);
+    color: #fff;
+    box-shadow:
+        inset 0 1px 1px #ffffff59,
+        0 4px 9px -4px #0f4d7270;
+}
+.jm-recruit :is(a, button)[class~='bg-[#105B80]']:hover {
+    background: #094362;
+}
+.jm-recruit :is(article[id], section[id], aside[id]) {
+    scroll-margin-block: 90px;
+}
+.jm-recruit .jm-return {
+    color: var(--action);
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.jm-directory article[data-selected='true'],
+.jm-selection a[aria-current='page'] {
+    border-color: var(--action);
+    box-shadow:
+        inset 4px 0 var(--action),
+        var(--shade);
+    background: var(--paper);
+}
+.jm-directory article[data-selected='true'] h2,
+.jm-selection a[aria-current='page'] h3 {
+    color: var(--action);
+}
+.jm-edit {
+    max-width: 1000px;
+}
+.jm-edit form.rounded-2xl {
+    padding: clamp(20px, 3vw, 38px);
+}
+.jm-jobs article {
+    gap: 24px;
+}
+.jm-jobs article h2 {
+    font-size: 18px;
+    line-height: 1.4;
+}
+.jm-jobs article > div:last-child {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--edge);
+    padding-top: 16px;
+    margin-top: auto;
+}
+.jm-selection #candidate-list {
+    padding: clamp(18px, 1.8vw, 24px);
+}
+.jm-selection #candidate-list a {
+    display: block;
+    border-radius: 15px;
+    padding: 18px;
+}
+.jm-selection #candidate-detail > section {
+    padding: clamp(20px, 2.3vw, 32px);
+}
+.dark .jm-recruit :is([class~='text-[#09496D]'], [class~='text-[#105B80]']) {
+    color: var(--action);
+}
+.dark .jm-recruit :is([class~='text-[#374151]'], [class~='text-[#5A6270]'], [class~='text-[#9CA3AF]']) {
+    color: var(--muted);
+}
+.dark
+    .jm-recruit
+    :is([class~='bg-[#F9F9FB]'], [class~='bg-[#F9F9FB]/70'], [class~='bg-[#E4F4FC]'], [class~='bg-[#E4F4FC]/60'], [class~='bg-[#D6EFF9]']) {
+    background: #1a394e;
+    color: #caf0ff;
+    border-color: var(--edge);
+}
+.dark .jm-recruit :is([class~='border-[#E5E7EB]'], [class~='border-[#D1D5DB]']) {
+    border-color: var(--edge);
+}
+@media (min-width: 1024px) {
+    .jm-selection #candidate-list {
+        position: sticky;
+        top: 84px;
+        max-height: calc(100dvh - 112px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+    .jm-directory #vacancy-detail {
+        top: 84px;
+    }
+}
+@media (max-width: 1100px), (min-width: 1200px) and (max-width: 1390px) {
+    .jm-manage > div > section:first-child,
+    .jm-jobs > div > div:first-child {
+        flex-direction: column;
+        align-items: start;
+    }
+    .jm-manage > div > section:first-child > div:last-child {
+        justify-content: start;
+    }
+    .jm-manage article {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+@media (max-width: 639px) {
+    .jm-recruit {
+        padding-inline: 18px;
+    }
+    .jm-recruit :is(section, aside, article, form).rounded-2xl {
+        padding: 20px;
+        border-radius: 18px;
+    }
+    .jm-recruit :is(input, select, textarea) {
+        font-size: 16px;
+    }
+    .jm-recruit .grid > div.rounded-2xl {
+        padding: 16px;
+        flex-wrap: wrap;
+    }
+    .jm-recruit :is(a, button).rounded-full {
+        min-height: 42px;
+        white-space: normal;
+    }
+    .jm-recruit [role='tablist'] button {
+        white-space: nowrap;
+    }
+    .jm-recruit .flex:has(> h1) {
+        flex-wrap: wrap;
+    }
+    .jm-recruit .jm-return {
+        padding-block: 8px;
+    }
+    .jm-recruit a[href] {
+        overflow-wrap: anywhere;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .jm-recruit :is(article, #candidate-list a) {
+        transition:
+            box-shadow 0.2s,
+            border-color 0.16s,
+            translate 0.2s;
+    }
+    .jm-recruit :is(article, #candidate-list a):focus-within {
+        border-color: var(--action);
+    }
+    @media (hover: hover) {
+        .jm-recruit :is(article, #candidate-list a):hover {
+            border-color: var(--action);
+            translate: 0 -2px;
+        }
+    }
+    .jm-recruit #candidate-detail > section {
+        animation: jm-arrive 0.22s ease-out;
+    }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .jm-recruit {
+        --frost: var(--paper);
+        --line: var(--action);
+    }
+}
+.jm-vacancy {
+    max-width: 920px;
+}
+.jm-vacancy #vacancy-detail {
+    position: static;
+    margin-top: 20px;
+    padding: clamp(18px, 4vw, 44px);
+}
+.jm-vacancy #vacancy-detail > div:last-child:empty {
+    display: none;
+}
+
+/* Jarak bersama untuk Beranda dan ruang kerja. */
+.jm-home {
+    width: 100%;
+    max-width: 1320px;
+    margin-inline: auto;
+    padding: clamp(28px, 3.4vw, 52px) clamp(18px, 3.8vw, 56px) 88px;
+}
+.jm-home h1 + p {
+    margin-top: 10px;
+    line-height: 1.6;
+}
+.jm-recruit > .flex.flex-col {
+    gap: 32px;
+}
+.jm-recruit .grid.gap-3:has(> div.rounded-2xl) {
+    gap: 16px;
+}
+.jm-recruit .jm-toolbar {
+    padding: 22px;
+}
+.jm-directory [class~='h-11'] {
+    min-height: 46px;
+}
+.jm-create section .rounded-full[class~='h-7'] {
+    flex-shrink: 0;
+}
+.jm-home .truncate.tabular-nums {
+    overflow: visible;
+    white-space: normal;
+}
+@media (min-width: 640px) {
+    :is(.jm-home, .jm-recruit) .rounded-2xl[class~='p-5'] {
+        padding: 26px;
+    }
+    :is(.jm-home, .jm-recruit) .rounded-2xl[class~='p-6'] {
+        padding: 28px;
+    }
+    .jm-recruit .rounded-2xl[class~='p-4'] {
+        padding: 22px;
+    }
+    .jm-home .rounded-xl[class~='p-3'] {
+        padding: 14px;
+    }
+}
+@media (min-width: 1024px) {
+    .jm-selection header > div:last-child {
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+    }
+}
+@media (max-width: 767px) {
+    .jm-manage .rounded-2xl > form + div {
+        justify-content: flex-start;
+    }
+    .jm-manage .rounded-2xl > form + div select {
+        flex: 1 1 100%;
+    }
+}
+@media (max-width: 639px) {
+    .jm-selection .grid.gap-3 > div.rounded-2xl {
+        flex-wrap: nowrap;
+        gap: 6px;
+        padding-inline: 14px;
+    }
+    .jm-selection .grid.gap-3 > div.rounded-2xl > :last-child {
+        width: 28px;
+        height: 28px;
+        flex-shrink: 0;
+    }
+}
+.jm-directory div:has(> h1) + p {
+    margin-top: 10px;
+}

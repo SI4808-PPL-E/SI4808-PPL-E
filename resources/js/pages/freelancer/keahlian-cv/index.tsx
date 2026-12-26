@@ -1,11 +1,11 @@
 import InputError from '@/components/input-error';
+import KonfirmasiDialog from '@/components/konfirmasi-dialog';
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { type SharedData } from '@/types';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { FileUser, Trash2 } from 'lucide-react';
 import { type FormEventHandler, useMemo, useRef, useState } from 'react';
 
@@ -47,7 +47,6 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
     const [skillQuery, setSkillQuery] = useState('');
     const [cvClientError, setCvClientError] = useState<string | null>(null);
     const [cvAction, setCvAction] = useState<'upload' | 'delete' | null>(null);
-    const { flash } = usePage<SharedData & { flash?: { success?: string | null } }>().props;
     const filteredSkills = useMemo(() => {
         const query = skillQuery.trim().toLocaleLowerCase();
 
@@ -89,20 +88,22 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
         });
     };
 
+    const [konfirmasiHapus, setKonfirmasiHapus] = useState(false);
     const hapusCv = () => {
-        if (window.confirm('Hapus CV dari profil? Berkas privat akan ikut dihapus.')) {
-            setCvAction('delete');
-            cvForm.delete(route('freelancer-profile.keahlian-cv.cv.destroy'), {
-                preserveScroll: true,
-                onFinish: () => setCvAction(null),
-            });
-        }
+        setCvAction('delete');
+        cvForm.delete(route('freelancer-profile.keahlian-cv.cv.destroy'), {
+            preserveScroll: true,
+            onFinish: () => {
+                setCvAction(null);
+                setKonfirmasiHapus(false);
+            },
+        });
     };
 
     return (
         <JobMateProyekShell activeNav="profil">
             <Head title="Skill & CV Freelancer" />
-            <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-5 pt-24 pb-6 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="jm-home jm-page flex flex-1 flex-col gap-6">
                 <header className="flex items-start gap-3">
                     <FileUser className="text-primary mt-1 size-6" aria-hidden="true" />
                     <div>
@@ -112,12 +113,6 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                         </p>
                     </div>
                 </header>
-
-                {flash?.success && (
-                    <p role="status" className="rounded-lg border border-green-700/30 bg-green-50 p-3 text-sm text-green-900">
-                        {flash.success}
-                    </p>
-                )}
 
                 <section className="bg-background grid gap-4 rounded-xl border p-4 md:p-6">
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -217,9 +212,8 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                                 </Button>
                                 <Button
                                     type="button"
-                                    variant="destructive"
-                                    className="min-h-11"
-                                    onClick={hapusCv}
+                                    className="min-h-11 bg-rose-700 text-white hover:bg-rose-800"
+                                    onClick={() => setKonfirmasiHapus(true)}
                                     disabled={cvForm.processing}
                                     aria-busy={cvForm.processing && cvAction === 'delete'}
                                 >
@@ -266,6 +260,16 @@ export default function KeahlianCvIndex({ skillOptions, selectedSkillIds, cv }: 
                     </form>
                 </section>
             </div>
+
+            <KonfirmasiDialog
+                open={konfirmasiHapus}
+                judul="Hapus CV dari profil?"
+                deskripsi="Berkas CV akan dihapus permanen. Anda dapat mengunggah CV baru kapan saja."
+                labelAksi="Ya, hapus CV"
+                memproses={cvForm.processing}
+                onKonfirmasi={hapusCv}
+                onTutup={() => setKonfirmasiHapus(false)}
+            />
         </JobMateProyekShell>
     );
 }

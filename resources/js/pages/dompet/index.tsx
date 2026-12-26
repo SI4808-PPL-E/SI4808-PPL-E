@@ -42,10 +42,10 @@ export default function DompetFreelancer({ ringkasan, mutasi }: Props) {
     const digitRekening = form.data.rekening_tujuan.replace(/\D/g, '');
 
     return (
-        <JobMateProyekShell activeNav="proyek" themeVariant="arctic">
+        <JobMateProyekShell activeNav="proyek">
             <Head title="Dompet" />
 
-            <div className="mx-auto w-full max-w-[1080px] flex-1 px-5 pt-6 pb-16 sm:px-8">
+            <div className="jm-home jm-page jm-narrow flex-1">
                 <div className="flex flex-col gap-6">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">Dompet</h1>

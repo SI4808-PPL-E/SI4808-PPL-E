@@ -44,8 +44,8 @@ type FormUlasan = {
     ulasan?: string;
 };
 
-const tabAktif = 'border-[#0284C7] font-semibold dark:border-[#38BDF8]';
-const tabNonaktif = `border-transparent font-medium hover:text-[#0369A1] dark:hover:text-sky-300 ${teksSekunder}`;
+const tabAktif = 'border-ws-action font-semibold ';
+const tabNonaktif = `border-transparent font-medium hover:text-ws-action  ${teksSekunder}`;
 
 function Bintang({ nilai, onPilih }: { nilai: number; onPilih?: (n: number) => void }) {
     const [hovered, setHovered] = useState<number>(0);
@@ -71,7 +71,7 @@ function Bintang({ nilai, onPilih }: { nilai: number; onPilih?: (n: number) => v
                         aria-label={`${n} bintang`}
                         onMouseEnter={() => setHovered(n)}
                         onClick={() => onPilih(n)}
-                        className="cursor-pointer rounded p-0.5 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0284C7]"
+                        className="focus-visible:outline-ws-action cursor-pointer rounded p-0.5 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-1"
                     >
                         {icon}
                     </button>
@@ -119,10 +119,10 @@ export default function Ulasan({ proyek, diterima, ringkasan, batasHariSunting }
     const belumDiulasCount = proyek.filter((p) => !p.ulasan).length;
 
     return (
-        <JobMateProyekShell activeNav="ulasan" themeVariant="arctic">
+        <JobMateProyekShell activeNav="ulasan">
             <Head title="Ulasan & Rating - JobMate" />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="jm-home jm-page flex-1">
                 <div className="flex flex-col gap-7">
                     {/* Clean Header + Rating Summary Pill */}
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -178,7 +178,7 @@ export default function Ulasan({ proyek, diterima, ringkasan, batasHariSunting }
                         <section className="flex flex-col gap-3.5">
                             {proyek.length === 0 ? (
                                 <div className={`flex flex-col items-center justify-center px-6 py-16 text-center ${kartu}`}>
-                                    <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                                    <div className="border-ws-edge bg-ws-tint text-ws-action mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border">
                                         <span className="material-symbols-outlined text-[24px]">rate_review</span>
                                     </div>
                                     <h2 className="text-base font-bold">Belum ada proyek selesai</h2>

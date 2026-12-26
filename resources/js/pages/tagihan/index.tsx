@@ -43,10 +43,10 @@ export default function DaftarTagihan({ tagihan, peran, filter, daftarStatus }: 
     const kelasPil = (aktif: boolean) => (aktif ? pilAktif : pilNonaktif);
 
     return (
-        <JobMateProyekShell activeNav="proyek" themeVariant="arctic">
+        <JobMateProyekShell activeNav="proyek">
             <Head title="Tagihan Escrow" />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="jm-home jm-page flex-1">
                 <div className="flex flex-col gap-6">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">Tagihan Escrow</h1>

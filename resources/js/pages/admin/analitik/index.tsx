@@ -1,3 +1,5 @@
+import KonfirmasiDialog from '@/components/konfirmasi-dialog';
+import { formatTanggal } from '@/components/modul2/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -47,9 +49,21 @@ const metrik = [
     { key: 'proyek', label: 'Proyek' },
 ] as const;
 
-function TrendChart({ title, points }: { title: string; points: TrendPoint[] }) {
+/** Server hanya mengirim hari yang punya data; hari lain diisi nol agar garis tidak menyambung lompatan tanggal. */
+function lengkapiHari(points: TrendPoint[], { dari, sampai }: Analytics['periode']): TrendPoint[] {
+    const jumlah = new Map(points.map((point) => [point.tanggal, point.jumlah]));
+    const hasil: TrendPoint[] = [];
+    for (let hari = Date.parse(dari); hari <= Date.parse(sampai); hari += 86_400_000) {
+        const tanggal = new Date(hari).toISOString().slice(0, 10);
+        hasil.push({ tanggal, jumlah: jumlah.get(tanggal) ?? 0 });
+    }
+    return hasil;
+}
+
+function TrendChart({ title, data, periode }: { title: string; data: TrendPoint[]; periode: Analytics['periode'] }) {
+    const points = data.length ? lengkapiHari(data, periode) : [];
     if (points.length === 0) {
-        return <p className="text-jm-ink-soft py-14 text-center text-sm">Belum ada data pada periode ini.</p>;
+        return <p className="text-ws-soft py-14 text-center text-sm">Belum ada data pada periode ini.</p>;
     }
 
     const width = 760;
@@ -73,21 +87,48 @@ function TrendChart({ title, points }: { title: string; points: TrendPoint[] }) 
                 className="h-52 w-full"
                 preserveAspectRatio="none"
             >
-                <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="#D4D4D8" />
-                <polyline points={chartPoints} fill="none" stroke="#7C3AED" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+                <line
+                    x1={padding}
+                    y1={height - padding}
+                    x2={width - padding}
+                    y2={height - padding}
+                    stroke="var(--ws-edge)"
+                    vectorEffect="non-scaling-stroke"
+                />
+                <polygon
+                    points={`${padding},${height - padding} ${chartPoints} ${width - padding},${height - padding}`}
+                    fill="var(--ws-action)"
+                    opacity="0.1"
+                />
+                <polyline
+                    points={chartPoints}
+                    fill="none"
+                    stroke="var(--ws-action)"
+                    strokeWidth="2.5"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                />
                 {points.length === 1 && (
-                    <circle cx={padding} cy={height - padding - (points[0].jumlah / maximum) * (height - padding * 2)} r="5" fill="#7C3AED" />
+                    <circle
+                        cx={padding}
+                        cy={height - padding - (points[0].jumlah / maximum) * (height - padding * 2)}
+                        r="5"
+                        fill="var(--ws-action)"
+                    />
                 )}
             </svg>
-            <div className="text-jm-ink-soft flex justify-between text-xs">
-                <span>{points[0].tanggal}</span>
-                <span>{points[points.length - 1].tanggal}</span>
+            <div className="text-ws-soft flex justify-between gap-3 text-xs">
+                <span>{formatTanggal(points[0].tanggal)}</span>
+                <span>Tertinggi {Math.max(...points.map((point) => point.jumlah)).toLocaleString('id-ID')} per hari</span>
+                <span>{formatTanggal(points[points.length - 1].tanggal)}</span>
             </div>
         </div>
     );
 }
 
 function SavedReportRow({ report }: { report: SavedReport }) {
+    const [konfirmasi, setKonfirmasi] = useState(false);
+    const [menghapus, setMenghapus] = useState(false);
     const form = useForm({
         nama: report.nama,
         filter: { mode_lowongan: report.filter.mode_lowongan ?? null },
@@ -101,13 +142,18 @@ function SavedReportRow({ report }: { report: SavedReport }) {
     const periodeError = Object.entries(form.errors).find(([field]) => field.startsWith('periode.'))?.[1];
 
     const remove = () => {
-        if (window.confirm(`Hapus laporan "${report.nama}"?`)) {
-            router.delete(route('admin.analitik.laporan.hapus', report.id), { preserveScroll: true });
-        }
+        router.delete(route('admin.analitik.laporan.hapus', report.id), {
+            preserveScroll: true,
+            onStart: () => setMenghapus(true),
+            onFinish: () => {
+                setMenghapus(false);
+                setKonfirmasi(false);
+            },
+        });
     };
 
     return (
-        <li className="border-jm-line grid gap-3 border-t py-4">
+        <li className="border-ws-edge grid gap-3 border-t py-4">
             <form onSubmit={update} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_10rem_10rem_10rem_auto] lg:items-end">
                 <div className="grid gap-1">
                     <Label htmlFor={`laporan-${report.id}`}>Nama laporan</Label>
@@ -145,7 +191,7 @@ function SavedReportRow({ report }: { report: SavedReport }) {
                     <Label htmlFor={`laporan-mode-${report.id}`}>Mode lowongan</Label>
                     <select
                         id={`laporan-mode-${report.id}`}
-                        className="border-jm-line bg-jm-panel min-h-11 rounded-md border px-3 text-sm"
+                        className="border-ws-edge bg-ws-paper text-ws-ink min-h-11 rounded-xl border px-3 text-sm"
                         value={form.data.filter.mode_lowongan ?? ''}
                         onChange={(event) => form.setData('filter', { mode_lowongan: event.target.value || null })}
                     >
@@ -166,15 +212,30 @@ function SavedReportRow({ report }: { report: SavedReport }) {
             <div className="flex flex-wrap items-center gap-2">
                 <Link
                     href={route('admin.analitik.laporan.buka', report.id)}
-                    className="text-jm-accent focus-visible:ring-ring min-h-11 rounded px-2 py-2 text-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-2"
+                    className="text-ws-action focus-visible:ring-ring min-h-11 rounded px-2 py-2 text-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-2"
                 >
                     Buka laporan
                 </Link>
-                <Button type="button" variant="destructive" className="min-h-11" onClick={remove} aria-label={`Hapus laporan ${report.nama}`}>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="text-ws-danger min-h-11"
+                    onClick={() => setKonfirmasi(true)}
+                    aria-label={`Hapus laporan ${report.nama}`}
+                >
                     <Trash2 aria-hidden="true" />
                     Hapus
                 </Button>
             </div>
+            <KonfirmasiDialog
+                open={konfirmasi}
+                judul={`Hapus laporan "${report.nama}"?`}
+                deskripsi="Konfigurasi laporan dihapus permanen. Data analitik di dalamnya tidak ikut terhapus."
+                labelAksi="Ya, hapus"
+                memproses={menghapus}
+                onKonfirmasi={remove}
+                onTutup={() => setKonfirmasi(false)}
+            />
         </li>
     );
 }
@@ -231,18 +292,18 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Analitik Platform" />
 
-            <main className="bg-jm-surface text-jm-ink flex flex-col gap-6 p-4 md:p-6">
+            <div className="flex flex-col gap-7">
                 <header className="flex flex-col gap-2">
                     <div className="flex items-center gap-3">
-                        <BarChart3 className="text-jm-accent size-6" aria-hidden="true" />
+                        <BarChart3 className="text-ws-action size-6" aria-hidden="true" />
                         <h1 className="text-2xl font-bold tracking-tight">Analitik Platform</h1>
                     </div>
-                    <p className="text-jm-ink-soft max-w-3xl text-sm">
+                    <p className="text-ws-soft max-w-3xl text-sm">
                         Ringkasan aktivitas platform berdasarkan periode yang dipilih. Data transaksi tidak direkayasa jika sumber belum terhubung.
                     </p>
                 </header>
 
-                <section className="border-jm-line bg-jm-panel rounded-2xl border p-4">
+                <section className="border-ws-edge bg-ws-paper rounded-2xl border p-5">
                     <form onSubmit={filter} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto] lg:items-end">
                         <div className="grid gap-1">
                             <Label htmlFor="analitik-dari">Dari tanggal</Label>
@@ -270,7 +331,7 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
                             <Label htmlFor="analitik-mode">Mode lowongan</Label>
                             <select
                                 id="analitik-mode"
-                                className="border-jm-line bg-jm-panel min-h-11 rounded-md border px-3 text-sm"
+                                className="border-ws-edge bg-ws-paper text-ws-ink min-h-11 rounded-xl border px-3 text-sm"
                                 value={filterForm.data.mode_lowongan}
                                 onChange={(event) => filterForm.setData('mode_lowongan', event.target.value)}
                             >
@@ -284,7 +345,7 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
                         </Button>
                         <a
                             href={route('admin.analitik.ekspor', filterForm.data)}
-                            className="border-jm-line hover:bg-jm-panel-muted inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium"
+                            className="border-ws-edge hover:bg-ws-tint inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-sm font-medium"
                         >
                             <Download className="size-4" aria-hidden="true" />
                             Ekspor CSV
@@ -297,43 +358,47 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
                     )}
                 </section>
 
-                <section aria-label="Ringkasan analitik" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                <section aria-label="Ringkasan analitik" className="grid grid-cols-2 gap-3 xl:grid-cols-5">
                     {metrik.map(({ key, label }) => (
                         <button
                             key={key}
                             type="button"
                             onClick={() => setActiveMetric(key)}
                             aria-pressed={activeMetric === key}
-                            className={`border-jm-line bg-jm-panel rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 ${
-                                activeMetric === key ? 'border-jm-accent bg-jm-panel-strong' : 'hover:bg-jm-panel-muted'
+                            className={`border-ws-edge bg-ws-paper rounded-2xl border p-5 text-left transition-colors focus-visible:ring-2 ${
+                                activeMetric === key ? 'border-ws-action ring-ws-action/25 ring-2' : 'hover:bg-ws-tint'
                             }`}
                         >
-                            <span className="text-jm-ink-soft text-xs font-medium">{label}</span>
+                            <span className="text-ws-soft text-xs font-medium">{label}</span>
                             <span className="mt-2 block text-2xl font-bold tabular-nums">{total(key).toLocaleString('id-ID')}</span>
                         </button>
                     ))}
                 </section>
 
-                <section className="border-jm-line bg-jm-panel rounded-2xl border p-4 md:p-6">
+                <section className="border-ws-edge bg-ws-paper rounded-2xl border p-5">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-bold">Tren harian</h2>
-                            <p className="text-jm-ink-soft text-sm">{metrik.find((item) => item.key === activeMetric)?.label}</p>
+                            <p className="text-ws-soft text-sm">{metrik.find((item) => item.key === activeMetric)?.label}</p>
                         </div>
-                        <span className="text-jm-ink-soft text-xs">
-                            {analitik.periode.dari} sampai {analitik.periode.sampai}
+                        <span className="text-ws-soft text-xs">
+                            {formatTanggal(analitik.periode.dari)} sampai {formatTanggal(analitik.periode.sampai)}
                         </span>
                     </div>
-                    <TrendChart title={metrik.find((item) => item.key === activeMetric)?.label ?? 'Aktivitas'} points={analitik.tren[trendKey]} />
+                    <TrendChart
+                        title={metrik.find((item) => item.key === activeMetric)?.label ?? 'Aktivitas'}
+                        data={analitik.tren[trendKey]}
+                        periode={analitik.periode}
+                    />
                 </section>
 
                 <section className="grid gap-4 lg:grid-cols-2">
                     {statusBreakdown.map(({ title, counts }) => (
-                        <div key={title} className="border-jm-line bg-jm-panel overflow-hidden rounded-xl border">
-                            <h2 className="px-4 pt-4 text-base font-bold">{title}</h2>
+                        <div key={title} className="border-ws-edge bg-ws-paper overflow-hidden rounded-2xl border">
+                            <h2 className="px-6 pt-5 pb-1 text-base font-bold">{title}</h2>
                             {Object.keys(counts).length > 0 ? (
                                 <table className="w-full text-left text-sm">
-                                    <thead className="text-jm-ink-soft">
+                                    <thead className="text-ws-soft">
                                         <tr>
                                             <th className="px-4 py-2 font-medium">Status</th>
                                             <th className="px-4 py-2 text-right font-medium">Jumlah</th>
@@ -341,7 +406,7 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
                                     </thead>
                                     <tbody>
                                         {Object.entries(counts).map(([status, amount]) => (
-                                            <tr key={status} className="border-jm-line border-t">
+                                            <tr key={status} className="border-ws-edge border-t">
                                                 <td className="px-4 py-2">{status}</td>
                                                 <td className="px-4 py-2 text-right tabular-nums">{amount.toLocaleString('id-ID')}</td>
                                             </tr>
@@ -349,23 +414,23 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
                                     </tbody>
                                 </table>
                             ) : (
-                                <p className="text-jm-ink-soft p-4 text-sm">Tidak ada data pada periode ini.</p>
+                                <p className="text-ws-soft px-6 pt-2 pb-5 text-sm">Tidak ada data pada periode ini.</p>
                             )}
                         </div>
                     ))}
                 </section>
 
-                <section className="border-jm-line bg-jm-panel overflow-hidden rounded-2xl border">
-                    <div className="px-4 py-4">
+                <section className="border-ws-edge bg-ws-paper overflow-hidden rounded-2xl border">
+                    <div className="px-6 py-5">
                         <h2 className="text-lg font-bold">Dari lamaran ke hasil kerja</h2>
-                        <p className="text-jm-ink-soft mt-1 text-sm">
+                        <p className="text-ws-soft mt-1 text-sm">
                             Cohort berdasarkan tanggal lamaran. Jumlah dan status adalah kondisi saat ini, bukan riwayat pada tanggal tersebut.
                         </p>
                     </div>
                     {analitik.funnel[0]?.jumlah ? (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[560px] text-left text-sm">
-                                <thead className="bg-jm-panel-muted text-jm-ink-soft">
+                                <thead className="bg-ws-tint text-ws-soft">
                                     <tr>
                                         <th scope="col" className="px-4 py-3 font-medium">
                                             Tahap
@@ -378,7 +443,7 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-jm-line divide-y">
+                                <tbody className="divide-ws-edge divide-y">
                                     {analitik.funnel.map((tahap, index) => (
                                         <tr key={tahap.key}>
                                             <th scope="row" className="px-4 py-3 font-medium">
@@ -398,16 +463,16 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
                             </table>
                         </div>
                     ) : (
-                        <p className="text-jm-ink-soft px-4 pb-4 text-sm">
+                        <p className="text-ws-soft px-6 pb-5 text-sm">
                             Belum ada lamaran pada periode yang dipilih, jadi funnel belum dapat dihitung.
                         </p>
                     )}
                 </section>
 
-                <section className="border-jm-line bg-jm-panel rounded-2xl border p-4 md:p-6">
+                <section className="border-ws-edge bg-ws-paper rounded-2xl border p-5">
                     <h2 className="mb-4 text-lg font-bold">Perputaran escrow simulasi</h2>
                     {analitik.escrow.jumlah_tagihan === 0 ? (
-                        <p role="status" className="text-jm-ink-soft rounded-lg bg-amber-50 p-4 text-sm text-amber-950">
+                        <p role="status" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
                             {analitik.escrow.pesan}
                         </p>
                     ) : (
@@ -417,14 +482,14 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
                                     Number(analitik.escrow.jumlah),
                                 )}
                             </p>
-                            <p className="text-jm-ink-soft text-sm">{analitik.escrow.jumlah_tagihan} tagihan disetor pada periode ini</p>
+                            <p className="text-ws-soft text-sm">{analitik.escrow.jumlah_tagihan} tagihan disetor pada periode ini</p>
                         </div>
                     )}
                 </section>
 
-                <section className="border-jm-line bg-jm-panel rounded-2xl border p-4 md:p-6">
+                <section className="border-ws-edge bg-ws-paper rounded-2xl border p-5">
                     <div className="mb-4 flex items-center gap-2">
-                        <FileText className="text-jm-accent size-5" aria-hidden="true" />
+                        <FileText className="text-ws-action size-5" aria-hidden="true" />
                         <h2 className="text-lg font-bold">Laporan tersimpan</h2>
                     </div>
                     <form onSubmit={save} className="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-end">
@@ -453,10 +518,10 @@ export default function AnalitikIndex({ analitik, laporanTersimpan }: Props) {
                             ))}
                         </ul>
                     ) : (
-                        <p className="text-jm-ink-soft mt-4 text-sm">Belum ada laporan tersimpan.</p>
+                        <p className="text-ws-soft mt-4 text-sm">Belum ada laporan tersimpan.</p>
                     )}
                 </section>
-            </main>
+            </div>
         </AppLayout>
     );
 }

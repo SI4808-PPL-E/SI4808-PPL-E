@@ -36,11 +36,11 @@ type Props = {
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Kelola Pengguna', href: '/admin/pengguna' }];
 
 const kelasInput =
-    'border-jm-line bg-jm-panel text-jm-ink placeholder:text-jm-ink-soft/70 focus-visible:ring-jm-accent min-h-11 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none';
+    'border-ws-edge bg-ws-paper text-ws-ink placeholder:text-ws-soft/70 focus-visible:ring-ws-action min-h-11 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none';
 const kelasTombolUtama =
-    'bg-jm-solid inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#003739] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jm-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+    'bg-ws-brand inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-ws-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-action focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
 const kelasTombolNetral =
-    'border-jm-line bg-jm-panel text-jm-ink hover:bg-jm-panel-muted inline-flex min-h-9 cursor-pointer items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jm-accent disabled:cursor-not-allowed';
+    'border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-action disabled:cursor-not-allowed';
 
 export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarStatus }: Props) {
     const { props } = usePage<SharedData & { errors?: Record<string, string> }>();
@@ -112,14 +112,13 @@ export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarSta
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Kelola Pengguna" />
 
-            <div className="bg-jm-surface text-jm-ink flex flex-col gap-6 p-4 md:p-6">
+            <div className="flex flex-col gap-7">
                 <header className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                        <Users className="text-jm-accent size-6" aria-hidden="true" />
+                        <Users className="text-ws-action size-6" aria-hidden="true" />
                         <h1 className="text-2xl font-bold tracking-tight">Kelola Pengguna</h1>
-                        <span className="bg-jm-solid rounded-lg px-2 py-0.5 text-xs font-semibold text-white">UC-10</span>
                     </div>
-                    <p className="text-jm-ink-soft max-w-3xl text-sm">
+                    <p className="text-ws-soft max-w-3xl text-sm">
                         Cari akun, filter berdasarkan peran atau status, lalu aktifkan atau nonaktifkan akun. Penonaktifan wajib beralasan dan
                         langsung mengakhiri sesi pengguna.
                     </p>
@@ -127,7 +126,7 @@ export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarSta
 
                 <form
                     onSubmit={terapkanFilter}
-                    className="border-jm-line bg-jm-panel grid gap-3 rounded-2xl border p-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
+                    className="border-ws-edge bg-ws-paper grid gap-4 rounded-2xl border p-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
                 >
                     <div className="grid gap-1">
                         <label htmlFor="filter-cari" className="text-sm font-medium">
@@ -168,7 +167,7 @@ export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarSta
                             ))}
                         </select>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2">
                         <button type="submit" className={kelasTombolUtama}>
                             <Search className="size-4" aria-hidden="true" />
                             Terapkan
@@ -179,8 +178,8 @@ export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarSta
                     </div>
                 </form>
 
-                <section className="border-jm-line bg-jm-panel overflow-hidden rounded-2xl border">
-                    <div className="border-jm-line text-jm-ink-soft flex items-center justify-between border-b px-4 py-3 text-xs">
+                <section className="border-ws-edge bg-ws-paper overflow-hidden rounded-2xl border">
+                    <div className="border-ws-edge text-ws-soft flex items-center justify-between gap-4 border-b px-6 py-3 text-xs">
                         <span>
                             Menampilkan {pengguna.data.length} dari {pengguna.total} akun
                         </span>
@@ -191,14 +190,14 @@ export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarSta
 
                     {pengguna.data.length === 0 ? (
                         <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
-                            <UserCog className="text-jm-line size-10" aria-hidden="true" />
+                            <UserCog className="text-ws-edge size-10" aria-hidden="true" />
                             <p className="font-semibold">Tidak ada akun yang cocok</p>
-                            <p className="text-jm-ink-soft max-w-sm text-sm">Ubah kata kunci atau filter untuk melihat akun lain.</p>
+                            <p className="text-ws-soft max-w-sm text-sm">Ubah kata kunci atau filter untuk melihat akun lain.</p>
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[760px] text-left text-sm">
-                                <thead className="bg-jm-panel-muted text-jm-ink-soft">
+                                <thead className="bg-ws-tint text-ws-soft">
                                     <tr>
                                         <th scope="col" className="px-4 py-3 font-medium">
                                             Akun
@@ -217,7 +216,7 @@ export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarSta
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-jm-line divide-y">
+                                <tbody className="divide-ws-edge divide-y">
                                     {pengguna.data.map((baris) => {
                                         const akunSendiri = baris.id === adminId;
                                         return (
@@ -226,15 +225,15 @@ export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarSta
                                                     <p className="font-semibold">
                                                         {baris.nama}
                                                         {akunSendiri && (
-                                                            <span className="bg-jm-panel-muted text-jm-ink-soft ml-2 rounded-md px-1.5 py-0.5 text-xs font-medium">
+                                                            <span className="bg-ws-tint text-ws-soft ml-2 rounded-md px-1.5 py-0.5 text-xs font-medium">
                                                                 Akun Anda
                                                             </span>
                                                         )}
                                                     </p>
-                                                    <p className="text-jm-ink-soft truncate text-xs">{baris.email}</p>
+                                                    <p className="text-ws-soft truncate text-xs">{baris.email}</p>
                                                 </td>
                                                 <td className="px-4 py-3">{baris.peran}</td>
-                                                <td className="text-jm-ink-soft px-4 py-3">
+                                                <td className="text-ws-soft px-4 py-3">
                                                     {baris.peran === 'Freelancer'
                                                         ? `${baris.status_verifikasi ?? 'Belum Terverifikasi'}${
                                                               baris.tingkat ? ` · ${baris.tingkat}` : ''
@@ -246,7 +245,7 @@ export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarSta
                                                 </td>
                                                 <td className="px-4 py-3 text-right">
                                                     {akunSendiri ? (
-                                                        <span className="text-jm-ink-soft text-xs">Tidak dapat diubah sendiri</span>
+                                                        <span className="text-ws-soft text-xs">Tidak dapat diubah sendiri</span>
                                                     ) : (
                                                         <button type="button" onClick={() => bukaDialog(baris)} className={kelasTombolNetral}>
                                                             {baris.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}
@@ -262,20 +261,20 @@ export default function PenggunaIndex({ pengguna, filter, daftarPeran, daftarSta
                     )}
 
                     {(pengguna.prev_page_url || pengguna.next_page_url) && (
-                        <nav aria-label="Navigasi halaman" className="border-jm-line flex items-center justify-between border-t p-3 text-sm">
+                        <nav aria-label="Navigasi halaman" className="border-ws-edge flex items-center justify-between border-t p-3 text-sm">
                             {pengguna.prev_page_url ? (
                                 <button type="button" onClick={() => router.get(pengguna.prev_page_url!)} className={kelasTombolNetral}>
                                     Sebelumnya
                                 </button>
                             ) : (
-                                <span className="text-jm-ink-soft/60 text-xs">Sebelumnya</span>
+                                <span className="text-ws-soft/60 text-xs">Sebelumnya</span>
                             )}
                             {pengguna.next_page_url ? (
                                 <button type="button" onClick={() => router.get(pengguna.next_page_url!)} className={kelasTombolNetral}>
                                     Berikutnya
                                 </button>
                             ) : (
-                                <span className="text-jm-ink-soft/60 text-xs">Berikutnya</span>
+                                <span className="text-ws-soft/60 text-xs">Berikutnya</span>
                             )}
                         </nav>
                     )}

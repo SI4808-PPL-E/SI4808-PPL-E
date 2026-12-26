@@ -132,10 +132,10 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
     const hasActiveFilters = Boolean(searchQuery || selectedTingkat || selectedSkill || selectedSort !== 'terbaru');
 
     return (
-        <JobMateProyekShell activeNav="lowongan" themeVariant="arctic">
+        <JobMateProyekShell activeNav="lowongan" themeVariant="glass">
             <Head title="Cari Talenta Terverifikasi - JobMate" />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="jm-recruit jm-talent jm-talent-search">
                 <div className="flex flex-col gap-6">
                     {/* Header */}
                     <section className="flex flex-col justify-between gap-4 border-b border-[#D6E6F2] pb-6 sm:flex-row sm:items-center dark:border-slate-800/80">
@@ -151,14 +151,14 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                         <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
                             <Link
                                 href="/lowongan/kelola"
-                                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#CBDCEB] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
+                                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#CBDCEB] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
                             >
                                 <span>Kelola Lowongan</span>
                             </Link>
                             <Link
                                 href="/talenta/tersimpan"
                                 dusk="btn-ke-shortlist"
-                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
+                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#105B80] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#09496D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#105B80] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
                             >
                                 <Bookmark className="h-4 w-4" aria-hidden="true" />
                                 <span>Talenta Tersimpan ({shortlistCount})</span>
@@ -167,9 +167,9 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                     </section>
 
                     {/* Search & Multi-Filter Toolbar */}
-                    <section className="rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                            <form onSubmit={handleSearchSubmit} className="relative w-full lg:max-w-md">
+                    <section className="jm-toolbar rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md">
+                        <div className="jm-talent-filters flex flex-wrap items-center gap-3">
+                            <form onSubmit={handleSearchSubmit} className="relative min-w-0 flex-1 basis-72">
                                 <Search
                                     className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
                                     aria-hidden="true"
@@ -181,11 +181,11 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Cari nama talenta atau ringkasan keahlian..."
                                     aria-label="Cari talenta berdasarkan nama atau bio"
-                                    className="w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] py-2.5 pr-4 pl-10 text-sm text-[#0F172A] placeholder-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-[#38BDF8] dark:focus:bg-[#080E1E]"
+                                    className="w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] py-2.5 pr-4 pl-10 text-sm text-[#0F172A] placeholder-slate-400 transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-[#38BDF8] dark:focus:bg-[#080E1E]"
                                 />
                             </form>
 
-                            <div className="flex flex-wrap items-center gap-2.5">
+                            <div className="jm-talent-selects flex flex-wrap items-center gap-2.5">
                                 <div className="flex items-center gap-1.5 text-xs font-medium text-[#475569] dark:text-slate-400">
                                     <Filter className="h-3.5 w-3.5" aria-hidden="true" />
                                     <span>Filter:</span>
@@ -199,7 +199,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                         applyFilters({ tingkat: e.target.value });
                                     }}
                                     aria-label="Filter berdasarkan tingkat pengalaman"
-                                    className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
+                                    className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
                                 >
                                     <option value="">Semua Tingkat</option>
                                     {tingkatList.map((t) => (
@@ -218,7 +218,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                     }}
                                     disabled={keahlianList.length === 0}
                                     aria-label="Filter berdasarkan keahlian"
-                                    className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
+                                    className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
                                 >
                                     <option value="">{keahlianList.length > 0 ? 'Semua Keahlian' : 'Keahlian Belum Tersedia'}</option>
                                     {keahlianList.map((k) => (
@@ -236,7 +236,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                         applyFilters({ sort: e.target.value });
                                     }}
                                     aria-label="Urutkan daftar talenta"
-                                    className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
+                                    className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
                                 >
                                     <option value="terbaru">Terbaru Bergabung</option>
                                     <option value="rating_tertinggi">Rating Tertinggi</option>
@@ -248,7 +248,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                         type="button"
                                         dusk="talenta-reset-filter"
                                         onClick={handleResetFilters}
-                                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
+                                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] transition-colors hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
                                     >
                                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                                         <span>Reset</span>
@@ -268,7 +268,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                     {/* Talent Grid or Empty State */}
                     {talentaList.data.length === 0 ? (
                         <div className="rounded-2xl border border-[#D6E6F2] bg-white p-12 text-center shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:backdrop-blur-md">
-                            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#BAE6FD] bg-[#E0F2FE] text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                 <Users className="h-6 w-6" aria-hidden="true" />
                             </div>
                             <h2 className="text-base font-bold text-[#0F172A] dark:text-slate-100">Talenta tidak ditemukan</h2>
@@ -279,7 +279,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                 <button
                                     type="button"
                                     onClick={handleResetFilters}
-                                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0284C7] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
+                                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#105B80] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#09496D] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
                                 >
                                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                                     <span>Reset Filter</span>
@@ -287,7 +287,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                             )}
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                        <div className="jm-talent-results grid gap-5">
                             {talentaList.data.map((talenta) => {
                                 const isBusy = busyId === talenta.id;
                                 const visibleSkills = talenta.keahlian.slice(0, 4);
@@ -297,7 +297,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                     <article
                                         key={talenta.id}
                                         dusk={`talenta-card-${talenta.id}`}
-                                        className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#0284C7]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50"
+                                        className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#105B80]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50"
                                     >
                                         <div className="space-y-4">
                                             {/* Identity Header */}
@@ -307,25 +307,25 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                                         <img
                                                             src={talenta.foto_url}
                                                             alt={talenta.nama}
-                                                            className="h-12 w-12 shrink-0 rounded-full border border-[#D6E6F2] object-cover dark:border-slate-700"
+                                                            className="jm-avatar h-12 w-12 shrink-0 rounded-full border border-[#D6E6F2] object-cover dark:border-slate-700"
                                                         />
                                                     ) : (
-                                                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#BAE6FD] bg-[#E0F2FE] text-sm font-bold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                                                        <div className="jm-avatar flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#BAE6FD] bg-[#E0F2FE] text-sm font-bold text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                                             {getInitials(talenta.nama)}
                                                         </div>
                                                     )}
 
                                                     <div className="min-w-0">
-                                                        <h2 className="truncate text-base font-bold text-[#0F172A] dark:text-slate-100">
+                                                        <h2 className="text-base font-bold break-words text-[#0F172A] dark:text-slate-100">
                                                             {talenta.nama}
                                                         </h2>
                                                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/50 dark:text-emerald-300">
                                                                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                                                                 <span>Terverifikasi</span>
                                                             </span>
                                                             {talenta.tingkat_pengalaman && (
-                                                                <span className="rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-semibold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                                                                <span className="rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-2 py-0.5 text-xs font-semibold text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                                                     {talenta.tingkat_pengalaman.nama}
                                                                 </span>
                                                             )}
@@ -344,10 +344,12 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                                             : `Simpan ${talenta.nama} ke shortlist`
                                                     }
                                                     title={talenta.is_shortlisted ? 'Tersimpan di Shortlist' : 'Simpan ke Shortlist'}
-                                                    className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${
+                                                    aria-pressed={talenta.is_shortlisted}
+                                                    aria-busy={isBusy}
+                                                    className={`jm-save inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${
                                                         talenta.is_shortlisted
-                                                            ? 'border-[#0284C7] bg-[#0284C7] text-white hover:bg-[#0369A1] dark:border-[#0EA5E9] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]'
-                                                            : 'border-[#CBDCEB] bg-white text-[#475569] hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300'
+                                                            ? 'border-[#105B80] bg-[#105B80] text-white hover:bg-[#09496D] dark:border-[#0EA5E9] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]'
+                                                            : 'border-[#CBDCEB] bg-white text-[#475569] hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300'
                                                     }`}
                                                 >
                                                     <Bookmark
@@ -362,17 +364,17 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                             <div className="flex flex-wrap items-center gap-3 text-xs text-[#475569] dark:text-slate-400">
                                                 <span className="inline-flex items-center gap-1 font-semibold text-[#0F172A] dark:text-slate-100">
                                                     <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-                                                    <span>{talenta.rata_rata_rating > 0 ? talenta.rata_rata_rating.toFixed(1) : '0.0'}</span>
+                                                    {talenta.jumlah_ulasan > 0 && <span>{talenta.rata_rata_rating.toFixed(1)}</span>}
                                                     <span className="font-normal text-[#475569] dark:text-slate-400">
-                                                        ({talenta.jumlah_ulasan} ulasan)
+                                                        {talenta.jumlah_ulasan > 0 ? `(${talenta.jumlah_ulasan} ulasan)` : 'Belum ada ulasan'}
                                                     </span>
                                                 </span>
-                                                <span>•</span>
+                                                <span aria-hidden="true">•</span>
                                                 <span>Pengalaman: {formatPengalaman(talenta.total_bulan_pengalaman)}</span>
                                             </div>
 
                                             {/* Bio */}
-                                            <p className="line-clamp-3 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
+                                            <p className="line-clamp-3 text-sm leading-relaxed text-[#475569] dark:text-slate-400">
                                                 {talenta.bio || 'Talenta belum menambahkan ringkasan bio profil.'}
                                             </p>
 
@@ -382,13 +384,13 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                                     {visibleSkills.map((skill) => (
                                                         <span
                                                             key={skill.id}
-                                                            className="rounded-full border border-[#DCE8F2] bg-[#F5FAFD] px-2.5 py-0.5 text-[11px] font-medium text-[#475569] dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-300"
+                                                            className="rounded-full border border-[#DCE8F2] bg-[#F5FAFD] px-2.5 py-0.5 text-xs font-medium text-[#475569] dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-300"
                                                         >
                                                             {skill.nama}
                                                         </span>
                                                     ))}
                                                     {extraSkillsCount > 0 && (
-                                                        <span className="rounded-full border border-[#DCE8F2] bg-[#F5FAFD] px-2 py-0.5 text-[11px] font-medium text-[#475569] dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-400">
+                                                        <span className="rounded-full border border-[#DCE8F2] bg-[#F5FAFD] px-2 py-0.5 text-xs font-medium text-[#475569] dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-400">
                                                             +{extraSkillsCount}
                                                         </span>
                                                     )}
@@ -400,7 +402,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                         <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#D6E6F2] pt-4 dark:border-slate-800/80">
                                             <Link
                                                 href={talenta.profil_url}
-                                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
+                                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
                                             >
                                                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                                                 <span>Profil Publik</span>
@@ -409,7 +411,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                             {talenta.undang_url ? (
                                                 <Link
                                                     href={talenta.undang_url}
-                                                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0284C7] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
+                                                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#105B80] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#09496D] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
                                                 >
                                                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
                                                     <span>Undang</span>
@@ -418,7 +420,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                                 <button
                                                     type="button"
                                                     disabled
-                                                    title="Fitur undangan lowongan akan tersedia melalui Modul 4"
+                                                    title="Undangan belum tersedia"
                                                     className="inline-flex flex-1 cursor-not-allowed items-center justify-center gap-1.5 rounded-full border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2 text-xs font-semibold text-slate-400 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-500"
                                                 >
                                                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
@@ -441,7 +443,7 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                 <strong className="font-semibold text-[#0F172A] dark:text-slate-100">{talentaList.last_page}</strong> (
                                 {talentaList.total} talenta)
                             </span>
-                            <div className="flex items-center gap-1.5">
+                            <nav aria-label="Halaman talenta" className="flex flex-wrap items-center gap-1.5">
                                 {talentaList.links.map((link, idx) => {
                                     if (!link.url) {
                                         return (
@@ -456,16 +458,17 @@ export default function TalentaIndex({ talentaList, tingkatList = [], keahlianLi
                                         <Link
                                             key={idx}
                                             href={link.url}
+                                            aria-current={link.active ? 'page' : undefined}
                                             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                                                 link.active
-                                                    ? 'bg-[#0284C7] text-white dark:bg-[#0EA5E9] dark:text-slate-950'
-                                                    : 'border border-[#CBDCEB] bg-white text-[#0F172A] hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300'
+                                                    ? 'bg-[#105B80] text-white dark:bg-[#0EA5E9] dark:text-slate-950'
+                                                    : 'border border-[#CBDCEB] bg-white text-[#0F172A] hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300'
                                             }`}
                                             dangerouslySetInnerHTML={{ __html: link.label }}
                                         />
                                     );
                                 })}
-                            </div>
+                            </nav>
                         </div>
                     )}
                 </div>

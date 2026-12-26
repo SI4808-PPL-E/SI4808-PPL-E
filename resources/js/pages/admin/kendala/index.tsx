@@ -12,7 +12,7 @@ import {
     teksAksen,
     teksSekunder,
 } from '@/components/modul6/theme';
-import { formatWaktu, Paginasi, type Paginated } from '@/components/pembayaran/tagihan-ui';
+import { formatWaktuDuaBaris, Paginasi, type Paginated } from '@/components/pembayaran/tagihan-ui';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
@@ -56,10 +56,12 @@ export default function AntreanKendala({ laporan, ringkasan, filter, daftarStatu
 
                 <div className="grid gap-4 sm:grid-cols-3">
                     {ringkasan.map((r) => (
-                        <div key={r.status} className={`${kartu} p-5`}>
+                        <div key={r.status} className={`flex flex-wrap items-center justify-between gap-3 p-5 sm:block ${kartu}`}>
                             <StatusLaporanBadge status={r.status} />
-                            <div className={`mt-3 text-2xl font-bold tracking-tight tabular-nums ${teksAksen}`}>{r.jumlah}</div>
-                            <div className={`text-xs ${teksSekunder}`}>laporan</div>
+                            <div className="text-right sm:mt-3 sm:text-left">
+                                <div className={`text-2xl font-bold tracking-tight tabular-nums ${teksAksen}`}>{r.jumlah}</div>
+                                <div className={`text-xs ${teksSekunder}`}>laporan</div>
+                            </div>
                         </div>
                     ))}
                 </div>
@@ -100,12 +102,12 @@ export default function AntreanKendala({ laporan, ringkasan, filter, daftarStatu
                                     <tr key={l.id} className={tabelBaris}>
                                         <td className="px-5 py-4">
                                             <div className="font-semibold">LK-{l.id}</div>
-                                            <div className={`text-xs ${teksSekunder}`}>Proyek #{l.proyek_id}</div>
+                                            <div className={`text-xs whitespace-nowrap ${teksSekunder}`}>Proyek #{l.proyek_id}</div>
                                         </td>
                                         <td className="px-5 py-4">{l.pelapor}</td>
                                         <td className="px-5 py-4">{l.freelancer}</td>
                                         <td className="px-5 py-4">{l.kategori}</td>
-                                        <td className={`px-5 py-4 ${teksSekunder}`}>{formatWaktu(l.dibuat)}</td>
+                                        <td className={`px-5 py-4 whitespace-pre ${teksSekunder}`}>{formatWaktuDuaBaris(l.dibuat)}</td>
                                         <td className="px-5 py-4">
                                             <StatusLaporanBadge status={l.status} keputusan={l.keputusan} />
                                         </td>

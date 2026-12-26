@@ -56,8 +56,8 @@
 .landing-title {
     max-width: 14ch;
     font-size: clamp(2.3rem, 5.6vw, 4.65rem);
-    line-height: 0.99;
-    letter-spacing: -0.055em;
+    line-height: 1.04;
+    letter-spacing: -0.037em;
     text-wrap: balance;
 }
 
@@ -333,4 +333,74 @@
 .landing-preview-current {
     background: rgb(245 252 255 / 58%);
     font-weight: 700;
+}
+@supports selector(:has(*)) {
+    .landing-audience {
+        width: min(100%, 16rem);
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        position: relative;
+        isolation: isolate;
+    }
+    .landing-audience::before {
+        content: '';
+        position: absolute;
+        inset: 0.25rem auto 0.25rem 0.25rem;
+        width: calc(50% - 0.375rem);
+        border-radius: 2rem;
+        background: linear-gradient(160deg, #19799f, #0b4969);
+        box-shadow:
+            inset 0 1px 2px #fff6,
+            0 3px 8px #144c6b26;
+        z-index: -1;
+    }
+    .landing-audience:has(input[value='klien']:checked)::before {
+        translate: calc(100% + 0.25rem);
+    }
+    .landing-audience input:checked + span {
+        background: transparent;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .landing-audience::before {
+            transition:
+                translate 0.32s cubic-bezier(0.22, 1.22, 0.36, 1),
+                scale 0.14s ease-out;
+        }
+        .landing-audience:active::before {
+            scale: 1.03 0.92;
+        }
+        .landing-audience label span {
+            transition: color 0.16s;
+        }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .jm-landing *,
+    .jm-landing *::before,
+    .jm-landing *::after,
+    .jm-login *,
+    .jm-login *::before {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+.landing-audience::before {
+    pointer-events: none;
+    box-shadow:
+        inset 0 2px 2px #ffffff7a,
+        inset 0 -2px 3px #023b5966,
+        0 3px 7px #104d712e;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+    .jm-landing .landing-rail,
+    .jm-landing .landing-preview::before,
+    .jm-landing .landing-audience {
+        background: #fcfdff;
+        backdrop-filter: none;
+        box-shadow: none;
+    }
+    .landing-audience::before {
+        background: #104d71;
+        box-shadow: none;
+    }
 }

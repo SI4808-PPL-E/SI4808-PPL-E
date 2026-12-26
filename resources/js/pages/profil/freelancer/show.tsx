@@ -1,5 +1,6 @@
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowLeft, BadgeCheck, Check, CircleAlert, Clock, Download, ExternalLink, Share2, Star } from 'lucide-react';
 import { useState } from 'react';
 
 interface PublicFreelancer {
@@ -97,6 +98,9 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
     const tingkatLabel = freelancer.tingkat_pengalaman ?? 'Belum Ditetapkan';
     const userInitial = freelancer.name.trim().charAt(0).toUpperCase() || 'F';
 
+    const StatusIcon = isTerverifikasi ? BadgeCheck : Clock;
+    const CopyIcon = copyStatus === 'success' ? Check : copyStatus === 'error' ? CircleAlert : Share2;
+
     const handleCopyLink = async () => {
         try {
             if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
@@ -116,22 +120,22 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
         <JobMateProyekShell activeNav="profil">
             <Head title={`Profil Publik ${freelancer.name} - JobMate`} />
 
-            <div className="freelancer-arctic-content mx-auto w-full max-w-[1280px] flex-1 px-5 pt-24 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="freelancer-arctic-content jm-recruit jm-talent jm-talent-profile">
                 {/* Top Contextual Bar */}
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <Link
-                        href={isOwner ? '/profil/freelancer/edit' : '/dashboard'}
+                        href={isOwner ? '/profil/freelancer/edit' : isClient ? '/talenta' : '/dashboard'}
                         className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[var(--fp-muted)] hover:text-[var(--fp-text)]"
                     >
-                        <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                        <span>{isOwner ? 'Kembali ke Sunting Profil' : 'Kembali ke Beranda'}</span>
+                        <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                        <span>{isOwner ? 'Kembali ke Sunting Profil' : isClient ? 'Kembali ke Cari Talenta' : 'Kembali ke Beranda'}</span>
                     </Link>
 
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                         {isClient && isTerverifikasi && (
                             <Link
                                 href={route('lamaran.undangan.buat', freelancer.id)}
-                                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#06494a] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0b5b5c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#75e5d9] motion-reduce:transition-none"
+                                className="bg-ws-brand hover:bg-ws-brand-deep focus-visible:outline-ws-action inline-flex min-h-[44px] items-center justify-center rounded-full px-4 py-2 text-xs font-semibold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
                             >
                                 Undang ke Lowongan
                             </Link>
@@ -142,9 +146,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                             aria-live="polite"
                             className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-4 font-semibold text-[var(--fp-text)] transition-colors hover:bg-[var(--fp-panel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)]"
                         >
-                            <span aria-hidden="true" className="material-symbols-outlined text-[15px]">
-                                {copyStatus === 'success' ? 'check' : copyStatus === 'error' ? 'error' : 'share'}
-                            </span>
+                            <CopyIcon className="size-4 shrink-0" aria-hidden="true" />
                             <span>{copyStatus === 'success' ? 'Tautan Disalin' : copyStatus === 'error' ? 'Gagal Menyalin' : 'Salin Tautan'}</span>
                         </button>
 
@@ -162,7 +164,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                 {/* Unified 2-Column Upwork-Style Public Profile Card */}
                 <div className="overflow-hidden rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)]">
                     <header className="flex flex-col justify-between gap-5 border-b border-[var(--fp-line)] p-6 sm:p-8 lg:flex-row lg:items-center">
-                        <div className="flex items-center gap-5">
+                        <div className="jm-identity flex items-center gap-5">
                             {freelancer.has_photo && freelancer.photo_url ? (
                                 <img
                                     src={freelancer.photo_url}
@@ -183,13 +185,13 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                     <span
                                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                             isTerverifikasi
-                                                ? 'bg-[#DCFCE7] text-[#166534]'
+                                                ? 'bg-ws-ok-soft text-ws-ok'
                                                 : isMenunggu
-                                                  ? 'bg-[#FEF3C7] text-[#7C4A03]'
+                                                  ? 'bg-ws-warn-soft text-ws-warn'
                                                   : 'bg-[var(--fp-panel)] text-[var(--fp-muted)]'
                                         }`}
                                     >
-                                        <span className="material-symbols-outlined text-[14px]">{isTerverifikasi ? 'verified' : 'pending'}</span>
+                                        <StatusIcon className="size-3.5 shrink-0" aria-hidden="true" />
                                         {freelancer.status_verifikasi}
                                     </span>
                                 </div>
@@ -198,11 +200,11 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+                        <div className="jm-facts grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
                             <div className="rounded-xl border border-[var(--fp-line)] bg-[var(--fp-base)] px-4 py-2.5 text-center">
                                 <p className="text-[11px] font-semibold text-[var(--fp-muted)]">Rating</p>
                                 <p className="inline-flex items-center justify-center gap-1 text-sm font-bold text-[var(--fp-text)] tabular-nums">
-                                    <span className="material-symbols-outlined text-[15px] text-amber-500">star</span>
+                                    <Star className="size-4 shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
                                     {freelancer.rating_avg !== null && freelancer.rating_avg !== undefined
                                         ? `${freelancer.rating_avg.toFixed(1)} (${freelancer.rating_count ?? 0})`
                                         : 'Belum ada'}
@@ -334,7 +336,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                                             className="inline-flex min-h-[36px] items-center gap-1 text-[var(--fp-link)] underline-offset-4 hover:underline"
                                                         >
                                                             <span>Lihat Tautan</span>
-                                                            <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+                                                            <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
                                                         </a>
                                                     )}
                                                     {item.file_path && (
@@ -342,7 +344,7 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                                             href={item.file_url ?? `/portofolio/${item.id}/berkas`}
                                                             className="inline-flex min-h-[36px] items-center gap-1 text-[var(--fp-text)] underline-offset-4 hover:text-[var(--fp-link)] hover:underline"
                                                         >
-                                                            <span className="material-symbols-outlined text-[14px]">download</span>
+                                                            <Download className="size-3.5 shrink-0" aria-hidden="true" />
                                                             <span>Unduh Berkas</span>
                                                         </a>
                                                     )}
@@ -367,13 +369,15 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <h3 className="text-sm font-bold text-[var(--fp-text)]">{exp.posisi}</h3>
                                                     {!exp.tanggal_selesai && (
-                                                        <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-semibold text-[#166534]">
+                                                        <span className="bg-ws-ok-soft text-ws-ok rounded-full px-2.5 py-0.5 text-[10px] font-semibold">
                                                             Aktif
                                                         </span>
                                                     )}
                                                 </div>
                                                 <p className="text-xs font-medium text-[var(--fp-text)]">{exp.instansi}</p>
-                                                <p className="text-xs text-[var(--fp-muted)]">{formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}</p>
+                                                <p className="text-xs text-[var(--fp-muted)]">
+                                                    {formatPeriode(exp.tanggal_mulai, exp.tanggal_selesai)}
+                                                </p>
                                             </div>
                                         ))}
                                     </div>
@@ -384,7 +388,9 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                 <div className="flex items-center justify-between gap-2">
                                     <h2 className="text-lg font-bold text-[var(--fp-text)]">
                                         Ulasan Klien{' '}
-                                        <span className="text-sm font-normal text-[var(--fp-muted)]">({freelancer.rating_count ?? reviews.length})</span>
+                                        <span className="text-sm font-normal text-[var(--fp-muted)]">
+                                            ({freelancer.rating_count ?? reviews.length})
+                                        </span>
                                     </h2>
                                 </div>
 
@@ -397,8 +403,8 @@ export default function ShowFreelancerProfile({ freelancer, pendidikan = [], pen
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                                     <span className="text-sm font-bold text-[var(--fp-text)]">{review.pemberi_nama}</span>
                                                     <div className="flex items-center gap-2 text-xs">
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 font-bold text-[#7C4A03]">
-                                                            <span className="material-symbols-outlined text-[13px]">star</span>
+                                                        <span className="bg-ws-warn-soft text-ws-warn inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-bold">
+                                                            <Star className="size-3.5 shrink-0 fill-current" aria-hidden="true" />
                                                             {review.rating}.0
                                                         </span>
                                                         {review.tanggal && <span className="text-[var(--fp-muted)]">{review.tanggal}</span>}

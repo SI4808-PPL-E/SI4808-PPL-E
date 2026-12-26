@@ -1,41 +1,39 @@
-// Components
-import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { AuthGlass, AuthSubmit } from '@/components/auth-glass';
+import { Link, useForm } from '@inertiajs/react';
+import { CircleCheck } from 'lucide-react';
 import { FormEventHandler } from 'react';
-
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import AuthLayout from '@/layouts/auth-layout';
 
 export default function VerifyEmail({ status }: { status?: string }) {
     const { post, processing } = useForm({});
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-
         post(route('verification.send'));
     };
 
     return (
-        <AuthLayout title="Verify email" description="Please verify your email address by clicking on the link we just emailed to you.">
-            <Head title="Email verification" />
-
+        <AuthGlass title="JobMate - Verifikasi email">
+            <h1 className="text-3xl font-bold tracking-tight">Verifikasi email</h1>
+            <p className="mt-2 mb-8 text-sm">Buka tautan yang kami kirim ke email Anda. Belum menerimanya? Kirim ulang di sini.</p>
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address you provided during registration.
+                <div
+                    role="status"
+                    className="mb-5 flex items-center gap-2 rounded-xl border border-[#DCFCE7] bg-[#F0FDF4] px-4 py-3 text-xs font-semibold text-[#166534]"
+                >
+                    <CircleCheck size={16} className="shrink-0" aria-hidden="true" />
+                    <span>Tautan verifikasi baru sudah dikirim ke email Anda.</span>
                 </div>
             )}
 
-            <form onSubmit={submit} className="space-y-6 text-center">
-                <Button disabled={processing} variant="secondary">
-                    {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                    Resend verification email
-                </Button>
-
-                <TextLink href={route('logout')} method="post" className="mx-auto block text-sm">
-                    Log out
-                </TextLink>
+            <form onSubmit={submit}>
+                <AuthSubmit processing={processing}>{processing ? 'Mengirim...' : 'Kirim ulang tautan'}</AuthSubmit>
             </form>
-        </AuthLayout>
+
+            <p className="mt-8 text-center text-sm">
+                <Link href={route('logout')} method="post" as="button" className="font-semibold text-[#105B80] hover:underline">
+                    Keluar
+                </Link>
+            </p>
+        </AuthGlass>
     );
 }

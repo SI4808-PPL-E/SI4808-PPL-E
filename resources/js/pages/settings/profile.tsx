@@ -81,13 +81,13 @@ export default function Profile({
 
             <SettingsLayout title="Profil & Informasi Akun">
                 <div className="-mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm text-[#5A6270]">
+                    <p className="text-ws-soft text-sm">
                         {isKlien ? 'Ini adalah akun Klien / Organisasi Anda.' : 'Kelola identitas dasar dan keamanan akun Anda.'}
                     </p>
                     {isKlien && (
                         <Link
                             href="/tagihan"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED]/40 hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2"
+                            className="border-ws-edge bg-ws-paper text-ws-ink hover:border-ws-action/40 hover:text-ws-action inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                         >
                             <ReceiptText size={16} aria-hidden="true" />
                             Tagihan
@@ -96,9 +96,9 @@ export default function Profile({
                 </div>
 
                 {/* Card 1: Akun (Account) */}
-                <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-8">
+                <div className="border-ws-edge bg-ws-paper rounded-2xl border p-6 sm:p-8">
                     <div className="flex items-start justify-between gap-4">
-                        <h3 className="text-lg font-semibold text-[#0F1115]">Akun</h3>
+                        <h3 className="text-ws-ink text-lg font-semibold">Akun</h3>
 
                         {!isEditingAccount && (
                             <button
@@ -106,7 +106,7 @@ export default function Profile({
                                 onClick={() => setIsEditingAccount(true)}
                                 aria-label="Sunting informasi akun"
                                 title="Sunting informasi akun"
-                                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#7C3AED] transition-colors hover:border-[#7C3AED] hover:bg-[#F5F3FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                                className="border-ws-edge bg-ws-paper text-ws-action hover:border-ws-action hover:bg-ws-tint focus-visible:outline-ws-action inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                             >
                                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                                     edit
@@ -118,7 +118,7 @@ export default function Profile({
                     {isEditingAccount || accountForm.errors.name || accountForm.errors.email ? (
                         <form onSubmit={submitAccount} className="mt-6 space-y-5">
                             <div className="space-y-1.5">
-                                <label htmlFor="name" className="block text-sm font-semibold text-[#0F1115]">
+                                <label htmlFor="name" className="text-ws-ink block text-sm font-semibold">
                                     Nama Lengkap
                                 </label>
                                 <input
@@ -129,13 +129,13 @@ export default function Profile({
                                     required
                                     autoComplete="name"
                                     placeholder="Nama lengkap Anda"
-                                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                    className="border-ws-edge bg-ws-tint text-ws-ink placeholder-ws-soft focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:ring-2 focus:outline-none"
                                 />
                                 <InputError className="mt-1" message={accountForm.errors.name} />
                             </div>
 
                             <div className="space-y-1.5">
-                                <label htmlFor="email" className="block text-sm font-semibold text-[#0F1115]">
+                                <label htmlFor="email" className="text-ws-ink block text-sm font-semibold">
                                     Email
                                 </label>
                                 <input
@@ -146,7 +146,7 @@ export default function Profile({
                                     required
                                     autoComplete="username"
                                     placeholder="nama@email.com"
-                                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                    className="border-ws-edge bg-ws-tint text-ws-ink placeholder-ws-soft focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:ring-2 focus:outline-none"
                                 />
                                 <InputError className="mt-1" message={accountForm.errors.email} />
                             </div>
@@ -155,14 +155,14 @@ export default function Profile({
                                 <button
                                     type="submit"
                                     disabled={accountForm.processing}
-                                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#7C3AED] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] disabled:opacity-60"
+                                    className="bg-ws-brand hover:bg-ws-brand-deep inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white transition-colors disabled:opacity-60"
                                 >
                                     {accountForm.processing ? 'Menyimpan...' : 'Simpan'}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleCancelAccount}
-                                    className="inline-flex cursor-pointer items-center rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#F9F9FB]"
+                                    className="border-ws-edge bg-ws-paper text-ws-soft hover:bg-ws-tint inline-flex cursor-pointer items-center rounded-full border px-4 py-2 text-sm font-semibold transition-colors"
                                 >
                                     Batal
                                 </button>
@@ -171,7 +171,7 @@ export default function Profile({
                     ) : (
                         <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-7">
                             <span
-                                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#F5F3FF] text-xl font-bold text-[#7C3AED] ring-1 ring-[#DDD6FE]"
+                                className="bg-ws-tint text-ws-action ring-ws-edge flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-xl font-bold ring-1"
                                 aria-hidden="true"
                             >
                                 {userInitial}
@@ -179,15 +179,15 @@ export default function Profile({
 
                             <div className="min-w-0 flex-1 space-y-4">
                                 <div>
-                                    <p className="text-base font-bold text-[#0F1115]">{auth.user.name}</p>
-                                    <p className="mt-0.5 text-xs text-[#5A6270]">
+                                    <p className="text-ws-ink text-base font-bold">{auth.user.name}</p>
+                                    <p className="text-ws-soft mt-0.5 text-xs">
                                         {auth.user.role} · ID {userCode}
                                     </p>
                                 </div>
 
                                 <div>
-                                    <p className="text-xs font-medium text-[#5A6270]">Email</p>
-                                    <p className="mt-0.5 text-sm font-medium text-[#0F1115]">{auth.user.email}</p>
+                                    <p className="text-ws-soft text-xs font-medium">Email</p>
+                                    <p className="text-ws-ink mt-0.5 text-sm font-medium">{auth.user.email}</p>
                                 </div>
 
                                 {mustVerifyEmail && auth.user.email_verified_at === null && (
@@ -198,7 +198,7 @@ export default function Profile({
                                                 href={route('verification.send')}
                                                 method="post"
                                                 as="button"
-                                                className="font-semibold text-[#6D28D9] underline underline-offset-4 hover:text-[#5B21B6]"
+                                                className="text-ws-action hover:text-ws-action font-semibold underline underline-offset-4"
                                             >
                                                 Kirim ulang tautan verifikasi
                                             </Link>
@@ -237,9 +237,9 @@ export default function Profile({
 
                 {/* Card 2: Detail Organisasi (Upwork Company details card for Klien) */}
                 {isKlien && (
-                    <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-8">
+                    <div className="border-ws-edge bg-ws-paper rounded-2xl border p-6 sm:p-8">
                         <div className="flex items-start justify-between gap-4">
-                            <h3 className="text-lg font-semibold text-[#0F1115]">Detail Organisasi</h3>
+                            <h3 className="text-ws-ink text-lg font-semibold">Detail Organisasi</h3>
 
                             {!isEditingCompany && (
                                 <button
@@ -247,7 +247,7 @@ export default function Profile({
                                     onClick={() => setIsEditingCompany(true)}
                                     aria-label="Sunting detail organisasi"
                                     title="Sunting detail organisasi"
-                                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#7C3AED] transition-colors hover:border-[#7C3AED] hover:bg-[#F5F3FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                                    className="border-ws-edge bg-ws-paper text-ws-action hover:border-ws-action hover:bg-ws-tint focus-visible:outline-ws-action inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                                 >
                                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                                         edit
@@ -259,7 +259,7 @@ export default function Profile({
                         {isEditingCompany || companyForm.errors.nama_organisasi || companyForm.errors.jenis || companyForm.errors.alamat ? (
                             <form onSubmit={submitCompany} className="mt-6 space-y-5">
                                 <div className="space-y-1.5">
-                                    <label htmlFor="nama_organisasi" className="block text-sm font-semibold text-[#0F1115]">
+                                    <label htmlFor="nama_organisasi" className="text-ws-ink block text-sm font-semibold">
                                         Nama Organisasi / Usaha
                                     </label>
                                     <input
@@ -269,13 +269,13 @@ export default function Profile({
                                         onChange={(e) => companyForm.setData('nama_organisasi', e.target.value)}
                                         required
                                         placeholder="Contoh: Feel Love Studio"
-                                        className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                        className="border-ws-edge bg-ws-tint text-ws-ink placeholder-ws-soft focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:ring-2 focus:outline-none"
                                     />
                                     <InputError className="mt-1" message={companyForm.errors.nama_organisasi} />
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label htmlFor="jenis" className="block text-sm font-semibold text-[#0F1115]">
+                                    <label htmlFor="jenis" className="text-ws-ink block text-sm font-semibold">
                                         Jenis Usaha
                                     </label>
                                     <input
@@ -284,13 +284,13 @@ export default function Profile({
                                         value={companyForm.data.jenis}
                                         onChange={(e) => companyForm.setData('jenis', e.target.value)}
                                         placeholder="Contoh: UMKM, Startup, Studio Kreatif"
-                                        className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                        className="border-ws-edge bg-ws-tint text-ws-ink placeholder-ws-soft focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:ring-2 focus:outline-none"
                                     />
                                     <InputError className="mt-1" message={companyForm.errors.jenis} />
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label htmlFor="alamat" className="block text-sm font-semibold text-[#0F1115]">
+                                    <label htmlFor="alamat" className="text-ws-ink block text-sm font-semibold">
                                         Alamat / Kota
                                     </label>
                                     <input
@@ -299,7 +299,7 @@ export default function Profile({
                                         value={companyForm.data.alamat}
                                         onChange={(e) => companyForm.setData('alamat', e.target.value)}
                                         placeholder="Contoh: Bandung, Jawa Barat"
-                                        className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                        className="border-ws-edge bg-ws-tint text-ws-ink placeholder-ws-soft focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:ring-2 focus:outline-none"
                                     />
                                     <InputError className="mt-1" message={companyForm.errors.alamat} />
                                 </div>
@@ -308,14 +308,14 @@ export default function Profile({
                                     <button
                                         type="submit"
                                         disabled={companyForm.processing}
-                                        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#7C3AED] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] disabled:opacity-60"
+                                        className="bg-ws-brand hover:bg-ws-brand-deep inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white transition-colors disabled:opacity-60"
                                     >
                                         {companyForm.processing ? 'Menyimpan...' : 'Simpan'}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleCancelCompany}
-                                        className="inline-flex cursor-pointer items-center rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#F9F9FB]"
+                                        className="border-ws-edge bg-ws-paper text-ws-soft hover:bg-ws-tint inline-flex cursor-pointer items-center rounded-full border px-4 py-2 text-sm font-semibold transition-colors"
                                     >
                                         Batal
                                     </button>
@@ -324,7 +324,7 @@ export default function Profile({
                         ) : (
                             <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-7">
                                 <span
-                                    className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#F6F6F9] text-[#5A6270] ring-1 ring-[#E5E7EB]"
+                                    className="bg-ws-tint text-ws-soft ring-ws-edge flex h-16 w-16 shrink-0 items-center justify-center rounded-full ring-1"
                                     aria-hidden="true"
                                 >
                                     <span className="material-symbols-outlined text-[26px]">apartment</span>
@@ -332,13 +332,13 @@ export default function Profile({
 
                                 <div className="min-w-0 flex-1 space-y-4">
                                     <div>
-                                        <p className="text-base font-bold text-[#0F1115]">{klienProfile?.nama_organisasi || 'Belum diisi'}</p>
-                                        <p className="mt-0.5 text-xs text-[#5A6270]">{klienProfile?.jenis || 'Jenis usaha belum diatur'}</p>
+                                        <p className="text-ws-ink text-base font-bold">{klienProfile?.nama_organisasi || 'Belum diisi'}</p>
+                                        <p className="text-ws-soft mt-0.5 text-xs">{klienProfile?.jenis || 'Jenis usaha belum diatur'}</p>
                                     </div>
 
                                     <div>
-                                        <p className="text-xs font-medium text-[#5A6270]">Lokasi / Alamat</p>
-                                        <p className="mt-0.5 text-sm font-medium text-[#0F1115]">{klienProfile?.alamat || 'Belum diisi'}</p>
+                                        <p className="text-ws-soft text-xs font-medium">Lokasi / Alamat</p>
+                                        <p className="text-ws-ink mt-0.5 text-sm font-medium">{klienProfile?.alamat || 'Belum diisi'}</p>
                                     </div>
 
                                     <Transition

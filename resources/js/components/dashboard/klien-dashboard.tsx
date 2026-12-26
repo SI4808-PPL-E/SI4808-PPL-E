@@ -89,13 +89,13 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
     );
 
     return (
-        <JobMateProyekShell activeNav="dashboard">
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8 lg:pr-12 lg:pl-16">
-                <div className="flex flex-col gap-10">
+        <JobMateProyekShell activeNav="dashboard" themeVariant="glass">
+            <div className="jm-home flex-1">
+                <div className="flex flex-col gap-12">
                     {/* Row 1: Greeting + Primary CTA */}
                     <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                         <div>
-                            <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[30px]">
+                            <h1 className="text-2xl font-bold tracking-tight text-[#142F40] sm:text-[30px]">
                                 {greeting}, {namaOrganisasi}
                             </h1>
                             <p className="mt-1 text-sm text-[#5A6270]">
@@ -105,7 +105,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
 
                         <Link
                             href="/lowongan/buat"
-                            className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-[#7C3AED] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED] sm:self-auto"
+                            className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-[#105B80] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0A496B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#105B80] sm:self-auto"
                         >
                             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                                 add
@@ -116,13 +116,13 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
 
                     {/* Row 2: Langkah awal sebelum merekrut (Upwork 3-card readiness strip) */}
                     <section className="space-y-4">
-                        <h2 className="text-xl font-semibold tracking-tight text-[#0F1115]">Langkah awal sebelum merekrut</h2>
+                        <h2 className="text-xl font-semibold tracking-tight text-[#142F40]">Langkah awal sebelum merekrut</h2>
 
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                             {/* Card 1: Profil Organisasi */}
                             <div
                                 className={`flex flex-col justify-between rounded-2xl border p-5 transition-colors ${
-                                    profilLengkap ? 'border-[#E5E7EB] bg-[#F9F9FB]' : 'border-[#E5E7EB] bg-white hover:border-[#C4B5FD]'
+                                    profilLengkap ? 'border-[#E5E7EB] bg-[#F0FAFF]/90' : 'border-[#E5E7EB] bg-white hover:border-[#91C3D8]'
                                 }`}
                             >
                                 <div className="flex items-start justify-between gap-3">
@@ -138,7 +138,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                         ) : (
                                             <Link
                                                 href="/settings/profile"
-                                                className="mt-1.5 inline-block text-base font-semibold text-[#0F1115] underline underline-offset-4 hover:text-[#6D28D9]"
+                                                className="mt-1.5 inline-block text-base font-semibold text-[#142F40] underline underline-offset-4 hover:text-[#0A496B]"
                                             >
                                                 Lengkapi informasi akun
                                             </Link>
@@ -158,14 +158,14 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                             {/* Card 2: Publikasikan Lowongan */}
                             <div
                                 className={`flex flex-col justify-between rounded-2xl border p-5 transition-colors ${
-                                    lowonganAktifCount > 0 ? 'border-[#E5E7EB] bg-[#F9F9FB]' : 'border-[#E5E7EB] bg-white hover:border-[#C4B5FD]'
+                                    lowonganAktifCount > 0 ? 'border-[#E5E7EB] bg-[#F0FAFF]/90' : 'border-[#E5E7EB] bg-white hover:border-[#91C3D8]'
                                 }`}
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
                                         <p className="text-xs font-medium text-[#5A6270]">Langkah publikasi</p>
                                         {lowonganAktifCount > 0 ? (
-                                            <p className="mt-1.5 inline-flex items-center gap-1.5 text-base font-semibold text-[#0F1115]">
+                                            <p className="mt-1.5 inline-flex items-center gap-1.5 text-base font-semibold text-[#142F40]">
                                                 <span className="material-symbols-outlined text-[18px] text-emerald-600" aria-hidden="true">
                                                     check_circle
                                                 </span>
@@ -174,7 +174,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                         ) : (
                                             <Link
                                                 href="/lowongan/buat"
-                                                className="mt-1.5 inline-block text-base font-semibold text-[#0F1115] underline underline-offset-4 hover:text-[#6D28D9]"
+                                                className="mt-1.5 inline-block text-base font-semibold text-[#142F40] underline underline-offset-4 hover:text-[#0A496B]"
                                             >
                                                 Publikasikan lowongan pertama
                                             </Link>
@@ -192,13 +192,13 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                             </div>
 
                             {/* Card 3: Pelamar & Proyek */}
-                            <div className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#C4B5FD]">
+                            <div className="flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#91C3D8]">
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
                                         <p className="text-xs font-medium text-[#5A6270]">Rekrutmen &amp; proyek</p>
                                         <Link
                                             href={pelamarCount > 0 ? route('lamaran.pelamar.lowongan') : '/proyek'}
-                                            className="mt-1.5 inline-block text-base font-semibold text-[#0F1115] underline underline-offset-4 hover:text-[#6D28D9]"
+                                            className="mt-1.5 inline-block text-base font-semibold text-[#142F40] underline underline-offset-4 hover:text-[#0A496B]"
                                         >
                                             {pelamarCount > 0
                                                 ? `Tinjau ${pelamarCount} pelamar masuk`
@@ -223,7 +223,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                     {/* Row 3: Ringkasan (Upwork Overview with Grid/List Toggle + "+ Buat Lowongan" card) */}
                     <section className="space-y-4">
                         <div className="flex items-center justify-between gap-4">
-                            <h2 className="text-xl font-semibold tracking-tight text-[#0F1115]">Ringkasan</h2>
+                            <h2 className="text-xl font-semibold tracking-tight text-[#142F40]">Ringkasan</h2>
 
                             <div
                                 role="group"
@@ -236,7 +236,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                     aria-pressed={viewMode === 'grid'}
                                     aria-label="Tampilan kartu"
                                     className={`inline-flex h-8 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${
-                                        viewMode === 'grid' ? 'bg-white text-[#0F1115] shadow-xs' : 'text-[#5A6270] hover:text-[#0F1115]'
+                                        viewMode === 'grid' ? 'bg-white text-[#142F40] shadow-xs' : 'text-[#5A6270] hover:text-[#142F40]'
                                     }`}
                                 >
                                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -249,7 +249,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                     aria-pressed={viewMode === 'list'}
                                     aria-label="Tampilan daftar"
                                     className={`inline-flex h-8 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${
-                                        viewMode === 'list' ? 'bg-white text-[#0F1115] shadow-xs' : 'text-[#5A6270] hover:text-[#0F1115]'
+                                        viewMode === 'list' ? 'bg-white text-[#142F40] shadow-xs' : 'text-[#5A6270] hover:text-[#142F40]'
                                     }`}
                                 >
                                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -259,11 +259,11 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                             </div>
                         </div>
 
-                        <div className={viewMode === 'grid' ? 'grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3' : 'flex flex-col gap-3'}>
+                        <div className={viewMode === 'grid' ? 'grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3'}>
                             {recentLowongan.map((item) => (
                                 <div
                                     key={`lowongan-${item.id}`}
-                                    className={`flex justify-between rounded-2xl border border-[#E5E7EB] bg-white p-6 transition-colors hover:border-[#C4B5FD] ${
+                                    className={`flex justify-between rounded-2xl border border-[#E5E7EB] bg-white p-6 transition-colors hover:border-[#91C3D8] ${
                                         viewMode === 'grid' ? 'min-h-[220px] flex-col' : 'flex-col gap-4 sm:flex-row sm:items-center'
                                     }`}
                                 >
@@ -271,7 +271,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                         <div className="flex items-center justify-between gap-2">
                                             <span
                                                 className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                                    item.status === 'Aktif' ? 'bg-[#F5F3FF] text-[#6D28D9]' : 'bg-[#F3F4F6] text-[#5A6270]'
+                                                    item.status === 'Aktif' ? 'bg-[#E3F2FA] text-[#0A496B]' : 'bg-[#F3F4F6] text-[#5A6270]'
                                                 }`}
                                             >
                                                 {item.status}
@@ -279,7 +279,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                             <span className="text-xs text-[#5A6270]">{item.created_label}</span>
                                         </div>
 
-                                        <h3 className="mt-3 text-base font-bold text-[#0F1115]">{item.judul}</h3>
+                                        <h3 className="mt-3 text-base font-bold text-[#142F40]">{item.judul}</h3>
                                         <p className="mt-1 text-xs text-[#5A6270]">
                                             {item.mode} · {item.pelamar_count} pelamar
                                             {item.anggaran_min !== null ? ` · ${formatRupiah(item.anggaran_min)}` : ''}
@@ -289,7 +289,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                     <div className={viewMode === 'grid' ? 'mt-5 pt-2' : 'shrink-0'}>
                                         <Link
                                             href={route('lamaran.pelamar.index', item.id)}
-                                            className="inline-flex w-full items-center justify-center rounded-full border border-[#7C3AED] px-4 py-2 text-xs font-semibold text-[#6D28D9] transition-colors hover:bg-[#F5F3FF] sm:w-auto"
+                                            className="inline-flex w-full items-center justify-center rounded-full border border-[#105B80] px-4 py-2 text-xs font-semibold text-[#0A496B] transition-colors hover:bg-[#E3F2FA] sm:w-auto"
                                         >
                                             Lihat Pelamar
                                         </Link>
@@ -300,7 +300,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                             {recentProyek.map((proyek) => (
                                 <div
                                     key={`proyek-${proyek.id}`}
-                                    className={`flex justify-between rounded-2xl border border-[#E5E7EB] bg-white p-6 transition-colors hover:border-[#C4B5FD] ${
+                                    className={`flex justify-between rounded-2xl border border-[#E5E7EB] bg-white p-6 transition-colors hover:border-[#91C3D8] ${
                                         viewMode === 'grid' ? 'min-h-[220px] flex-col' : 'flex-col gap-4 sm:flex-row sm:items-center'
                                     }`}
                                 >
@@ -308,7 +308,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                         <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                                             Proyek · {proyek.status}
                                         </span>
-                                        <h3 className="mt-3 text-base font-bold text-[#0F1115]">Proyek #PRJ-{String(proyek.id).padStart(4, '0')}</h3>
+                                        <h3 className="mt-3 text-base font-bold text-[#142F40]">Proyek #PRJ-{String(proyek.id).padStart(4, '0')}</h3>
                                         <p className="mt-1 text-xs text-[#5A6270]">
                                             Talenta: {proyek.freelancer_nama} · {formatRupiah(proyek.harga_disepakati)}
                                         </p>
@@ -317,7 +317,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                     <div className={viewMode === 'grid' ? 'mt-5 pt-2' : 'shrink-0'}>
                                         <Link
                                             href={`/proyek/${proyek.id}`}
-                                            className="inline-flex w-full items-center justify-center rounded-full border border-[#7C3AED] px-4 py-2 text-xs font-semibold text-[#6D28D9] transition-colors hover:bg-[#F5F3FF] sm:w-auto"
+                                            className="inline-flex w-full items-center justify-center rounded-full border border-[#105B80] px-4 py-2 text-xs font-semibold text-[#0A496B] transition-colors hover:bg-[#E3F2FA] sm:w-auto"
                                         >
                                             Buka Papan Milestone
                                         </Link>
@@ -328,7 +328,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                             {/* Signature Upwork "+ Buat Lowongan" Card */}
                             <Link
                                 href="/lowongan/buat"
-                                className={`group flex items-center justify-center rounded-2xl border border-dashed border-[#D1D5DB] bg-[#F9F9FB]/70 p-6 text-center transition-colors hover:border-[#7C3AED] hover:bg-[#F5F3FF]/60 ${
+                                className={`group border-ws-edge bg-ws-tint hover:border-ws-action flex items-center justify-center rounded-2xl border border-dashed p-6 text-center transition-colors ${
                                     viewMode === 'grid'
                                         ? recentLowongan.length + recentProyek.length === 0
                                             ? 'min-h-[220px] md:col-span-2 lg:col-span-3'
@@ -336,7 +336,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                         : 'py-5'
                                 }`}
                             >
-                                <div className="flex items-center gap-2 text-sm font-semibold text-[#0F1115] group-hover:text-[#6D28D9]">
+                                <div className="text-ws-ink group-hover:text-ws-action flex items-center gap-2 text-sm font-semibold">
                                     <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                                         add
                                     </span>
@@ -349,10 +349,10 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                     {/* Row 4: Jelajahi kategori keahlian (Upwork Dark Guided Card + Category Cards) */}
                     <section className="space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h2 className="text-xl font-semibold tracking-tight text-[#0F1115]">Temukan talenta sesuai kategori kebutuhan</h2>
+                            <h2 className="text-xl font-semibold tracking-tight text-[#142F40]">Temukan talenta sesuai kategori kebutuhan</h2>
                             <Link
                                 href={route('lamaran.pelamar.lowongan')}
-                                className="inline-flex items-center gap-1 text-sm font-semibold text-[#6D28D9] hover:text-[#5B21B6]"
+                                className="hover:text-ws-ink inline-flex items-center gap-1 text-sm font-semibold text-[#0A496B]"
                             >
                                 <span>Lihat lowongan &amp; pelamar</span>
                                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -363,7 +363,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {/* Dark Guided Card */}
-                            <div className="flex min-h-[230px] flex-col justify-between rounded-2xl bg-[#0F1115] p-6 text-white">
+                            <div className="flex min-h-[230px] flex-col justify-between rounded-2xl bg-[#103953] p-6 text-white">
                                 <div>
                                     <p className="text-xs font-medium text-[#A1A1AA]">Panduan cepat</p>
                                     <h3 className="mt-2.5 text-lg leading-snug font-bold text-white">
@@ -373,7 +373,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                 <div className="mt-5">
                                     <Link
                                         href="/lowongan/buat"
-                                        className="inline-flex items-center justify-center rounded-full bg-white px-4 py-2 text-xs font-bold text-[#0F1115] transition-colors hover:bg-[#F3F4F6]"
+                                        className="inline-flex items-center justify-center rounded-full bg-white px-4 py-2 text-xs font-bold text-[#142F40] transition-colors hover:bg-[#F3F4F6]"
                                     >
                                         Pasang Lowongan
                                     </Link>
@@ -385,14 +385,14 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                                 <Link
                                     key={kategori.id}
                                     href="/lowongan/buat"
-                                    className="group flex min-h-[230px] flex-col items-center justify-center gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-6 text-center transition-all hover:border-[#C4B5FD] hover:shadow-[0_12px_28px_-16px_rgba(124,58,237,0.28)]"
+                                    className="group flex min-h-[230px] flex-col items-center justify-center gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-6 text-center transition-all hover:border-[#91C3D8] hover:shadow-[0_12px_28px_-16px_rgba(16,91,128,0.28)]"
                                 >
-                                    <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F5F3FF] text-[#7C3AED] transition-transform duration-200 group-hover:scale-105">
+                                    <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E3F2FA] text-[#105B80] transition-transform duration-200 group-hover:scale-105">
                                         <span className="material-symbols-outlined text-[32px]" aria-hidden="true">
                                             {KATEGORI_ICONS[idx % KATEGORI_ICONS.length]}
                                         </span>
                                     </span>
-                                    <span className="text-base font-semibold text-[#0F1115] group-hover:text-[#6D28D9]">{kategori.nama}</span>
+                                    <span className="text-ws-ink group-hover:text-ws-action text-base font-semibold">{kategori.nama}</span>
                                 </Link>
                             ))}
                         </div>
@@ -400,18 +400,18 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
 
                     {/* Row 5: Panduan & sumber daya (Upwork Help and resources) */}
                     <section className="space-y-4">
-                        <h2 className="text-xl font-semibold tracking-tight text-[#0F1115]">Panduan &amp; sumber daya</h2>
+                        <h2 className="text-xl font-semibold tracking-tight text-[#142F40]">Panduan &amp; sumber daya</h2>
 
                         <div className="flex flex-col justify-between gap-6 rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:flex-row sm:items-center sm:p-8">
                             <div>
-                                <p className="text-xs font-semibold text-[#6D28D9]">Mulai bekerja sama</p>
-                                <h3 className="mt-1.5 text-lg font-bold text-[#0F1115]">
+                                <p className="text-xs font-semibold text-[#0A496B]">Mulai bekerja sama</p>
+                                <h3 className="mt-1.5 text-lg font-bold text-[#142F40]">
                                     Terhubung dengan talenta yang tepat dan pantau setiap milestone proyek
                                 </h3>
                                 <div className="mt-4">
                                     <Link
                                         href="/proyek"
-                                        className="inline-flex items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#6D28D9] transition-colors hover:border-[#C4B5FD] hover:bg-[#F5F3FF]"
+                                        className="inline-flex items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0A496B] transition-colors hover:border-[#91C3D8] hover:bg-[#E3F2FA]"
                                     >
                                         Buka Daftar Proyek
                                     </Link>
@@ -419,7 +419,7 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                             </div>
 
                             <span
-                                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#F5F3FF] text-[#7C3AED]"
+                                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#E3F2FA] text-[#105B80]"
                                 aria-hidden="true"
                             >
                                 <span className="material-symbols-outlined text-[34px]">rocket_launch</span>
@@ -429,16 +429,16 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                             <Link
                                 href="/lowongan/buat"
-                                className="group flex items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#C4B5FD]"
+                                className="group flex items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#91C3D8]"
                             >
                                 <div>
                                     <p className="text-xs font-medium text-[#5A6270]">Pasang Lowongan</p>
-                                    <p className="mt-1 text-sm font-bold text-[#0F1115] group-hover:text-[#6D28D9]">
+                                    <p className="text-ws-ink group-hover:text-ws-action mt-1 text-sm font-bold">
                                         Buat lowongan baru untuk proyek atau karier
                                     </p>
                                 </div>
                                 <span
-                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F5F3FF] text-[#7C3AED]"
+                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E3F2FA] text-[#105B80]"
                                     aria-hidden="true"
                                 >
                                     <span className="material-symbols-outlined text-[22px]">work_outline</span>
@@ -447,16 +447,16 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
 
                             <Link
                                 href={route('lamaran.pelamar.lowongan')}
-                                className="group flex items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#C4B5FD]"
+                                className="group flex items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#91C3D8]"
                             >
                                 <div>
                                     <p className="text-xs font-medium text-[#5A6270]">Seleksi Pelamar</p>
-                                    <p className="mt-1 text-sm font-bold text-[#0F1115] group-hover:text-[#6D28D9]">
+                                    <p className="text-ws-ink group-hover:text-ws-action mt-1 text-sm font-bold">
                                         Tinjau portofolio dan pilih talenta terbaik
                                     </p>
                                 </div>
                                 <span
-                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F5F3FF] text-[#7C3AED]"
+                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E3F2FA] text-[#105B80]"
                                     aria-hidden="true"
                                 >
                                     <span className="material-symbols-outlined text-[22px]">fact_check</span>
@@ -465,16 +465,16 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
 
                             <Link
                                 href="/ulasan"
-                                className="group flex items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#C4B5FD]"
+                                className="group flex items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#91C3D8]"
                             >
                                 <div>
                                     <p className="text-xs font-medium text-[#5A6270]">Reputasi &amp; Ulasan</p>
-                                    <p className="mt-1 text-sm font-bold text-[#0F1115] group-hover:text-[#6D28D9]">
+                                    <p className="text-ws-ink group-hover:text-ws-action mt-1 text-sm font-bold">
                                         Berikan ulasan untuk proyek yang telah selesai
                                     </p>
                                 </div>
                                 <span
-                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F5F3FF] text-[#7C3AED]"
+                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E3F2FA] text-[#105B80]"
                                     aria-hidden="true"
                                 >
                                     <span className="material-symbols-outlined text-[22px]">star</span>

@@ -1,4 +1,6 @@
 import InputError from '@/components/input-error';
+import KonfirmasiDialog from '@/components/konfirmasi-dialog';
+import { formatTanggal } from '@/components/modul2/format';
 import {
     badge,
     dialog,
@@ -11,8 +13,8 @@ import {
     paginasiTautan,
     pilihan,
     teksSekunder,
-    tombolBahaya,
     tombolGaris,
+    tombolHapus,
     tombolUtama,
     warnaBadge,
 } from '@/components/modul6/theme';
@@ -78,6 +80,8 @@ const kelasInput = `w-full border px-3 py-2 text-sm outline-none focus-visible:r
 export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
     const [dialogTerbuka, setDialogTerbuka] = useState(false);
     const [sedangDiedit, setSedangDiedit] = useState<Pengumuman | null>(null);
+    const [akanDihapus, setAkanDihapus] = useState<Pengumuman | null>(null);
+    const [menghapus, setMenghapus] = useState(false);
     const form = useForm<FormPengumuman>(kosong);
 
     const bukaTambah = () => {
@@ -132,9 +136,16 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
         router.patch(route('admin.pengumuman.status', p.id), {}, { preserveScroll: true });
     };
 
-    const hapus = (p: Pengumuman) => {
-        if (!confirm(`Hapus pengumuman "${p.judul}"? Banner juga akan ikut terhapus.`)) return;
-        router.delete(route('admin.pengumuman.destroy', p.id), { preserveScroll: true });
+    const hapus = () => {
+        if (!akanDihapus) return;
+        router.delete(route('admin.pengumuman.destroy', akanDihapus.id), {
+            preserveScroll: true,
+            onStart: () => setMenghapus(true),
+            onFinish: () => {
+                setMenghapus(false);
+                setAkanDihapus(null);
+            },
+        });
     };
 
     return (
@@ -183,7 +194,7 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
                                     </div>
                                     <p className={`line-clamp-2 text-sm ${teksSekunder}`}>{p.isi}</p>
                                     <p className={`text-xs ${teksSekunder}`}>
-                                        Periode tayang: {p.tanggal_mulai} s.d. {p.tanggal_selesai}
+                                        Periode tayang: {formatTanggal(p.tanggal_mulai)} s.d. {formatTanggal(p.tanggal_selesai)}
                                     </p>
                                 </div>
                                 <div className="flex flex-wrap items-start gap-2">
@@ -193,7 +204,7 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
                                     <Button variant="outline" size="sm" className={tombolGaris} onClick={() => ubahStatus(p)}>
                                         <Power className="size-4" /> {p.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}
                                     </Button>
-                                    <Button variant="destructive" size="sm" className={tombolBahaya} onClick={() => hapus(p)}>
+                                    <Button variant="outline" size="sm" className={tombolHapus} onClick={() => setAkanDihapus(p)}>
                                         <Trash2 className="size-4" /> Hapus
                                     </Button>
                                 </div>
@@ -323,6 +334,16 @@ export default function KelolaPengumuman({ pengumuman, opsiTarget }: Props) {
                     </form>
                 </DialogContent>
             </Dialog>
+
+            <KonfirmasiDialog
+                open={akanDihapus !== null}
+                judul={`Hapus pengumuman "${akanDihapus?.judul ?? ''}"?`}
+                deskripsi="Pengumuman berhenti tayang dan bannernya ikut terhapus."
+                labelAksi="Ya, hapus"
+                memproses={menghapus}
+                onKonfirmasi={hapus}
+                onTutup={() => setAkanDihapus(null)}
+            />
         </AppLayout>
     );
 }
