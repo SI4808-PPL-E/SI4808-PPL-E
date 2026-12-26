@@ -26,7 +26,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
 type Laporan = {
@@ -114,7 +114,7 @@ function Baris({ label, nilai }: { label: string; nilai: ReactNode }) {
     return (
         <div className="flex items-center justify-between gap-4 py-2.5">
             <dt className={`text-sm ${teksSekunder}`}>{label}</dt>
-            <dd className="text-right text-sm tabular-nums">{nilai}</dd>
+            <dd className="text-right text-sm [overflow-wrap:break-word] tabular-nums">{nilai}</dd>
         </div>
     );
 }
@@ -191,11 +191,8 @@ export default function TinjauKendala({ laporan, tinjauan, pratinjauBagiDana, ti
             <Head title={`Tinjau Kendala LK-${laporan.id}`} />
 
             <div className={latarAdmin}>
-                <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+                <div className="flex w-full flex-col gap-6">
                     <div className="flex flex-col gap-1">
-                        <Link href={route('admin.kendala.index')} className={`text-sm ${kelasTautan}`}>
-                            ← Kembali ke antrean
-                        </Link>
                         <div className="flex flex-wrap items-center gap-3">
                             <h1 className="text-2xl font-bold tracking-tight">Laporan LK-{laporan.id}</h1>
                             <StatusLaporanBadge status={laporan.status} keputusan={laporan.keputusan} />
@@ -246,8 +243,8 @@ export default function TinjauKendala({ laporan, tinjauan, pratinjauBagiDana, ti
                     <section className={`${kartu} p-5 sm:p-6`}>
                         <h2 className="text-base font-semibold">Bukti kerja & timeline pengerjaan</h2>
                         <p className={`mt-1 text-xs ${teksSekunder}`}>
-                            Read-only, terbatas pada proyek kasus ini. Data ditampilkan sesuai kondisi saat ini; data yang sudah dihapus tidak
-                            dipulihkan.
+                            Hanya untuk dibaca, terbatas pada proyek kasus ini. Data ditampilkan sesuai kondisi saat ini; data yang sudah dihapus
+                            tidak dipulihkan.
                         </p>
 
                         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -320,7 +317,7 @@ export default function TinjauKendala({ laporan, tinjauan, pratinjauBagiDana, ti
 
                     <section className={`${kartu} p-5 sm:p-6`}>
                         <h2 className="text-base font-semibold">Diskusi proyek</h2>
-                        <p className={`mt-1 text-xs ${teksSekunder}`}>Read-only. Admin tidak dapat mengirim pesan di diskusi proyek.</p>
+                        <p className={`mt-1 text-xs ${teksSekunder}`}>Hanya untuk dibaca. Admin tidak dapat mengirim pesan di diskusi proyek.</p>
 
                         {tinjauan.diskusi.length === 0 ? (
                             <div className={`mt-4 ${kartuKosong}`}>Belum ada pesan diskusi pada proyek ini.</div>
@@ -352,7 +349,7 @@ export default function TinjauKendala({ laporan, tinjauan, pratinjauBagiDana, ti
                             <ol className={`relative border-l pl-5 ${garis}`}>
                                 {timeline.map((p) => (
                                     <li key={p.id} className="mb-5 last:mb-0">
-                                        <span className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full bg-[#0284C7] ring-4 ring-[#E0F2FE] dark:bg-[#38BDF8] dark:ring-sky-950" />
+                                        <span className="bg-ws-action ring-ws-tint absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full ring-4" />
                                         <div className="text-sm font-medium">
                                             {p.peristiwa}
                                             {p.keputusan ? `: ${p.keputusan}` : ''}
@@ -401,10 +398,8 @@ export default function TinjauKendala({ laporan, tinjauan, pratinjauBagiDana, ti
                                             <label
                                                 key={k}
                                                 className={`flex flex-col gap-1 rounded-xl border p-4 text-sm transition-colors ${
-                                                    nonaktif
-                                                        ? 'cursor-not-allowed border-dashed bg-[#F5FAFD] dark:bg-[#080E1E]/60'
-                                                        : 'cursor-pointer hover:bg-[#F0F8FF] dark:hover:bg-sky-950/30'
-                                                } ${form.data.keputusan === k ? 'border-[#0284C7] ring-2 ring-[#0284C7]/30 dark:border-[#38BDF8]' : 'border-[#CBDCEB] dark:border-slate-700/80'}`}
+                                                    nonaktif ? 'bg-ws-tint cursor-not-allowed border-dashed' : 'hover:bg-ws-tint cursor-pointer'
+                                                } ${form.data.keputusan === k ? 'border-ws-action bg-ws-tint ring-ws-action/30 ring-2' : 'border-ws-edge'}`}
                                             >
                                                 <span className="flex items-center gap-2 font-medium">
                                                     <input

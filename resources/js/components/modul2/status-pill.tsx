@@ -3,11 +3,11 @@ import { cn } from '@/lib/utils';
 export type StatusTone = 'pending' | 'approved' | 'rejected' | 'cancelled' | 'info';
 
 const toneClass: Record<StatusTone, string> = {
-    pending: 'bg-amber-100 text-amber-900 ring-amber-200',
-    approved: 'bg-emerald-100 text-emerald-900 ring-emerald-200',
-    rejected: 'bg-red-100 text-red-900 ring-red-200',
-    cancelled: 'bg-jm-panel-strong text-jm-ink-soft ring-jm-line',
-    info: 'bg-jm-mint text-jm-mint-ink ring-jm-mint',
+    pending: 'bg-amber-100 text-amber-900 ring-amber-800/20',
+    approved: 'bg-emerald-100 text-emerald-900 ring-emerald-800/20',
+    rejected: 'bg-red-100 text-red-900 ring-red-800/20',
+    cancelled: 'bg-ws-tint text-ws-soft ring-ws-edge',
+    info: 'bg-ws-tint text-ws-action ring-ws-tint',
 };
 
 const statusToneMap: Record<string, StatusTone> = {

@@ -23,10 +23,10 @@ interface Props {
     bolehMeninjau: boolean;
 }
 
-const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6D28D9]';
-const field = `w-full min-w-0 rounded-xl border border-[#D4D4D8] bg-white p-3 text-sm text-[#0F1115] ${focus}`;
-const action = `min-h-11 w-fit max-w-full cursor-pointer rounded-full bg-[#7C3AED] px-4 text-sm font-semibold text-white hover:bg-[#6D28D9] ${focus} disabled:cursor-not-allowed disabled:opacity-60`;
-const link = `inline-flex min-h-11 w-fit max-w-full items-center break-words rounded-sm text-sm font-semibold text-[#6D28D9] underline underline-offset-4 ${focus}`;
+const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ws-action';
+const field = `w-full min-w-0 rounded-xl border border-ws-edge bg-ws-paper p-3 text-sm text-ws-ink ${focus}`;
+const action = `min-h-11 w-fit max-w-full cursor-pointer rounded-full bg-ws-brand px-4 text-sm font-semibold text-white hover:bg-ws-brand-deep ${focus} disabled:cursor-not-allowed disabled:opacity-60`;
+const link = `inline-flex min-h-11 w-fit max-w-full items-center break-words rounded-sm text-sm font-semibold text-ws-action underline underline-offset-4 ${focus}`;
 
 const waktuKirim = new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'medium',
@@ -69,20 +69,20 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, kriteria, pan
                 <button
                     type="button"
                     aria-label={`Bukti kerja untuk ${judul} (${bukti.length})`}
-                    className={`flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 rounded-xl border border-[#D4D4D8] px-3 py-2 text-left text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] ${focus}`}
+                    className={`border-ws-edge text-ws-ink hover:bg-ws-tint flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 rounded-xl border px-3 py-2 text-left text-sm font-semibold ${focus}`}
                 >
                     <span>{bolehMeninjau && terbaru ? 'Tinjau bukti kerja' : 'Bukti kerja'}</span>
-                    <span className="text-xs font-medium text-[#52525B]">{statusTerbaru}</span>
+                    <span className="text-ws-soft text-xs font-medium">{statusTerbaru}</span>
                 </button>
             </DialogTrigger>
 
-            <DialogContent className="max-h-[calc(100dvh-2rem)] min-w-0 overflow-y-auto bg-white text-[#0F1115] sm:max-w-xl">
+            <DialogContent className="bg-ws-paper text-ws-ink max-h-[calc(100dvh-2rem)] min-w-0 overflow-y-auto sm:max-w-xl">
                 <DialogHeader className="min-w-0 pr-5">
                     <DialogTitle>{bolehMeninjau && terbaru ? 'Tinjau hasil milestone' : 'Bukti kerja'}</DialogTitle>
-                    <DialogDescription className="wrap-anywhere text-[#52525B]">Hasil yang dijanjikan: {judul}</DialogDescription>
+                    <DialogDescription className="wrap-anywhere text-ws-soft">Hasil yang dijanjikan: {judul}</DialogDescription>
                 </DialogHeader>
 
-                <dl className="grid min-w-0 gap-2 rounded-xl bg-[#F6F6F9] px-4 py-3 text-sm">
+                <dl className="bg-ws-tint grid min-w-0 gap-2 rounded-xl px-4 py-3 text-sm">
                     <div>
                         <dt className="font-semibold">Kriteria penerimaan</dt>
                         <dd className="wrap-anywhere whitespace-pre-wrap">
@@ -101,18 +101,18 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, kriteria, pan
                 </p>
 
                 {bukti.length === 0 ? (
-                    <p className="rounded-xl bg-[#F6F6F9] px-4 py-3 text-sm text-[#52525B]">Belum ada bukti yang dikirim untuk milestone ini.</p>
+                    <p className="bg-ws-tint text-ws-soft rounded-xl px-4 py-3 text-sm">Belum ada bukti yang dikirim untuk milestone ini.</p>
                 ) : (
                     <ol aria-label="Riwayat bukti kerja" className="grid min-w-0 gap-3">
                         {bukti.map((item, index) => (
-                            <li key={item.id} className="grid min-w-0 gap-2 rounded-xl border border-[#E4E4E7] p-4">
+                            <li key={item.id} className="border-ws-edge grid min-w-0 gap-2 rounded-xl border p-4">
                                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                                     <h3 className="text-sm font-bold">
                                         Kiriman {bukti.length - index}
                                         {index === 0 && ' (terbaru)'}
                                     </h3>
                                     {item.dikirim_pada && (
-                                        <time dateTime={item.dikirim_pada} className="text-xs text-[#52525B]">
+                                        <time dateTime={item.dikirim_pada} className="text-ws-soft text-xs">
                                             {waktuKirim.format(new Date(item.dikirim_pada))} WIB
                                         </time>
                                     )}
@@ -131,13 +131,13 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, kriteria, pan
                                     )}
                                 </div>
                                 {item.umpan_balik_klien && (
-                                    <div className="rounded-lg bg-[#FEF3C7] px-3 py-2 text-sm text-[#7C4A03]">
+                                    <div className="bg-ws-warn-soft text-ws-warn rounded-lg px-3 py-2 text-sm">
                                         <p className="font-bold">Perbaikan yang diminta</p>
                                         <p className="wrap-anywhere mt-1 whitespace-pre-wrap">{item.umpan_balik_klien}</p>
                                     </div>
                                 )}
                                 {item.diterima_klien_pada && (
-                                    <p className="rounded-lg bg-[#ECFDF5] px-3 py-2 text-sm text-[#166534]">
+                                    <p className="text-ws-ok bg-ws-ok-soft rounded-lg px-3 py-2 text-sm">
                                         Diterima Klien pada{' '}
                                         <time dateTime={item.diterima_klien_pada}>{waktuKirim.format(new Date(item.diterima_klien_pada))} WIB</time>
                                     </p>
@@ -151,9 +151,9 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, kriteria, pan
                 )}
 
                 {bolehKirim && (
-                    <form onSubmit={kirim} className="grid min-w-0 gap-3 border-t border-[#E4E4E7] pt-4">
+                    <form onSubmit={kirim} className="border-ws-edge grid min-w-0 gap-3 border-t pt-4">
                         <h3 className="text-sm font-bold">{bukti.length ? 'Kirim bukti baru' : 'Kirim bukti pertama'}</h3>
-                        <p id={`${id}-petunjuk`} className="text-sm text-[#52525B]">
+                        <p id={`${id}-petunjuk`} className="text-ws-soft text-sm">
                             Unggah berkas PDF, JPG, atau PNG maksimal 5 MB, atau masukkan tautan. Bukti yang sudah dikirim tidak bisa dihapus.
                         </p>
                         <div className="grid min-w-0 gap-2">
@@ -168,7 +168,7 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, kriteria, pan
                                 onChange={(event) => upload.setData('berkas', event.target.files?.[0] ?? null)}
                                 aria-invalid={Boolean(upload.errors.berkas)}
                                 aria-describedby={`${id}-petunjuk${upload.errors.berkas ? ` ${id}-berkas-error` : ''}`}
-                                className={`${field} file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#F3EEFF] file:px-2 file:py-1 file:font-semibold file:text-[#6D28D9]`}
+                                className={`${field} file:bg-ws-tint file:text-ws-action file:mr-2 file:cursor-pointer file:rounded-md file:border-0 file:px-2 file:py-1 file:font-semibold`}
                             />
                             <FormError id={`${id}-berkas-error`} message={upload.errors.berkas} />
                         </div>
@@ -208,7 +208,7 @@ export default function BuktiKerja({ proyekId, milestoneId, judul, kriteria, pan
                         <button type="submit" disabled={upload.processing} className={action}>
                             {upload.processing ? 'Mengirim bukti...' : 'Kirim bukti kerja'}
                         </button>
-                        <p role="status" className="text-sm font-semibold text-[#166534]">
+                        <p role="status" className="text-ws-ok text-sm font-semibold">
                             {status}
                         </p>
                     </form>
@@ -233,7 +233,7 @@ function FormTinjauan({ endpoint, adaKriteria }: { endpoint: string; adaKriteria
     const galatRevisi = revisi.errors.umpan_balik_klien || revisi.errors.proyek;
 
     return (
-        <div className="mt-2 grid min-w-0 gap-4 border-t border-[#E4E4E7] pt-4">
+        <div className="border-ws-edge mt-2 grid min-w-0 gap-4 border-t pt-4">
             <form
                 className="grid gap-2"
                 onSubmit={(event) => {
@@ -241,7 +241,7 @@ function FormTinjauan({ endpoint, adaKriteria }: { endpoint: string; adaKriteria
                     if (!memproses) terima.post(`${endpoint}/terima`, { preserveScroll: true });
                 }}
             >
-                <p id={`${id}-dana`} className="text-sm text-[#52525B]">
+                <p id={`${id}-dana`} className="text-ws-soft text-sm">
                     Menerima kiriman ini tidak menyelesaikan proyek atau melepas dana.
                 </p>
                 <label className="flex min-h-11 items-start gap-2 py-2 text-sm">
@@ -288,7 +288,7 @@ function FormTinjauan({ endpoint, adaKriteria }: { endpoint: string; adaKriteria
                 <button
                     type="submit"
                     disabled={memproses}
-                    className={`min-h-11 w-fit cursor-pointer rounded-full border border-[#D4D4D8] px-4 text-sm font-semibold hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-60 ${focus}`}
+                    className={`border-ws-edge hover:bg-ws-tint min-h-11 w-fit cursor-pointer rounded-full border px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${focus}`}
                 >
                     {revisi.processing ? 'Menyimpan umpan balik...' : 'Minta perbaikan'}
                 </button>
@@ -299,7 +299,7 @@ function FormTinjauan({ endpoint, adaKriteria }: { endpoint: string; adaKriteria
 
 function FormError({ id, message }: { id?: string; message?: string }) {
     return message ? (
-        <p id={id} role="alert" className="text-sm text-[#93000A]">
+        <p id={id} role="alert" className="text-ws-danger text-sm">
             {message}
         </p>
     ) : null;

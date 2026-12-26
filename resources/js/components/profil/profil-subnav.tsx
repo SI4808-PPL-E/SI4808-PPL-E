@@ -7,7 +7,6 @@ interface ProfilSubnavProps {
 }
 
 export default function ProfilSubnav({ active, userId, isTerverifikasi }: ProfilSubnavProps) {
-
     const tabs: Array<{ key: 'edit' | 'pendidikan-pengalaman' | 'portofolio'; label: string; href: string }> = [
         { key: 'edit', label: 'Ringkasan & Bio', href: '/profil/freelancer/edit' },
         { key: 'pendidikan-pengalaman', label: 'Pendidikan & Pengalaman', href: '/profil/freelancer/pendidikan-pengalaman' },
@@ -24,7 +23,9 @@ export default function ProfilSubnav({ active, userId, isTerverifikasi }: Profil
                             key={tab.key}
                             href={tab.href}
                             className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)] ${
-                                isActive ? 'bg-[var(--fp-brand)] text-white' : 'text-[var(--fp-muted)] hover:bg-[var(--fp-panel)] hover:text-[var(--fp-text)]'
+                                isActive
+                                    ? 'bg-[var(--fp-brand)] text-white'
+                                    : 'text-[var(--fp-muted)] hover:bg-[var(--fp-panel)] hover:text-[var(--fp-text)]'
                             }`}
                         >
                             {tab.label}
@@ -37,7 +38,7 @@ export default function ProfilSubnav({ active, userId, isTerverifikasi }: Profil
                 <Link
                     href="/verifikasi"
                     className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)] ${
-                        isTerverifikasi ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[var(--fp-tint)] text-[var(--fp-link)] hover:bg-[var(--fp-tint)]'
+                        isTerverifikasi ? 'bg-ws-ok-soft text-ws-ok' : 'bg-[var(--fp-tint)] text-[var(--fp-link)] hover:bg-[var(--fp-tint)]'
                     }`}
                 >
                     <span className="material-symbols-outlined text-[15px]">{isTerverifikasi ? 'verified' : 'verified_user'}</span>

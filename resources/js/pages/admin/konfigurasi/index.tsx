@@ -1,5 +1,7 @@
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
+import KonfirmasiDialog from '@/components/konfirmasi-dialog';
+import { StatusPill, toneUntukStatus } from '@/components/modul2/status-pill';
+import { pilNonaktif } from '@/components/modul6/theme';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -85,6 +87,14 @@ type FormKeahlian = {
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Konfigurasi Platform', href: '/admin/konfigurasi' }];
 
+const bagian = [
+    ['tingkat', 'Tingkat dan kuota'],
+    ['parameter', 'Parameter'],
+    ['dokumen', 'Jenis dokumen'],
+    ['kategori', 'Kategori'],
+    ['skill', 'Skill tags'],
+];
+
 const jenisDokumenKosong: FormJenisDokumen = {
     nama: '',
     jalur: 'akademik',
@@ -103,8 +113,7 @@ const keahlianKosong: FormKeahlian = {
     aktif: true,
 };
 
-const kelasInput =
-    'border-input bg-transparent placeholder:text-muted-foreground focus-visible:ring-ring/50 w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]';
+const kelasInput = 'border-ws-edge bg-ws-tint text-ws-ink min-h-11 w-full rounded-xl border px-3 py-2 text-sm';
 
 function labelKunci(kunci: string): string {
     return kunci
@@ -122,10 +131,10 @@ function EditorPengaturan({ item }: { item: Pengaturan }) {
     };
 
     return (
-        <form onSubmit={simpan} className="grid gap-3 rounded-lg border p-4 md:grid-cols-[minmax(0,1fr)_12rem_auto] md:items-end">
+        <form onSubmit={simpan} className="grid gap-3 px-5 py-5 sm:px-6 md:grid-cols-[minmax(0,1fr)_11rem_auto] md:items-center">
             <div className="grid gap-1">
                 <Label htmlFor={`pengaturan-${item.kunci}`}>{labelKunci(item.kunci)}</Label>
-                <p className="text-muted-foreground text-xs">{item.deskripsi}</p>
+                <p className="text-ws-soft text-xs">{item.deskripsi}</p>
             </div>
             <div className="grid gap-1">
                 <Input
@@ -176,10 +185,10 @@ function EditorTingkatPengalaman({ tingkat }: { tingkat: TingkatPengalaman }) {
         : null;
 
     return (
-        <form onSubmit={simpan} className="grid gap-4 rounded-lg border p-4">
+        <form onSubmit={simpan} className="border-ws-edge bg-ws-paper grid gap-5 rounded-2xl border p-5">
             <header>
                 <h3 className="font-semibold">{tingkat.nama}</h3>
-                <p className="text-muted-foreground text-sm">
+                <p className="text-ws-soft text-sm">
                     Kuota aktif: {tingkat.kuota_lamaran_harian} lamaran per hari.
                     {waktuEfektif && ` Kuota terjadwal ${tingkat.kuota_berikutnya} mulai ${waktuEfektif} WIB.`}
                 </p>
@@ -224,9 +233,7 @@ function EditorTingkatPengalaman({ tingkat }: { tingkat: TingkatPengalaman }) {
                 </div>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-muted-foreground text-sm">
-                    Rentang berlaku setelah disimpan. Perubahan kuota mulai pukul 00.00 WIB hari berikutnya.
-                </p>
+                <p className="text-ws-soft text-sm">Rentang berlaku setelah disimpan. Perubahan kuota mulai pukul 00.00 WIB hari berikutnya.</p>
                 <Button type="submit" className="min-h-11" disabled={form.processing}>
                     {form.processing ? 'Menyimpan...' : 'Simpan tingkat'}
                 </Button>
@@ -244,6 +251,8 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
     const [kategoriTerpilih, setKategoriTerpilih] = useState<KategoriKeahlian | null>(null);
     const [dialogKeahlian, setDialogKeahlian] = useState(false);
     const [keahlianTerpilih, setKeahlianTerpilih] = useState<Keahlian | null>(null);
+    const [akanDihapus, setAkanDihapus] = useState<{ jenis: string; nama: string; url: string } | null>(null);
+    const [menghapus, setMenghapus] = useState(false);
     const formJenis = useForm<FormJenisDokumen>(jenisDokumenKosong);
     const formKategori = useForm<FormKategoriKeahlian>(kategoriKosong);
     const formKeahlian = useForm<FormKeahlian>(keahlianKosong);
@@ -349,49 +358,51 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
         router.put(route('admin.konfigurasi.keahlian.update', item.id), { nama: item.nama, aktif: !item.aktif }, { preserveScroll: true });
     };
 
-    const hapusJenis = (jenis: JenisDokumen) => {
-        if (window.confirm(`Hapus jenis dokumen "${jenis.nama}"?`)) {
-            router.delete(route('admin.konfigurasi.jenis-dokumen.destroy', jenis.id), { preserveScroll: true });
-        }
-    };
-
-    const hapusKategori = (kategori: KategoriKeahlian) => {
-        if (window.confirm(`Hapus kategori "${kategori.nama}"?`)) {
-            router.delete(route('admin.konfigurasi.kategori-keahlian.destroy', kategori.id), { preserveScroll: true });
-        }
-    };
-
-    const hapusKeahlian = (item: Keahlian) => {
-        if (window.confirm(`Hapus keahlian "${item.nama}"?`)) {
-            router.delete(route('admin.konfigurasi.keahlian.destroy', item.id), { preserveScroll: true });
-        }
+    const hapus = () => {
+        if (!akanDihapus) return;
+        router.delete(akanDihapus.url, {
+            preserveScroll: true,
+            onStart: () => setMenghapus(true),
+            onFinish: () => {
+                setMenghapus(false);
+                setAkanDihapus(null);
+            },
+        });
     };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Konfigurasi Platform" />
 
-            <div className="flex flex-col gap-8 p-4">
+            <div className="flex flex-col gap-10">
                 <header className="flex items-start gap-3">
-                    <SlidersHorizontal className="text-primary mt-1 size-6" />
+                    <SlidersHorizontal className="text-ws-action mt-1 size-6 shrink-0" aria-hidden="true" />
                     <div>
-                        <h1 className="text-xl font-semibold">Konfigurasi Platform</h1>
-                        <p className="text-muted-foreground text-sm">Kelola parameter bisnis dan master data yang digunakan JobMate.</p>
+                        <h1 className="text-2xl font-bold tracking-tight">Konfigurasi Platform</h1>
+                        <p className="text-ws-soft text-sm">Kelola parameter bisnis dan master data yang digunakan JobMate.</p>
                     </div>
                 </header>
 
                 {Object.keys(errors).length > 0 && (
-                    <div role="alert" className="border-destructive/50 bg-destructive/5 text-destructive rounded-lg border p-3 text-sm">
+                    <div role="alert" className="border-ws-danger/30 bg-ws-danger-soft text-ws-danger rounded-xl border px-4 py-3 text-sm">
                         {Object.entries(errors).map(([field, message]) => (
                             <p key={field}>{message}</p>
                         ))}
                     </div>
                 )}
 
-                <section className="grid gap-4">
+                <nav aria-label="Bagian konfigurasi" className="flex flex-wrap gap-2">
+                    {bagian.map(([id, label]) => (
+                        <a key={id} href={`#${id}`} className={pilNonaktif}>
+                            {label}
+                        </a>
+                    ))}
+                </nav>
+
+                <section id="tingkat" className="grid scroll-mt-24 gap-4">
                     <div>
                         <h2 className="text-lg font-semibold">Tingkat pengalaman dan kuota</h2>
-                        <p className="text-muted-foreground text-sm">
+                        <p className="text-ws-soft text-sm">
                             Rentang bulan diperbarui langsung. Kuota mengikuti konfigurasi yang berlaku dan perubahan baru dijadwalkan untuk tengah
                             malam WIB berikutnya. Jika ada jadwal tertunda, menyimpan kuota aktif akan membatalkannya.
                         </p>
@@ -399,25 +410,29 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                     {tingkatPengalaman.length > 0 ? (
                         tingkatPengalaman.map((tingkat) => <EditorTingkatPengalaman key={tingkat.id} tingkat={tingkat} />)
                     ) : (
-                        <p className="text-muted-foreground rounded-lg border p-6 text-center">Belum ada tingkat pengalaman.</p>
+                        <p className="border-ws-edge bg-ws-paper text-ws-soft rounded-2xl border border-dashed p-8 text-center text-sm">
+                            Belum ada tingkat pengalaman.
+                        </p>
                     )}
                 </section>
 
-                <section className="grid gap-4">
+                <section id="parameter" className="grid scroll-mt-24 gap-4">
                     <div>
                         <h2 className="text-lg font-semibold">Parameter non-tingkat</h2>
-                        <p className="text-muted-foreground text-sm">Persentase dan batas waktu disimpan sebagai konfigurasi terpusat.</p>
+                        <p className="text-ws-soft text-sm">Persentase dan batas waktu disimpan sebagai konfigurasi terpusat.</p>
                     </div>
-                    {pengaturan.map((item) => (
-                        <EditorPengaturan key={item.kunci} item={item} />
-                    ))}
+                    <div className="border-ws-edge bg-ws-paper divide-ws-edge divide-y rounded-2xl border">
+                        {pengaturan.map((item) => (
+                            <EditorPengaturan key={item.kunci} item={item} />
+                        ))}
+                    </div>
                 </section>
 
-                <section className="grid gap-4">
+                <section id="dokumen" className="grid scroll-mt-24 gap-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-semibold">Jenis dokumen verifikasi</h2>
-                            <p className="text-muted-foreground text-sm">
+                            <p className="text-ws-soft text-sm">
                                 Dokumen terpakai hanya dapat dinonaktifkan. Jalur wajib selalu harus memiliki persyaratan aktif.
                             </p>
                         </div>
@@ -426,9 +441,9 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                         </Button>
                     </div>
 
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="border-ws-edge bg-ws-paper overflow-x-auto rounded-2xl border">
                         <table className="w-full min-w-[760px] text-left text-sm">
-                            <thead className="bg-muted/50">
+                            <thead className="bg-ws-tint text-ws-soft">
                                 <tr>
                                     <th className="p-3">Nama</th>
                                     <th className="p-3">Jalur</th>
@@ -444,13 +459,15 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                                         <td className="p-3">
                                             <div className="font-medium">{jenis.nama}</div>
                                             {jenis.kelompok_alternatif && (
-                                                <div className="text-muted-foreground text-xs">Kelompok: {jenis.kelompok_alternatif}</div>
+                                                <div className="text-ws-soft text-xs">Kelompok: {jenis.kelompok_alternatif}</div>
                                             )}
                                         </td>
                                         <td className="p-3">{jenis.jalur}</td>
                                         <td className="p-3">{jenis.wajib ? 'Wajib' : jenis.kelompok_alternatif ? 'Alternatif' : 'Opsional'}</td>
                                         <td className="p-3">
-                                            <Badge variant={jenis.aktif ? 'default' : 'secondary'}>{jenis.aktif ? 'Aktif' : 'Nonaktif'}</Badge>
+                                            <StatusPill tone={toneUntukStatus(jenis.aktif ? 'Aktif' : 'Nonaktif')}>
+                                                {jenis.aktif ? 'Aktif' : 'Nonaktif'}
+                                            </StatusPill>
                                         </td>
                                         <td className="p-3">{jenis.terpakai ? 'Sudah dipakai' : 'Belum dipakai'}</td>
                                         <td className="p-3">
@@ -462,7 +479,18 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                                                     {jenis.aktif ? 'Nonaktifkan' : 'Aktifkan'}
                                                 </Button>
                                                 {!jenis.terpakai && (
-                                                    <Button size="sm" variant="destructive" onClick={() => hapusJenis(jenis)}>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="text-ws-danger"
+                                                        onClick={() =>
+                                                            setAkanDihapus({
+                                                                jenis: 'jenis dokumen',
+                                                                nama: jenis.nama,
+                                                                url: route('admin.konfigurasi.jenis-dokumen.destroy', jenis.id),
+                                                            })
+                                                        }
+                                                    >
                                                         <Trash2 className="size-4" /> Hapus
                                                     </Button>
                                                 )}
@@ -472,7 +500,7 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                                 ))}
                                 {jenisDokumen.length === 0 && (
                                     <tr>
-                                        <td colSpan={6} className="text-muted-foreground p-6 text-center">
+                                        <td colSpan={6} className="text-ws-soft p-6 text-center">
                                             Belum ada jenis dokumen.
                                         </td>
                                     </tr>
@@ -482,20 +510,20 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                     </div>
                 </section>
 
-                <section className="grid gap-4">
+                <section id="kategori" className="grid scroll-mt-24 gap-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-semibold">Kategori keahlian</h2>
-                            <p className="text-muted-foreground text-sm">Kategori yang sudah dipakai lowongan hanya dapat dinonaktifkan.</p>
+                            <p className="text-ws-soft text-sm">Kategori yang sudah dipakai lowongan hanya dapat dinonaktifkan.</p>
                         </div>
                         <Button onClick={() => bukaKategori()}>
                             <Plus className="mr-1 size-4" /> Tambah kategori
                         </Button>
                     </div>
 
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="border-ws-edge bg-ws-paper overflow-x-auto rounded-2xl border">
                         <table className="w-full min-w-[600px] text-left text-sm">
-                            <thead className="bg-muted/50">
+                            <thead className="bg-ws-tint text-ws-soft">
                                 <tr>
                                     <th className="p-3">Nama</th>
                                     <th className="p-3">Status</th>
@@ -508,7 +536,9 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                                     <tr key={kategori.id} className="border-t">
                                         <td className="p-3 font-medium">{kategori.nama}</td>
                                         <td className="p-3">
-                                            <Badge variant={kategori.aktif ? 'default' : 'secondary'}>{kategori.aktif ? 'Aktif' : 'Nonaktif'}</Badge>
+                                            <StatusPill tone={toneUntukStatus(kategori.aktif ? 'Aktif' : 'Nonaktif')}>
+                                                {kategori.aktif ? 'Aktif' : 'Nonaktif'}
+                                            </StatusPill>
                                         </td>
                                         <td className="p-3">{kategori.terpakai ? 'Sudah dipakai' : 'Belum dipakai'}</td>
                                         <td className="p-3">
@@ -520,7 +550,18 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                                                     {kategori.aktif ? 'Nonaktifkan' : 'Aktifkan'}
                                                 </Button>
                                                 {!kategori.terpakai && (
-                                                    <Button size="sm" variant="destructive" onClick={() => hapusKategori(kategori)}>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="text-ws-danger"
+                                                        onClick={() =>
+                                                            setAkanDihapus({
+                                                                jenis: 'kategori',
+                                                                nama: kategori.nama,
+                                                                url: route('admin.konfigurasi.kategori-keahlian.destroy', kategori.id),
+                                                            })
+                                                        }
+                                                    >
                                                         <Trash2 className="size-4" /> Hapus
                                                     </Button>
                                                 )}
@@ -530,7 +571,7 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                                 ))}
                                 {kategoriKeahlian.length === 0 && (
                                     <tr>
-                                        <td colSpan={4} className="text-muted-foreground p-6 text-center">
+                                        <td colSpan={4} className="text-ws-soft p-6 text-center">
                                             Belum ada kategori keahlian.
                                         </td>
                                     </tr>
@@ -540,20 +581,20 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                     </div>
                 </section>
 
-                <section className="grid gap-4">
+                <section id="skill" className="grid scroll-mt-24 gap-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-semibold">Skill tags</h2>
-                            <p className="text-muted-foreground text-sm">Skill yang sudah digunakan pada profil hanya dapat dinonaktifkan.</p>
+                            <p className="text-ws-soft text-sm">Skill yang sudah digunakan pada profil hanya dapat dinonaktifkan.</p>
                         </div>
                         <Button onClick={() => bukaKeahlian()}>
                             <Plus className="mr-1 size-4" /> Tambah skill
                         </Button>
                     </div>
 
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="border-ws-edge bg-ws-paper overflow-x-auto rounded-2xl border">
                         <table className="w-full min-w-[600px] text-left text-sm">
-                            <thead className="bg-muted/50">
+                            <thead className="bg-ws-tint text-ws-soft">
                                 <tr>
                                     <th className="p-3">Nama</th>
                                     <th className="p-3">Status</th>
@@ -566,7 +607,9 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                                     <tr key={item.id} className="border-t">
                                         <td className="p-3 font-medium">{item.nama}</td>
                                         <td className="p-3">
-                                            <Badge variant={item.aktif ? 'default' : 'secondary'}>{item.aktif ? 'Aktif' : 'Nonaktif'}</Badge>
+                                            <StatusPill tone={toneUntukStatus(item.aktif ? 'Aktif' : 'Nonaktif')}>
+                                                {item.aktif ? 'Aktif' : 'Nonaktif'}
+                                            </StatusPill>
                                         </td>
                                         <td className="p-3">{item.terpakai ? 'Sudah dipakai' : 'Belum dipakai'}</td>
                                         <td className="p-3">
@@ -578,7 +621,18 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                                                     {item.aktif ? 'Nonaktifkan' : 'Aktifkan'}
                                                 </Button>
                                                 {!item.terpakai && (
-                                                    <Button size="sm" variant="destructive" className="min-h-11" onClick={() => hapusKeahlian(item)}>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="text-ws-danger"
+                                                        onClick={() =>
+                                                            setAkanDihapus({
+                                                                jenis: 'skill',
+                                                                nama: item.nama,
+                                                                url: route('admin.konfigurasi.keahlian.destroy', item.id),
+                                                            })
+                                                        }
+                                                    >
                                                         <Trash2 className="size-4" /> Hapus
                                                     </Button>
                                                 )}
@@ -588,7 +642,7 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                                 ))}
                                 {keahlian.length === 0 && (
                                     <tr>
-                                        <td colSpan={4} className="text-muted-foreground p-6 text-center">
+                                        <td colSpan={4} className="text-ws-soft p-6 text-center">
                                             Belum ada skill tag.
                                         </td>
                                     </tr>
@@ -743,6 +797,16 @@ export default function KonfigurasiIndex({ pengaturan, tingkatPengalaman, jenisD
                     </DialogContent>
                 </Dialog>
             </div>
+
+            <KonfirmasiDialog
+                open={akanDihapus !== null}
+                judul={`Hapus ${akanDihapus?.jenis ?? ''} "${akanDihapus?.nama ?? ''}"?`}
+                deskripsi="Data yang belum dipakai ini dihapus permanen dan tidak lagi tersedia sebagai pilihan."
+                labelAksi="Ya, hapus"
+                memproses={menghapus}
+                onKonfirmasi={hapus}
+                onTutup={() => setAkanDihapus(null)}
+            />
         </AppLayout>
     );
 }

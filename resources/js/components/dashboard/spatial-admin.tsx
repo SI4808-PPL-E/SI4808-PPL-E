@@ -104,12 +104,10 @@ export function SpatialKpi({ label, value, detail }: { label: string; value?: nu
 export default function SpatialAdminDashboard({
     summary,
     announcements,
-    name,
     auditControls,
 }: {
     summary: AdminSummary;
     announcements: Announcement[];
-    name: string;
     auditControls?: ReactNode;
 }) {
     const pending = summary.verifikasi_pending_count;
@@ -117,7 +115,7 @@ export default function SpatialAdminDashboard({
     const audit = summary.audit_terakhir;
 
     return (
-        <SpatialShell name={name} sample={auditControls != null}>
+        <SpatialShell>
             <div className="jm-admin-pilot">
                 {auditControls}
                 <header className="jm-pilot-intro" aria-labelledby="sp-title">

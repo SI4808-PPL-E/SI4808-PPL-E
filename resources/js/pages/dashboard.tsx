@@ -1,6 +1,7 @@
 import KlienDashboard, { type KlienSummaryData } from '@/components/dashboard/klien-dashboard';
 import type { AdminSummary } from '@/components/dashboard/spatial-admin';
-import DynamicIslandNav from '@/components/dynamic-island-nav';
+import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
@@ -95,7 +96,10 @@ interface Props {
 }
 
 export default function Dashboard({ role, summary, pengumuman = [], lowongan_feed = [] }: Props) {
-    const { props: { auth, flash }, url } = usePage<SharedData>();
+    const {
+        props: { auth, flash },
+        url,
+    } = usePage<SharedData>();
 
     const userName = auth.user?.name ?? 'Pengguna';
     const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -113,7 +117,7 @@ export default function Dashboard({ role, summary, pengumuman = [], lowongan_fee
     const adminSummary = role === 'Admin' ? (summary as AdminSummary) : null;
 
     return (
-        <div className={`flex min-h-screen flex-col font-sans text-[#0F1115] antialiased ${role === 'Admin' ? 'bg-[#FAFAFC]' : 'bg-white'}`}>
+        <div className={`flex min-h-screen flex-col font-sans text-[#0F1115] antialiased ${role === 'Admin' ? 'bg-ws-tint' : 'bg-white'}`}>
             <Head title={`JobMate - Dashboard ${role}`} />
 
             {role === 'Freelancer' && (
@@ -129,11 +133,17 @@ export default function Dashboard({ role, summary, pengumuman = [], lowongan_fee
             {role === 'Klien' && <KlienDashboard userName={userName} klienSummary={klienSummary} />}
 
             {role === 'Admin' && (
-                <Suspense fallback={<main className="p-6" role="status">Memuat dashboard Admin...</main>}>
+                <Suspense
+                    fallback={
+                        <main className="p-6" role="status">
+                            Memuat dashboard Admin...
+                        </main>
+                    }
+                >
                     {SpatialShowcase && new URLSearchParams(url.split('?')[1]).get('showcase') === 'spatial' ? (
                         <SpatialShowcase />
                     ) : (
-                        <SpatialAdminDashboard summary={adminSummary ?? {}} announcements={pengumuman} name={userName} />
+                        <SpatialAdminDashboard summary={adminSummary ?? {}} announcements={pengumuman} />
                     )}
                 </Suspense>
             )}
@@ -234,19 +244,6 @@ function FreelancerDashboardView({
         [lowonganFeed, selectedJobId],
     );
 
-    useEffect(() => {
-        if (selectedJobId === null) {
-            return;
-        }
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setSelectedJobId(null);
-            }
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [selectedJobId]);
-
     const tingkatPengalaman = summary?.tingkat_pengalaman ?? 'Pemula';
     const statusVerifikasi = summary?.status_verifikasi ?? 'Belum Terverifikasi';
     const isTerverifikasi = Boolean(summary?.is_terverifikasi);
@@ -314,40 +311,24 @@ function FreelancerDashboardView({
             <img
                 src="/profil/freelancer/foto/saya"
                 alt={`Foto profil ${userName}`}
-                className={`${sizeClass} shrink-0 rounded-full border border-[#E5E7EB] object-cover`}
+                className={`${sizeClass} border-ws-edge shrink-0 rounded-full border object-cover`}
             />
         ) : (
-            <div className={`${sizeClass} rounded-full bg-[#7C3AED] font-bold text-white ${textClass} flex shrink-0 items-center justify-center`}>
+            <div className={`${sizeClass} rounded-full bg-[#105B80] font-bold text-white ${textClass} flex shrink-0 items-center justify-center`}>
                 {userInitial}
             </div>
         );
 
     return (
-        <div className="min-h-screen bg-white text-[#0F1115]">
-            {/* Floating Dynamic Island Navigation (Top Center) */}
-            <DynamicIslandNav
-                activeSection="beranda"
-                userName={userName}
-                userEmail={userEmail}
-                tingkatPengalaman={tingkatPengalaman}
-                statusVerifikasi={statusVerifikasi}
-                isTerverifikasi={isTerverifikasi}
-                hasFoto={hasFoto}
-                bookmarkCount={bookmarkCount}
-                lamaranCount={lamaranCount}
-                proyekAktifCount={proyekAktifCount}
-                portofolioCount={portofolioCount}
-            />
-
-            {/* Spacious 2-Column Content Grid (Balanced Wide Container + Left Orb Safe Lane) */}
-            <div className="mx-auto max-w-[1280px] px-5 pt-10 pb-16 sm:px-8 sm:pt-12 lg:pr-12 lg:pl-16">
-                <div className="flex flex-col items-start gap-8 lg:flex-row lg:gap-10">
+        <JobMateProyekShell activeNav="dashboard" themeVariant="glass">
+            <div className="jm-home">
+                <div className="flex flex-col items-start gap-8 xl:flex-row xl:gap-10">
                     {/* Main Center Feed */}
-                    <main className="flex w-full min-w-0 flex-1 flex-col gap-5">
-                        {/* Dark Highlight Banner (Closewise #0F1115 + #7C3AED) */}
+                    <div className="flex w-full min-w-0 flex-1 flex-col gap-5">
+                        {/* Dark Highlight Banner (Closewise #0F1115 + #105B80) */}
                         {!bannerDismissed && (
-                            <section className="relative overflow-hidden rounded-2xl bg-[#0F1115] p-5 text-white sm:p-6">
-                                <div className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-[#7C3AED]/25 blur-3xl" />
+                            <section className="relative overflow-hidden rounded-2xl bg-[#103953] p-5 text-white sm:p-6">
+                                <div className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-[#105B80]/25 blur-3xl" />
 
                                 <button
                                     type="button"
@@ -361,7 +342,7 @@ function FreelancerDashboardView({
                                 {currentAnnouncement ? (
                                     <div className="relative z-10 flex flex-col gap-3 pr-8">
                                         <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                                            <span className="rounded-full bg-[#7C3AED] px-2.5 py-0.5 font-semibold text-white">
+                                            <span className="rounded-full bg-[#105B80] px-2.5 py-0.5 font-semibold text-white">
                                                 {currentAnnouncement.target === 'Semua' ? 'Pengumuman Resmi' : `Khusus ${currentAnnouncement.target}`}
                                             </span>
                                             <span className="text-white/65">
@@ -377,7 +358,7 @@ function FreelancerDashboardView({
                                         <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
                                             <Link
                                                 href="/lowongan"
-                                                className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:bg-[#F6F6F9]"
+                                                className="text-ws-ink hover:bg-ws-tint inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold transition-colors"
                                             >
                                                 <span>Jelajahi Lowongan</span>
                                                 <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
@@ -405,7 +386,7 @@ function FreelancerDashboardView({
                                 ) : (
                                     <div className="relative z-10 flex max-w-xl flex-col items-start gap-3.5 pr-8">
                                         <div className="flex flex-col gap-1.5">
-                                            <p className="text-[11px] font-semibold tracking-wider text-[#C4B5FD] uppercase">
+                                            <p className="text-[11px] font-semibold tracking-wider text-[#91C3D8] uppercase">
                                                 Halo, {userName.split(' ')[0]}
                                             </p>
                                             <h1 className="text-lg leading-snug font-bold tracking-tight sm:text-[21px]">
@@ -416,7 +397,7 @@ function FreelancerDashboardView({
                                         </div>
                                         <Link
                                             href={kelengkapanProfil < 100 ? '/profil/freelancer/edit' : '/lowongan'}
-                                            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:bg-[#F6F6F9]"
+                                            className="text-ws-ink hover:bg-ws-tint inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold transition-colors"
                                         >
                                             <span>{kelengkapanProfil < 100 ? 'Lengkapi Profil' : 'Cari Lowongan'}</span>
                                             <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
@@ -428,7 +409,7 @@ function FreelancerDashboardView({
 
                         {/* Clean Single-Piece Search Input (Upwork-style) */}
                         <form onSubmit={handleSearchSubmit} className="relative">
-                            <span className="material-symbols-outlined pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[19px] text-[#5A6270]">
+                            <span className="material-symbols-outlined text-ws-soft pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[19px]">
                                 search
                             </span>
                             <input
@@ -437,13 +418,13 @@ function FreelancerDashboardView({
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Cari lowongan berdasarkan judul, kategori, atau klien..."
                                 aria-label="Cari lowongan"
-                                className="h-10 w-full rounded-xl border border-[#E5E7EB] bg-white pr-4 pl-10 text-sm text-[#0F1115] transition-all placeholder:text-[#5A6270] focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                className="border-ws-edge text-ws-ink placeholder:text-ws-soft h-10 w-full rounded-xl border bg-white pr-4 pl-10 text-sm transition-all focus:border-[#105B80] focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none"
                             />
                         </form>
 
                         {/* Feed Section Header & Upwork-style Underline Tabs */}
                         <section aria-label="Daftar lowongan untuk Anda">
-                            <div className="flex items-center justify-between gap-4 border-b border-[#E5E7EB]">
+                            <div className="border-ws-edge flex items-center justify-between gap-4 border-b">
                                 <div className="flex items-center gap-6 overflow-x-auto" role="tablist" aria-label="Filter tab lowongan">
                                     {(
                                         [
@@ -463,8 +444,8 @@ function FreelancerDashboardView({
                                                 onClick={() => setActiveTab(tab.id)}
                                                 className={`cursor-pointer border-b-2 pb-3 text-sm whitespace-nowrap transition-colors ${
                                                     selected
-                                                        ? 'border-[#7C3AED] font-semibold text-[#0F1115]'
-                                                        : 'border-transparent font-medium text-[#5A6270] hover:text-[#0F1115]'
+                                                        ? 'text-ws-ink border-[#105B80] font-semibold'
+                                                        : 'text-ws-soft hover:text-ws-ink border-transparent font-medium'
                                                 }`}
                                             >
                                                 {tab.label}
@@ -477,7 +458,7 @@ function FreelancerDashboardView({
                                     href="/lowongan"
                                     aria-label="Buka filter lengkap di direktori lowongan"
                                     title="Filter lengkap di direktori lowongan"
-                                    className="mb-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] text-[#0F1115] transition-colors hover:border-[#7C3AED] hover:text-[#6D28D9]"
+                                    className="border-ws-edge text-ws-ink hover:text-ws-action mb-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors hover:border-[#105B80]"
                                 >
                                     <span className="material-symbols-outlined text-[18px]">tune</span>
                                 </Link>
@@ -485,18 +466,18 @@ function FreelancerDashboardView({
 
                             {/* Job Feed List */}
                             {filteredJobs.length === 0 ? (
-                                <div className="border-b border-[#E5E7EB] px-4 py-12 text-center">
-                                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F6F6F9] text-[#5A6270]">
+                                <div className="border-ws-edge border-b px-4 py-12 text-center">
+                                    <div className="bg-ws-tint text-ws-soft mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl">
                                         <span className="material-symbols-outlined text-[24px]">work_outline</span>
                                     </div>
-                                    <h2 className="text-base font-semibold text-[#0F1115]">
+                                    <h2 className="text-ws-ink text-base font-semibold">
                                         {activeTab === 'tersimpan'
                                             ? 'Belum ada lowongan tersimpan'
                                             : searchQuery.trim()
                                               ? 'Tidak ada lowongan yang cocok'
                                               : 'Belum ada lowongan aktif saat ini'}
                                     </h2>
-                                    <p className="mx-auto mt-1 max-w-md text-sm text-[#5A6270]">
+                                    <p className="text-ws-soft mx-auto mt-1 max-w-md text-sm">
                                         {activeTab === 'tersimpan'
                                             ? 'Klik ikon markah pada lowongan untuk menyimpannya agar mudah ditinjau kembali.'
                                             : 'Coba ubah kata kunci pencarian atau buka direktori lengkap untuk melihat semua lowongan.'}
@@ -509,21 +490,21 @@ function FreelancerDashboardView({
                                                     setActiveTab('semua');
                                                     setSearchQuery('');
                                                 }}
-                                                className="cursor-pointer rounded-full border border-[#E5E7EB] px-4 py-2 text-sm font-medium text-[#0F1115] hover:bg-[#F6F6F9]"
+                                                className="border-ws-edge text-ws-ink hover:bg-ws-tint cursor-pointer rounded-full border px-4 py-2 text-sm font-medium"
                                             >
                                                 Reset Filter
                                             </button>
                                         )}
                                         <Link
                                             href="/lowongan"
-                                            className="rounded-full bg-[#0F1115] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1F242D]"
+                                            className="bg-ws-brand hover:bg-ws-brand-deep rounded-full px-4 py-2 text-sm font-semibold text-white"
                                         >
                                             Buka Direktori Lowongan
                                         </Link>
                                     </div>
                                 </div>
                             ) : (
-                                <div className="divide-y divide-[#E5E7EB]">
+                                <div className="divide-ws-edge divide-y">
                                     {filteredJobs.map((job) => {
                                         const isViewed = viewedJobIds.includes(job.id);
 
@@ -532,20 +513,18 @@ function FreelancerDashboardView({
                                                 key={job.id}
                                                 onClick={() => handleOpenJob(job.id)}
                                                 className={`flex cursor-pointer flex-col gap-2.5 rounded-xl px-4 py-5 transition-colors ${
-                                                    isViewed
-                                                        ? 'border-l-2 border-[#C4B5FD] bg-[#FAFAFC] pl-3.5 hover:bg-[#F4F4F8]'
-                                                        : 'hover:bg-[#FAFAFC]'
+                                                    isViewed ? 'border-ws-action bg-ws-tint hover:bg-ws-tint border-l-2 pl-3.5' : 'hover:bg-ws-tint'
                                                 }`}
                                             >
                                                 {/* Top Meta + Visited Badge + Bookmark */}
                                                 <div className="flex items-start justify-between gap-4">
                                                     <div className="min-w-0">
-                                                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5A6270]">
+                                                        <div className="text-ws-soft flex flex-wrap items-center gap-2 text-[11px]">
                                                             <span>
                                                                 Diposting {job.waktu_terbit_label} · {job.lamaran_count} pelamar
                                                             </span>
                                                             {isViewed && (
-                                                                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#F5F3FF] px-2 py-0.5 text-[10px] font-semibold text-[#6D28D9]">
+                                                                <span className="text-ws-action bg-ws-tint inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-semibold">
                                                                     <span className="material-symbols-outlined text-[12px]">visibility</span>
                                                                     Sudah dilihat
                                                                 </span>
@@ -558,8 +537,8 @@ function FreelancerDashboardView({
                                                                     e.stopPropagation();
                                                                     handleOpenJob(job.id);
                                                                 }}
-                                                                className={`cursor-pointer text-left underline-offset-4 transition-colors hover:text-[#6D28D9] hover:underline ${
-                                                                    isViewed ? 'text-[#4B5563]' : 'text-[#0F1115]'
+                                                                className={`hover:text-ws-action cursor-pointer text-left underline-offset-4 transition-colors hover:underline ${
+                                                                    isViewed ? 'text-ws-soft' : 'text-ws-ink'
                                                                 }`}
                                                             >
                                                                 {job.judul}
@@ -580,8 +559,8 @@ function FreelancerDashboardView({
                                                         aria-pressed={job.is_bookmarked}
                                                         className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
                                                             job.is_bookmarked
-                                                                ? 'bg-[#F5F3FF] text-[#6D28D9]'
-                                                                : 'text-[#5A6270] hover:bg-[#F3F4F6] hover:text-[#6D28D9]'
+                                                                ? 'text-ws-action bg-ws-tint'
+                                                                : 'text-ws-soft hover:text-ws-action hover:bg-ws-tint'
                                                         }`}
                                                     >
                                                         <span
@@ -596,7 +575,7 @@ function FreelancerDashboardView({
                                                 </div>
 
                                                 {/* Quiet Specs Line */}
-                                                <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[#5A6270]">
+                                                <p className="text-ws-soft flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
                                                     <span>Mode {job.mode}</span>
                                                     <span>·</span>
                                                     <span>{formatRentangAnggaran(job.anggaran_min, job.anggaran_maks)}</span>
@@ -611,7 +590,7 @@ function FreelancerDashboardView({
                                                 {/* Description Snippet */}
                                                 <p
                                                     className={`line-clamp-3 pt-0.5 text-[13.5px] leading-relaxed ${
-                                                        isViewed ? 'text-[#5A6270]' : 'text-[#1F2937]'
+                                                        isViewed ? 'text-ws-soft' : 'text-ws-ink'
                                                     }`}
                                                 >
                                                     {job.deskripsi}
@@ -619,28 +598,28 @@ function FreelancerDashboardView({
 
                                                 {/* Soft Category Pills */}
                                                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                                                    <span className="rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#374151]">
+                                                    <span className="text-ws-soft bg-ws-tint rounded-full px-2.5 py-1 text-[11px] font-medium">
                                                         {job.kategori_nama}
                                                     </span>
-                                                    <span className="rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#5A6270]">
+                                                    <span className="text-ws-soft bg-ws-tint rounded-full px-2.5 py-1 text-[11px] font-medium">
                                                         {job.mode}
                                                     </span>
                                                 </div>
 
                                                 {/* Quiet Trust & Location Footer (No Competing Bold CTAs) */}
-                                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1.5 text-xs text-[#5A6270]">
+                                                <div className="text-ws-soft flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1.5 text-xs">
                                                     {job.klien_profile_id ? (
                                                         <Link
                                                             href={`/profil/klien/${job.klien_profile_id}`}
                                                             onClick={(e) => e.stopPropagation()}
-                                                            className="inline-flex items-center gap-1 font-medium text-[#374151] underline-offset-2 transition-colors hover:text-[#6D28D9] hover:underline"
+                                                            className="text-ws-soft hover:text-ws-action inline-flex items-center gap-1 font-medium underline-offset-2 transition-colors hover:underline"
                                                         >
-                                                            <span className="material-symbols-outlined text-[14px] text-[#7C3AED]">business</span>
+                                                            <span className="material-symbols-outlined text-ws-action text-[14px]">business</span>
                                                             {job.klien_nama}
                                                         </Link>
                                                     ) : (
                                                         <span className="inline-flex items-center gap-1">
-                                                            <span className="material-symbols-outlined text-[14px] text-[#7C3AED]">business</span>
+                                                            <span className="material-symbols-outlined text-ws-action text-[14px]">business</span>
                                                             {job.klien_nama}
                                                         </span>
                                                     )}
@@ -648,7 +627,7 @@ function FreelancerDashboardView({
                                                     {job.klien_rating_avg !== null && job.klien_rating_avg !== undefined ? (
                                                         <span className="inline-flex items-center gap-1 tabular-nums">
                                                             <span className="material-symbols-outlined text-[14px] text-amber-500">star</span>
-                                                            <span className="font-medium text-[#374151]">{job.klien_rating_avg.toFixed(1)}</span>
+                                                            <span className="text-ws-soft font-medium">{job.klien_rating_avg.toFixed(1)}</span>
                                                             <span>({job.klien_rating_count ?? 0})</span>
                                                         </span>
                                                     ) : (
@@ -676,7 +655,7 @@ function FreelancerDashboardView({
                                 <div className="flex justify-center pt-5">
                                     <Link
                                         href="/lowongan"
-                                        className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] px-5 py-2.5 text-sm font-semibold text-[#0F1115] transition-colors hover:border-[#0F1115]"
+                                        className="border-ws-edge text-ws-ink hover:border-ws-action inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-colors"
                                     >
                                         <span>Lihat Semua Lowongan di Direktori</span>
                                         <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -684,22 +663,22 @@ function FreelancerDashboardView({
                                 </div>
                             )}
                         </section>
-                    </main>
+                    </div>
 
                     {/* Right Contextual Rail (Airy & Borderless like Upwork) */}
-                    <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[288px]">
+                    <aside className="flex w-full shrink-0 flex-col gap-4 xl:w-[288px]">
                         {/* Card 1: Profile Summary & Completeness */}
-                        <section className="flex flex-col gap-4 rounded-2xl bg-[#F9F9FB] p-5">
+                        <section className="flex flex-col gap-4 rounded-2xl bg-[#F0FAFF]/90 p-5">
                             <div className="flex items-center gap-3">
                                 {renderAvatar('w-11 h-11', 'text-sm')}
                                 <div className="min-w-0 flex-1">
                                     <Link
                                         href="/profil/freelancer/edit"
-                                        className="block truncate text-sm font-bold text-[#0F1115] underline underline-offset-4 hover:text-[#6D28D9]"
+                                        className="text-ws-ink hover:text-ws-action block truncate text-sm font-bold underline underline-offset-4"
                                     >
                                         {userName}
                                     </Link>
-                                    <p className="mt-0.5 truncate text-xs text-[#5A6270]">
+                                    <p className="text-ws-soft mt-0.5 truncate text-xs">
                                         {summary?.bio?.trim() || `Freelancer · ${tingkatPengalaman}`}
                                     </p>
                                 </div>
@@ -709,35 +688,35 @@ function FreelancerDashboardView({
                                 <div className="flex items-center justify-between text-xs">
                                     <Link
                                         href="/profil/freelancer/edit"
-                                        className="font-medium text-[#0F1115] underline underline-offset-4 hover:text-[#6D28D9]"
+                                        className="text-ws-ink hover:text-ws-action font-medium underline underline-offset-4"
                                     >
                                         Kelengkapan profil
                                     </Link>
-                                    <span className="font-semibold text-[#0F1115] tabular-nums">{kelengkapanProfil}%</span>
+                                    <span className="text-ws-ink font-semibold tabular-nums">{kelengkapanProfil}%</span>
                                 </div>
-                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
+                                <div className="bg-ws-edge h-1.5 w-full overflow-hidden rounded-full">
                                     <div
-                                        className="h-full rounded-full bg-[#7C3AED] transition-all duration-300"
+                                        className="h-full rounded-full bg-[#105B80] transition-all duration-300"
                                         style={{ width: `${Math.min(100, Math.max(0, kelengkapanProfil))}%` }}
                                     />
                                 </div>
                             </div>
 
-                            <div className="flex items-center justify-between border-t border-[#E5E7EB]/70 pt-1 text-[11px] text-[#5A6270]">
-                                <Link href="/profil/freelancer/pendidikan-pengalaman" className="hover:text-[#6D28D9]">
+                            <div className="border-ws-edge/70 text-ws-soft flex items-center justify-between border-t pt-1 text-[11px]">
+                                <Link href="/profil/freelancer/pendidikan-pengalaman" className="hover:text-ws-action">
                                     {pendidikanCount} Pend. · {pengalamanCount} Peng.
                                 </Link>
-                                <Link href="/profil/freelancer/portofolio" className="font-medium text-[#0F1115] hover:text-[#6D28D9]">
+                                <Link href="/profil/freelancer/portofolio" className="text-ws-ink hover:text-ws-action font-medium">
                                     {portofolioCount} Portofolio
                                 </Link>
                             </div>
                         </section>
 
                         {/* Card 2: Identity Verification */}
-                        <section className="flex flex-col gap-2.5 rounded-2xl bg-[#F9F9FB] p-5">
+                        <section className="flex flex-col gap-2.5 rounded-2xl bg-[#F0FAFF]/90 p-5">
                             <div className="flex items-center gap-2">
-                                <span className="material-symbols-outlined text-[18px] text-[#0F1115]">badge</span>
-                                <h2 className="text-[13px] font-bold text-[#0F1115]">Verifikasi Identitas</h2>
+                                <span className="material-symbols-outlined text-ws-ink text-[18px]">badge</span>
+                                <h2 className="text-ws-ink text-[13px] font-bold">Verifikasi Identitas</h2>
                             </div>
 
                             <span
@@ -746,13 +725,13 @@ function FreelancerDashboardView({
                                         ? 'bg-emerald-100 text-emerald-800'
                                         : isMenungguVerifikasi
                                           ? 'bg-amber-100 text-amber-800'
-                                          : 'border border-[#E5E7EB] bg-white text-[#5A6270]'
+                                          : 'border-ws-edge text-ws-soft border bg-white'
                                 }`}
                             >
                                 {statusVerifikasi}
                             </span>
 
-                            <p className="text-xs leading-relaxed text-[#5A6270]">
+                            <p className="text-ws-soft text-xs leading-relaxed">
                                 {isTerverifikasi
                                     ? 'Lencana terverifikasi aktif di profil Anda.'
                                     : 'Tingkatkan kepercayaan klien UMKM melalui verifikasi dokumen.'}
@@ -760,92 +739,90 @@ function FreelancerDashboardView({
 
                             <Link
                                 href="/verifikasi"
-                                className="self-start text-xs font-semibold text-[#6D28D9] underline underline-offset-4 hover:text-[#5B21B6]"
+                                className="text-ws-action hover:text-ws-ink self-start text-xs font-semibold underline underline-offset-4"
                             >
                                 {isTerverifikasi ? 'Lihat detail' : 'Ajukan verifikasi'}
                             </Link>
                         </section>
 
                         {/* Card 3: Quota & Activity Summary */}
-                        <section className="flex flex-col gap-3 rounded-2xl bg-[#F9F9FB] p-5">
-                            <h2 className="text-xs font-bold text-[#0F1115]">Kuota &amp; Aktivitas</h2>
+                        <section className="flex flex-col gap-3 rounded-2xl bg-[#F0FAFF]/90 p-5">
+                            <h2 className="text-ws-ink text-xs font-bold">Kuota &amp; Aktivitas</h2>
 
                             <div className="flex flex-col gap-2 text-xs">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-[#5A6270]">Tingkat</span>
-                                    <span className="font-semibold text-[#0F1115]">{tingkatPengalaman}</span>
+                                    <span className="text-ws-soft">Tingkat</span>
+                                    <span className="text-ws-ink font-semibold">{tingkatPengalaman}</span>
                                 </div>
 
                                 <div className="flex items-center justify-between">
-                                    <span className="text-[#5A6270]">Kuota Hari Ini</span>
-                                    <span className="font-semibold text-[#0F1115] tabular-nums">
+                                    <span className="text-ws-soft">Kuota Hari Ini</span>
+                                    <span className="text-ws-ink font-semibold tabular-nums">
                                         {kuota && kuota.batas !== null && kuota.tersisa !== null ? `${kuota.tersisa} / ${kuota.batas}` : 'Menunggu'}
                                     </span>
                                 </div>
 
-                                <div className="my-0.5 h-px bg-[#E5E7EB]/70" />
+                                <div className="bg-ws-edge my-0.5 h-px" />
 
-                                <Link href="/lamaran" className="flex items-center justify-between py-0.5 transition-colors hover:text-[#6D28D9]">
-                                    <span className="text-[#5A6270]">Lamaran Saya</span>
-                                    <span className="flex items-center gap-0.5 font-semibold text-[#0F1115] tabular-nums">
+                                <Link href="/lamaran" className="hover:text-ws-action flex items-center justify-between py-0.5 transition-colors">
+                                    <span className="text-ws-soft">Lamaran Saya</span>
+                                    <span className="text-ws-ink flex items-center gap-0.5 font-semibold tabular-nums">
                                         {lamaranCount}
-                                        <span className="material-symbols-outlined text-[15px] text-[#5A6270]">chevron_right</span>
+                                        <span className="material-symbols-outlined text-ws-soft text-[15px]">chevron_right</span>
                                     </span>
                                 </Link>
 
-                                <Link href="/proyek" className="flex items-center justify-between py-0.5 transition-colors hover:text-[#6D28D9]">
-                                    <span className="text-[#5A6270]">Proyek Berjalan</span>
-                                    <span className="flex items-center gap-0.5 font-semibold text-[#0F1115] tabular-nums">
+                                <Link href="/proyek" className="hover:text-ws-action flex items-center justify-between py-0.5 transition-colors">
+                                    <span className="text-ws-soft">Proyek Berjalan</span>
+                                    <span className="text-ws-ink flex items-center gap-0.5 font-semibold tabular-nums">
                                         {proyekAktifCount}
-                                        <span className="material-symbols-outlined text-[15px] text-[#5A6270]">chevron_right</span>
+                                        <span className="material-symbols-outlined text-ws-soft text-[15px]">chevron_right</span>
                                     </span>
                                 </Link>
                             </div>
                         </section>
 
                         {/* Card 4: Statistik Saya (My Stats) */}
-                        <section className="flex flex-col gap-3 rounded-2xl bg-[#F9F9FB] p-5">
+                        <section className="flex flex-col gap-3 rounded-2xl bg-[#F0FAFF]/90 p-5">
                             <div className="flex items-center justify-between">
-                                <h2 className="text-xs font-bold text-[#0F1115]">Statistik Saya</h2>
-                                <span className="text-[11px] font-medium text-[#5A6270]">Ringkasan</span>
+                                <h2 className="text-ws-ink text-xs font-bold">Statistik Saya</h2>
+                                <span className="text-ws-soft text-[11px] font-medium">Ringkasan</span>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2.5">
-                                <div className="rounded-xl border border-[#E5E7EB]/80 bg-white p-3">
-                                    <p className="text-[11px] text-[#5A6270]">Rating</p>
-                                    <p className="mt-1 flex items-center gap-1 text-sm font-bold text-[#0F1115] tabular-nums">
+                                <div className="border-ws-edge/80 rounded-xl border bg-white p-3">
+                                    <p className="text-ws-soft text-[11px]">Rating</p>
+                                    <p className="text-ws-ink mt-1 flex items-center gap-1 text-sm font-bold tabular-nums">
                                         <span className="material-symbols-outlined text-[15px] text-amber-500">star</span>
                                         {summary?.my_stats?.rating_avg !== null && summary?.my_stats?.rating_avg !== undefined
                                             ? summary.my_stats.rating_avg.toFixed(1)
                                             : '-'}
                                     </p>
-                                    <p className="mt-0.5 text-[10px] text-[#5A6270] tabular-nums">{summary?.my_stats?.rating_count ?? 0} ulasan</p>
+                                    <p className="text-ws-soft mt-0.5 text-[10px] tabular-nums">{summary?.my_stats?.rating_count ?? 0} ulasan</p>
                                 </div>
 
-                                <div className="rounded-xl border border-[#E5E7EB]/80 bg-white p-3">
-                                    <p className="text-[11px] text-[#5A6270]">Rasio Diterima</p>
-                                    <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">{summary?.my_stats?.rasio_diterima ?? 0}%</p>
-                                    <p className="mt-0.5 text-[10px] text-[#5A6270] tabular-nums">
+                                <div className="border-ws-edge/80 rounded-xl border bg-white p-3">
+                                    <p className="text-ws-soft text-[11px]">Rasio Diterima</p>
+                                    <p className="text-ws-ink mt-1 text-sm font-bold tabular-nums">{summary?.my_stats?.rasio_diterima ?? 0}%</p>
+                                    <p className="text-ws-soft mt-0.5 text-[10px] tabular-nums">
                                         {summary?.my_stats?.lamaran_diterima_count ?? 0} dari {lamaranCount}
                                     </p>
                                 </div>
 
-                                <div className="rounded-xl border border-[#E5E7EB]/80 bg-white p-3">
-                                    <p className="text-[11px] text-[#5A6270]">Proyek Selesai</p>
-                                    <p className="mt-1 text-sm font-bold text-[#0F1115] tabular-nums">
-                                        {summary?.my_stats?.proyek_selesai_count ?? 0}
-                                    </p>
-                                    <p className="mt-0.5 text-[10px] text-[#5A6270]">Kolaborasi tuntas</p>
+                                <div className="border-ws-edge/80 col-span-2 rounded-xl border bg-white p-3">
+                                    <p className="text-ws-soft text-[11px]">Proyek Selesai</p>
+                                    <p className="text-ws-ink mt-1 text-sm font-bold tabular-nums">{summary?.my_stats?.proyek_selesai_count ?? 0}</p>
+                                    <p className="text-ws-soft mt-0.5 text-[10px]">Kolaborasi tuntas</p>
                                 </div>
 
-                                <div className="rounded-xl border border-[#E5E7EB]/80 bg-white p-3">
-                                    <p className="text-[11px] text-[#5A6270]">Nilai Selesai</p>
-                                    <p className="mt-1 truncate text-sm font-bold text-[#0F1115] tabular-nums">
+                                <div className="border-ws-edge/80 col-span-2 rounded-xl border bg-white p-3">
+                                    <p className="text-ws-soft text-[11px]">Nilai Selesai</p>
+                                    <p className="text-ws-ink mt-1 truncate text-sm font-bold tabular-nums">
                                         {(summary?.my_stats?.total_nilai_proyek_selesai ?? 0) > 0
                                             ? formatRupiahRingkas(summary?.my_stats?.total_nilai_proyek_selesai ?? 0)
                                             : 'Rp 0'}
                                     </p>
-                                    <p className="mt-0.5 text-[10px] text-[#5A6270]">Total proyek</p>
+                                    <p className="text-ws-soft mt-0.5 text-[10px]">Total proyek</p>
                                 </div>
                             </div>
                         </section>
@@ -853,43 +830,37 @@ function FreelancerDashboardView({
                 </div>
             </div>
 
-            {/* Slide-Over Job Detail Drawer (Upwork Pattern + Closewise Spine) */}
+            {/* Rincian lowongan */}
             {selectedJob && (
-                <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-labelledby="job-drawer-title">
-                    <div className="fixed inset-0 bg-[#0F1115]/40 backdrop-blur-[1px]" onClick={() => setSelectedJobId(null)} aria-hidden="true" />
-
-                    <div className="relative z-10 flex h-full w-full max-w-[920px] flex-col overflow-y-auto bg-white shadow-2xl">
+                <Dialog open onOpenChange={(open) => !open && setSelectedJobId(null)}>
+                    <DialogContent aria-describedby={undefined} className="jm-rinci block max-w-[920px] p-0">
                         {/* Sticky Top Drawer Bar */}
-                        <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-[#E5E7EB] bg-white/95 px-5 py-3.5 backdrop-blur-md sm:px-7">
-                            <button
-                                type="button"
-                                onClick={() => setSelectedJobId(null)}
-                                aria-label="Tutup rincian lowongan"
-                                className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-[#0F1115] transition-colors hover:text-[#6D28D9]"
-                            >
-                                <span className="material-symbols-outlined text-[20px]">arrow_back</span>
-                                <span className="hidden sm:inline">Kembali</span>
-                            </button>
-
+                        <div className="border-ws-edge bg-ws-paper sticky top-0 z-20 flex min-h-16 items-center justify-between border-b pr-3 pl-5 sm:pl-7">
                             <Link
                                 href={`/lowongan/${selectedJob.id}`}
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6]"
+                                className="text-ws-action hover:text-ws-ink inline-flex items-center gap-1.5 text-xs font-semibold"
                             >
                                 <span>Buka di halaman penuh</span>
                                 <span className="material-symbols-outlined text-[16px]">open_in_new</span>
                             </Link>
+                            <DialogClose
+                                aria-label="Tutup rincian lowongan"
+                                className="text-ws-soft hover:bg-ws-tint hover:text-ws-ink grid size-10 cursor-pointer place-items-center rounded-full"
+                            >
+                                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                                    close
+                                </span>
+                            </DialogClose>
                         </div>
 
                         {/* Drawer 2-Column Content */}
                         <div className="grid flex-1 grid-cols-1 md:grid-cols-12">
                             {/* Left Main Detail Column */}
-                            <div className="divide-y divide-[#E5E7EB] border-[#E5E7EB] md:col-span-8 md:border-r">
+                            <div className="divide-ws-edge border-ws-edge divide-y md:col-span-8 md:border-r">
                                 {/* Title & Meta */}
                                 <div className="flex flex-col gap-3 p-6 sm:p-7">
-                                    <h2 id="job-drawer-title" className="text-xl leading-snug font-bold text-[#0F1115] sm:text-2xl">
-                                        {selectedJob.judul}
-                                    </h2>
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#5A6270]">
+                                    <DialogTitle className="text-ws-ink leading-snug font-bold">{selectedJob.judul}</DialogTitle>
+                                    <div className="text-ws-soft flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
                                         <span>Diposting {selectedJob.waktu_terbit_label}</span>
                                         <span className="inline-flex items-center gap-1">
                                             <span className="material-symbols-outlined text-[15px]">location_on</span>
@@ -900,45 +871,45 @@ function FreelancerDashboardView({
 
                                 {/* Full Description */}
                                 <div className="flex flex-col gap-3 p-6 sm:p-7">
-                                    <h3 className="text-xs font-bold tracking-wider text-[#5A6270] uppercase">Ringkasan Pekerjaan</h3>
-                                    <p className="text-sm leading-relaxed whitespace-pre-line text-[#1F2937]">{selectedJob.deskripsi}</p>
+                                    <h3 className="text-ws-soft text-xs font-bold tracking-wider uppercase">Ringkasan Pekerjaan</h3>
+                                    <p className="text-ws-ink text-sm leading-relaxed whitespace-pre-line">{selectedJob.deskripsi}</p>
                                 </div>
 
                                 {/* Key Specs Row */}
                                 <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-3 sm:p-7">
                                     <div className="flex items-start gap-2.5">
-                                        <span className="material-symbols-outlined mt-0.5 text-[19px] text-[#7C3AED]">payments</span>
+                                        <span className="material-symbols-outlined text-ws-action mt-0.5 text-[19px]">payments</span>
                                         <div>
-                                            <p className="text-sm font-semibold text-[#0F1115]">
+                                            <p className="text-ws-ink text-sm font-semibold">
                                                 {formatRentangAnggaran(selectedJob.anggaran_min, selectedJob.anggaran_maks)}
                                             </p>
-                                            <p className="text-xs text-[#5A6270]">Estimasi Anggaran</p>
+                                            <p className="text-ws-soft text-xs">Estimasi Anggaran</p>
                                         </div>
                                     </div>
                                     <div className="flex items-start gap-2.5">
-                                        <span className="material-symbols-outlined mt-0.5 text-[19px] text-[#7C3AED]">work_outline</span>
+                                        <span className="material-symbols-outlined text-ws-action mt-0.5 text-[19px]">work_outline</span>
                                         <div>
-                                            <p className="text-sm font-semibold text-[#0F1115]">Mode {selectedJob.mode}</p>
-                                            <p className="text-xs text-[#5A6270]">Skema Kerja</p>
+                                            <p className="text-ws-ink text-sm font-semibold">Mode {selectedJob.mode}</p>
+                                            <p className="text-ws-soft text-xs">Skema Kerja</p>
                                         </div>
                                     </div>
                                     <div className="flex items-start gap-2.5">
-                                        <span className="material-symbols-outlined mt-0.5 text-[19px] text-[#7C3AED]">event</span>
+                                        <span className="material-symbols-outlined text-ws-action mt-0.5 text-[19px]">event</span>
                                         <div>
-                                            <p className="text-sm font-semibold text-[#0F1115]">{selectedJob.tenggat || 'Fleksibel'}</p>
-                                            <p className="text-xs text-[#5A6270]">Batas Lamaran</p>
+                                            <p className="text-ws-ink text-sm font-semibold">{selectedJob.tenggat || 'Fleksibel'}</p>
+                                            <p className="text-ws-soft text-xs">Batas Lamaran</p>
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Category & Skills */}
                                 <div className="flex flex-col gap-3 p-6 sm:p-7">
-                                    <h3 className="text-sm font-bold text-[#0F1115]">Kategori &amp; Bidang</h3>
+                                    <h3 className="text-ws-ink text-sm font-bold">Kategori &amp; Bidang</h3>
                                     <div className="flex flex-wrap gap-2">
-                                        <span className="rounded-full bg-[#F6F6F9] px-3 py-1 text-xs font-medium text-[#0F1115]">
+                                        <span className="bg-ws-tint text-ws-ink rounded-full px-3 py-1 text-xs font-medium">
                                             {selectedJob.kategori_nama}
                                         </span>
-                                        <span className="rounded-full bg-[#F6F6F9] px-3 py-1 text-xs font-medium text-[#5A6270]">
+                                        <span className="bg-ws-tint text-ws-soft rounded-full px-3 py-1 text-xs font-medium">
                                             Mode {selectedJob.mode}
                                         </span>
                                     </div>
@@ -946,45 +917,43 @@ function FreelancerDashboardView({
 
                                 {/* Activity on this job */}
                                 <div className="flex flex-col gap-3 p-6 sm:p-7">
-                                    <h3 className="text-sm font-bold text-[#0F1115]">Aktivitas Lowongan Ini</h3>
+                                    <h3 className="text-ws-ink text-sm font-bold">Aktivitas Lowongan Ini</h3>
                                     <div className="flex flex-col gap-2 text-xs">
                                         <div className="flex max-w-xs items-center justify-between">
-                                            <span className="text-[#5A6270]">Total pelamar</span>
-                                            <span className="font-semibold text-[#0F1115] tabular-nums">{selectedJob.lamaran_count}</span>
+                                            <span className="text-ws-soft">Total pelamar</span>
+                                            <span className="text-ws-ink font-semibold tabular-nums">{selectedJob.lamaran_count}</span>
                                         </div>
                                         <div className="flex max-w-xs items-center justify-between">
-                                            <span className="text-[#5A6270]">Sedang ditinjau klien</span>
-                                            <span className="font-semibold text-[#0F1115] tabular-nums">
+                                            <span className="text-ws-soft">Sedang ditinjau klien</span>
+                                            <span className="text-ws-ink font-semibold tabular-nums">
                                                 {selectedJob.lamaran_under_review_count ?? 0}
                                             </span>
                                         </div>
                                         <div className="flex max-w-xs items-center justify-between">
-                                            <span className="text-[#5A6270]">Pelamar diterima</span>
-                                            <span className="font-semibold text-[#0F1115] tabular-nums">
-                                                {selectedJob.lamaran_accepted_count ?? 0}
-                                            </span>
+                                            <span className="text-ws-soft">Pelamar diterima</span>
+                                            <span className="text-ws-ink font-semibold tabular-nums">{selectedJob.lamaran_accepted_count ?? 0}</span>
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Client Recent History (Reviews) */}
                                 <div className="flex flex-col gap-3.5 p-6 sm:p-7">
-                                    <h3 className="text-sm font-bold text-[#0F1115]">Riwayat Ulasan Klien ({selectedJob.klien_rating_count ?? 0})</h3>
+                                    <h3 className="text-ws-ink text-sm font-bold">Riwayat Ulasan Klien ({selectedJob.klien_rating_count ?? 0})</h3>
 
                                     {(selectedJob.klien_ulasan_terbaru?.length ?? 0) === 0 ? (
-                                        <p className="text-xs text-[#5A6270]">Klien ini belum memiliki riwayat ulasan proyek selesai di JobMate.</p>
+                                        <p className="text-ws-soft text-xs">Klien ini belum memiliki riwayat ulasan proyek selesai di JobMate.</p>
                                     ) : (
                                         <div className="flex flex-col gap-3">
                                             {selectedJob.klien_ulasan_terbaru?.map((ulasan) => (
-                                                <div key={ulasan.id} className="flex flex-col gap-1.5 rounded-xl bg-[#F6F6F9] p-4">
+                                                <div key={ulasan.id} className="bg-ws-tint flex flex-col gap-1.5 rounded-xl p-4">
                                                     <div className="flex items-center justify-between gap-2 text-xs">
-                                                        <span className="inline-flex items-center gap-1 font-semibold text-[#0F1115]">
+                                                        <span className="text-ws-ink inline-flex items-center gap-1 font-semibold">
                                                             <span className="material-symbols-outlined text-[15px] text-amber-500">star</span>
                                                             {ulasan.rating}.0 · {ulasan.pemberi_nama}
                                                         </span>
-                                                        <span className="text-[#5A6270]">{ulasan.tanggal}</span>
+                                                        <span className="text-ws-soft">{ulasan.tanggal}</span>
                                                     </div>
-                                                    <p className="text-xs leading-relaxed text-[#374151]">{ulasan.komentar}</p>
+                                                    <p className="text-ws-soft text-xs leading-relaxed">{ulasan.komentar}</p>
                                                 </div>
                                             ))}
                                         </div>
@@ -993,12 +962,12 @@ function FreelancerDashboardView({
                             </div>
 
                             {/* Right Action & Client Info Column */}
-                            <div className="flex flex-col gap-6 bg-[#FAFAFC] p-6 md:col-span-4">
+                            <div className="bg-ws-tint flex flex-col gap-6 p-6 md:col-span-4">
                                 {/* Action Buttons + Daily Quota */}
                                 <div className="flex flex-col gap-2.5">
                                     <Link
                                         href={`/lamaran/create?lowongan_id=${selectedJob.id}`}
-                                        className="flex h-10 w-full items-center justify-center rounded-full bg-[#7C3AED] text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9]"
+                                        className="bg-ws-brand hover:bg-ws-brand-deep flex h-10 w-full items-center justify-center rounded-full text-sm font-semibold text-white transition-colors"
                                     >
                                         Lamar Lowongan
                                     </Link>
@@ -1009,8 +978,8 @@ function FreelancerDashboardView({
                                         onClick={() => handleToggleBookmark(selectedJob.id)}
                                         className={`flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border text-sm font-semibold transition-colors disabled:opacity-50 ${
                                             selectedJob.is_bookmarked
-                                                ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
-                                                : 'border-[#0F1115] bg-white text-[#0F1115] hover:bg-[#F6F6F9]'
+                                                ? 'border-ws-action bg-ws-tint text-ws-action'
+                                                : 'border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint'
                                         }`}
                                     >
                                         <span
@@ -1024,10 +993,10 @@ function FreelancerDashboardView({
                                         <span>{selectedJob.is_bookmarked ? 'Tersimpan' : 'Simpan Lowongan'}</span>
                                     </button>
 
-                                    <div className="mt-1 flex flex-col gap-1 rounded-xl border border-[#E5E7EB] bg-white p-3 text-xs text-[#5A6270]">
+                                    <div className="border-ws-edge bg-ws-paper text-ws-soft mt-1 flex flex-col gap-1 rounded-xl border p-3 text-xs">
                                         <div className="flex items-center justify-between">
                                             <span>Kuota lamaran hari ini</span>
-                                            <span className="font-semibold text-[#0F1115] tabular-nums">
+                                            <span className="text-ws-ink font-semibold tabular-nums">
                                                 {kuota && kuota.batas !== null && kuota.tersisa !== null
                                                     ? `${kuota.tersisa} / ${kuota.batas}`
                                                     : 'Belum ditetapkan'}
@@ -1037,53 +1006,53 @@ function FreelancerDashboardView({
                                     </div>
                                 </div>
 
-                                <div className="h-px bg-[#E5E7EB]" />
+                                <div className="bg-ws-edge h-px" />
 
                                 {/* About the Client */}
                                 <div className="flex flex-col gap-3.5">
-                                    <h3 className="text-sm font-bold text-[#0F1115]">Tentang Klien</h3>
+                                    <h3 className="text-ws-ink text-sm font-bold">Tentang Klien</h3>
 
                                     <div className="flex flex-col gap-1">
                                         {selectedJob.klien_profile_id ? (
                                             <Link
                                                 href={`/profil/klien/${selectedJob.klien_profile_id}`}
-                                                className="inline-flex items-center gap-1 self-start text-sm font-semibold text-[#0F1115] underline-offset-2 transition-colors hover:text-[#6D28D9] hover:underline"
+                                                className="text-ws-ink hover:text-ws-action inline-flex items-center gap-1 self-start text-sm font-semibold underline-offset-2 transition-colors hover:underline"
                                             >
                                                 <span>{selectedJob.klien_nama}</span>
                                                 <span className="material-symbols-outlined text-[15px]">open_in_new</span>
                                             </Link>
                                         ) : (
-                                            <p className="text-sm font-semibold text-[#0F1115]">{selectedJob.klien_nama}</p>
+                                            <p className="text-ws-ink text-sm font-semibold">{selectedJob.klien_nama}</p>
                                         )}
-                                        <p className="text-xs text-[#5A6270]">{selectedJob.klien_jenis}</p>
+                                        <p className="text-ws-soft text-xs">{selectedJob.klien_jenis}</p>
                                     </div>
 
                                     {selectedJob.klien_rating_avg !== null && selectedJob.klien_rating_avg !== undefined ? (
                                         <div className="flex items-center gap-1.5 text-xs">
                                             <span className="material-symbols-outlined text-[16px] text-amber-500">star</span>
-                                            <span className="font-bold text-[#0F1115] tabular-nums">{selectedJob.klien_rating_avg.toFixed(1)}</span>
-                                            <span className="text-[#5A6270]">dari {selectedJob.klien_rating_count ?? 0} ulasan</span>
+                                            <span className="text-ws-ink font-bold tabular-nums">{selectedJob.klien_rating_avg.toFixed(1)}</span>
+                                            <span className="text-ws-soft">dari {selectedJob.klien_rating_count ?? 0} ulasan</span>
                                         </div>
                                     ) : (
-                                        <p className="text-xs text-[#5A6270]">Belum ada ulasan proyek</p>
+                                        <p className="text-ws-soft text-xs">Belum ada ulasan proyek</p>
                                     )}
 
-                                    <div className="flex flex-col gap-2.5 text-xs text-[#0F1115]">
+                                    <div className="text-ws-ink flex flex-col gap-2.5 text-xs">
                                         <div>
                                             <p className="font-semibold">{selectedJob.klien_alamat?.trim() || 'Indonesia'}</p>
-                                            <p className="text-[#5A6270]">Lokasi organisasi</p>
+                                            <p className="text-ws-soft">Lokasi organisasi</p>
                                         </div>
 
                                         <div>
                                             <p className="font-semibold tabular-nums">{selectedJob.klien_lowongan_count ?? 1} lowongan diposting</p>
-                                            <p className="text-[#5A6270] tabular-nums">
+                                            <p className="text-ws-soft tabular-nums">
                                                 {selectedJob.klien_lowongan_aktif_count ?? 1} lowongan sedang aktif
                                             </p>
                                         </div>
 
                                         <div>
                                             <p className="font-semibold tabular-nums">{selectedJob.klien_proyek_selesai_count ?? 0} proyek selesai</p>
-                                            <p className="text-[#5A6270] tabular-nums">
+                                            <p className="text-ws-soft tabular-nums">
                                                 Total nilai proyek: {formatRupiahRingkas(selectedJob.klien_total_nilai_proyek ?? 0)}
                                             </p>
                                         </div>
@@ -1091,9 +1060,9 @@ function FreelancerDashboardView({
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
+                    </DialogContent>
+                </Dialog>
             )}
-        </div>
+        </JobMateProyekShell>
     );
 }

@@ -125,7 +125,7 @@ function statusStyles(status: ApplicationStatus): string {
     if (status === 'Ditarik') return 'border-[#E5E7EB] bg-[#F6F6F9] text-[#5A6270]';
     if (status === 'Under Review') return 'border-amber-200 bg-amber-50 text-amber-800';
 
-    return 'border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9]';
+    return 'border-[#AED6EB] bg-[#E4F4FC] text-[#09496D]';
 }
 
 export default function ApplicantWorkspace({ lowongan, lamarans, statistik, status, selectedPelamar }: ApplicantWorkspaceProps) {
@@ -233,36 +233,36 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
     };
 
     return (
-        <JobMateProyekShell activeNav="lamaran">
+        <JobMateProyekShell activeNav="lamaran" themeVariant="glass">
             <Head title={`Pelamar - ${lowongan.judul}`} />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="jm-recruit jm-selection">
                 <div className="flex flex-col gap-7">
                     {/* Header */}
                     <header className="flex flex-col justify-between gap-4 border-b border-[#E5E7EB] pb-6 lg:flex-row lg:items-end">
                         <div className="min-w-0">
                             <Link
                                 href={route('lamaran.pelamar.lowongan')}
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A6270] transition-colors hover:text-[#6D28D9]"
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A6270] transition-colors hover:text-[#09496D]"
                             >
                                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                                     arrow_back
                                 </span>
-                                <span>Kembali ke Daftar Lowongan Saya</span>
+                                <span>Semua lowongan saya</span>
                             </Link>
-                            <h1 className="mt-2 truncate text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">{lowongan.judul}</h1>
+                            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#142F40] sm:text-[28px]">{lowongan.judul}</h1>
                             <p className="mt-1 text-sm text-[#5A6270]">
                                 Tinjau proposal, perbarui status seleksi, dan simpan catatan internal untuk setiap kandidat.
                             </p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-1.5 text-xs font-semibold text-[#0F1115]">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-1.5 text-xs font-semibold text-[#142F40]">
                                 {jobStatusLabel(lowongan.status)} · {lamarans.total} pelamar
                             </span>
                             <Link
                                 href={route('lowongan.create')}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9]"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-[#105B80] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#09496D]"
                             >
                                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                                     add
@@ -284,9 +284,9 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                     {/* Split Workspace: Applicant List + Detail Panel */}
                     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(300px,0.38fr)_minmax(0,0.62fr)]">
                         {/* Left Column: Applicant List */}
-                        <section className="min-w-0 rounded-2xl border border-[#E5E7EB] bg-white p-5">
+                        <section id="candidate-list" tabIndex={-1} className="min-w-0 rounded-2xl border border-[#E5E7EB] bg-white p-5">
                             <div className="mb-4 flex items-center justify-between gap-3">
-                                <h2 className="text-sm font-bold text-[#0F1115]">Daftar Pelamar ({lamarans.total})</h2>
+                                <h2 className="text-sm font-bold text-[#142F40]">Daftar Pelamar ({lamarans.total})</h2>
                                 <span className="text-xs text-[#5A6270]">Urut terbaru</span>
                             </div>
 
@@ -306,7 +306,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                     <span className="material-symbols-outlined text-[28px] text-[#9CA3AF]" aria-hidden="true">
                                         groups
                                     </span>
-                                    <h3 className="mt-2 text-sm font-semibold text-[#0F1115]">Belum ada pelamar</h3>
+                                    <h3 className="mt-2 text-sm font-semibold text-[#142F40]">Belum ada pelamar</h3>
                                     <p className="mt-1 text-xs text-[#5A6270]">
                                         {status ? `Tidak ada lamaran berstatus "${status}".` : 'Pelamar untuk lowongan ini akan tampil di sini.'}
                                     </p>
@@ -325,18 +325,23 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                             <Link
                                                 key={applicant.id}
                                                 href={detailUrl}
+                                                aria-current={isSelected ? 'page' : undefined}
+                                                onSuccess={() => {
+                                                    if (matchMedia('(max-width:1023px)').matches)
+                                                        requestAnimationFrame(() => document.getElementById('candidate-detail')?.focus());
+                                                }}
                                                 preserveScroll
                                                 className={`block rounded-xl border p-4 transition-colors ${
                                                     isSelected
-                                                        ? 'border-[#7C3AED] bg-[#F5F3FF]/60'
-                                                        : 'border-[#E5E7EB] bg-white hover:border-[#C4B5FD] hover:bg-[#F9F9FB]'
+                                                        ? 'border-[#105B80] bg-[#E4F4FC]/60'
+                                                        : 'border-[#E5E7EB] bg-white hover:border-[#78BBDA] hover:bg-[#F9F9FB]'
                                                 }`}
                                             >
-                                                <div className="mb-3 flex items-start justify-between gap-2">
-                                                    <div className="flex min-w-0 items-center gap-3">
+                                                <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                                                    <div className="flex min-w-0 flex-1 basis-44 items-center gap-3">
                                                         <Avatar name={applicant.freelancer.name} selected={isSelected} />
                                                         <div className="min-w-0">
-                                                            <h3 className="truncate text-sm font-bold text-[#0F1115]">
+                                                            <h3 className="truncate text-sm font-bold text-[#142F40]">
                                                                 {applicant.freelancer.name || 'Nama belum tersedia'}
                                                             </h3>
                                                             <p className="truncate text-xs text-[#5A6270]">
@@ -351,7 +356,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                                     <span className="truncate text-[#5A6270]">
                                                         {experienceLabel(applicant.freelancer.total_bulan_pengalaman)}
                                                     </span>
-                                                    <span className="shrink-0 font-semibold text-[#0F1115] tabular-nums">
+                                                    <span className="shrink-0 font-semibold text-[#142F40] tabular-nums">
                                                         {formatCurrency(applicant.penawaran_harga)} · {applicant.estimasi_hari} hari
                                                     </span>
                                                 </div>
@@ -369,7 +374,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                         <button
                                             type="button"
                                             onClick={() => visitPage(lamarans.prev_page_url)}
-                                            className="cursor-pointer font-semibold text-[#6D28D9] hover:underline"
+                                            className="cursor-pointer font-semibold text-[#09496D] hover:underline"
                                         >
                                             Sebelumnya
                                         </button>
@@ -383,7 +388,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                         <button
                                             type="button"
                                             onClick={() => visitPage(lamarans.next_page_url)}
-                                            className="cursor-pointer font-semibold text-[#6D28D9] hover:underline"
+                                            className="cursor-pointer font-semibold text-[#09496D] hover:underline"
                                         >
                                             Berikutnya
                                         </button>
@@ -395,13 +400,18 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                         </section>
 
                         {/* Right Column: Selected Applicant Detail */}
-                        <section className="min-w-0 space-y-5">
+                        <section id="candidate-detail" tabIndex={-1} className="min-w-0 space-y-5">
+                            {selected && (
+                                <a className="jm-return lg:hidden" href="#candidate-list">
+                                    Kembali ke daftar pelamar
+                                </a>
+                            )}
                             {!selected ? (
                                 <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-[#D1D5DB] bg-[#F9F9FB]/70 px-6 py-12 text-center">
                                     <span className="material-symbols-outlined text-[32px] text-[#9CA3AF]" aria-hidden="true">
                                         description
                                     </span>
-                                    <h2 className="mt-3 text-sm font-bold text-[#0F1115]">Pilih pelamar untuk ditinjau</h2>
+                                    <h2 className="mt-3 text-sm font-bold text-[#142F40]">Pilih pelamar untuk ditinjau</h2>
                                     <p className="mt-1 max-w-sm text-xs text-[#5A6270]">
                                         Detail proposal, keputusan seleksi, dan catatan privat akan tampil di panel ini.
                                     </p>
@@ -414,11 +424,11 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                             <Avatar name={selected.freelancer.name} large />
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <h2 className="text-lg font-bold text-[#0F1115]">
+                                                    <h2 className="text-lg font-bold text-[#142F40]">
                                                         {selected.freelancer.name || 'Nama belum tersedia'}
                                                     </h2>
                                                     {selected.freelancer.tingkat && (
-                                                        <span className="rounded-full bg-[#F5F3FF] px-2.5 py-0.5 text-xs font-semibold text-[#6D28D9]">
+                                                        <span className="rounded-full bg-[#E4F4FC] px-2.5 py-0.5 text-xs font-semibold text-[#09496D]">
                                                             {selected.freelancer.tingkat}
                                                         </span>
                                                     )}
@@ -439,7 +449,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                     {/* Proposal Card */}
                                     <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
                                         <div className="mb-4 flex items-center justify-between gap-3">
-                                            <h3 className="text-base font-bold text-[#0F1115]">Penawaran &amp; Proposal</h3>
+                                            <h3 className="text-base font-bold text-[#142F40]">Penawaran &amp; Proposal</h3>
                                             <StatusBadge status={selected.lamaran.status} />
                                         </div>
                                         <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -447,7 +457,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                             <Metric label="Estimasi pengerjaan" value={`${selected.lamaran.estimasi_hari} hari`} prominent />
                                         </div>
                                         <h4 className="mb-2 text-xs font-semibold tracking-wider text-[#5A6270] uppercase">Surat Lamaran</h4>
-                                        <div className="rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-4 text-sm leading-relaxed whitespace-pre-wrap text-[#0F1115]">
+                                        <div className="rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-4 text-sm leading-relaxed whitespace-pre-wrap text-[#142F40]">
                                             {selected.lamaran.proposal}
                                         </div>
                                     </section>
@@ -455,7 +465,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                     {/* Decision Card */}
                                     <section className="rounded-2xl border border-[#E5E7EB] bg-white p-6">
                                         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                                            <h3 className="text-base font-bold text-[#0F1115]">Keputusan Seleksi</h3>
+                                            <h3 className="text-base font-bold text-[#142F40]">Keputusan Seleksi</h3>
                                             <span className="text-xs text-[#5A6270]">Status saat ini: {selected.lamaran.status}</span>
                                         </div>
                                         <p className="mb-4 text-xs text-[#5A6270]">
@@ -506,7 +516,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                         <div className="mb-4 flex items-center justify-between gap-3">
                                             <div>
                                                 <div className="flex items-center gap-2">
-                                                    <h3 className="text-base font-bold text-[#0F1115]">Catatan Seleksi Privat</h3>
+                                                    <h3 className="text-base font-bold text-[#142F40]">Catatan Seleksi Privat</h3>
                                                     <span className="rounded-full bg-[#F6F6F9] px-2.5 py-0.5 text-[10px] font-semibold text-[#5A6270]">
                                                         Hanya Anda
                                                     </span>
@@ -529,20 +539,20 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => editNote(note)}
-                                                                    className="cursor-pointer text-xs font-semibold text-[#6D28D9] hover:underline"
+                                                                    className="cursor-pointer text-xs font-semibold text-[#09496D] hover:underline"
                                                                 >
                                                                     Sunting
                                                                 </button>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setNoteToDelete(note)}
-                                                                    className="cursor-pointer text-xs font-semibold text-rose-600 hover:underline"
+                                                                    className="text-ws-danger cursor-pointer text-xs font-semibold hover:underline"
                                                                 >
                                                                     Hapus
                                                                 </button>
                                                             </div>
                                                         </div>
-                                                        <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#0F1115]">{note.isi}</p>
+                                                        <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#142F40]">{note.isi}</p>
                                                     </article>
                                                 ))}
                                             </div>
@@ -553,7 +563,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                         )}
 
                                         <form onSubmit={submitNote} className="space-y-2.5">
-                                            <label htmlFor="catatan-seleksi" className="block text-xs font-semibold text-[#0F1115]">
+                                            <label htmlFor="catatan-seleksi" className="block text-xs font-semibold text-[#142F40]">
                                                 {editingNoteId === null ? 'Tambahkan catatan privat' : 'Sunting catatan privat'}
                                             </label>
                                             <textarea
@@ -563,7 +573,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                                 placeholder="Tulis evaluasi kandidat untuk catatan internal Anda..."
                                                 rows={3}
                                                 aria-invalid={Boolean(noteForm.errors.isi)}
-                                                className="w-full resize-y rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-3.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                                className="w-full resize-y rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] p-3.5 text-sm text-[#142F40] placeholder-[#9CA3AF] transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none"
                                             />
                                             {noteForm.errors.isi && <p className="text-xs text-rose-600">{noteForm.errors.isi}</p>}
                                             <div className="flex items-center justify-end gap-2 pt-1">
@@ -580,7 +590,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                                                 <button
                                                     type="submit"
                                                     disabled={noteForm.processing || !noteForm.data.isi.trim()}
-                                                    className="cursor-pointer rounded-full bg-[#7C3AED] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9] disabled:opacity-50"
+                                                    className="cursor-pointer rounded-full bg-[#105B80] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#09496D] disabled:opacity-50"
                                                 >
                                                     {noteForm.processing
                                                         ? 'Menyimpan...'
@@ -599,10 +609,10 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
             </div>
 
             <Dialog open={noteToDelete !== null} onOpenChange={(open) => !open && setNoteToDelete(null)}>
-                <DialogContent className="border-[#E5E7EB] bg-white text-[#0F1115]">
+                <DialogContent>
                     <DialogHeader>
-                        <DialogTitle className="text-lg font-bold text-[#0F1115]">Hapus catatan seleksi?</DialogTitle>
-                        <DialogDescription className="text-sm text-[#5A6270]">
+                        <DialogTitle className="text-ws-ink text-lg font-bold">Hapus catatan seleksi?</DialogTitle>
+                        <DialogDescription className="text-ws-soft text-sm">
                             Catatan privat ini akan dihapus permanen. Lamaran dan status seleksi pelamar tidak berubah.
                         </DialogDescription>
                     </DialogHeader>
@@ -610,7 +620,7 @@ export default function ApplicantWorkspace({ lowongan, lamarans, statistik, stat
                         <button
                             type="button"
                             onClick={() => setNoteToDelete(null)}
-                            className="cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#374151] hover:bg-[#F9F9FB]"
+                            className="border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold"
                         >
                             Batal
                         </button>
@@ -641,7 +651,7 @@ function SummaryCard({
     accent: 'violet' | 'amber' | 'emerald' | 'rose' | 'neutral';
 }) {
     const styles = {
-        violet: 'bg-[#F5F3FF] text-[#7C3AED]',
+        violet: 'bg-[#E4F4FC] text-[#105B80]',
         amber: 'bg-amber-50 text-amber-700',
         emerald: 'bg-emerald-50 text-emerald-700',
         rose: 'bg-rose-50 text-rose-700',
@@ -652,7 +662,7 @@ function SummaryCard({
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3.5">
             <div className="min-w-0">
                 <p className="text-xs text-[#5A6270]">{label}</p>
-                <p className="mt-0.5 truncate text-base font-bold text-[#0F1115] tabular-nums">{value}</p>
+                <p className="mt-0.5 truncate text-base font-bold text-[#142F40] tabular-nums">{value}</p>
             </div>
             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${styles[accent]}`} aria-hidden="true">
                 <span className="material-symbols-outlined text-[18px]">{icon}</span>
@@ -668,7 +678,7 @@ function FilterChip({ active, children, onClick }: { active: boolean; children: 
             onClick={onClick}
             aria-pressed={active}
             className={`shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                active ? 'bg-[#7C3AED] text-white' : 'bg-[#F6F6F9] text-[#5A6270] hover:bg-[#EDE9FE] hover:text-[#6D28D9]'
+                active ? 'bg-[#105B80] text-white' : 'bg-[#F6F6F9] text-[#5A6270] hover:bg-[#D6EFF9] hover:text-[#09496D]'
             }`}
         >
             {children}
@@ -681,7 +691,7 @@ function Avatar({ name, selected = false, large = false }: { name: string | null
         <span
             className={`flex shrink-0 items-center justify-center rounded-full font-bold ${
                 large ? 'h-14 w-14 text-base' : 'h-10 w-10 text-xs'
-            } ${selected ? 'bg-[#7C3AED] text-white' : 'bg-[#F5F3FF] text-[#6D28D9]'}`}
+            } ${selected ? 'bg-[#105B80] text-white' : 'bg-[#E4F4FC] text-[#09496D]'}`}
             aria-label={name ? `Avatar ${name}` : 'Avatar Freelancer'}
         >
             {initials(name)}
@@ -701,7 +711,7 @@ function Metric({ label, value, prominent = false }: { label: string; value: str
     return (
         <div className="rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-3">
             <p className="text-[11px] font-medium text-[#5A6270]">{label}</p>
-            <p className={`mt-0.5 ${prominent ? 'text-base font-bold' : 'text-sm font-semibold'} text-[#0F1115] tabular-nums`}>{value}</p>
+            <p className={`mt-0.5 ${prominent ? 'text-base font-bold' : 'text-sm font-semibold'} text-[#142F40] tabular-nums`}>{value}</p>
         </div>
     );
 }
@@ -721,7 +731,7 @@ function DecisionButton({
 }) {
     const styles = {
         amber: selected ? 'border-amber-400 bg-amber-100 text-amber-900' : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100',
-        green: 'border-[#7C3AED] bg-[#7C3AED] text-white hover:bg-[#6D28D9]',
+        green: 'border-[#105B80] bg-[#105B80] text-white hover:bg-[#09496D]',
         red: 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100',
     };
 

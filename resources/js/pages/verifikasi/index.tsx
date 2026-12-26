@@ -73,7 +73,14 @@ export default function VerifikasiIndex({ status_verifikasi, bisa_mengajukan, pe
     const [jalur, setJalur] = useState<'akademik' | 'profesional'>('akademik');
     const [konfirmasiBatal, setKonfirmasiBatal] = useState(false);
 
-    const { data, setData, post, processing, errors: fieldErrors, reset } = useForm<{
+    const {
+        data,
+        setData,
+        post,
+        processing,
+        errors: fieldErrors,
+        reset,
+    } = useForm<{
         jalur: string;
         dokumen: Record<string, File | null>;
     }>({
@@ -119,7 +126,7 @@ export default function VerifikasiIndex({ status_verifikasi, bisa_mengajukan, pe
         <JobMateProyekShell activeNav="akun">
             <Head title="Verifikasi Identitas - JobMate" />
 
-            <div className="freelancer-arctic-content mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="freelancer-arctic-content jm-home jm-page flex-1">
                 <div className="flex flex-col gap-7">
                     {/* Header + Status Pill */}
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -240,7 +247,9 @@ export default function VerifikasiIndex({ status_verifikasi, bisa_mengajukan, pe
                                     >
                                         <span
                                             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                                                jalur === 'akademik' ? 'bg-[var(--fp-brand)] text-white' : 'bg-[var(--fp-panel)] text-[var(--fp-muted)]'
+                                                jalur === 'akademik'
+                                                    ? 'bg-[var(--fp-brand)] text-white'
+                                                    : 'bg-[var(--fp-panel)] text-[var(--fp-muted)]'
                                             }`}
                                             aria-hidden="true"
                                         >
@@ -265,7 +274,9 @@ export default function VerifikasiIndex({ status_verifikasi, bisa_mengajukan, pe
                                     >
                                         <span
                                             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                                                jalur === 'profesional' ? 'bg-[var(--fp-brand)] text-white' : 'bg-[var(--fp-panel)] text-[var(--fp-muted)]'
+                                                jalur === 'profesional'
+                                                    ? 'bg-[var(--fp-brand)] text-white'
+                                                    : 'bg-[var(--fp-panel)] text-[var(--fp-muted)]'
                                             }`}
                                             aria-hidden="true"
                                         >

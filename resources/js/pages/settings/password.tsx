@@ -40,15 +40,15 @@ export default function Password() {
             <Head title="Kata Sandi & Keamanan - Pengaturan" />
 
             <SettingsLayout title="Kata Sandi & Keamanan">
-                <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-8">
+                <div className="border-ws-edge bg-ws-paper rounded-2xl border p-6 sm:p-8">
                     <div>
-                        <h3 className="text-lg font-semibold text-[#0F1115]">Ubah Kata Sandi</h3>
-                        <p className="mt-1 text-sm text-[#5A6270]">Gunakan kombinasi kata sandi yang panjang dan unik agar akun Anda tetap aman.</p>
+                        <h3 className="text-ws-ink text-lg font-semibold">Ubah Kata Sandi</h3>
+                        <p className="text-ws-soft mt-1 text-sm">Gunakan kombinasi kata sandi yang panjang dan unik agar akun Anda tetap aman.</p>
                     </div>
 
                     <form onSubmit={updatePassword} className="mt-6 space-y-5">
                         <div className="space-y-1.5">
-                            <label htmlFor="current_password" className="block text-sm font-semibold text-[#0F1115]">
+                            <label htmlFor="current_password" className="text-ws-ink block text-sm font-semibold">
                                 Kata Sandi Saat Ini
                             </label>
                             <input
@@ -59,13 +59,13 @@ export default function Password() {
                                 type="password"
                                 autoComplete="current-password"
                                 placeholder="Masukkan kata sandi saat ini"
-                                className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                className="border-ws-edge bg-ws-tint text-ws-ink placeholder-ws-soft focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:ring-2 focus:outline-none"
                             />
                             <InputError message={errors.current_password} />
                         </div>
 
                         <div className="space-y-1.5">
-                            <label htmlFor="password" className="block text-sm font-semibold text-[#0F1115]">
+                            <label htmlFor="password" className="text-ws-ink block text-sm font-semibold">
                                 Kata Sandi Baru
                             </label>
                             <input
@@ -76,13 +76,13 @@ export default function Password() {
                                 type="password"
                                 autoComplete="new-password"
                                 placeholder="Minimal 8 karakter"
-                                className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                className="border-ws-edge bg-ws-tint text-ws-ink placeholder-ws-soft focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:ring-2 focus:outline-none"
                             />
                             <InputError message={errors.password} />
                         </div>
 
                         <div className="space-y-1.5">
-                            <label htmlFor="password_confirmation" className="block text-sm font-semibold text-[#0F1115]">
+                            <label htmlFor="password_confirmation" className="text-ws-ink block text-sm font-semibold">
                                 Konfirmasi Kata Sandi Baru
                             </label>
                             <input
@@ -92,7 +92,7 @@ export default function Password() {
                                 type="password"
                                 autoComplete="new-password"
                                 placeholder="Ulangi kata sandi baru"
-                                className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-[#7C3AED] focus:bg-white focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                                className="border-ws-edge bg-ws-tint text-ws-ink placeholder-ws-soft focus:border-ws-action focus:bg-ws-paper focus:ring-ws-action/15 w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:ring-2 focus:outline-none"
                             />
                             <InputError message={errors.password_confirmation} />
                         </div>
@@ -101,7 +101,7 @@ export default function Password() {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#7C3AED] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-60"
+                                className="bg-ws-brand hover:bg-ws-brand-deep focus-visible:outline-ws-action inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {processing ? 'Menyimpan...' : 'Simpan Kata Sandi'}
                             </button>

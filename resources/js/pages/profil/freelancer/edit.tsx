@@ -1,12 +1,12 @@
-import DynamicIslandNav from '@/components/dynamic-island-nav';
 import InputError from '@/components/input-error';
 import ProfilSubnav from '@/components/profil/profil-subnav';
+import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Wallet } from 'lucide-react';
-import { FormEventHandler, useEffect, useRef, useState } from 'react';
+import { FormEventHandler, useRef, useState } from 'react';
 
 interface FreelancerProfileData {
     id: number;
@@ -77,14 +77,6 @@ function formatPeriode(mulai: string, selesai: string | null): string {
 }
 
 export default function EditFreelancerProfile({ profile, pendidikan = [], pengalaman = [], portofolio = [] }: Props) {
-    const { flash } = usePage().props as {
-        flash?: {
-            success?: string | null;
-            error?: string | null;
-        };
-    };
-
-    const [toastMessage, setToastMessage] = useState<string | null>(null);
     const [editingBio, setEditingBio] = useState<boolean>(!profile.bio);
     const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
     const [showDeletePhotoConfirm, setShowDeletePhotoConfirm] = useState(false);
@@ -106,14 +98,6 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
         id: number;
         label: string;
     } | null>(null);
-
-    useEffect(() => {
-        if (flash?.success) {
-            setToastMessage(flash.success);
-            const t = window.setTimeout(() => setToastMessage(null), 3200);
-            return () => window.clearTimeout(t);
-        }
-    }, [flash?.success]);
 
     // 1. Bio & Photo Form
     const bioForm = useForm({
@@ -376,20 +360,10 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
     const currentPhotoSrc = photoPreviewUrl ?? (profile.foto_path ? '/profil/freelancer/foto/saya' : null);
 
     return (
-        <div className="freelancer-arctic min-h-screen font-sans text-[var(--fp-text)] antialiased">
+        <JobMateProyekShell activeNav="profil">
             <Head title={`Profil ${profile.name} - JobMate`} />
 
-            <DynamicIslandNav
-                activeSection="profil"
-                userName={profile.name}
-                userEmail={profile.email}
-                tingkatPengalaman={tingkatLabel}
-                statusVerifikasi={profile.status_verifikasi}
-                isTerverifikasi={isTerverifikasi}
-                hasFoto={Boolean(profile.foto_path)}
-            />
-
-            <main className="mx-auto max-w-[1280px] px-5 pt-10 pb-16 sm:px-8 sm:pt-12 lg:pr-12 lg:pl-16">
+            <div className="freelancer-arctic-content jm-home jm-page flex-1">
                 <ProfilSubnav active="edit" userId={profile.user_id} isTerverifikasi={isTerverifikasi} />
                 <div className="overflow-hidden rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)]">
                     {/* Upwork-Style Profile Header Strip */}
@@ -475,7 +449,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                         <button
                                             type="button"
                                             onClick={() => setShowDeletePhotoConfirm(true)}
-                                            className="cursor-pointer text-xs font-medium text-[var(--fp-muted)] hover:text-[#B91C1C]"
+                                            className="hover:text-ws-danger cursor-pointer text-xs font-medium text-[var(--fp-muted)]"
                                         >
                                             Hapus foto
                                         </button>
@@ -638,7 +612,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                         type="button"
                                                         onClick={() => deleteEdu(edu)}
                                                         aria-label={`Hapus ${edu.institusi}`}
-                                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-red-50 hover:text-[#B91C1C]"
+                                                        className="hover:text-ws-danger flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-red-50"
                                                     >
                                                         <span className="material-symbols-outlined text-[15px]">delete</span>
                                                     </button>
@@ -783,7 +757,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                                 type="button"
                                                                 onClick={() => deletePort(item)}
                                                                 aria-label={`Hapus ${item.judul}`}
-                                                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-red-50 hover:text-[#B91C1C]"
+                                                                className="hover:text-ws-danger flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-red-50"
                                                             >
                                                                 <span className="material-symbols-outlined text-[15px]">delete</span>
                                                             </button>
@@ -864,7 +838,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                                         type="button"
                                                         onClick={() => deleteExp(exp)}
                                                         aria-label={`Hapus ${exp.posisi}`}
-                                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-red-50 hover:text-[#B91C1C]"
+                                                        className="hover:text-ws-danger flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] hover:bg-red-50"
                                                     >
                                                         <span className="material-symbols-outlined text-[15px]">delete</span>
                                                     </button>
@@ -877,7 +851,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                         </div>
                     </div>
                 </div>
-            </main>
+            </div>
 
             {/* Modal 1: Tambah / Sunting Pendidikan */}
             <Dialog open={eduModalOpen} onOpenChange={setEduModalOpen}>
@@ -1148,7 +1122,7 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                                         type="checkbox"
                                         checked={portForm.data.remove_berkas}
                                         onChange={(e) => portForm.setData('remove_berkas', e.target.checked)}
-                                        className="h-4 w-4 rounded-sm accent-[#B91C1C]"
+                                        className="accent-ws-danger h-4 w-4 rounded-sm"
                                     />
                                     <span>Hapus berkas lampiran saat ini</span>
                                 </label>
@@ -1210,16 +1184,6 @@ export default function EditFreelancerProfile({ profile, pendidikan = [], pengal
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-
-            {/* Flash Toast */}
-            {toastMessage && (
-                <div className="fixed right-6 bottom-6 z-50">
-                    <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#183246] px-5 py-3 text-white shadow-2xl">
-                        <span className="material-symbols-outlined text-[18px] text-[#A8E6FF]">check_circle</span>
-                        <span className="text-xs font-semibold sm:text-sm">{toastMessage}</span>
-                    </div>
-                </div>
-            )}
-        </div>
+        </JobMateProyekShell>
     );
 }

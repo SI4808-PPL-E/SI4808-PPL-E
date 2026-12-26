@@ -9,10 +9,10 @@ export default function Appearance() {
             <Head title="Tampilan - Pengaturan" />
 
             <SettingsLayout title="Tampilan">
-                <div className="rounded-2xl border border-[#E5E7EB] bg-white p-6 sm:p-8">
+                <div className="border-ws-edge bg-ws-paper rounded-2xl border p-6 sm:p-8">
                     <div>
-                        <h3 className="text-lg font-semibold text-[#0F1115]">Preferensi Tema</h3>
-                        <p className="mt-1 text-sm text-[#5A6270]">Pilih mode warna antarmuka yang paling nyaman untuk perangkat Anda.</p>
+                        <h3 className="text-ws-ink text-lg font-semibold">Preferensi Tema</h3>
+                        <p className="text-ws-soft mt-1 text-sm">Pilih mode warna antarmuka yang paling nyaman untuk perangkat Anda.</p>
                     </div>
 
                     <div className="mt-6">

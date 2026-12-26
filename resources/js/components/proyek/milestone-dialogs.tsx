@@ -98,17 +98,17 @@ export default function MilestoneDialogs({
         <>
             {/* Modal Tambah Milestone */}
             <Dialog open={createOpen} onOpenChange={onCreateOpenChange}>
-                <DialogContent className="border border-[#E5E7EB] bg-white text-[#0F1115] sm:max-w-md">
+                <DialogContent className="border-ws-edge bg-ws-paper text-ws-ink border sm:max-w-md">
                     <form onSubmit={submitCreate}>
                         <DialogHeader>
-                            <DialogTitle className="text-lg font-bold text-[#0F1115]">Tambah Milestone Baru</DialogTitle>
-                            <DialogDescription className="text-sm text-[#5A6270]">
+                            <DialogTitle className="text-ws-ink text-lg font-bold">Tambah Milestone Baru</DialogTitle>
+                            <DialogDescription className="text-ws-soft text-sm">
                                 Masukkan rincian milestone pengerjaan dan alokasi nilai pembayarannya.
                             </DialogDescription>
                         </DialogHeader>
 
                         {sisaAnggaran <= 0 && (
-                            <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#fde68a] bg-[#fef9e7] p-3 text-xs text-[#7c4a03]">
+                            <div className="border-ws-warn/30 bg-ws-warn-soft text-ws-warn mt-3 flex items-start gap-2 rounded-xl border p-3 text-xs">
                                 <span className="material-symbols-outlined mt-0.5 text-base" aria-hidden="true">
                                     warning
                                 </span>
@@ -121,7 +121,7 @@ export default function MilestoneDialogs({
 
                         <div className="grid gap-4 py-4">
                             <div className="flex flex-col gap-1.5">
-                                <label htmlFor="create-judul" className="text-xs font-semibold text-[#0F1115]">
+                                <label htmlFor="create-judul" className="text-ws-ink text-xs font-semibold">
                                     Judul Milestone / Task
                                 </label>
                                 <input
@@ -131,13 +131,13 @@ export default function MilestoneDialogs({
                                     value={createForm.data.judul}
                                     onChange={(e) => createForm.setData('judul', e.target.value)}
                                     required
-                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
+                                    className="border-ws-edge bg-ws-tint text-ws-ink focus:border-ws-action focus:bg-ws-paper focus-visible:outline-ws-action h-11 w-full rounded-xl border px-3.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1"
                                 />
-                                {createForm.errors.judul && <span className="text-xs font-medium text-[#93000a]">{createForm.errors.judul}</span>}
+                                {createForm.errors.judul && <span className="text-ws-danger text-xs font-medium">{createForm.errors.judul}</span>}
                             </div>
 
                             <div className="flex flex-col gap-1.5">
-                                <label htmlFor="create-nominal" className="text-xs font-semibold text-[#0F1115]">
+                                <label htmlFor="create-nominal" className="text-ws-ink text-xs font-semibold">
                                     Bobot Nominal Pembayaran (Rp)
                                 </label>
                                 <input
@@ -149,16 +149,16 @@ export default function MilestoneDialogs({
                                     value={createForm.data.bobot_nominal}
                                     onChange={(e) => createForm.setData('bobot_nominal', e.target.value)}
                                     required
-                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
+                                    className="border-ws-edge bg-ws-tint text-ws-ink focus:border-ws-action focus:bg-ws-paper focus-visible:outline-ws-action h-11 w-full rounded-xl border px-3.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1"
                                 />
-                                <span className="text-xs text-[#5A6270]">Sisa batas alokasi kontrak: {formatRupiah(sisaAnggaran)}</span>
+                                <span className="text-ws-soft text-xs">Sisa batas alokasi kontrak: {formatRupiah(sisaAnggaran)}</span>
                                 {createForm.errors.bobot_nominal && (
-                                    <span className="text-xs font-medium text-[#93000a]">{createForm.errors.bobot_nominal}</span>
+                                    <span className="text-ws-danger text-xs font-medium">{createForm.errors.bobot_nominal}</span>
                                 )}
                             </div>
 
                             <div className="flex flex-col gap-1.5">
-                                <label htmlFor="create-deadline" className="text-xs font-semibold text-[#0F1115]">
+                                <label htmlFor="create-deadline" className="text-ws-ink text-xs font-semibold">
                                     Tenggat Waktu (Deadline)
                                 </label>
                                 <input
@@ -167,10 +167,10 @@ export default function MilestoneDialogs({
                                     value={createForm.data.deadline}
                                     onChange={(e) => createForm.setData('deadline', e.target.value)}
                                     required
-                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
+                                    className="border-ws-edge bg-ws-tint text-ws-ink focus:border-ws-action focus:bg-ws-paper focus-visible:outline-ws-action h-11 w-full rounded-xl border px-3.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1"
                                 />
                                 {createForm.errors.deadline && (
-                                    <span className="text-xs font-medium text-[#93000a]">{createForm.errors.deadline}</span>
+                                    <span className="text-ws-danger text-xs font-medium">{createForm.errors.deadline}</span>
                                 )}
                             </div>
                         </div>
@@ -180,14 +180,14 @@ export default function MilestoneDialogs({
                                 type="button"
                                 onClick={() => onCreateOpenChange(false)}
                                 disabled={createForm.processing}
-                                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#D1D5DB] bg-white px-5 text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 Batal
                             </button>
                             <button
                                 type="submit"
                                 disabled={createForm.processing || sisaAnggaran <= 0}
-                                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#7C3AED] px-6 text-sm font-semibold text-white hover:bg-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="bg-ws-brand hover:bg-ws-brand-deep inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {createForm.processing ? 'Menyimpan...' : 'Simpan Milestone'}
                             </button>
@@ -198,18 +198,18 @@ export default function MilestoneDialogs({
 
             {/* Modal Edit Milestone */}
             <Dialog open={Boolean(editTarget)} onOpenChange={(open) => !open && onCloseEdit()}>
-                <DialogContent className="border border-[#E5E7EB] bg-white text-[#0F1115] sm:max-w-md">
+                <DialogContent className="border-ws-edge bg-ws-paper text-ws-ink border sm:max-w-md">
                     <form onSubmit={submitEdit}>
                         <DialogHeader>
-                            <DialogTitle className="text-lg font-bold text-[#0F1115]">Sunting Milestone</DialogTitle>
-                            <DialogDescription className="text-sm text-[#5A6270]">
+                            <DialogTitle className="text-ws-ink text-lg font-bold">Sunting Milestone</DialogTitle>
+                            <DialogDescription className="text-ws-soft text-sm">
                                 Perbarui judul, alokasi nominal, atau tenggat waktu milestone ini.
                             </DialogDescription>
                         </DialogHeader>
 
                         <div className="grid gap-4 py-4">
                             <div className="flex flex-col gap-1.5">
-                                <label htmlFor="edit-judul" className="text-xs font-semibold text-[#0F1115]">
+                                <label htmlFor="edit-judul" className="text-ws-ink text-xs font-semibold">
                                     Judul Milestone / Task
                                 </label>
                                 <input
@@ -218,13 +218,13 @@ export default function MilestoneDialogs({
                                     value={editForm.data.judul}
                                     onChange={(e) => editForm.setData('judul', e.target.value)}
                                     required
-                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
+                                    className="border-ws-edge bg-ws-tint text-ws-ink focus:border-ws-action focus:bg-ws-paper focus-visible:outline-ws-action h-11 w-full rounded-xl border px-3.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1"
                                 />
-                                {editForm.errors.judul && <span className="text-xs font-medium text-[#93000a]">{editForm.errors.judul}</span>}
+                                {editForm.errors.judul && <span className="text-ws-danger text-xs font-medium">{editForm.errors.judul}</span>}
                             </div>
 
                             <div className="flex flex-col gap-1.5">
-                                <label htmlFor="edit-nominal" className="text-xs font-semibold text-[#0F1115]">
+                                <label htmlFor="edit-nominal" className="text-ws-ink text-xs font-semibold">
                                     Bobot Nominal Pembayaran (Rp)
                                 </label>
                                 <input
@@ -235,15 +235,15 @@ export default function MilestoneDialogs({
                                     value={editForm.data.bobot_nominal}
                                     onChange={(e) => editForm.setData('bobot_nominal', e.target.value)}
                                     required
-                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
+                                    className="border-ws-edge bg-ws-tint text-ws-ink focus:border-ws-action focus:bg-ws-paper focus-visible:outline-ws-action h-11 w-full rounded-xl border px-3.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1"
                                 />
                                 {editForm.errors.bobot_nominal && (
-                                    <span className="text-xs font-medium text-[#93000a]">{editForm.errors.bobot_nominal}</span>
+                                    <span className="text-ws-danger text-xs font-medium">{editForm.errors.bobot_nominal}</span>
                                 )}
                             </div>
 
                             <div className="flex flex-col gap-1.5">
-                                <label htmlFor="edit-deadline" className="text-xs font-semibold text-[#0F1115]">
+                                <label htmlFor="edit-deadline" className="text-ws-ink text-xs font-semibold">
                                     Tenggat Waktu (Deadline)
                                 </label>
                                 <input
@@ -252,9 +252,9 @@ export default function MilestoneDialogs({
                                     value={editForm.data.deadline}
                                     onChange={(e) => editForm.setData('deadline', e.target.value)}
                                     required
-                                    className="h-11 w-full rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] px-3.5 text-sm text-[#0F1115] transition-colors focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
+                                    className="border-ws-edge bg-ws-tint text-ws-ink focus:border-ws-action focus:bg-ws-paper focus-visible:outline-ws-action h-11 w-full rounded-xl border px-3.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1"
                                 />
-                                {editForm.errors.deadline && <span className="text-xs font-medium text-[#93000a]">{editForm.errors.deadline}</span>}
+                                {editForm.errors.deadline && <span className="text-ws-danger text-xs font-medium">{editForm.errors.deadline}</span>}
                             </div>
                         </div>
 
@@ -263,14 +263,14 @@ export default function MilestoneDialogs({
                                 type="button"
                                 onClick={onCloseEdit}
                                 disabled={editForm.processing}
-                                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#D1D5DB] bg-white px-5 text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 Batal
                             </button>
                             <button
                                 type="submit"
                                 disabled={editForm.processing}
-                                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#7C3AED] px-6 text-sm font-semibold text-white hover:bg-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="bg-ws-brand hover:bg-ws-brand-deep inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {editForm.processing ? 'Menyimpan...' : 'Simpan Perubahan'}
                             </button>
@@ -281,10 +281,10 @@ export default function MilestoneDialogs({
 
             {/* Modal Konfirmasi Hapus */}
             <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && onCloseDelete()}>
-                <DialogContent className="border border-[#E5E7EB] bg-white text-[#0F1115] sm:max-w-md">
+                <DialogContent className="border-ws-edge bg-ws-paper text-ws-ink border sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-lg font-bold text-[#0F1115]">Hapus Milestone?</DialogTitle>
-                        <DialogDescription className="text-sm text-[#5A6270]">
+                        <DialogTitle className="text-ws-ink text-lg font-bold">Hapus Milestone?</DialogTitle>
+                        <DialogDescription className="text-ws-soft text-sm">
                             Milestone &ldquo;{deleteTarget?.judul}&rdquo; akan dihapus permanen dan dicatat dalam log aktivitas proyek.
                         </DialogDescription>
                     </DialogHeader>
@@ -294,7 +294,7 @@ export default function MilestoneDialogs({
                             type="button"
                             onClick={onCloseDelete}
                             disabled={deleting}
-                            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#D1D5DB] bg-white px-5 text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             Batal
                         </button>
@@ -302,7 +302,7 @@ export default function MilestoneDialogs({
                             type="button"
                             onClick={submitDelete}
                             disabled={deleting}
-                            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#ba1a1a] px-6 text-sm font-semibold text-white hover:bg-[#93000a] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-rose-700 px-6 text-sm font-semibold text-white hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {deleting ? 'Menghapus...' : 'Hapus Permanen'}
                         </button>

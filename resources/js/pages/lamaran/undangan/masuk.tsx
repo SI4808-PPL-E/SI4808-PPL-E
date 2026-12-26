@@ -1,4 +1,4 @@
-import { ModuleFooter, ModuleHeader } from '@/components/lamaran/module-chrome';
+import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
 import { Button } from '@/components/ui/button';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Check, X } from 'lucide-react';
@@ -79,26 +79,26 @@ function IncomingInvitationCard({ invitation }: { invitation: Invitation }) {
     };
 
     return (
-        <article className="rounded-2xl border border-[#d9e7e5] bg-white p-5 shadow-sm sm:p-6">
+        <article className="border-ws-edge bg-ws-paper rounded-2xl border p-5 shadow-sm sm:p-6">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                 <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-base font-bold text-[#102b2c]">{invitation.lowongan?.judul ?? 'Lowongan tidak tersedia'}</h2>
+                        <h2 className="text-ws-ink text-base font-bold">{invitation.lowongan?.judul ?? 'Lowongan tidak tersedia'}</h2>
                         <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass[invitation.status]}`}>
                             {invitation.status}
                         </span>
                     </div>
-                    <p className="mt-1 text-sm text-[#52696a]">
-                        Undangan dari <span className="font-semibold text-[#183b3c]">{invitation.klien?.nama ?? 'Klien'}</span>
+                    <p className="text-ws-soft mt-1 text-sm">
+                        Undangan dari <span className="text-ws-ink font-semibold">{invitation.klien?.nama ?? 'Klien'}</span>
                         {invitation.klien?.nama_pengguna ? ` · ${invitation.klien.nama_pengguna}` : ''}
                     </p>
-                    <p className="mt-1 text-xs text-[#52696a]">
+                    <p className="text-ws-soft mt-1 text-xs">
                         {invitation.lowongan?.mode ?? 'Mode tidak tersedia'}
                         {invitation.lowongan?.tenggat ? ` · Tenggat ${formatDate(invitation.lowongan.tenggat)}` : ''}
                     </p>
                 </div>
                 {invitation.lowongan && (
-                    <div className="shrink-0 rounded-xl bg-[#f2f8f7] px-3 py-2 text-xs text-[#355556]">
+                    <div className="text-ws-soft bg-ws-tint shrink-0 rounded-xl px-3 py-2 text-xs">
                         <p>
                             {formatCurrency(invitation.lowongan.anggaran_min)} - {formatCurrency(invitation.lowongan.anggaran_maks)}
                         </p>
@@ -107,10 +107,10 @@ function IncomingInvitationCard({ invitation }: { invitation: Invitation }) {
                 )}
             </div>
 
-            <p className="mt-5 rounded-xl bg-[#f5f9f9] p-4 text-sm leading-6 whitespace-pre-line text-[#355556]">{invitation.pesan}</p>
+            <p className="bg-ws-tint text-ws-soft mt-5 rounded-xl p-4 text-sm leading-6 whitespace-pre-line">{invitation.pesan}</p>
 
             {invitation.status === 'Ditolak' && invitation.alasan_tolak && (
-                <p className="mt-3 text-sm text-[#52696a]">Alasan Anda: {invitation.alasan_tolak}</p>
+                <p className="text-ws-soft mt-3 text-sm">Alasan Anda: {invitation.alasan_tolak}</p>
             )}
 
             {pending && !lowonganAktif && (
@@ -144,18 +144,13 @@ function IncomingInvitationCard({ invitation }: { invitation: Invitation }) {
                                     },
                                 );
                             }}
-                            className="bg-[#06494a] text-white hover:bg-[#0b5b5c]"
+                            className="bg-ws-brand hover:bg-ws-brand-deep text-white"
                         >
                             <Check aria-hidden="true" className="size-4" />
                             {accepting ? 'Memproses...' : 'Terima dan lanjutkan'}
                         </Button>
                     )}
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setDeclining((value) => !value)}
-                        className="border-[#bfd3d1] text-[#183b3c]"
-                    >
+                    <Button type="button" variant="outline" onClick={() => setDeclining((value) => !value)} className="border-ws-edge text-ws-ink">
                         <X aria-hidden="true" className="size-4" />
                         {declining ? 'Tutup' : 'Tolak'}
                     </Button>
@@ -163,9 +158,9 @@ function IncomingInvitationCard({ invitation }: { invitation: Invitation }) {
             )}
 
             {declining && pending && (
-                <form onSubmit={decline} className="mt-4 rounded-xl border border-[#d9e7e5] p-4">
-                    <label htmlFor={`alasan-${invitation.id}`} className="text-sm font-semibold text-[#183b3c]">
-                        Alasan penolakan <span className="font-normal text-[#52696a]">(opsional)</span>
+                <form onSubmit={decline} className="border-ws-edge mt-4 rounded-xl border p-4">
+                    <label htmlFor={`alasan-${invitation.id}`} className="text-ws-ink text-sm font-semibold">
+                        Alasan penolakan <span className="text-ws-soft font-normal">(opsional)</span>
                     </label>
                     <textarea
                         id={`alasan-${invitation.id}`}
@@ -173,11 +168,11 @@ function IncomingInvitationCard({ invitation }: { invitation: Invitation }) {
                         onChange={(event) => form.setData('alasan_tolak', event.target.value)}
                         maxLength={500}
                         rows={3}
-                        className="mt-2 w-full rounded-lg border border-[#bfd3d1] px-3 py-2 text-sm leading-6 outline-none focus:border-[#0b7777] focus:ring-2 focus:ring-[#0b7777]/20"
+                        className="border-ws-edge focus:border-ws-action focus:ring-ws-action/20 mt-2 w-full rounded-lg border px-3 py-2 text-sm leading-6 outline-none focus:ring-2"
                     />
                     {form.errors.alasan_tolak && <p className="mt-1 text-sm text-rose-700">{form.errors.alasan_tolak}</p>}
                     <div className="mt-3 flex justify-end">
-                        <Button type="submit" disabled={form.processing} className="bg-[#06494a] text-white hover:bg-[#0b5b5c]">
+                        <Button type="submit" disabled={form.processing} className="bg-ws-brand hover:bg-ws-brand-deep text-white">
                             {form.processing ? 'Mengirim...' : 'Kirim penolakan'}
                         </Button>
                     </div>
@@ -186,7 +181,7 @@ function IncomingInvitationCard({ invitation }: { invitation: Invitation }) {
 
             {invitation.status === 'Diterima' && lowonganAktif && invitation.lowongan && (
                 <div className="mt-4 flex justify-end">
-                    <Button asChild className="bg-[#06494a] text-white hover:bg-[#0b5b5c]">
+                    <Button asChild className="bg-ws-brand hover:bg-ws-brand-deep text-white">
                         <Link href={route('lamaran.create', { lowongan_id: invitation.lowongan.id })}>Lanjutkan ke form lamaran</Link>
                     </Button>
                 </div>
@@ -205,25 +200,23 @@ export default function Masuk({ undangans, status }: Props) {
     };
 
     return (
-        <div className="flex min-h-screen flex-col bg-[#f5f9f9] font-sans text-[#102b2c] antialiased">
+        <JobMateProyekShell activeNav="lowongan">
             <Head title="Undangan Lowongan - JobMate" />
-            <ModuleHeader audience="freelancer" activePage="undangan" />
 
-            <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+            <div className="jm-home jm-page flex-1">
                 <header>
-                    <p className="text-sm font-semibold text-[#0b7777]">Modul 4 · Peluang</p>
-                    <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#102b2c] sm:text-3xl">Undangan lowongan</h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-[#52696a]">
+                    <h1 className="text-ws-ink mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Undangan lowongan</h1>
+                    <p className="text-ws-soft mt-2 max-w-2xl text-sm leading-6">
                         Tinjau ajakan Klien. Menerima undangan tidak mengirim proposal; lanjutkan melalui form lamaran resmi.
                     </p>
                 </header>
 
-                <label className="mt-7 block max-w-sm text-sm font-semibold text-[#355556]">
+                <label className="text-ws-soft mt-7 block max-w-sm text-sm font-semibold">
                     Filter status
                     <select
                         value={status}
                         onChange={(event) => applyFilter(event.target.value)}
-                        className="mt-2 min-h-11 w-full rounded-lg border border-[#bfd3d1] bg-white px-3 font-normal text-[#183b3c] outline-none focus:border-[#0b7777] focus:ring-2 focus:ring-[#0b7777]/20"
+                        className="border-ws-edge bg-ws-paper text-ws-ink focus:border-ws-action focus:ring-ws-action/20 mt-2 min-h-11 w-full rounded-lg border px-3 font-normal outline-none focus:ring-2"
                     >
                         <option value="">Semua status</option>
                         {statuses.map((item) => (
@@ -234,7 +227,7 @@ export default function Masuk({ undangans, status }: Props) {
                     </select>
                 </label>
 
-                <div className="mt-5 flex items-center justify-between text-sm text-[#52696a]">
+                <div className="text-ws-soft mt-5 flex items-center justify-between text-sm">
                     <span>{undangans.total} undangan</span>
                     <span>
                         Halaman {undangans.current_page} dari {undangans.last_page}
@@ -248,9 +241,9 @@ export default function Masuk({ undangans, status }: Props) {
                         ))}
                     </div>
                 ) : (
-                    <section className="mt-3 rounded-2xl border border-dashed border-[#b8cfcc] bg-white px-6 py-12 text-center">
-                        <h2 className="text-lg font-bold text-[#183b3c]">Belum ada undangan</h2>
-                        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#52696a]">
+                    <section className="border-ws-edge bg-ws-paper mt-3 rounded-2xl border border-dashed px-6 py-12 text-center">
+                        <h2 className="text-ws-ink text-lg font-bold">Belum ada undangan</h2>
+                        <p className="text-ws-soft mx-auto mt-2 max-w-md text-sm leading-6">
                             Undangan dari Klien akan tampil di sini. Perubahan status akan terlihat saat halaman dibuka.
                         </p>
                     </section>
@@ -276,9 +269,7 @@ export default function Masuk({ undangans, status }: Props) {
                         </Button>
                     </nav>
                 )}
-            </main>
-
-            <ModuleFooter section="Undangan Lowongan" />
-        </div>
+            </div>
+        </JobMateProyekShell>
     );
 }

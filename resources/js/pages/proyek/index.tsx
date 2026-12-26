@@ -33,10 +33,10 @@ interface IndexProps {
 }
 
 function getStatusBadge(status: string): string {
-    if (status === 'Berjalan') return 'bg-[#EDE9FE] text-[#6D28D9]';
+    if (status === 'Berjalan') return 'bg-ws-tint text-ws-action';
     if (status === 'Selesai') return 'bg-emerald-100 text-emerald-800';
     if (status === 'Menunggu Pendanaan') return 'bg-amber-100 text-amber-800';
-    return 'bg-[#F3F4F6] text-[#5A6270]';
+    return 'bg-ws-tint text-ws-soft';
 }
 
 export default function ProyekIndex({ proyekList }: IndexProps) {
@@ -96,20 +96,20 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
         <JobMateProyekShell activeNav="proyek">
             <Head title="Proyek Saya - JobMate" />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="jm-home jm-page flex-1">
                 <div className="flex flex-col gap-7">
                     {/* Upwork Contracts-Style Clean Header */}
                     <div className="flex flex-col gap-2">
-                        <h1 className="text-2xl font-bold tracking-tight text-[#0F1115] sm:text-[28px]">Proyek Saya</h1>
-                        <p className="text-sm text-[#5A6270]">
-                            Nilai kontrak berjalan: <span className="font-bold text-[#6D28D9] tabular-nums">{formatRupiah(activeContractValue)}</span>{' '}
+                        <h1 className="text-ws-ink text-2xl font-bold tracking-tight sm:text-[28px]">Proyek Saya</h1>
+                        <p className="text-ws-soft text-sm">
+                            Nilai kontrak berjalan: <span className="text-ws-action font-bold tabular-nums">{formatRupiah(activeContractValue)}</span>{' '}
                             · {runningProjects.length} proyek aktif dari {proyekList.total} total kontrak
                         </p>
                     </div>
 
                     {/* Underline Tabs + Search */}
                     {proyekList.data.length > 0 && (
-                        <div className="flex flex-col justify-between gap-4 border-b border-[#E5E7EB] md:flex-row md:items-center">
+                        <div className="border-ws-edge flex flex-col justify-between gap-4 border-b md:flex-row md:items-center">
                             <div className="flex items-center gap-6 overflow-x-auto" role="tablist" aria-label="Filter status proyek">
                                 {statusTabs.map((tab) => {
                                     const active = statusFilter === tab.id;
@@ -120,10 +120,10 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                                             role="tab"
                                             aria-selected={active}
                                             onClick={() => setStatusFilter(tab.id)}
-                                            className={`cursor-pointer border-b-2 pb-3 text-sm whitespace-nowrap transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED] ${
+                                            className={`focus-visible:outline-ws-action cursor-pointer border-b-2 pb-3 text-sm whitespace-nowrap transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 ${
                                                 active
-                                                    ? 'border-[#7C3AED] font-semibold text-[#0F1115]'
-                                                    : 'border-transparent font-medium text-[#5A6270] hover:text-[#0F1115]'
+                                                    ? 'border-ws-action text-ws-ink font-semibold'
+                                                    : 'text-ws-soft hover:text-ws-ink border-transparent font-medium'
                                             }`}
                                         >
                                             {tab.label}
@@ -133,7 +133,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                             </div>
 
                             <div className="relative w-full pb-2 md:w-72">
-                                <span className="material-symbols-outlined pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 pb-2 text-[18px] text-[#5A6270]">
+                                <span className="material-symbols-outlined text-ws-soft pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 pb-2 text-[18px]">
                                     search
                                 </span>
                                 <input
@@ -142,7 +142,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Cari #PRJ, klien, atau talenta..."
                                     aria-label="Cari proyek"
-                                    className="h-9 w-full rounded-xl border border-[#E5E7EB] bg-white pr-3 pl-9 text-xs text-[#0F1115] placeholder:text-[#5A6270] focus:border-[#7C3AED] focus:outline-none"
+                                    className="border-ws-edge bg-ws-paper text-ws-ink placeholder:text-ws-soft focus:border-ws-action h-9 w-full rounded-xl border pr-3 pl-9 text-xs focus:outline-none"
                                 />
                             </div>
                         </div>
@@ -150,35 +150,35 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
 
                     {/* Empty State (Upwork Contracts Style) */}
                     {proyekList.data.length === 0 ? (
-                        <section className="flex flex-col items-center justify-center rounded-2xl bg-[#F9F9FB] px-6 py-16 text-center">
-                            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E5E7EB] bg-white text-[#7C3AED]">
+                        <section className="bg-ws-tint flex flex-col items-center justify-center rounded-2xl px-6 py-16 text-center">
+                            <div className="border-ws-edge bg-ws-paper text-ws-action mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border">
                                 <span className="material-symbols-outlined text-[24px]">work_outline</span>
                             </div>
-                            <h2 className="text-lg font-bold text-[#0F1115]">Belum ada proyek aktif</h2>
-                            <p className="mt-1.5 max-w-md text-sm text-[#5A6270]">
+                            <h2 className="text-ws-ink text-lg font-bold">Belum ada proyek aktif</h2>
+                            <p className="text-ws-soft mt-1.5 max-w-md text-sm">
                                 {isKlien
                                     ? 'Proyek yang sedang Anda jalankan bersama freelancer akan muncul di sini.'
                                     : 'Kontrak proyek yang sedang Anda kerjakan bersama klien UMKM akan muncul di sini.'}
                             </p>
                             <Link
                                 href={isKlien ? '/lowongan/buat' : '/lowongan'}
-                                className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9]"
+                                className="bg-ws-brand hover:bg-ws-brand-deep mt-6 inline-flex items-center gap-1.5 rounded-full px-6 py-2.5 text-sm font-semibold text-white transition-colors"
                             >
                                 <span>{isKlien ? 'Buat Lowongan Baru' : 'Cari Proyek Baru'}</span>
                                 <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
                             </Link>
                         </section>
                     ) : filteredProyek.length === 0 ? (
-                        <section className="flex flex-col items-center justify-center rounded-2xl bg-[#F9F9FB] px-6 py-14 text-center">
-                            <h2 className="text-base font-semibold text-[#0F1115]">Tidak ada proyek yang cocok</h2>
-                            <p className="mt-1 text-sm text-[#5A6270]">Coba ubah kata kunci pencarian atau pilih tab Semua.</p>
+                        <section className="bg-ws-tint flex flex-col items-center justify-center rounded-2xl px-6 py-14 text-center">
+                            <h2 className="text-ws-ink text-base font-semibold">Tidak ada proyek yang cocok</h2>
+                            <p className="text-ws-soft mt-1 text-sm">Coba ubah kata kunci pencarian atau pilih tab Semua.</p>
                             <button
                                 type="button"
                                 onClick={() => {
                                     setStatusFilter('Semua');
                                     setSearchQuery('');
                                 }}
-                                className="mt-4 cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] hover:border-[#0F1115]"
+                                className="border-ws-edge bg-ws-paper text-ws-ink hover:border-ws-action mt-4 cursor-pointer rounded-full border px-4 py-2 text-xs font-semibold"
                             >
                                 Reset Filter
                             </button>
@@ -194,11 +194,11 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                                 return (
                                     <article
                                         key={proyek.id}
-                                        className="flex flex-col justify-between gap-5 rounded-2xl border border-[#E5E7EB] bg-white p-6 transition-colors hover:border-[#C4B5FD] lg:flex-row lg:items-center"
+                                        className="border-ws-edge bg-ws-paper hover:border-ws-edge flex flex-col justify-between gap-5 rounded-2xl border p-6 transition-colors lg:flex-row lg:items-center"
                                     >
                                         <div className="flex min-w-0 flex-1 flex-col gap-2">
                                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                                                <span className="font-mono text-[11px] font-semibold text-[#5A6270]">#{code}</span>
+                                                <span className="text-ws-soft font-mono text-[11px] font-semibold">#{code}</span>
                                                 <span
                                                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadge(proyek.status)}`}
                                                 >
@@ -206,18 +206,18 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                                                 </span>
                                             </div>
 
-                                            <h2 className="text-lg font-semibold text-[#0F1115]">
+                                            <h2 className="text-ws-ink text-lg font-semibold">
                                                 <Link
                                                     href={`/proyek/${proyek.id}`}
-                                                    className="underline-offset-4 hover:text-[#6D28D9] hover:underline"
+                                                    className="hover:text-ws-action underline-offset-4 hover:underline"
                                                 >
                                                     Proyek Kontrak Kerja #{proyek.id}
                                                 </Link>
                                             </h2>
 
-                                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5A6270]">
+                                            <div className="text-ws-soft flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                                                 <span className="inline-flex items-center gap-1">
-                                                    <span className="material-symbols-outlined text-[15px] text-[#7C3AED]">business</span>
+                                                    <span className="material-symbols-outlined text-ws-action text-[15px]">business</span>
                                                     {proyek.klien_profile?.nama_organisasi ?? 'Klien JobMate'}
                                                 </span>
                                                 <span>·</span>
@@ -226,7 +226,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                                                     {proyek.freelancer_profile?.user?.name ?? 'Freelancer'}
                                                 </span>
                                                 <span>·</span>
-                                                <span className="font-semibold text-[#0F1115] tabular-nums">
+                                                <span className="text-ws-ink font-semibold tabular-nums">
                                                     {formatRupiah(proyek.harga_disepakati)}
                                                 </span>
                                             </div>
@@ -236,14 +236,14 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:gap-6">
                                             <div className="w-full sm:w-44">
                                                 <div className="mb-1.5 flex items-center justify-between text-xs">
-                                                    <span className="text-[#5A6270]">
+                                                    <span className="text-ws-soft">
                                                         Milestone {doneMilestones}/{totalMilestones}
                                                     </span>
-                                                    <span className="font-semibold text-[#0F1115] tabular-nums">{progress}%</span>
+                                                    <span className="text-ws-ink font-semibold tabular-nums">{progress}%</span>
                                                 </div>
-                                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
+                                                <div className="bg-ws-edge h-1.5 w-full overflow-hidden rounded-full">
                                                     <div
-                                                        className="h-full rounded-full bg-[#7C3AED] transition-all duration-300"
+                                                        className="bg-ws-brand h-full rounded-full transition-all duration-300"
                                                         style={{ width: `${progress}%` }}
                                                     />
                                                 </div>
@@ -251,7 +251,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
 
                                             <Link
                                                 href={`/proyek/${proyek.id}`}
-                                                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0F1115] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1F242D]"
+                                                className="bg-ws-brand inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1F242D]"
                                             >
                                                 <span>Buka Workspace</span>
                                                 <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
@@ -265,7 +265,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
 
                     {/* Pagination */}
                     {proyekList.last_page > 1 && (
-                        <div className="flex items-center justify-between pt-2 text-xs text-[#5A6270]">
+                        <div className="text-ws-soft flex items-center justify-between pt-2 text-xs">
                             <span>
                                 Halaman {proyekList.current_page} dari {proyekList.last_page}
                             </span>
@@ -274,7 +274,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                                     type="button"
                                     disabled={proyekList.current_page <= 1}
                                     onClick={() => goToPage(proyekList.current_page - 1)}
-                                    className="cursor-pointer rounded-full border border-[#E5E7EB] px-4 py-1.5 text-xs font-semibold text-[#0F1115] hover:border-[#0F1115] disabled:cursor-not-allowed disabled:opacity-40"
+                                    className="border-ws-edge text-ws-ink hover:border-ws-action cursor-pointer rounded-full border px-4 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     Sebelumnya
                                 </button>
@@ -282,7 +282,7 @@ export default function ProyekIndex({ proyekList }: IndexProps) {
                                     type="button"
                                     disabled={proyekList.current_page >= proyekList.last_page}
                                     onClick={() => goToPage(proyekList.current_page + 1)}
-                                    className="cursor-pointer rounded-full border border-[#E5E7EB] px-4 py-1.5 text-xs font-semibold text-[#0F1115] hover:border-[#0F1115] disabled:cursor-not-allowed disabled:opacity-40"
+                                    className="border-ws-edge text-ws-ink hover:border-ws-action cursor-pointer rounded-full border px-4 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     Berikutnya
                                 </button>

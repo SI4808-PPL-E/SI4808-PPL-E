@@ -57,8 +57,8 @@ export default function KonfirmasiPenyelesaian({ proyekId, aktif, dapatMengelola
     };
 
     return (
-        <section aria-labelledby="penyelesaian-proyek" className="rounded-xl border border-[#D1D5DB] bg-white p-4">
-            <h2 id="penyelesaian-proyek" className="text-sm font-bold text-[#0F1115]">
+        <section aria-labelledby="penyelesaian-proyek" className="border-ws-edge bg-ws-paper rounded-xl border p-4">
+            <h2 id="penyelesaian-proyek" className="text-ws-ink text-sm font-bold">
                 Tinjau hasil sebelum menyelesaikan proyek
             </h2>
             {penghalang ? (
@@ -67,7 +67,7 @@ export default function KonfirmasiPenyelesaian({ proyekId, aktif, dapatMengelola
                     <p className="mt-1">{penghalang}</p>
                 </div>
             ) : (
-                <p className="mt-1 text-sm text-[#5A6270]">Tinjau bukti kerja sebelum menyelesaikan proyek dan melepas dana escrow.</p>
+                <p className="text-ws-soft mt-1 text-sm">Tinjau bukti kerja sebelum menyelesaikan proyek dan melepas dana escrow.</p>
             )}
             <Dialog open={terbuka} onOpenChange={ubahDialog}>
                 {penghalang === null && (
@@ -85,7 +85,7 @@ export default function KonfirmasiPenyelesaian({ proyekId, aktif, dapatMengelola
                             Tindakan ini tidak dapat diulang.
                         </DialogDescription>
                     </DialogHeader>
-                    <label className="flex items-start gap-3 text-sm text-[#0F1115]">
+                    <label className="text-ws-ink flex items-start gap-3 text-sm">
                         <input
                             type="checkbox"
                             checked={konfirmasi}
@@ -95,7 +95,7 @@ export default function KonfirmasiPenyelesaian({ proyekId, aktif, dapatMengelola
                         Saya telah meninjau bukti dan menyetujui hasil seluruh milestone.
                     </label>
                     {galat && (
-                        <p role="alert" className="text-sm text-[#93000a]">
+                        <p role="alert" className="text-ws-danger text-sm">
                             {galat}
                         </p>
                     )}

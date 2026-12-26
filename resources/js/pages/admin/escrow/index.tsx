@@ -12,7 +12,7 @@ import {
     tombolGaris,
 } from '@/components/modul6/theme';
 import { ArsipTagihanDialog } from '@/components/pembayaran/arsip-tagihan-dialog';
-import { formatRupiah, formatWaktu, Paginasi, type Paginated, StatusTagihanBadge } from '@/components/pembayaran/tagihan-ui';
+import { formatRupiah, formatWaktu, formatWaktuDuaBaris, Paginasi, type Paginated, StatusTagihanBadge } from '@/components/pembayaran/tagihan-ui';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -64,14 +64,16 @@ export default function PantauEscrow({ tagihan, ringkasan, filter, daftarStatus 
                     </p>
                 </div>
 
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+                <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
                     {ringkasan.map((r) => (
-                        <div key={r.status} className={`${kartu} p-5`}>
+                        <div key={r.status} className={`p-5 ${kartu}`}>
                             <StatusTagihanBadge status={r.status} />
-                            <div className={`mt-3 text-xl font-bold tracking-tight break-words tabular-nums ${teksAksen}`}>
-                                {formatRupiah(r.total)}
+                            <div className="mt-3">
+                                <div className={`text-xl font-bold tracking-tight break-words tabular-nums ${teksAksen}`}>
+                                    {formatRupiah(r.total)}
+                                </div>
+                                <div className={`text-xs ${teksSekunder}`}>{r.jumlah} tagihan</div>
                             </div>
-                            <div className={`text-xs ${teksSekunder}`}>{r.jumlah} tagihan</div>
                         </div>
                     ))}
                 </div>
@@ -117,13 +119,13 @@ export default function PantauEscrow({ tagihan, ringkasan, filter, daftarStatus 
                                     <tr key={t.id} className={tabelBaris}>
                                         <td className="px-5 py-4">
                                             <div className="font-semibold">INV-{t.id}</div>
-                                            <div className={`text-xs ${teksSekunder}`}>Proyek #{t.proyek_id}</div>
+                                            <div className={`text-xs whitespace-nowrap ${teksSekunder}`}>Proyek #{t.proyek_id}</div>
                                         </td>
-                                        <td className="px-5 py-4">{t.klien}</td>
+                                        <td className="min-w-32 px-5 py-4">{t.klien}</td>
                                         <td className="px-5 py-4">{t.freelancer}</td>
                                         <td className="px-5 py-4 text-right font-semibold whitespace-nowrap tabular-nums">{formatRupiah(t.total)}</td>
-                                        <td className={`px-5 py-4 ${teksSekunder}`}>{formatWaktu(t.jatuh_tempo)}</td>
-                                        <td className={`px-5 py-4 ${teksSekunder}`}>{formatWaktu(t.waktu_bayar)}</td>
+                                        <td className={`px-5 py-4 whitespace-pre ${teksSekunder}`}>{formatWaktuDuaBaris(t.jatuh_tempo)}</td>
+                                        <td className={`px-5 py-4 whitespace-pre ${teksSekunder}`}>{formatWaktuDuaBaris(t.waktu_bayar)}</td>
                                         <td className="px-5 py-4">
                                             <StatusTagihanBadge status={t.status} lewatJatuhTempo={t.lewat_jatuh_tempo} />
                                             {t.diarsipkan_pada && (

@@ -113,12 +113,12 @@ export default function RincianTagihan({ tagihan, izin, buka_simulasi }: Props) 
     const pesanGalat = errors.tagihan ?? errors.konfirmasi ?? galatAksi.tagihan ?? galatAksi.konfirmasi;
 
     return (
-        <JobMateProyekShell activeNav="proyek" themeVariant="arctic">
+        <JobMateProyekShell activeNav="proyek">
             <Head title={`Tagihan INV-${tagihan.id}`} />
 
-            <div className="mx-auto w-full max-w-[880px] flex-1 px-5 pt-6 pb-16 sm:px-8">
+            <div className="jm-home jm-page jm-narrow flex-1">
                 <div className="flex flex-col gap-6">
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col items-start gap-3">
                         <Link href={route('tagihan.index')} className={`text-sm ${tautan}`}>
                             ← Kembali ke daftar tagihan
                         </Link>

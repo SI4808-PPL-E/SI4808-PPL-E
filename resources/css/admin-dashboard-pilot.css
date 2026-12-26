@@ -176,10 +176,10 @@
     background: var(--sp-panel);
     border-radius: 0 0 var(--sp-radius-panel) var(--sp-radius-panel);
 }
-.jm-admin-pilot .sp-table tbody tr:last-child :first-child {
+.jm-admin-pilot .sp-table tbody tr:last-child > :first-child {
     border-end-start-radius: var(--sp-radius-panel);
 }
-.jm-admin-pilot .sp-table tbody tr:last-child :last-child {
+.jm-admin-pilot .sp-table tbody tr:last-child > :last-child {
     border-end-end-radius: var(--sp-radius-panel);
 }
 .jm-admin-pilot .sp-table :is(th, td) {

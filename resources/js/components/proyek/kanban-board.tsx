@@ -37,11 +37,11 @@ const KANBAN_COLUMNS: KanbanColumnConfig[] = [
         icon: 'schedule',
         canDrop: true,
         emptyText: 'Belum ada task To-Do.',
-        shellClass: 'border-[#E5E7EB] bg-[#F6F6F9]',
-        activeDropClass: 'border-[#7C3AED] bg-[#F5F3FF] ring-2 ring-[#7C3AED]',
-        titleClass: 'text-[#0F1115]',
-        mutedClass: 'text-[#5A6270]',
-        badgeClass: 'border-[#E5E7EB] bg-white text-[#0F1115]',
+        shellClass: 'border-ws-edge bg-ws-tint',
+        activeDropClass: 'border-ws-action bg-ws-tint ring-2 ring-ws-action',
+        titleClass: 'text-ws-ink',
+        mutedClass: 'text-ws-soft',
+        badgeClass: 'border-ws-edge bg-ws-paper text-ws-ink',
     },
     {
         key: 'In Progress',
@@ -53,7 +53,7 @@ const KANBAN_COLUMNS: KanbanColumnConfig[] = [
         activeDropClass: 'border-sky-500 bg-sky-100 ring-2 ring-sky-500',
         titleClass: 'text-sky-900',
         mutedClass: 'text-sky-700',
-        badgeClass: 'border-sky-200 bg-white text-sky-800',
+        badgeClass: 'border-sky-200 bg-ws-paper text-sky-800',
     },
     {
         key: 'In Review',
@@ -65,7 +65,7 @@ const KANBAN_COLUMNS: KanbanColumnConfig[] = [
         activeDropClass: 'border-indigo-500 bg-indigo-100 ring-2 ring-indigo-500',
         titleClass: 'text-indigo-900',
         mutedClass: 'text-indigo-700',
-        badgeClass: 'border-indigo-200 bg-white text-indigo-800',
+        badgeClass: 'border-indigo-200 bg-ws-paper text-indigo-800',
     },
     {
         key: 'Perlu Perbaikan',
@@ -73,11 +73,11 @@ const KANBAN_COLUMNS: KanbanColumnConfig[] = [
         icon: 'error_outline',
         canDrop: false,
         emptyText: 'Tidak ada revisi.',
-        shellClass: 'border-[#fde68a] bg-[#fef9e7]',
+        shellClass: 'border-ws-warn/30 bg-ws-warn-soft',
         activeDropClass: 'border-amber-500 bg-amber-100 ring-2 ring-amber-500',
-        titleClass: 'text-[#7c4a03]',
-        mutedClass: 'text-[#7c4a03]',
-        badgeClass: 'border-[#fde68a] bg-white text-[#7c4a03]',
+        titleClass: 'text-ws-warn',
+        mutedClass: 'text-ws-warn',
+        badgeClass: 'border-ws-warn/30 bg-ws-paper text-ws-warn',
     },
     {
         key: 'Done',
@@ -85,11 +85,11 @@ const KANBAN_COLUMNS: KanbanColumnConfig[] = [
         icon: 'check_circle',
         canDrop: true,
         emptyText: 'Belum ada task selesai.',
-        shellClass: 'border-[#DDD6FE] bg-[#F5F3FF]',
-        activeDropClass: 'border-[#7C3AED] bg-[#EDE9FE] ring-2 ring-[#7C3AED]',
-        titleClass: 'text-[#6D28D9]',
-        mutedClass: 'text-[#6D28D9]',
-        badgeClass: 'border-[#DDD6FE] bg-white text-[#6D28D9]',
+        shellClass: 'border-ws-edge bg-ws-tint',
+        activeDropClass: 'border-ws-action bg-ws-tint ring-2 ring-ws-action',
+        titleClass: 'text-ws-action',
+        mutedClass: 'text-ws-action',
+        badgeClass: 'border-ws-edge bg-ws-paper text-ws-action',
     },
 ];
 
@@ -191,9 +191,9 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
 
     return (
         <>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6270]">
+            <div className="text-ws-soft flex flex-wrap items-center justify-between gap-2 text-xs">
                 <p className="wrap-anywhere flex max-w-full min-w-0 items-start gap-1.5">
-                    <span className="material-symbols-outlined w-[1em] shrink-0 overflow-hidden text-base text-[#7C3AED]" aria-hidden="true">
+                    <span className="material-symbols-outlined text-ws-action w-[1em] shrink-0 overflow-hidden text-base" aria-hidden="true">
                         {can.is_freelancer ? 'drag_pan' : 'info'}
                     </span>
                     <span>
@@ -227,7 +227,7 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
                                     onClick={() => toggleColumnCollapse(col.key)}
                                     aria-label={`Perluas kolom ${col.label}`}
                                     title={`Perluas kolom ${col.label}`}
-                                    className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white/80 hover:bg-white ${col.titleClass}`}
+                                    className={`bg-ws-paper hover:bg-ws-paper flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg ${col.titleClass}`}
                                 >
                                     <span className="material-symbols-outlined text-[18px]">expand_content</span>
                                 </button>
@@ -279,7 +279,7 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
                                         onClick={() => toggleColumnCollapse(col.key)}
                                         aria-label={`Ciutkan kolom ${col.label}`}
                                         title={`Ciutkan kolom ${col.label}`}
-                                        className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-white/70 hover:bg-white ${col.mutedClass}`}
+                                        className={`bg-ws-paper hover:bg-ws-paper flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg ${col.mutedClass}`}
                                     >
                                         <span className="material-symbols-outlined text-[16px]">collapse_content</span>
                                     </button>
@@ -288,7 +288,7 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
 
                             {isDropTarget && (
                                 <div
-                                    className={`flex items-center justify-center gap-1.5 rounded-xl border border-dashed bg-white/85 px-3 py-2 text-[11px] font-semibold ${col.titleClass}`}
+                                    className={`bg-ws-paper flex items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2 text-[11px] font-semibold ${col.titleClass}`}
                                 >
                                     <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                                         move_to_inbox
@@ -300,7 +300,7 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
                             <div className="flex flex-col gap-2.5">
                                 {items.length === 0 ? (
                                     <div
-                                        className={`rounded-xl border border-dashed border-black/10 bg-white/70 p-5 text-center text-xs ${col.mutedClass}`}
+                                        className={`bg-ws-paper rounded-xl border border-dashed border-black/10 p-5 text-center text-xs ${col.mutedClass}`}
                                     >
                                         {col.emptyText}
                                     </div>
@@ -317,26 +317,26 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
                                                 draggable={canDrag}
                                                 onDragStart={(event) => handleDragStart(event, m)}
                                                 onDragEnd={handleDragEnd}
-                                                className={`wrap-anywhere flex min-w-0 flex-col gap-3 rounded-xl border bg-white p-4 shadow-xs transition-all ${
+                                                className={`wrap-anywhere bg-ws-paper flex min-w-0 flex-col gap-3 rounded-xl border p-4 shadow-xs transition-all ${
                                                     isBeingDragged
-                                                        ? 'scale-[0.98] border-[#7C3AED] opacity-50'
+                                                        ? 'border-ws-action scale-[0.98] opacity-50'
                                                         : canDrag
-                                                          ? 'cursor-grab border-[#E5E7EB] hover:border-[#7C3AED]/60 active:cursor-grabbing'
-                                                          : 'border-[#E5E7EB]'
+                                                          ? 'border-ws-edge hover:border-ws-action/60 cursor-grab active:cursor-grabbing'
+                                                          : 'border-ws-edge'
                                                 }`}
                                             >
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div className="flex min-w-0 items-start gap-1.5">
                                                         {canDrag && (
                                                             <span
-                                                                className="material-symbols-outlined mt-0.5 shrink-0 text-base text-[#5A6270]"
+                                                                className="material-symbols-outlined text-ws-soft mt-0.5 shrink-0 text-base"
                                                                 aria-hidden="true"
                                                                 title="Seret ke kolom Done"
                                                             >
                                                                 drag_indicator
                                                             </span>
                                                         )}
-                                                        <h3 className="text-sm leading-snug font-bold text-[#0F1115]">{m.judul}</h3>
+                                                        <h3 className="text-ws-ink text-sm leading-snug font-bold">{m.judul}</h3>
                                                     </div>
                                                     {can.manage_task && (
                                                         <div className="flex shrink-0 items-center gap-0.5">
@@ -344,7 +344,7 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
                                                                 type="button"
                                                                 onClick={() => onEditMilestone(m)}
                                                                 aria-label={`Sunting milestone ${m.judul}`}
-                                                                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#5A6270] transition-colors hover:bg-[#F6F6F9] hover:text-[#0F1115] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED]"
+                                                                className="text-ws-soft hover:bg-ws-tint hover:text-ws-ink focus-visible:outline-ws-action inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-1"
                                                             >
                                                                 <span className="material-symbols-outlined text-lg" aria-hidden="true">
                                                                     edit
@@ -355,7 +355,7 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
                                                                     type="button"
                                                                     onClick={() => onDeleteMilestone(m)}
                                                                     aria-label={`Hapus milestone ${m.judul}`}
-                                                                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#93000a] transition-colors hover:bg-[#ffdad6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#93000a]"
+                                                                    className="text-ws-danger hover:bg-ws-danger-soft focus-visible:outline-ws-danger inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-1"
                                                                 >
                                                                     <span className="material-symbols-outlined text-lg" aria-hidden="true">
                                                                         delete
@@ -366,8 +366,8 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
                                                     )}
                                                 </div>
 
-                                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-2.5 text-xs">
-                                                    <span className="inline-flex max-w-full min-w-0 items-center gap-1 font-bold text-[#7C3AED]">
+                                                <div className="border-ws-edge flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs">
+                                                    <span className="text-ws-action inline-flex max-w-full min-w-0 items-center gap-1 font-bold">
                                                         <span
                                                             className="material-symbols-outlined w-[1em] shrink-0 overflow-hidden text-sm"
                                                             aria-hidden="true"
@@ -379,7 +379,7 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
 
                                                     <span
                                                         className={`inline-flex max-w-full min-w-0 items-center gap-1 rounded-md px-2 py-0.5 font-semibold ${
-                                                            overdue ? 'bg-[#ffdad6] text-[#93000a]' : 'text-[#5A6270]'
+                                                            overdue ? 'bg-ws-danger-soft text-ws-danger' : 'text-ws-soft'
                                                         }`}
                                                     >
                                                         <span
@@ -393,12 +393,12 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
                                                 </div>
 
                                                 {m.kriteria_penerimaan && (
-                                                    <div className="mt-3 rounded-lg bg-[#F6F6F9] p-3 text-sm">
-                                                        <p className="font-semibold text-[#0F1115]">Kriteria penerimaan</p>
-                                                        <p className="mt-1 text-[#46505D]">{m.kriteria_penerimaan}</p>
+                                                    <div className="bg-ws-tint mt-3 rounded-lg p-3 text-sm">
+                                                        <p className="text-ws-ink font-semibold">Kriteria penerimaan</p>
+                                                        <p className="text-ws-soft mt-1">{m.kriteria_penerimaan}</p>
                                                         {m.panduan_bukti && (
-                                                            <p className="mt-2 text-[#46505D]">
-                                                                <span className="font-semibold text-[#0F1115]">Bukti yang diperiksa: </span>
+                                                            <p className="text-ws-soft mt-2">
+                                                                <span className="text-ws-ink font-semibold">Bukti yang diperiksa: </span>
                                                                 {m.panduan_bukti}
                                                             </p>
                                                         )}
@@ -418,16 +418,14 @@ export default function KanbanBoard({ proyekId, milestones, can, onEditMilestone
                                                 )}
 
                                                 {can.is_freelancer && m.can_be_marked_done && m.bukti[0]?.umpan_balik_klien && (
-                                                    <p className="text-sm text-[#46505D]">
-                                                        Kirim bukti pengganti sebelum menandai milestone selesai.
-                                                    </p>
+                                                    <p className="text-ws-soft text-sm">Kirim bukti pengganti sebelum menandai milestone selesai.</p>
                                                 )}
                                                 {can.is_freelancer && m.can_be_marked_done && !m.bukti[0]?.umpan_balik_klien && (
                                                     <button
                                                         type="button"
                                                         disabled={isMarking}
                                                         onClick={() => handleTandaiDone(m)}
-                                                        className="mt-0.5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7C3AED] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-60"
+                                                        className="bg-ws-brand hover:bg-ws-brand-deep focus-visible:outline-ws-action mt-0.5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                                                     >
                                                         <span className="material-symbols-outlined text-base" aria-hidden="true">
                                                             check_circle

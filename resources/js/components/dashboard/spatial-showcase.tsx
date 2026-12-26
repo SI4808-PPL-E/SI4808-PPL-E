@@ -79,7 +79,6 @@ function DashboardAudit({ fixture }: { fixture: AuditCase }) {
 
     return (
         <SpatialAdminDashboard
-            name={worst ? 'Admin Internasional NamaPanjangTanpaPemisah'.repeat(4) : 'Admin contoh'}
             summary={summary}
             announcements={
                 empty || unavailable
@@ -119,7 +118,7 @@ export default function SpatialShowcase() {
     if (data && auditCases.includes(data as AuditCase)) return <DashboardAudit fixture={data as AuditCase} />;
 
     return (
-        <SpatialShell name="Admin contoh" sample>
+        <SpatialShell>
             <header className="sp-hero">
                 <div className="sp-hero-copy">
                     <p className="sp-kicker">Lingkungan pengembangan · data contoh</p>

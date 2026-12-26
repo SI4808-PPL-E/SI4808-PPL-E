@@ -1,0 +1,396 @@
+/* Token ruang kerja. Dipasang di :root agar dialog yang dirender lewat portal ikut memakainya. */
+@theme {
+    --color-ws-ink: var(--ws-ink);
+    --color-ws-soft: var(--ws-soft);
+    --color-ws-action: var(--ws-action);
+    --color-ws-paper: var(--ws-paper);
+    --color-ws-tint: var(--ws-tint);
+    --color-ws-edge: var(--ws-edge);
+    --color-ws-brand: var(--ws-brand);
+    --color-ws-brand-deep: var(--ws-brand-deep);
+    --color-ws-ok: var(--ws-ok);
+    --color-ws-ok-soft: var(--ws-ok-soft);
+    --color-ws-warn: var(--ws-warn);
+    --color-ws-warn-soft: var(--ws-warn-soft);
+    --color-ws-danger: var(--ws-danger);
+    --color-ws-danger-soft: var(--ws-danger-soft);
+}
+:root {
+    --ws-ink: #142f40;
+    --ws-soft: #435e70;
+    --ws-action: #105b80;
+    --ws-paper: #fcfeff;
+    --ws-tint: #edf7fc;
+    --ws-edge: #ccdfeb;
+    --ws-brand: #105b80;
+    --ws-brand-deep: #094362;
+    --ws-ok: #166534;
+    --ws-ok-soft: #dcfce7;
+    --ws-warn: #7c4a03;
+    --ws-warn-soft: #fef3c7;
+    --ws-danger: #93000a;
+    --ws-danger-soft: #ffe4e1;
+}
+.dark {
+    --ws-ink: #edf7ff;
+    --ws-soft: #c3d8e8;
+    --ws-action: #95defd;
+    --ws-paper: #132a3d;
+    --ws-tint: #1a394e;
+    --ws-edge: #335368;
+    --ws-brand: #1b6d94;
+    --ws-brand-deep: #155a7b;
+    --ws-ok: #a7f3c8;
+    --ws-ok-soft: #10392b;
+    --ws-warn: #fde08a;
+    --ws-warn-soft: #40300d;
+    --ws-danger: #ffb4ab;
+    --ws-danger-soft: #4a1c1c;
+}
+:root:has(.jm-workspace) {
+    --background: var(--ws-paper);
+    --foreground: var(--ws-ink);
+    --card: var(--ws-paper);
+    --card-foreground: var(--ws-ink);
+    --popover: var(--ws-paper);
+    --popover-foreground: var(--ws-ink);
+    --primary: var(--ws-brand);
+    --primary-foreground: #fff;
+    --secondary: var(--ws-tint);
+    --secondary-foreground: var(--ws-ink);
+    --muted-foreground: var(--ws-soft);
+    --accent: var(--ws-tint);
+    --accent-foreground: var(--ws-ink);
+    --border: var(--ws-edge);
+    --input: var(--ws-edge);
+    --ring: var(--ws-action);
+}
+.jm-page {
+    color: var(--ws-ink);
+    overflow-wrap: anywhere;
+}
+.jm-page.jm-narrow {
+    max-width: 1080px;
+}
+.jm-page .text-primary {
+    color: var(--ws-action);
+}
+.jm-page h1 {
+    font-size: clamp(1.55rem, 2.25vw, 2.125rem);
+    line-height: 1.16;
+    text-wrap: pretty;
+}
+.jm-page > .flex.flex-col {
+    gap: 28px;
+}
+.jm-page :is(section, article, form, .bg-ws-paper):is(.rounded-2xl, .rounded-3xl) {
+    border-radius: 21px;
+    box-shadow: 0 5px 16px -8px #15446922;
+}
+.jm-page :is(a, button)[class~='bg-ws-brand'],
+[role='dialog'] button[class~='bg-ws-brand'] {
+    background-image: linear-gradient(165deg, #ffffff24, #ffffff00 60%);
+    box-shadow:
+        inset 0 1px 1px #ffffff59,
+        0 4px 9px -4px #0f4d7270;
+}
+.jm-page :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--ws-action);
+    outline-offset: 2px;
+}
+.jm-page :is(button, a).rounded-full {
+    min-height: 38px;
+}
+.jm-page :is(button, a).rounded-full:not(.flex, .inline-flex, .hidden) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.jm-page :is(button, a).rounded-full:is(.w-8, .w-9, .w-10) {
+    flex-shrink: 0;
+    aspect-ratio: 1;
+    width: auto;
+}
+.jm-page :is(button, a).rounded-md:not([role='combobox']) {
+    border-radius: 999px;
+}
+.jm-page table {
+    overflow-wrap: normal;
+}
+.jm-page h1 + svg,
+.jm-page svg:has(+ div > h1) {
+    flex-shrink: 0;
+}
+.dark .jm-project [class~='bg-sky-50/70'] {
+    border-color: #2c5a78;
+    background: #143247;
+}
+.dark .jm-project [class~='bg-indigo-50/70'] {
+    border-color: #4a4a80;
+    background: #232a4c;
+}
+.dark .jm-project :is([class~='bg-sky-100'], [class~='bg-indigo-100']) {
+    background: #1f4560;
+}
+.dark .jm-project :is([class~='text-sky-900'], [class~='text-sky-800'], [class~='text-sky-700']) {
+    color: #a5dcfa;
+}
+.dark .jm-project :is([class~='text-indigo-900'], [class~='text-indigo-800'], [class~='text-indigo-700']) {
+    color: #c9ccff;
+}
+.jm-page [role='tablist'] {
+    scrollbar-width: none;
+}
+:root:has(.jm-workspace) [role='dialog']:not(.inset-0) {
+    width: calc(100% - 28px);
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--ws-edge);
+    border-radius: 24px;
+    background: var(--ws-paper);
+    color: var(--ws-ink);
+    box-shadow:
+        inset 0 1px 1px #ffffff40,
+        0 24px 60px -24px #0b304a99;
+}
+:root:has(.jm-workspace) [role='dialog']:not(.inset-0) :is(form, form > *, input, select, textarea),
+:root:has(.jm-workspace) [role='dialog']:not(.inset-0) > :not(button) {
+    min-width: 0;
+    max-width: 100%;
+}
+:root:has(.jm-workspace) [role='dialog'] > button.absolute {
+    display: grid;
+    place-items: center;
+    top: 12px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    color: var(--ws-soft);
+    opacity: 1;
+}
+@media (hover: hover) {
+    :root:has(.jm-workspace) [role='dialog'] > button.absolute:hover {
+        background: var(--ws-tint);
+        color: var(--ws-ink);
+    }
+}
+:root:has(.jm-workspace) [role='dialog'] .text-center:has(> h2) {
+    text-align: left;
+}
+:root:has(.jm-workspace) [role='dialog'] :is(input, select, textarea):focus-visible {
+    outline: 2px solid var(--ws-action);
+    outline-offset: 1px;
+    box-shadow: none;
+}
+:root:has(.jm-workspace) [role='dialog'] .jm-cari:focus-visible {
+    outline: none;
+}
+.jm-scrim + div:focus-within {
+    border-color: var(--ws-action);
+}
+.dark :is(.jm-page, .jm-recruit, [role='dialog']) {
+    color-scheme: dark;
+}
+:root:has(.jm-workspace) .jm-rinci[role='dialog'] > button.absolute {
+    display: none;
+}
+:root:has(.jm-workspace) [role='dialog'] h2 {
+    font-size: 1.125rem;
+    line-height: 1.35;
+    padding-right: 32px;
+}
+:root:has(.jm-workspace) [role='dialog'] :is(button, a):is(.rounded-full, .rounded-md, .rounded-lg):not([role='combobox'], .w-8, .w-9, .w-10) {
+    min-height: 44px;
+    border-radius: 999px;
+}
+:root:has(.jm-workspace) [role='dialog'] button[class~='text-white']:is([class*='bg-rose-'], [class*='bg-red-']),
+:root:has(.jm-workspace) [role='dialog'] button[class~='bg-destructive'] {
+    background-color: #b3203a;
+}
+:root:has(.jm-workspace) [class~='bg-black/80'],
+.jm-scrim {
+    background: #0a263a80;
+    backdrop-filter: blur(6px);
+}
+.dark :is(.jm-page, .jm-recruit, .jm-home, [role='dialog'], .jm-flash) :is([class~='bg-emerald-50'], [class~='bg-emerald-100']),
+.dark .jm-flash [class~='bg-emerald-50'] {
+    background: var(--ws-ok-soft);
+    border-color: #2b6b52;
+}
+.dark
+    :is(.jm-page, .jm-recruit, .jm-home, [role='dialog'], .jm-flash)
+    :is([class~='bg-rose-50'], [class~='bg-rose-100'], [class~='bg-red-50'], [class~='bg-red-100']) {
+    background: var(--ws-danger-soft);
+    border-color: #7d3a3a;
+}
+.dark :is(.jm-page, .jm-recruit, .jm-home, [role='dialog'], .jm-flash) :is([class~='bg-amber-50'], [class~='bg-amber-100']) {
+    background: var(--ws-warn-soft);
+    border-color: #755b20;
+}
+.dark
+    :is(.jm-page, .jm-recruit, .jm-home, [role='dialog'], .jm-flash)
+    :is(
+        [class~='text-emerald-600'],
+        [class~='text-emerald-700'],
+        [class~='text-emerald-800'],
+        [class~='text-emerald-900'],
+        [class~='text-emerald-950']
+    ) {
+    color: var(--ws-ok);
+}
+.dark
+    :is(.jm-page, .jm-recruit, .jm-home, [role='dialog'], .jm-flash)
+    :is(
+        [class~='text-rose-600'],
+        [class~='text-rose-700'],
+        [class~='text-rose-800'],
+        [class~='text-rose-900'],
+        [class~='text-rose-950'],
+        [class~='text-red-600'],
+        [class~='text-red-800'],
+        [class~='text-red-900']
+    ) {
+    color: var(--ws-danger);
+}
+.dark
+    :is(.jm-page, .jm-recruit, .jm-home, [role='dialog'], .jm-flash)
+    :is([class~='text-amber-600'], [class~='text-amber-700'], [class~='text-amber-800'], [class~='text-amber-900'], [class~='text-amber-950']) {
+    color: var(--ws-warn);
+}
+@media (max-width: 639px) {
+    :root:has(.jm-workspace) [role='dialog'] form .grid-cols-2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    :root:has(.jm-workspace) [role='dialog'] .flex-col-reverse {
+        gap: 8px;
+    }
+    .jm-page :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+        font-size: 16px;
+    }
+    .jm-page :is(button, a).rounded-full {
+        min-height: 42px;
+    }
+}
+@media (prefers-reduced-transparency: reduce) {
+    :root:has(.jm-workspace) [class~='bg-black/80'],
+    .jm-scrim {
+        background: #0a263acc;
+        backdrop-filter: none;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    :root:has(.jm-workspace) [role='dialog'] button {
+        transition:
+            scale 0.16s cubic-bezier(0.23, 1, 0.32, 1),
+            background-color 0.16s;
+    }
+    :root:has(.jm-workspace) [role='dialog'] button:not(:disabled):active {
+        scale: 0.97;
+    }
+    .jm-page :is(button, a).rounded-full {
+        transition:
+            scale 0.16s cubic-bezier(0.23, 1, 0.32, 1),
+            background-color 0.16s,
+            border-color 0.16s;
+    }
+    .jm-page :is(button, a).rounded-full:not(:disabled):active {
+        scale: 0.97;
+    }
+}
+.jm-flash {
+    width: 100%;
+    max-width: 1320px;
+    margin-inline: auto;
+    padding: 24px clamp(18px, 3.8vw, 56px) 0;
+}
+.dark
+    .jm-workspace
+    :is([class*='hover:text-[#0A496B]'], [class*='hover:text-[#09496D]'], [class*='hover:text-[#105B80]'], [class*='hover:text-[#142F40]']):hover,
+.dark .jm-workspace .group:hover [class*='group-hover:text-[#'] {
+    color: var(--ws-action);
+}
+
+/* Admin: kaca hanya di navigasi; data, filter, dan formulir di permukaan solid. */
+.jm-jejak {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    font-size: 13px;
+    color: var(--ws-soft);
+}
+.jm-jejak span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+}
+.jm-jejak svg {
+    margin-inline: 8px;
+}
+.jm-jejak a {
+    font-weight: 600;
+    color: var(--ws-action);
+}
+.jm-jejak a:hover {
+    text-decoration: underline;
+}
+.jm-admin [id] {
+    scroll-margin-top: 88px;
+}
+.jm-admin thead th {
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.jm-admin :is(th, td):first-child {
+    padding-left: 24px;
+}
+.jm-admin :is(th, td):last-child {
+    padding-right: 24px;
+}
+.jm-admin tbody td {
+    padding-block: 14px;
+}
+.jm-page .border-dashed.border-dashed {
+    box-shadow: none;
+}
+.jm-admin-pilot .sp-context dd.sp-muted {
+    font-weight: 400;
+}
+.jm-workspace .spatial-admin {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    background: none;
+}
+.jm-workspace .spatial-admin::before {
+    content: none;
+}
+.jm-workspace .sp-main {
+    max-width: 1320px;
+    padding: clamp(28px, 3.4vw, 52px) clamp(18px, 3.8vw, 56px) 88px;
+}
+.jm-glass.jm-workspace .spatial-admin:has(.jm-admin-pilot) {
+    --sp-panel: var(--ws-paper);
+    --sp-text: var(--ws-ink);
+    --sp-muted: var(--ws-soft);
+    --sp-line: var(--ws-edge);
+    --sp-brand: var(--ws-action);
+    --sp-action: var(--ws-brand);
+    --sp-on-brand: #fff;
+    --sp-focus: var(--ws-action);
+    --sp-tint: var(--ws-tint);
+    --sp-radius-panel: 21px;
+    --sp-radius-control: 999px;
+    background: none;
+}
+.jm-workspace .jm-admin-pilot :is(.jm-pilot-context, .sp-panel) {
+    border-color: var(--ws-edge);
+    background: var(--ws-paper);
+    box-shadow: 0 5px 16px -8px #15446922;
+    backdrop-filter: none;
+}
+.jm-workspace [data-sonner-toaster] {
+    font-family: inherit;
+}

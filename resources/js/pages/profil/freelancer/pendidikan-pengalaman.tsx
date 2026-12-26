@@ -219,7 +219,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
         <JobMateProyekShell activeNav="profil">
             <Head title="Pendidikan & Pengalaman Kerja - JobMate" />
 
-            <div className="freelancer-arctic-content mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="freelancer-arctic-content jm-home jm-page flex-1">
                 <ProfilSubnav active="pendidikan-pengalaman" userId={profile.user_id} isTerverifikasi={Boolean(profile.is_terverifikasi)} />
 
                 {/* Header Summary Banner */}
@@ -238,7 +238,9 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                     <div className="flex flex-col gap-2 rounded-2xl border border-[var(--fp-line)] bg-[var(--fp-panel)] p-4 sm:min-w-[290px]">
                         <div className="flex items-center justify-between gap-4">
                             <span className="text-xs font-semibold text-[var(--fp-muted)]">Total Durasi Tercatat</span>
-                            <span className="rounded-full bg-[var(--fp-panel)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--fp-text)]">{tingkatLabel}</span>
+                            <span className="rounded-full bg-[var(--fp-panel)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--fp-text)]">
+                                {tingkatLabel}
+                            </span>
                         </div>
                         <p className="text-xl font-extrabold text-[var(--fp-text)] tabular-nums">{formatBulanPengalaman(totalMonths)}</p>
                         {nextTier ? (
@@ -271,7 +273,9 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                 type="button"
                                 onClick={() => setActiveTab('exp')}
                                 className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)] ${
-                                    activeTab === 'exp' ? 'bg-[var(--fp-brand)] text-white' : 'bg-[var(--fp-panel)] text-[var(--fp-muted)] hover:text-[var(--fp-text)]'
+                                    activeTab === 'exp'
+                                        ? 'bg-[var(--fp-brand)] text-white'
+                                        : 'bg-[var(--fp-panel)] text-[var(--fp-muted)] hover:text-[var(--fp-text)]'
                                 }`}
                             >
                                 <span>Pengalaman Kerja</span>
@@ -281,7 +285,9 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                 type="button"
                                 onClick={() => setActiveTab('edu')}
                                 className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)] ${
-                                    activeTab === 'edu' ? 'bg-[var(--fp-brand)] text-white' : 'bg-[var(--fp-panel)] text-[var(--fp-muted)] hover:text-[var(--fp-text)]'
+                                    activeTab === 'edu'
+                                        ? 'bg-[var(--fp-brand)] text-white'
+                                        : 'bg-[var(--fp-panel)] text-[var(--fp-muted)] hover:text-[var(--fp-text)]'
                                 }`}
                             >
                                 <span>Pendidikan &amp; Pelatihan</span>
@@ -341,13 +347,15 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <h2 className="text-base font-bold text-[var(--fp-text)]">{item.posisi}</h2>
                                                     {!item.tanggal_selesai && (
-                                                        <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-semibold text-[#166534]">
+                                                        <span className="bg-ws-ok-soft text-ws-ok rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
                                                             Aktif Saat Ini
                                                         </span>
                                                     )}
                                                 </div>
                                                 <p className="text-sm font-medium text-[var(--fp-text)]">{item.instansi}</p>
-                                                <p className="text-xs text-[var(--fp-muted)]">{formatPeriode(item.tanggal_mulai, item.tanggal_selesai)}</p>
+                                                <p className="text-xs text-[var(--fp-muted)]">
+                                                    {formatPeriode(item.tanggal_mulai, item.tanggal_selesai)}
+                                                </p>
                                             </div>
 
                                             <div className="flex shrink-0 items-center gap-2">
@@ -369,7 +377,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                                         })
                                                     }
                                                     aria-label={`Hapus pengalaman ${item.posisi}`}
-                                                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3 text-xs font-semibold text-[var(--fp-muted)] transition-colors hover:border-[#FFDAD6] hover:bg-[#FFDAD6]/40 hover:text-[#B91C1C]"
+                                                    className="hover:border-ws-danger/30 hover:bg-ws-danger-soft hover:text-ws-danger inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3 text-xs font-semibold text-[var(--fp-muted)] transition-colors"
                                                 >
                                                     <span className="material-symbols-outlined text-[16px]">delete</span>
                                                 </button>
@@ -432,7 +440,7 @@ export default function PendidikanPengalamanPage({ profile, pendidikan = [], pen
                                                     })
                                                 }
                                                 aria-label={`Hapus pendidikan ${item.institusi}`}
-                                                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3 text-xs font-semibold text-[var(--fp-muted)] transition-colors hover:border-[#FFDAD6] hover:bg-[#FFDAD6]/40 hover:text-[#B91C1C]"
+                                                className="hover:border-ws-danger/30 hover:bg-ws-danger-soft hover:text-ws-danger inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-[var(--fp-line)] bg-[var(--fp-panel)] px-3 text-xs font-semibold text-[var(--fp-muted)] transition-colors"
                                             >
                                                 <span className="material-symbols-outlined text-[16px]">delete</span>
                                             </button>
