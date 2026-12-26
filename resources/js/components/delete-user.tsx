@@ -33,7 +33,7 @@ export default function DeleteUser({ variant = 'card' }: DeleteUserProps) {
                 {variant === 'link' ? (
                     <button
                         type="button"
-                        className="cursor-pointer text-sm font-semibold text-[#6D28D9] transition-colors hover:text-[#5B21B6] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                        className="text-ws-action hover:text-ws-action focus-visible:outline-ws-action cursor-pointer text-sm font-semibold transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
                         Tutup akun saya
                     </button>
@@ -46,9 +46,9 @@ export default function DeleteUser({ variant = 'card' }: DeleteUserProps) {
                     </button>
                 )}
             </DialogTrigger>
-            <DialogContent className="border-[#E5E7EB] bg-white text-[#0F1115]">
-                <DialogTitle className="text-lg font-bold text-[#0F1115]">Yakin ingin menutup akun Anda?</DialogTitle>
-                <DialogDescription className="text-sm text-[#5A6270]">
+            <DialogContent className="border-ws-edge bg-ws-paper text-ws-ink">
+                <DialogTitle className="text-ws-ink text-lg font-bold">Yakin ingin menutup akun Anda?</DialogTitle>
+                <DialogDescription className="text-ws-soft text-sm">
                     Setelah akun ditutup, seluruh data dan berkas terkait akan dihapus permanen. Masukkan kata sandi Anda untuk mengonfirmasi.
                 </DialogDescription>
                 <form className="mt-2 space-y-5" onSubmit={deleteUser}>
@@ -65,7 +65,7 @@ export default function DeleteUser({ variant = 'card' }: DeleteUserProps) {
                             onChange={(e) => setData('password', e.target.value)}
                             placeholder="Masukkan kata sandi Anda"
                             autoComplete="current-password"
-                            className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9F9FB] px-3.5 py-2.5 text-sm text-[#0F1115] placeholder-[#9CA3AF] transition-colors focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-500/15 focus:outline-none"
+                            className="border-ws-edge bg-ws-tint text-ws-ink placeholder-ws-soft focus:bg-ws-paper w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:border-red-500 focus:ring-2 focus:ring-red-500/15 focus:outline-none"
                         />
                         <InputError message={errors.password} />
                     </div>
@@ -75,7 +75,7 @@ export default function DeleteUser({ variant = 'card' }: DeleteUserProps) {
                             <button
                                 type="button"
                                 onClick={closeModal}
-                                className="cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#F9F9FB]"
+                                className="border-ws-edge bg-ws-paper text-ws-soft hover:bg-ws-tint cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold transition-colors"
                             >
                                 Batal
                             </button>
@@ -99,10 +99,10 @@ export default function DeleteUser({ variant = 'card' }: DeleteUserProps) {
     }
 
     return (
-        <div className="rounded-2xl border border-red-200 bg-white p-6">
+        <div className="bg-ws-paper rounded-2xl border border-red-200 p-6">
             <div className="border-b border-red-100 pb-4">
-                <h3 className="text-base font-bold text-[#0F1115]">Hapus Akun</h3>
-                <p className="mt-1 text-sm text-[#5A6270]">Hapus permanen akun Anda beserta seluruh data yang terhubung.</p>
+                <h3 className="text-ws-ink text-base font-bold">Hapus Akun</h3>
+                <p className="text-ws-soft mt-1 text-sm">Hapus permanen akun Anda beserta seluruh data yang terhubung.</p>
             </div>
 
             <div className="mt-5 space-y-4 rounded-xl border border-red-200/80 bg-red-50/70 p-4">

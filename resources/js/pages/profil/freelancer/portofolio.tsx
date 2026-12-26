@@ -124,7 +124,7 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
         <JobMateProyekShell activeNav="profil">
             <Head title="Portofolio & Karya Unggulan - JobMate" />
 
-            <div className="freelancer-arctic-content mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="freelancer-arctic-content jm-home jm-page flex-1">
                 <ProfilSubnav active="portofolio" userId={profile.user_id} isTerverifikasi={Boolean(profile.is_terverifikasi)} />
 
                 {/* Header Summary */}
@@ -172,7 +172,9 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                     type="button"
                                     onClick={() => setActiveFilter(chip.key)}
                                     className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fp-focus)] ${
-                                        activeFilter === chip.key ? 'bg-[var(--fp-brand)] text-white' : 'bg-[var(--fp-panel)] text-[var(--fp-muted)] hover:text-[var(--fp-text)]'
+                                        activeFilter === chip.key
+                                            ? 'bg-[var(--fp-brand)] text-white'
+                                            : 'bg-[var(--fp-panel)] text-[var(--fp-muted)] hover:text-[var(--fp-text)]'
                                     }`}
                                 >
                                     {chip.label}
@@ -289,7 +291,7 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                                     type="button"
                                                     onClick={() => setDeletingItem(item)}
                                                     aria-label={`Hapus ${item.judul}`}
-                                                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] transition-colors hover:bg-[#FFDAD6]/40 hover:text-[#B91C1C]"
+                                                    className="hover:bg-ws-danger-soft hover:text-ws-danger inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--fp-muted)] transition-colors"
                                                 >
                                                     <span className="material-symbols-outlined text-[17px]">delete</span>
                                                 </button>
@@ -397,7 +399,7 @@ export default function PortofolioPage({ profile, portofolio = [] }: Props) {
                                         type="checkbox"
                                         checked={form.data.remove_berkas}
                                         onChange={(e) => form.setData('remove_berkas', e.target.checked)}
-                                        className="h-4 w-4 rounded-sm accent-[#B91C1C]"
+                                        className="accent-ws-danger h-4 w-4 rounded-sm"
                                     />
                                     <span>Hapus berkas lampiran saat ini</span>
                                 </label>

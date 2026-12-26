@@ -117,17 +117,17 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
     };
 
     return (
-        <JobMateProyekShell activeNav="lowongan" themeVariant="arctic">
+        <JobMateProyekShell activeNav="lowongan" themeVariant="glass">
             <Head title="Buat Lowongan Baru - JobMate" />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="jm-recruit jm-create">
                 <div className="flex flex-col gap-6">
                     {/* Header */}
                     <div className="flex flex-col justify-between gap-4 border-b border-[#D6E6F2] pb-6 sm:flex-row sm:items-end dark:border-slate-800/80">
                         <div>
                             <Link
                                 href={route('lamaran.pelamar.lowongan')}
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] transition-colors hover:text-[#0284C7] dark:text-slate-400 dark:hover:text-sky-300"
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] transition-colors hover:text-[#105B80] dark:text-slate-400 dark:hover:text-sky-300"
                             >
                                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                                     arrow_back
@@ -145,7 +145,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
 
                         <Link
                             href="/lowongan/kelola"
-                            className="inline-flex items-center gap-1.5 self-start rounded-full border border-[#CBDCEB] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] sm:self-auto dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
+                            className="inline-flex items-center gap-1.5 self-start rounded-full border border-[#CBDCEB] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] sm:self-auto dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
                         >
                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                                 folder_open
@@ -162,7 +162,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                 <section className="rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:backdrop-blur-md">
                                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D6E6F2] pb-4 dark:border-slate-800/80">
                                         <div className="flex items-center gap-3">
-                                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0284C7] text-xs font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950">
+                                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#105B80] text-xs font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950">
                                                 1
                                             </span>
                                             <div>
@@ -174,7 +174,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                                 </p>
                                             </div>
                                         </div>
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-3 py-1 text-[11px] font-semibold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-3 py-1 text-[11px] font-semibold text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                                                 verified_user
                                             </span>
@@ -188,14 +188,14 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                             onClick={() => setData('mode', 'Freelance')}
                                             className={`flex cursor-pointer flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
                                                 data.mode === 'Freelance'
-                                                    ? 'border-[#0284C7] bg-[#E0F2FE]/50 dark:border-[#38BDF8] dark:bg-sky-950/40'
-                                                    : 'border-[#DCE8F2] bg-white hover:border-[#0284C7]/50 hover:bg-[#F5FAFD] dark:border-slate-800 dark:bg-[#080E1E]/60 dark:hover:bg-slate-900'
+                                                    ? 'border-[#105B80] bg-[#E0F2FE]/50 dark:border-[#38BDF8] dark:bg-sky-950/40'
+                                                    : 'border-[#DCE8F2] bg-white hover:border-[#105B80]/50 hover:bg-[#F5FAFD] dark:border-slate-800 dark:bg-[#080E1E]/60 dark:hover:bg-slate-900'
                                             }`}
                                         >
                                             <div className="flex w-full items-center justify-between">
                                                 <span className="inline-flex items-center gap-2 text-sm font-bold text-[#0F172A] dark:text-slate-100">
                                                     <span
-                                                        className="material-symbols-outlined text-[18px] text-[#0284C7] dark:text-[#38BDF8]"
+                                                        className="material-symbols-outlined text-[18px] text-[#105B80] dark:text-[#38BDF8]"
                                                         aria-hidden="true"
                                                     >
                                                         work_outline
@@ -204,7 +204,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                                 </span>
                                                 {data.mode === 'Freelance' && (
                                                     <span
-                                                        className="material-symbols-outlined text-[18px] text-[#0284C7] dark:text-[#38BDF8]"
+                                                        className="material-symbols-outlined text-[18px] text-[#105B80] dark:text-[#38BDF8]"
                                                         style={{ fontVariationSettings: "'FILL' 1" }}
                                                         aria-hidden="true"
                                                     >
@@ -215,7 +215,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                             <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
                                                 Proyek berbasis hasil (deliverables) dan milestone dengan pembayaran aman lewat escrow.
                                             </p>
-                                            <span className="mt-3 inline-block rounded-full border border-[#BAE6FD] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                                            <span className="mt-3 inline-block rounded-full border border-[#BAE6FD] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                                 Proyek Singkat &amp; Escrow
                                             </span>
                                         </button>
@@ -225,14 +225,14 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                             onClick={() => setData('mode', 'Karier')}
                                             className={`flex cursor-pointer flex-col items-start rounded-2xl border p-4 text-left transition-colors ${
                                                 data.mode === 'Karier'
-                                                    ? 'border-[#0284C7] bg-[#E0F2FE]/50 dark:border-[#38BDF8] dark:bg-sky-950/40'
-                                                    : 'border-[#DCE8F2] bg-white hover:border-[#0284C7]/50 hover:bg-[#F5FAFD] dark:border-slate-800 dark:bg-[#080E1E]/60 dark:hover:bg-slate-900'
+                                                    ? 'border-[#105B80] bg-[#E0F2FE]/50 dark:border-[#38BDF8] dark:bg-sky-950/40'
+                                                    : 'border-[#DCE8F2] bg-white hover:border-[#105B80]/50 hover:bg-[#F5FAFD] dark:border-slate-800 dark:bg-[#080E1E]/60 dark:hover:bg-slate-900'
                                             }`}
                                         >
                                             <div className="flex w-full items-center justify-between">
                                                 <span className="inline-flex items-center gap-2 text-sm font-bold text-[#0F172A] dark:text-slate-100">
                                                     <span
-                                                        className="material-symbols-outlined text-[18px] text-[#0284C7] dark:text-[#38BDF8]"
+                                                        className="material-symbols-outlined text-[18px] text-[#105B80] dark:text-[#38BDF8]"
                                                         aria-hidden="true"
                                                     >
                                                         rocket_launch
@@ -241,7 +241,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                                 </span>
                                                 {data.mode === 'Karier' && (
                                                     <span
-                                                        className="material-symbols-outlined text-[18px] text-[#0284C7] dark:text-[#38BDF8]"
+                                                        className="material-symbols-outlined text-[18px] text-[#105B80] dark:text-[#38BDF8]"
                                                         style={{ fontVariationSettings: "'FILL' 1" }}
                                                         aria-hidden="true"
                                                     >
@@ -262,7 +262,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                 {/* Langkah 2: Spesifikasi */}
                                 <section className="space-y-5 rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:backdrop-blur-md">
                                     <div className="flex items-center gap-3 border-b border-[#D6E6F2] pb-4 dark:border-slate-800/80">
-                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0284C7] text-xs font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950">
+                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#105B80] text-xs font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950">
                                             2
                                         </span>
                                         <div>
@@ -277,7 +277,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                     <div>
                                         <div className="flex items-center justify-between">
                                             <label htmlFor="input-judul" className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
-                                                Judul Lowongan Pekerjaan <span className="text-rose-600">*</span>
+                                                Judul Lowongan Pekerjaan <span className="text-ws-danger">*</span>
                                             </label>
                                             <span className="text-[11px] text-[#475569] dark:text-slate-400">Maks. 255 karakter</span>
                                         </div>
@@ -290,7 +290,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                             className={`mt-1.5 w-full rounded-xl border bg-[#F5FAFD] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 transition-colors focus:bg-white focus:ring-2 focus:outline-none dark:bg-[#080E1E]/90 dark:text-slate-100 dark:placeholder-slate-500 ${
                                                 errors.judul
                                                     ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
-                                                    : 'border-[#DCE8F2] focus:border-[#0284C7] focus:ring-[#0284C7]/15 dark:border-slate-800 dark:focus:border-[#38BDF8]'
+                                                    : 'border-[#DCE8F2] focus:border-[#105B80] focus:ring-[#105B80]/15 dark:border-slate-800 dark:focus:border-[#38BDF8]'
                                             }`}
                                         />
                                         {errors.judul && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.judul}</p>}
@@ -300,13 +300,13 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div>
                                             <label htmlFor="select-kategori" className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
-                                                Kategori Keahlian Utama <span className="text-rose-600">*</span>
+                                                Kategori Keahlian Utama <span className="text-ws-danger">*</span>
                                             </label>
                                             <select
                                                 id="select-kategori"
                                                 value={data.kategori_id}
                                                 onChange={(e) => setData('kategori_id', e.target.value)}
-                                                className="mt-1.5 w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-sm text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
+                                                className="mt-1.5 w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-sm text-[#0F172A] transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
                                             >
                                                 {safeKategori.length === 0 ? (
                                                     <option value="">Memuat kategori...</option>
@@ -329,14 +329,14 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                                 {skillTags.map((tag) => (
                                                     <span
                                                         key={tag}
-                                                        className="inline-flex items-center gap-1 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-2.5 py-0.5 text-xs font-semibold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300"
+                                                        className="inline-flex items-center gap-1 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-2.5 py-0.5 text-xs font-semibold text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300"
                                                     >
                                                         {tag}
                                                         <button
                                                             type="button"
                                                             onClick={() => handleRemoveTag(tag)}
                                                             aria-label={`Hapus label ${tag}`}
-                                                            className="cursor-pointer text-[#0369A1] hover:text-rose-600 dark:text-sky-300 dark:hover:text-rose-400"
+                                                            className="cursor-pointer text-[#09496D] hover:text-rose-600 dark:text-sky-300 dark:hover:text-rose-400"
                                                         >
                                                             <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
                                                                 close
@@ -358,13 +358,13 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                                                 }
                                                             }}
                                                             placeholder="Ketik & Enter"
-                                                            className="h-7 w-24 rounded-lg border border-[#DCE8F2] bg-white px-2 text-xs text-[#0F172A] focus:border-[#0284C7] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                                                            className="h-7 w-24 rounded-lg border border-[#DCE8F2] bg-white px-2 text-xs text-[#0F172A] focus:border-[#105B80] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                                                             autoFocus
                                                         />
                                                         <button
                                                             type="button"
                                                             onClick={handleAddTag}
-                                                            className="cursor-pointer rounded-lg bg-[#0284C7] px-2 py-1 text-[11px] font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950"
+                                                            className="cursor-pointer rounded-lg bg-[#105B80] px-2 py-1 text-[11px] font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950"
                                                         >
                                                             +
                                                         </button>
@@ -373,7 +373,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                                     <button
                                                         type="button"
                                                         onClick={() => setShowTagInput(true)}
-                                                        className="inline-flex cursor-pointer items-center gap-0.5 rounded-full border border-dashed border-[#CBDCEB] px-2.5 py-0.5 text-xs font-medium text-[#475569] transition-colors hover:border-[#0284C7] hover:text-[#0284C7] dark:border-slate-700 dark:text-slate-400 dark:hover:border-sky-400 dark:hover:text-sky-300"
+                                                        className="inline-flex cursor-pointer items-center gap-0.5 rounded-full border border-dashed border-[#CBDCEB] px-2.5 py-0.5 text-xs font-medium text-[#475569] transition-colors hover:border-[#105B80] hover:text-[#105B80] dark:border-slate-700 dark:text-slate-400 dark:hover:border-sky-400 dark:hover:text-sky-300"
                                                     >
                                                         <span>+ Tambah</span>
                                                     </button>
@@ -386,7 +386,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                     <div>
                                         <div className="flex items-center justify-between">
                                             <label htmlFor="textarea-deskripsi" className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
-                                                Deskripsi Pekerjaan &amp; Output Kebutuhan <span className="text-rose-600">*</span>
+                                                Deskripsi Pekerjaan &amp; Output Kebutuhan <span className="text-ws-danger">*</span>
                                             </label>
                                             <span
                                                 className={`text-[11px] tabular-nums ${
@@ -450,7 +450,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                             className={`w-full rounded-b-xl border bg-[#F5FAFD] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 transition-colors focus:bg-white focus:ring-2 focus:outline-none dark:bg-[#080E1E]/90 dark:text-slate-100 dark:placeholder-slate-500 ${
                                                 errors.deskripsi
                                                     ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
-                                                    : 'border-[#DCE8F2] focus:border-[#0284C7] focus:ring-[#0284C7]/15 dark:border-slate-800 dark:focus:border-[#38BDF8]'
+                                                    : 'border-[#DCE8F2] focus:border-[#105B80] focus:ring-[#105B80]/15 dark:border-slate-800 dark:focus:border-[#38BDF8]'
                                             }`}
                                         />
                                         {errors.deskripsi && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.deskripsi}</p>}
@@ -460,7 +460,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                 {/* Langkah 3: Anggaran */}
                                 <section className="space-y-5 rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:backdrop-blur-md">
                                     <div className="flex items-center gap-3 border-b border-[#D6E6F2] pb-4 dark:border-slate-800/80">
-                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0284C7] text-xs font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950">
+                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#105B80] text-xs font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950">
                                             3
                                         </span>
                                         <div>
@@ -474,7 +474,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div>
                                             <label htmlFor="input-anggaran-min" className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
-                                                Anggaran Minimal (IDR) <span className="text-rose-600">*</span>
+                                                Anggaran Minimal (IDR) <span className="text-ws-danger">*</span>
                                             </label>
                                             <div className="relative mt-1.5">
                                                 <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-bold text-[#475569] dark:text-slate-400">
@@ -488,7 +488,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                                     value={data.anggaran_min}
                                                     onChange={(e) => setData('anggaran_min', e.target.value)}
                                                     placeholder="1000000"
-                                                    className="w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] py-2.5 pr-3.5 pl-10 text-sm text-[#0F172A] tabular-nums transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
+                                                    className="w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] py-2.5 pr-3.5 pl-10 text-sm text-[#0F172A] tabular-nums transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
                                                 />
                                             </div>
                                             {errors.anggaran_min && <p className="mt-1 text-xs text-rose-600">{errors.anggaran_min}</p>}
@@ -496,7 +496,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
 
                                         <div>
                                             <label htmlFor="input-anggaran-maks" className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
-                                                Anggaran Maksimal (IDR) <span className="text-rose-600">*</span>
+                                                Anggaran Maksimal (IDR) <span className="text-ws-danger">*</span>
                                             </label>
                                             <div className="relative mt-1.5">
                                                 <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-bold text-[#475569] dark:text-slate-400">
@@ -513,7 +513,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                                     className={`w-full rounded-xl border bg-[#F5FAFD] py-2.5 pr-3.5 pl-10 text-sm text-[#0F172A] tabular-nums transition-colors focus:bg-white focus:ring-2 focus:outline-none dark:bg-[#080E1E]/90 dark:text-slate-100 ${
                                                         isBudgetConflict
                                                             ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
-                                                            : 'border-[#DCE8F2] focus:border-[#0284C7] focus:ring-[#0284C7]/15 dark:border-slate-800 dark:focus:border-[#38BDF8]'
+                                                            : 'border-[#DCE8F2] focus:border-[#105B80] focus:ring-[#105B80]/15 dark:border-slate-800 dark:focus:border-[#38BDF8]'
                                                     }`}
                                                 />
                                             </div>
@@ -532,7 +532,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                 {/* Langkah 4: Tenggat */}
                                 <section className="space-y-4 rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:backdrop-blur-md">
                                     <div className="flex items-center gap-3 border-b border-[#D6E6F2] pb-4 dark:border-slate-800/80">
-                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0284C7] text-xs font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950">
+                                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#105B80] text-xs font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950">
                                             4
                                         </span>
                                         <div>
@@ -546,7 +546,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                     <div>
                                         <div className="flex items-center justify-between">
                                             <label htmlFor="input-tenggat" className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
-                                                Tenggat Batas Pendaftaran <span className="text-rose-600">*</span>
+                                                Tenggat Batas Pendaftaran <span className="text-ws-danger">*</span>
                                             </label>
                                             {daysRemaining !== null && (
                                                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-300">
@@ -560,7 +560,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                             min={today}
                                             value={data.tenggat}
                                             onChange={(e) => setData('tenggat', e.target.value)}
-                                            className="mt-1.5 w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-sm text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
+                                            className="mt-1.5 w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-sm text-[#0F172A] transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
                                         />
                                         {errors.tenggat && <p className="mt-1.5 text-xs text-rose-600">{errors.tenggat}</p>}
                                     </div>
@@ -580,7 +580,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                             type="button"
                                             disabled={processing}
                                             onClick={handleSubmit('draf')}
-                                            className="flex-1 cursor-pointer rounded-full border border-[#CBDCEB] bg-white px-5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] disabled:opacity-50 sm:flex-none dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
+                                            className="flex-1 cursor-pointer rounded-full border border-[#CBDCEB] bg-white px-5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] disabled:opacity-50 sm:flex-none dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
                                         >
                                             Simpan sebagai Draf
                                         </button>
@@ -589,7 +589,7 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                             type="button"
                                             disabled={processing || isBudgetConflict}
                                             onClick={handleSubmit('publish')}
-                                            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0284C7] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-50 sm:flex-none dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
+                                            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#105B80] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#09496D] disabled:opacity-50 sm:flex-none dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
                                         >
                                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                                                 rocket_launch
@@ -606,10 +606,10 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                             <div className="sticky top-8 space-y-5">
                                 <div className="space-y-4 rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:backdrop-blur-md">
                                     <div className="flex items-center justify-between border-b border-[#D6E6F2] pb-3 dark:border-slate-800/80">
-                                        <span className="text-xs font-bold tracking-wider text-[#0284C7] uppercase dark:text-sky-400">
+                                        <span className="text-xs font-bold tracking-wider text-[#105B80] uppercase dark:text-sky-400">
                                             Pratinjau Langsung
                                         </span>
-                                        <span className="rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-2.5 py-0.5 text-[10px] font-semibold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                                        <span className="rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-2.5 py-0.5 text-[10px] font-semibold text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                             {data.mode === 'Freelance' ? 'Proyek Freelance' : 'Lowongan Karier'}
                                         </span>
                                     </div>
@@ -619,14 +619,14 @@ export default function CreateLowongan({ kategori = [] }: CreateProps) {
                                             {data.judul.trim() || 'Judul Lowongan Anda Akan Muncul di Sini'}
                                         </h3>
                                         <div className="mt-2 flex items-center gap-2 text-xs text-[#475569] dark:text-slate-400">
-                                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0284C7] text-[10px] font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950">
+                                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#105B80] text-[10px] font-bold text-white dark:bg-[#0EA5E9] dark:text-slate-950">
                                                 {clientInitial}
                                             </span>
                                             <span className="max-w-[140px] truncate font-medium text-[#0F172A] dark:text-slate-100">
                                                 {clientName}
                                             </span>
                                             <span>·</span>
-                                            <span className="font-semibold text-[#0284C7] dark:text-sky-400">{currentCategoryName}</span>
+                                            <span className="font-semibold text-[#105B80] dark:text-sky-400">{currentCategoryName}</span>
                                         </div>
                                     </div>
 

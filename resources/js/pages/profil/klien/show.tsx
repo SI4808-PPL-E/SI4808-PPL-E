@@ -117,12 +117,12 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
         <JobMateProyekShell activeNav="lowongan">
             <Head title={`${klien.nama_organisasi} | Profil Klien JobMate`} />
 
-            <div className="space-y-8">
+            <div className="jm-home jm-page flex-1 space-y-8">
                 {/* Back breadcrumb */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <Link
                         href={isFreelancer ? '/lowongan' : '/dashboard'}
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5A6270] transition-colors hover:text-[#0F1115]"
+                        className="text-ws-soft hover:text-ws-ink inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
                     >
                         <span className="material-symbols-outlined text-[18px]">arrow_back</span>
                         <span>{isFreelancer ? 'Kembali ke Lowongan' : 'Kembali ke Dashboard'}</span>
@@ -133,7 +133,7 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
                             {userRole === 'Klien' && (
                                 <Link
                                     href="/tagihan"
-                                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED]/40 hover:text-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2"
+                                    className="border-ws-edge bg-ws-paper text-ws-ink hover:border-ws-action/40 hover:text-ws-action inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                                 >
                                     <ReceiptText size={16} aria-hidden="true" />
                                     Tagihan
@@ -141,7 +141,7 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
                             )}
                             <Link
                                 href="/settings/profile"
-                                className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#0F1115] transition-colors hover:border-[#7C3AED]/40 hover:text-[#6D28D9]"
+                                className="border-ws-edge bg-ws-paper text-ws-ink hover:border-ws-action/40 hover:text-ws-action inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors"
                             >
                                 <span className="material-symbols-outlined text-[16px]">edit</span>
                                 <span>Ubah Detail Organisasi</span>
@@ -151,35 +151,35 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
                 </div>
 
                 {/* Hero / Organization Header Card */}
-                <section className="rounded-3xl border border-[#E5E7EB] bg-white p-6 sm:p-8">
+                <section className="border-ws-edge bg-ws-paper rounded-3xl border p-6 sm:p-8">
                     <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                         <div className="flex items-start gap-4 sm:gap-5">
-                            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#F3E8FF] text-xl font-bold text-[#6D28D9]">
+                            <div className="bg-ws-tint text-ws-action flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-xl font-bold">
                                 {getInitials(klien.nama_organisasi)}
                             </div>
 
                             <div className="space-y-2">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <h1 className="text-2xl font-bold tracking-tight text-[#0F1115]">{klien.nama_organisasi}</h1>
-                                    <span className="inline-flex items-center rounded-full bg-[#F3E8FF] px-3 py-0.5 text-xs font-semibold text-[#6D28D9]">
+                                    <h1 className="text-ws-ink text-2xl font-bold tracking-tight">{klien.nama_organisasi}</h1>
+                                    <span className="bg-ws-tint text-ws-action inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold">
                                         {klien.jenis}
                                     </span>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-[#5A6270]">
+                                <div className="text-ws-soft flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm">
                                     <span className="inline-flex items-center gap-1.5">
-                                        <span className="material-symbols-outlined text-[16px] text-[#7C3AED]">location_on</span>
+                                        <span className="material-symbols-outlined text-ws-action text-[16px]">location_on</span>
                                         {klien.alamat}
                                     </span>
 
                                     <span className="inline-flex items-center gap-1.5">
-                                        <span className="material-symbols-outlined text-[16px] text-[#7C3AED]">person</span>
+                                        <span className="material-symbols-outlined text-ws-action text-[16px]">person</span>
                                         Kontak: {klien.nama_kontak}
                                     </span>
 
                                     {klien.bergabung_sejak && (
                                         <span className="inline-flex items-center gap-1.5">
-                                            <span className="material-symbols-outlined text-[16px] text-[#7C3AED]">calendar_today</span>
+                                            <span className="material-symbols-outlined text-ws-action text-[16px]">calendar_today</span>
                                             Bergabung {klien.bergabung_sejak}
                                         </span>
                                     )}
@@ -188,21 +188,21 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
                         </div>
 
                         {/* Rating Badge */}
-                        <div className="flex items-center gap-3 self-start rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] px-4 py-3">
+                        <div className="border-ws-edge bg-ws-tint flex items-center gap-3 self-start rounded-2xl border px-4 py-3">
                             <span className="material-symbols-outlined text-[24px] text-amber-500">star</span>
                             <div>
                                 {stats.rating_avg !== null ? (
                                     <>
-                                        <p className="text-lg leading-none font-bold text-[#0F1115] tabular-nums">
+                                        <p className="text-ws-ink text-lg leading-none font-bold tabular-nums">
                                             {stats.rating_avg.toFixed(1)}
-                                            <span className="text-xs font-normal text-[#5A6270]"> / 5.0</span>
+                                            <span className="text-ws-soft text-xs font-normal"> / 5.0</span>
                                         </p>
-                                        <p className="mt-1 text-xs text-[#5A6270] tabular-nums">{stats.rating_count} ulasan freelancer</p>
+                                        <p className="text-ws-soft mt-1 text-xs tabular-nums">{stats.rating_count} ulasan freelancer</p>
                                     </>
                                 ) : (
                                     <>
-                                        <p className="text-sm font-semibold text-[#0F1115]">Belum ada ulasan</p>
-                                        <p className="text-xs text-[#5A6270]">Klien baru di JobMate</p>
+                                        <p className="text-ws-ink text-sm font-semibold">Belum ada ulasan</p>
+                                        <p className="text-ws-soft text-xs">Klien baru di JobMate</p>
                                     </>
                                 )}
                             </div>
@@ -210,31 +210,31 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
                     </div>
 
                     {/* Key Trust Metrics */}
-                    <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#E5E7EB] pt-6 sm:grid-cols-4">
-                        <div className="rounded-2xl bg-[#F9F9FB] p-4">
-                            <p className="text-xs font-medium text-[#5A6270]">Lowongan Aktif</p>
-                            <p className="mt-1 text-2xl font-bold text-[#0F1115] tabular-nums">{stats.lowongan_aktif_count}</p>
-                            <p className="mt-0.5 text-[11px] text-[#5A6270] tabular-nums">dari {stats.total_lowongan} total diposting</p>
+                    <div className="border-ws-edge mt-6 grid grid-cols-2 gap-3 border-t pt-6 sm:grid-cols-4">
+                        <div className="bg-ws-tint rounded-2xl p-4">
+                            <p className="text-ws-soft text-xs font-medium">Lowongan Aktif</p>
+                            <p className="text-ws-ink mt-1 text-2xl font-bold tabular-nums">{stats.lowongan_aktif_count}</p>
+                            <p className="text-ws-soft mt-0.5 text-[11px] tabular-nums">dari {stats.total_lowongan} total diposting</p>
                         </div>
 
-                        <div className="rounded-2xl bg-[#F9F9FB] p-4">
-                            <p className="text-xs font-medium text-[#5A6270]">Proyek Selesai</p>
-                            <p className="mt-1 text-2xl font-bold text-[#0F1115] tabular-nums">{stats.proyek_selesai_count}</p>
-                            <p className="mt-0.5 text-[11px] text-[#5A6270] tabular-nums">{stats.proyek_berjalan_count} sedang berjalan</p>
+                        <div className="bg-ws-tint rounded-2xl p-4">
+                            <p className="text-ws-soft text-xs font-medium">Proyek Selesai</p>
+                            <p className="text-ws-ink mt-1 text-2xl font-bold tabular-nums">{stats.proyek_selesai_count}</p>
+                            <p className="text-ws-soft mt-0.5 text-[11px] tabular-nums">{stats.proyek_berjalan_count} sedang berjalan</p>
                         </div>
 
-                        <div className="rounded-2xl bg-[#F9F9FB] p-4">
-                            <p className="text-xs font-medium text-[#5A6270]">Total Nilai Proyek</p>
-                            <p className="mt-1 text-2xl font-bold text-[#0F1115] tabular-nums">
+                        <div className="bg-ws-tint rounded-2xl p-4">
+                            <p className="text-ws-soft text-xs font-medium">Total Nilai Proyek</p>
+                            <p className="text-ws-ink mt-1 text-2xl font-bold tabular-nums">
                                 {stats.total_nilai_proyek > 0 ? formatRupiahRingkas(stats.total_nilai_proyek) : 'Rp 0'}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-[#5A6270]">Proyek berjalan &amp; selesai</p>
+                            <p className="text-ws-soft mt-0.5 text-[11px]">Proyek berjalan &amp; selesai</p>
                         </div>
 
-                        <div className="rounded-2xl bg-[#F9F9FB] p-4">
-                            <p className="text-xs font-medium text-[#5A6270]">Ulasan Diterima</p>
-                            <p className="mt-1 text-2xl font-bold text-[#0F1115] tabular-nums">{stats.rating_count}</p>
-                            <p className="mt-0.5 text-[11px] text-[#5A6270]">Dari kolaborasi selesai</p>
+                        <div className="bg-ws-tint rounded-2xl p-4">
+                            <p className="text-ws-soft text-xs font-medium">Ulasan Diterima</p>
+                            <p className="text-ws-ink mt-1 text-2xl font-bold tabular-nums">{stats.rating_count}</p>
+                            <p className="text-ws-soft mt-0.5 text-[11px]">Dari kolaborasi selesai</p>
                         </div>
                     </div>
                 </section>
@@ -246,40 +246,40 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
                         {/* Lowongan Aktif */}
                         <section className="space-y-4">
                             <div className="flex items-center justify-between">
-                                <h2 className="text-lg font-bold text-[#0F1115]">Lowongan Sedang Dibuka ({lowongan_aktif.length})</h2>
+                                <h2 className="text-ws-ink text-lg font-bold">Lowongan Sedang Dibuka ({lowongan_aktif.length})</h2>
                             </div>
 
                             {lowongan_aktif.length === 0 ? (
-                                <div className="rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] p-6 text-center">
-                                    <p className="text-sm font-medium text-[#0F1115]">Belum ada lowongan aktif saat ini.</p>
-                                    <p className="mt-1 text-xs text-[#5A6270]">Klien ini belum membuka lowongan baru untuk dilamar.</p>
+                                <div className="border-ws-edge bg-ws-tint rounded-2xl border p-6 text-center">
+                                    <p className="text-ws-ink text-sm font-medium">Belum ada lowongan aktif saat ini.</p>
+                                    <p className="text-ws-soft mt-1 text-xs">Klien ini belum membuka lowongan baru untuk dilamar.</p>
                                 </div>
                             ) : (
                                 <div className="space-y-3">
                                     {lowongan_aktif.map((job) => (
                                         <article
                                             key={job.id}
-                                            className="rounded-2xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#7C3AED]/40"
+                                            className="border-ws-edge bg-ws-paper hover:border-ws-action/40 rounded-2xl border p-5 transition-colors"
                                         >
                                             <div className="flex flex-wrap items-start justify-between gap-3">
                                                 <div className="space-y-1">
                                                     <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="rounded-full bg-[#F3E8FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#6D28D9]">
+                                                        <span className="bg-ws-tint text-ws-action rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
                                                             {job.mode}
                                                         </span>
-                                                        <span className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-medium text-[#374151]">
+                                                        <span className="bg-ws-tint text-ws-soft rounded-full px-2.5 py-0.5 text-[11px] font-medium">
                                                             {job.kategori_nama}
                                                         </span>
-                                                        <span className="text-xs text-[#5A6270]">{job.waktu_terbit_label}</span>
+                                                        <span className="text-ws-soft text-xs">{job.waktu_terbit_label}</span>
                                                     </div>
 
-                                                    <h3 className="text-base font-bold text-[#0F1115]">{job.judul}</h3>
+                                                    <h3 className="text-ws-ink text-base font-bold">{job.judul}</h3>
                                                 </div>
 
                                                 {isFreelancer && (
                                                     <Link
                                                         href={`/lamaran/create?lowongan_id=${job.id}`}
-                                                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#7C3AED] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#6D28D9]"
+                                                        className="bg-ws-brand hover:bg-ws-brand-deep inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-2 text-xs font-semibold text-white transition-colors"
                                                     >
                                                         <span>Lamar</span>
                                                         <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
@@ -287,10 +287,10 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
                                                 )}
                                             </div>
 
-                                            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#5A6270]">{job.deskripsi}</p>
+                                            <p className="text-ws-soft mt-2 line-clamp-2 text-sm leading-relaxed">{job.deskripsi}</p>
 
-                                            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-[#E5E7EB]/70 pt-3 text-xs text-[#5A6270]">
-                                                <span className="font-semibold text-[#0F1115] tabular-nums">
+                                            <div className="border-ws-edge text-ws-soft mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t pt-3 text-xs">
+                                                <span className="text-ws-ink font-semibold tabular-nums">
                                                     {formatAnggaranRange(job.anggaran_min, job.anggaran_maks)}
                                                 </span>
                                                 {job.tenggat && <span>Tenggat: {job.tenggat}</span>}
@@ -304,26 +304,26 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
 
                         {/* Riwayat Proyek Selesai */}
                         <section className="space-y-4">
-                            <h2 className="text-lg font-bold text-[#0F1115]">Riwayat Proyek Selesai ({proyek_selesai.length})</h2>
+                            <h2 className="text-ws-ink text-lg font-bold">Riwayat Proyek Selesai ({proyek_selesai.length})</h2>
 
                             {proyek_selesai.length === 0 ? (
-                                <div className="rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] p-6 text-center">
-                                    <p className="text-sm font-medium text-[#0F1115]">Belum ada riwayat proyek selesai.</p>
-                                    <p className="mt-1 text-xs text-[#5A6270]">Proyek yang telah dikonfirmasi selesai akan tampil di sini.</p>
+                                <div className="border-ws-edge bg-ws-tint rounded-2xl border p-6 text-center">
+                                    <p className="text-ws-ink text-sm font-medium">Belum ada riwayat proyek selesai.</p>
+                                    <p className="text-ws-soft mt-1 text-xs">Proyek yang telah dikonfirmasi selesai akan tampil di sini.</p>
                                 </div>
                             ) : (
-                                <div className="divide-y divide-[#E5E7EB] rounded-2xl border border-[#E5E7EB] bg-white">
+                                <div className="divide-ws-edge border-ws-edge bg-ws-paper divide-y rounded-2xl border">
                                     {proyek_selesai.map((item) => (
                                         <div key={item.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                                             <div className="space-y-0.5">
-                                                <p className="text-sm font-semibold text-[#0F1115]">{item.judul}</p>
-                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A6270]">
+                                                <p className="text-ws-ink text-sm font-semibold">{item.judul}</p>
+                                                <div className="text-ws-soft flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                                                     <span>
                                                         Freelancer:{' '}
                                                         {item.freelancer_user_id ? (
                                                             <Link
                                                                 href={`/profil/freelancer/${item.freelancer_user_id}`}
-                                                                className="font-medium text-[#6D28D9] hover:underline"
+                                                                className="text-ws-action font-medium hover:underline"
                                                             >
                                                                 {item.freelancer_nama}
                                                             </Link>
@@ -347,49 +347,49 @@ export default function KlienPublicProfileShow({ klien, stats, lowongan_aktif, p
 
                     {/* Right Column: Reviews from Freelancers */}
                     <div className="space-y-4 lg:col-span-5">
-                        <h2 className="text-lg font-bold text-[#0F1115]">Ulasan dari Freelancer ({ulasan.length})</h2>
+                        <h2 className="text-ws-ink text-lg font-bold">Ulasan dari Freelancer ({ulasan.length})</h2>
 
                         {ulasan.length === 0 ? (
-                            <div className="rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] p-6 text-center">
-                                <p className="text-sm font-medium text-[#0F1115]">Belum ada ulasan dari Freelancer.</p>
-                                <p className="mt-1 text-xs text-[#5A6270]">
+                            <div className="border-ws-edge bg-ws-tint rounded-2xl border p-6 text-center">
+                                <p className="text-ws-ink text-sm font-medium">Belum ada ulasan dari Freelancer.</p>
+                                <p className="text-ws-soft mt-1 text-xs">
                                     Ulasan muncul setelah kolaborasi proyek selesai dan saling memberi penilaian.
                                 </p>
                             </div>
                         ) : (
                             <div className="space-y-3">
                                 {ulasan.map((review) => (
-                                    <article key={review.id} className="space-y-2.5 rounded-2xl border border-[#E5E7EB] bg-[#F9F9FB] p-5">
+                                    <article key={review.id} className="border-ws-edge bg-ws-tint space-y-2.5 rounded-2xl border p-5">
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-1">
                                                 {Array.from({ length: 5 }).map((_, idx) => (
                                                     <span
                                                         key={idx}
                                                         className={`material-symbols-outlined text-[16px] ${
-                                                            idx < review.rating ? 'text-amber-500' : 'text-[#D1D5DB]'
+                                                            idx < review.rating ? 'text-amber-500' : 'text-ws-soft'
                                                         }`}
                                                     >
                                                         star
                                                     </span>
                                                 ))}
-                                                <span className="ml-1 text-xs font-bold text-[#0F1115] tabular-nums">{review.rating.toFixed(1)}</span>
+                                                <span className="text-ws-ink ml-1 text-xs font-bold tabular-nums">{review.rating.toFixed(1)}</span>
                                             </div>
-                                            <span className="text-[11px] text-[#5A6270]">{review.tanggal}</span>
+                                            <span className="text-ws-soft text-[11px]">{review.tanggal}</span>
                                         </div>
 
-                                        {review.komentar && <p className="text-sm leading-relaxed text-[#0F1115]">"{review.komentar}"</p>}
+                                        {review.komentar && <p className="text-ws-ink text-sm leading-relaxed">"{review.komentar}"</p>}
 
-                                        <div className="pt-1 text-xs text-[#5A6270]">
+                                        <div className="text-ws-soft pt-1 text-xs">
                                             Oleh{' '}
                                             {review.pemberi_id ? (
                                                 <Link
                                                     href={`/profil/freelancer/${review.pemberi_id}`}
-                                                    className="font-semibold text-[#6D28D9] hover:underline"
+                                                    className="text-ws-action font-semibold hover:underline"
                                                 >
                                                     {review.pemberi_nama}
                                                 </Link>
                                             ) : (
-                                                <span className="font-semibold text-[#0F1115]">{review.pemberi_nama}</span>
+                                                <span className="text-ws-ink font-semibold">{review.pemberi_nama}</span>
                                             )}
                                         </div>
                                     </article>

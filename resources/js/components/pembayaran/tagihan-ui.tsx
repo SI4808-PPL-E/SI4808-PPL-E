@@ -36,6 +36,11 @@ export function formatWaktu(iso: string | null | undefined): string {
     return new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+/** Untuk kolom tabel sempit dengan `whitespace-pre`: tanggal di atas, jam di bawah. */
+export function formatWaktuDuaBaris(iso: string | null | undefined): string {
+    return formatWaktu(iso).replace(', ', '\n');
+}
+
 const warnaStatus: Record<StatusTagihan, string> = {
     'Belum Dibayar': warnaBadge.kuning,
     'Dana Ditahan': warnaBadge.biru,

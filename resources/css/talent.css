@@ -1,0 +1,156 @@
+.jm-talent {
+    --press: cubic-bezier(0.23, 1, 0.32, 1);
+    --tint: #edf7fc;
+}
+.dark .jm-talent {
+    --tint: #1a394e;
+}
+.jm-talent [class~='text-[#475569]'] {
+    color: var(--muted);
+}
+.jm-talent .jm-avatar:not(img) {
+    background: linear-gradient(155deg, #f4fcff, #bfe3f2);
+    border-color: #fff;
+    color: #0c4a69;
+    box-shadow:
+        inset 0 1px 1px #fff,
+        0 3px 8px -4px #15446966;
+}
+.dark .jm-talent .jm-avatar:not(img) {
+    background: linear-gradient(155deg, #2f6480, #163c54);
+    border-color: #ffffff2e;
+    color: #e2f6ff;
+    box-shadow: inset 0 1px 1px #ffffff3d;
+}
+.jm-talent-results {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+}
+.jm-talent-filters > form {
+    flex-basis: 100%;
+}
+.jm-talent-selects {
+    width: 100%;
+}
+.jm-talent-selects select {
+    flex: 1 1 170px;
+    min-height: 44px;
+}
+.jm-talent .jm-toolbar input {
+    min-height: 46px;
+}
+.jm-talent .jm-save svg {
+    transition: scale 0.22s var(--press);
+}
+.jm-talent .jm-save[aria-pressed='true'] svg {
+    scale: 1.12;
+}
+.jm-talent .jm-save[aria-busy='true'] svg {
+    scale: 0.8;
+}
+.jm-talent .jm-note {
+    background: var(--tint);
+    border: 1px solid var(--edge);
+}
+.jm-talent-saved .jm-note > div:first-child button {
+    min-height: 40px;
+    padding-inline: 8px;
+    flex-shrink: 0;
+}
+.dark .jm-talent :is(input, select, textarea, span[class~='bg-[#F5FAFD]'], button:disabled:not(.jm-save)) {
+    background-color: var(--tint);
+    border-color: var(--edge);
+}
+.jm-talent-actions {
+    border-color: var(--edge);
+}
+.jm-talent-compose {
+    max-width: 860px;
+}
+.jm-talent-sent :is(article, nav, section, header) :is(button, a.inline-flex),
+.jm-talent-compose :is(form, section) :is(button, a) {
+    min-height: 44px;
+    border-radius: 999px;
+    padding-inline: 18px;
+}
+.jm-talent :is(button, a)[class~='bg-background'] {
+    background-color: var(--paper);
+    border-color: var(--edge);
+}
+.jm-talent-profile {
+    --fp-base: var(--tint);
+    --fp-panel: var(--paper);
+    --fp-text: var(--ink);
+    --fp-muted: var(--muted);
+    --fp-line: var(--edge);
+    --fp-link: var(--action);
+    --fp-focus: var(--action);
+    min-height: 0;
+    border-radius: 0;
+}
+.jm-talent-profile,
+.dark .jm-talent-profile {
+    background: none;
+}
+.jm-recruit.jm-talent-profile > div:first-child > :first-child {
+    border: 0;
+    padding-bottom: 0;
+}
+.jm-talent-profile > div:last-child {
+    border-radius: 24px;
+    box-shadow: var(--shade);
+}
+.jm-talent-profile > div:last-child > header {
+    background: linear-gradient(120deg, color-mix(in srgb, var(--action) 13%, var(--paper)), var(--paper) 72%);
+}
+.jm-talent-profile .jm-facts > div {
+    background: var(--paper);
+}
+@media (min-width: 640px) {
+    .jm-talent-profile .jm-facts {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+@media (min-width: 1024px) {
+    .jm-talent-profile .jm-facts {
+        grid-template-columns: repeat(2, 136px);
+        flex-shrink: 0;
+    }
+}
+@media (max-width: 639px) {
+    .jm-talent-profile .jm-identity {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+    }
+    .jm-talent-profile .jm-identity > :first-child {
+        width: 64px;
+        height: 64px;
+    }
+    .jm-talent-selects select {
+        flex-basis: 100%;
+    }
+    .jm-talent-actions > *,
+    .jm-talent-compose form > div:last-child > * {
+        width: 100%;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .jm-talent :is(a, button):is(.rounded-full, .rounded-md) {
+        transition:
+            scale 0.16s var(--press),
+            background-color 0.16s,
+            border-color 0.16s;
+    }
+    .jm-talent :is(a, button):is(.rounded-full, .rounded-md):not(:disabled):active {
+        scale: 0.97;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .jm-talent .jm-save svg {
+        transition: none;
+    }
+}
+.jm-talent :is(nav > span, button:disabled)[class~='text-slate-400'] {
+    color: color-mix(in srgb, var(--muted) 78%, transparent);
+}

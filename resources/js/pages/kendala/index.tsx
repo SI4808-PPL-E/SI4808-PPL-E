@@ -74,10 +74,10 @@ export default function DaftarLaporanKendala({ laporan, peran, izin, proyekTerse
     const isianLengkap = form.data.proyek_id !== '' && form.data.kategori !== '' && form.data.deskripsi.trim() !== '';
 
     return (
-        <JobMateProyekShell activeNav="proyek" themeVariant="arctic">
+        <JobMateProyekShell activeNav="proyek">
             <Head title="Laporan Kendala" />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-16 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="jm-home jm-page flex-1">
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>

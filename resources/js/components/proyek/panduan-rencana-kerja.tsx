@@ -69,7 +69,7 @@ function RingkasanRencana({ rencana, harga }: { rencana: Rencana; harga: string 
             </p>
             <ol className="grid gap-2">
                 {rencana.item.map((item, index) => (
-                    <li key={index} className="rounded-lg border border-[#D1D5DB] p-3">
+                    <li key={index} className="border-ws-edge rounded-lg border p-3">
                         <p className="font-semibold">
                             {index + 1}. {item.judul}
                         </p>
@@ -124,18 +124,18 @@ function PanelPersetujuan({ proyekId, rencana, harga }: { proyekId: number; renc
     };
 
     return (
-        <section aria-labelledby="usulan-milestone" className="rounded-xl border border-[#D1D5DB] bg-white p-4">
-            <h2 id="usulan-milestone" className="text-sm font-bold text-[#0F1115]">
+        <section aria-labelledby="usulan-milestone" className="border-ws-edge bg-ws-paper rounded-xl border p-4">
+            <h2 id="usulan-milestone" className="text-ws-ink text-sm font-bold">
                 Usulan milestone dari Freelancer
             </h2>
-            <p className="mt-1 text-sm text-[#5A6270]">
+            <p className="text-ws-soft mt-1 text-sm">
                 Tinjau hasil, bobot, tenggat, dan kriteria penerimaan. Persetujuan membuat milestone dan membuka papan progres.
             </p>
             <div className="mt-3">
                 <RingkasanRencana rencana={rencana} harga={harga} />
             </div>
             {galat && (
-                <p role="alert" className="mt-3 text-sm text-[#93000a]">
+                <p role="alert" className="text-ws-danger mt-3 text-sm">
                     {galat}
                 </p>
             )}
@@ -166,7 +166,7 @@ function PanelPersetujuan({ proyekId, rencana, harga }: { proyekId: number; renc
                         />
                     </label>
                     {galat && (
-                        <p role="alert" className="text-sm text-[#93000a]">
+                        <p role="alert" className="text-ws-danger text-sm">
                             {galat}
                         </p>
                     )}
@@ -204,11 +204,11 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, per
         }
 
         return (
-            <section aria-labelledby="status-usulan" className="rounded-xl border border-[#D1D5DB] bg-white p-4">
-                <h2 id="status-usulan" className="text-sm font-bold text-[#0F1115]">
+            <section aria-labelledby="status-usulan" className="border-ws-edge bg-ws-paper rounded-xl border p-4">
+                <h2 id="status-usulan" className="text-ws-ink text-sm font-bold">
                     Rencana milestone
                 </h2>
-                <p className="mt-1 text-sm text-[#5A6270]">Status: {LABEL_STATUS[rencana.status]}</p>
+                <p className="text-ws-soft mt-1 text-sm">Status: {LABEL_STATUS[rencana.status]}</p>
                 {rencana.catatan_revisi && (
                     <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
                         Revisi diminta: {rencana.catatan_revisi}
@@ -295,12 +295,12 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, per
     const judulLangkah = ['Pilih hasil pekerjaan', 'Susun tahapan', 'Tinjau dan ajukan'];
 
     return (
-        <section className="rounded-xl border border-[#D1D5DB] bg-white p-4">
-            <h2 className="text-sm font-bold text-[#0F1115]">Usulan milestone</h2>
-            <p className="mt-1 text-sm text-[#5A6270]">
+        <section className="border-ws-edge bg-ws-paper rounded-xl border p-4">
+            <h2 className="text-ws-ink text-sm font-bold">Usulan milestone</h2>
+            <p className="text-ws-soft mt-1 text-sm">
                 Susun tahapan, bobot, tenggat, dan bukti kerja. Klien akan menyetujui atau meminta revisi sebelum milestone aktif.
             </p>
-            {rencana && <p className="mt-2 text-xs font-medium text-[#5A6270]">Status: {LABEL_STATUS[rencana.status]}</p>}
+            {rencana && <p className="text-ws-soft mt-2 text-xs font-medium">Status: {LABEL_STATUS[rencana.status]}</p>}
             {rencana?.status === 'Revisi' && rencana.catatan_revisi && (
                 <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
                     Revisi dari Klien: {rencana.catatan_revisi}
@@ -441,7 +441,7 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, per
                                 <strong>Total bobot:</strong> {nominalValid ? formatRupiahDesimal(totalSen / 100) : 'Belum valid'} dari kontrak{' '}
                                 {formatRupiahDesimal(hargaSen / 100)}.
                             </p>
-                            <p className={lewatBatas || !nominalValid ? 'text-[#93000a]' : 'text-[#5A6270]'}>
+                            <p className={lewatBatas || !nominalValid ? 'text-ws-danger' : 'text-ws-soft'}>
                                 {!nominalValid
                                     ? 'Periksa format bobot di setiap tahap.'
                                     : lewatBatas
@@ -473,7 +473,7 @@ export default function PanduanRencanaKerja({ proyekId, harga, adaMilestone, per
                         </div>
                     )}
                     {galat && (
-                        <p role="alert" className="text-sm text-[#93000a]">
+                        <p role="alert" className="text-ws-danger text-sm">
                             {galat}
                         </p>
                     )}

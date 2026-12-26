@@ -66,22 +66,22 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
     };
 
     return (
-        <section aria-labelledby="judul-diskusi-proyek" className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] px-6 py-4">
+        <section aria-labelledby="judul-diskusi-proyek" className="border-ws-edge bg-ws-paper overflow-hidden rounded-2xl border shadow-xs">
+            <div className="border-ws-edge flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
                 <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F5F3FF] text-[#7C3AED]">
+                    <div className="bg-ws-tint text-ws-action flex h-9 w-9 items-center justify-center rounded-xl">
                         <span className="material-symbols-outlined text-xl" aria-hidden="true">
                             forum
                         </span>
                     </div>
                     <div>
-                        <h2 id="judul-diskusi-proyek" className="text-base font-bold text-[#0F1115]">
+                        <h2 id="judul-diskusi-proyek" className="text-ws-ink text-base font-bold">
                             Diskusi Proyek
                         </h2>
-                        <p className="text-xs text-[#5A6270]">Koordinasi tertulis antara Klien dan Talenta dalam proyek ini.</p>
+                        <p className="text-ws-soft text-xs">Koordinasi tertulis antara Klien dan Talenta dalam proyek ini.</p>
                     </div>
                 </div>
-                <span className="rounded-full bg-[#F6F6F9] px-3 py-1 text-xs font-semibold text-[#0F1115]">{diskusi.meta.total} Pesan</span>
+                <span className="bg-ws-tint text-ws-ink rounded-full px-3 py-1 text-xs font-semibold">{diskusi.meta.total} Pesan</span>
             </div>
 
             <div className="flex flex-col gap-5 p-6">
@@ -98,13 +98,11 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
                         }}
                     >
                         <div className="flex items-center justify-between gap-2">
-                            <label htmlFor="diskusi-pesan" className="text-xs font-semibold text-[#0F1115]">
+                            <label htmlFor="diskusi-pesan" className="text-ws-ink text-xs font-semibold">
                                 Tulis pesan baru
                             </label>
                             <span
-                                className={`font-mono text-xs ${
-                                    messageForm.data.pesan.length > 2000 ? 'font-bold text-[#93000a]' : 'text-[#5A6270]'
-                                }`}
+                                className={`font-mono text-xs ${messageForm.data.pesan.length > 2000 ? 'text-ws-danger font-bold' : 'text-ws-soft'}`}
                             >
                                 {messageForm.data.pesan.length} / 2000
                             </span>
@@ -114,16 +112,16 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
                             value={messageForm.data.pesan}
                             onChange={(event) => messageForm.setData('pesan', event.target.value)}
                             maxLength={2000}
-                            className="min-h-28 w-full resize-y rounded-xl border border-[#D1D5DB] bg-[#F6F6F9] p-3.5 text-sm text-[#0F1115] transition-colors placeholder:text-[#5A6270] focus:border-[#7C3AED] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-60"
+                            className="border-ws-edge bg-ws-tint text-ws-ink placeholder:text-ws-soft focus:border-ws-action focus:bg-ws-paper focus-visible:outline-ws-action min-h-28 w-full resize-y rounded-xl border p-3.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
                             placeholder="Tulis pesan koordinasi atau pembaruan progres proyek..."
                             disabled={messageForm.processing}
                         />
-                        {messageForm.errors.pesan && <p className="text-xs font-medium text-[#93000a]">{messageForm.errors.pesan}</p>}
+                        {messageForm.errors.pesan && <p className="text-ws-danger text-xs font-medium">{messageForm.errors.pesan}</p>}
                         <div className="flex justify-end">
                             <button
                                 type="submit"
                                 disabled={messageForm.processing || messageForm.data.pesan.trim().length === 0}
-                                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#7C3AED] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#6D28D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-60"
+                                className="bg-ws-brand hover:bg-ws-brand-deep focus-visible:outline-ws-action inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 <span className="material-symbols-outlined text-base" aria-hidden="true">
                                     send
@@ -133,8 +131,8 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
                         </div>
                     </form>
                 ) : (
-                    <div className="flex items-center gap-2.5 rounded-xl bg-[#F6F6F9] px-4 py-3 text-sm text-[#5A6270]">
-                        <span className="material-symbols-outlined text-lg text-[#0F1115]" aria-hidden="true">
+                    <div className="bg-ws-tint text-ws-soft flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm">
+                        <span className="material-symbols-outlined text-ws-ink text-lg" aria-hidden="true">
                             info
                         </span>
                         <span>Diskusi hanya dapat dibaca karena proyek tidak sedang berjalan.</span>
@@ -142,7 +140,7 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
                 )}
 
                 {diskusi.data.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9F9FB] p-8 text-center text-sm text-[#5A6270]">
+                    <div className="border-ws-edge bg-ws-tint text-ws-soft rounded-xl border border-dashed p-8 text-center text-sm">
                         Belum ada pesan dalam diskusi proyek ini.
                     </div>
                 ) : (
@@ -160,26 +158,26 @@ export default function DiskusiProyek({ proyekId, diskusi }: DiskusiProyekProps)
                 )}
 
                 {diskusi.meta.last_page > 1 && (
-                    <div className="flex items-center justify-between border-t border-[#E5E7EB] pt-4">
+                    <div className="border-ws-edge flex items-center justify-between border-t pt-4">
                         <button
                             type="button"
                             disabled={diskusi.meta.current_page <= 1}
                             onClick={() => goToPage(diskusi.meta.current_page - 1)}
-                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full border px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <span className="material-symbols-outlined text-base" aria-hidden="true">
                                 chevron_left
                             </span>
                             Sebelumnya
                         </button>
-                        <span className="text-xs font-medium text-[#5A6270]">
+                        <span className="text-ws-soft text-xs font-medium">
                             Halaman {diskusi.meta.current_page} dari {diskusi.meta.last_page}
                         </span>
                         <button
                             type="button"
                             disabled={diskusi.meta.current_page >= diskusi.meta.last_page}
                             onClick={() => goToPage(diskusi.meta.current_page + 1)}
-                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full border px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             Berikutnya
                             <span className="material-symbols-outlined text-base" aria-hidden="true">
@@ -205,7 +203,7 @@ function MessageThread({ message, formatDate, proyekId, canReply }: MessageThrea
         <div className="flex flex-col gap-3">
             <MessageCard message={message} formatDate={formatDate} proyekId={proyekId} canReply={canReply} />
             {message.replies.length > 0 && (
-                <div className="ml-4 flex flex-col gap-3 border-l-2 border-[#DDD6FE] pl-4 sm:ml-6">
+                <div className="border-ws-edge ml-4 flex flex-col gap-3 border-l-2 pl-4 sm:ml-6">
                     {message.replies.map((reply) => (
                         <MessageCard key={reply.id} message={reply} formatDate={formatDate} proyekId={proyekId} canReply={false} />
                     ))}
@@ -228,20 +226,20 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
     const messageUrl = `/proyek/${proyekId}/diskusi/${message.id}`;
 
     return (
-        <div className={`rounded-xl border p-4 ${message.is_deleted ? 'border-[#E5E7EB] bg-[#F6F6F9]' : 'border-[#E5E7EB] bg-[#F9F9FB]'}`}>
+        <div className={`rounded-xl border p-4 ${message.is_deleted ? 'border-ws-edge bg-ws-tint' : 'border-ws-edge bg-ws-tint'}`}>
             <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F1115] text-xs font-bold text-white">
+                <div className="bg-ws-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white">
                     {message.user.name.charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="text-sm font-bold text-[#0F1115]">{message.user.name}</span>
-                        <span className="text-xs text-[#5A6270]">{formatDate(message.created_at)}</span>
-                        {message.diubah && !message.is_deleted && <span className="text-xs text-[#5A6270]">(diubah)</span>}
+                        <span className="text-ws-ink text-sm font-bold">{message.user.name}</span>
+                        <span className="text-ws-soft text-xs">{formatDate(message.created_at)}</span>
+                        {message.diubah && !message.is_deleted && <span className="text-ws-soft text-xs">(diubah)</span>}
                     </div>
 
                     {message.is_deleted ? (
-                        <div className="flex items-center gap-1.5 text-sm text-[#5A6270] italic">
+                        <div className="text-ws-soft flex items-center gap-1.5 text-sm italic">
                             <span className="material-symbols-outlined text-base" aria-hidden="true">
                                 delete_outline
                             </span>
@@ -266,15 +264,15 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
                                 id={`edit-pesan-${message.id}`}
                                 value={editForm.data.pesan}
                                 onChange={(event) => editForm.setData('pesan', event.target.value)}
-                                className="min-h-24 w-full rounded-xl border border-[#D1D5DB] bg-white p-3 text-sm text-[#0F1115] focus:border-[#7C3AED] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-60"
+                                className="border-ws-edge bg-ws-paper text-ws-ink focus:border-ws-action focus-visible:outline-ws-action min-h-24 w-full rounded-xl border p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
                                 disabled={editForm.processing}
                             />
-                            {editForm.errors.pesan && <p className="text-xs font-medium text-[#93000a]">{editForm.errors.pesan}</p>}
+                            {editForm.errors.pesan && <p className="text-ws-danger text-xs font-medium">{editForm.errors.pesan}</p>}
                             <div className="flex flex-wrap gap-2">
                                 <button
                                     type="submit"
                                     disabled={editForm.processing}
-                                    className="inline-flex min-h-[40px] cursor-pointer items-center rounded-full bg-[#7C3AED] px-4 text-xs font-semibold text-white hover:bg-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="bg-ws-brand hover:bg-ws-brand-deep inline-flex min-h-[40px] cursor-pointer items-center rounded-full px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {editForm.processing ? 'Menyimpan...' : 'Simpan'}
                                 </button>
@@ -282,14 +280,14 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
                                     type="button"
                                     onClick={() => setEditOpen(false)}
                                     disabled={editForm.processing}
-                                    className="inline-flex min-h-[40px] cursor-pointer items-center rounded-full border border-[#D1D5DB] bg-white px-4 text-xs font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint inline-flex min-h-[40px] cursor-pointer items-center rounded-full border px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     Batal
                                 </button>
                             </div>
                         </form>
                     ) : (
-                        <p className="text-sm leading-relaxed whitespace-pre-wrap text-[#0F1115]">{message.pesan}</p>
+                        <p className="text-ws-ink text-sm leading-relaxed whitespace-pre-wrap">{message.pesan}</p>
                     )}
 
                     {!message.is_deleted && !editOpen && (
@@ -299,7 +297,7 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
                                     <button
                                         type="button"
                                         onClick={() => setReplyOpen(true)}
-                                        className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 text-xs font-semibold text-[#7C3AED] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                                        className="text-ws-action focus-visible:outline-ws-action inline-flex min-h-[36px] cursor-pointer items-center gap-1 text-xs font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                                     >
                                         <span className="material-symbols-outlined text-sm" aria-hidden="true">
                                             reply
@@ -315,7 +313,7 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
                                             editForm.clearErrors();
                                             setEditOpen(true);
                                         }}
-                                        className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 text-xs font-semibold text-[#5A6270] hover:text-[#0F1115] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3AED]"
+                                        className="text-ws-soft hover:text-ws-ink focus-visible:outline-ws-action inline-flex min-h-[36px] cursor-pointer items-center gap-1 text-xs font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                                     >
                                         <span className="material-symbols-outlined text-sm" aria-hidden="true">
                                             edit
@@ -327,7 +325,7 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
                                     <button
                                         type="button"
                                         onClick={() => setDeleteOpen(true)}
-                                        className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 text-xs font-semibold text-[#93000a] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#93000a]"
+                                        className="text-ws-danger focus-visible:outline-ws-danger inline-flex min-h-[36px] cursor-pointer items-center gap-1 text-xs font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                                     >
                                         <span className="material-symbols-outlined text-sm" aria-hidden="true">
                                             delete
@@ -345,10 +343,10 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
             </div>
 
             <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-                <DialogContent className="border border-[#E5E7EB] bg-white text-[#0F1115] sm:max-w-md">
+                <DialogContent className="border-ws-edge bg-ws-paper text-ws-ink border sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-lg font-bold text-[#0F1115]">Konfirmasi Hapus Pesan</DialogTitle>
-                        <DialogDescription className="text-sm text-[#5A6270]">
+                        <DialogTitle className="text-ws-ink text-lg font-bold">Konfirmasi Hapus Pesan</DialogTitle>
+                        <DialogDescription className="text-ws-soft text-sm">
                             Apakah Anda yakin ingin menghapus pesan ini? Pesan akan tetap terlihat sebagai pesan yang telah dihapus.
                         </DialogDescription>
                     </DialogHeader>
@@ -357,7 +355,7 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
                             type="button"
                             onClick={() => setDeleteOpen(false)}
                             disabled={deleting}
-                            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#D1D5DB] bg-white px-5 text-sm font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             Batal
                         </button>
@@ -373,7 +371,7 @@ function MessageCard({ message, formatDate, proyekId, canReply }: MessageThreadP
                                     onFinish: () => setDeleting(false),
                                 });
                             }}
-                            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#ba1a1a] px-6 text-sm font-semibold text-white hover:bg-[#93000a] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-rose-700 px-6 text-sm font-semibold text-white hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {deleting ? 'Menghapus...' : 'Hapus Sekarang'}
                         </button>
@@ -397,7 +395,7 @@ function ReplyForm({ proyekId, messageId, onCancel }: ReplyFormProps) {
 
     return (
         <form
-            className="mt-3 flex flex-col gap-2.5 border-t border-[#E5E7EB] pt-3"
+            className="border-ws-edge mt-3 flex flex-col gap-2.5 border-t pt-3"
             onSubmit={(event) => {
                 event.preventDefault();
                 replyForm.post(`/proyek/${proyekId}/diskusi/${messageId}/balas`, {
@@ -410,23 +408,23 @@ function ReplyForm({ proyekId, messageId, onCancel }: ReplyFormProps) {
                 });
             }}
         >
-            <label htmlFor={`balasan-${messageId}`} className="text-xs font-semibold text-[#0F1115]">
+            <label htmlFor={`balasan-${messageId}`} className="text-ws-ink text-xs font-semibold">
                 Tulis balasan
             </label>
             <textarea
                 id={`balasan-${messageId}`}
                 value={replyForm.data.pesan}
                 onChange={(event) => replyForm.setData('pesan', event.target.value)}
-                className="min-h-24 w-full rounded-xl border border-[#D1D5DB] bg-white p-3 text-sm text-[#0F1115] placeholder:text-[#5A6270] focus:border-[#7C3AED] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7C3AED] disabled:cursor-not-allowed disabled:opacity-60"
+                className="border-ws-edge bg-ws-paper text-ws-ink placeholder:text-ws-soft focus:border-ws-action focus-visible:outline-ws-action min-h-24 w-full rounded-xl border p-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
                 placeholder="Tulis balasan..."
                 disabled={replyForm.processing}
             />
-            {replyForm.errors.pesan && <p className="text-xs font-medium text-[#93000a]">{replyForm.errors.pesan}</p>}
+            {replyForm.errors.pesan && <p className="text-ws-danger text-xs font-medium">{replyForm.errors.pesan}</p>}
             <div className="flex flex-wrap gap-2">
                 <button
                     type="submit"
                     disabled={replyForm.processing}
-                    className="inline-flex min-h-[40px] cursor-pointer items-center rounded-full bg-[#7C3AED] px-4 text-xs font-semibold text-white hover:bg-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="bg-ws-brand hover:bg-ws-brand-deep inline-flex min-h-[40px] cursor-pointer items-center rounded-full px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {replyForm.processing ? 'Mengirim...' : 'Kirim Balasan'}
                 </button>
@@ -434,7 +432,7 @@ function ReplyForm({ proyekId, messageId, onCancel }: ReplyFormProps) {
                     type="button"
                     onClick={onCancel}
                     disabled={replyForm.processing}
-                    className="inline-flex min-h-[40px] cursor-pointer items-center rounded-full border border-[#D1D5DB] bg-white px-4 text-xs font-semibold text-[#0F1115] hover:bg-[#F6F6F9] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint inline-flex min-h-[40px] cursor-pointer items-center rounded-full border px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     Batal
                 </button>

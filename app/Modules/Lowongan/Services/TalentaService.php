@@ -153,7 +153,7 @@ class TalentaService
                 'id' => $item->id,
                 'freelancer_profile_id' => $item->freelancer_profile_id,
                 'catatan' => $item->catatan ?? '',
-                'disimpan_pada' => $item->created_at?->diffForHumans() ?? 'Baru saja',
+                'disimpan_pada' => $item->created_at?->locale('id')->diffForHumans() ?? 'Baru saja',
                 'is_akun_aktif' => $isAkunAktif,
                 'status_akun' => $user?->status?->value ?? 'Nonaktif',
                 'talenta' => $profile ? $this->formatTalentaItem(

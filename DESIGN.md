@@ -1,13 +1,35 @@
-﻿# JobMate Design System (`DESIGN.md`)
+# JobMate Liquid Glass
 
-> Panduan visual & pola UX untuk JobMate — memadukan **hierarki visual, tipografi, whitespace, dan palet Closewise** dengan **struktur *two-sided job site* yang relevan dari Upwork**.
+Login dan registrasi memakai satu formulir terpusat, logo jabat tangan dan gelombang biru transparan. Transisi masuk dan respons tekan mengikuti preferensi pengurangan gerak. Screenshot menjadi referensi awal untuk beranda Klien dan Freelancer, Kelola Lowongan, Penelusuran Talenta dan Lowongan Tersimpan. Pertahankan data Inertia, hak akses, aksi, dan status dari server.
 
-## 1. Identitas & Arah Visual
-- **Karakter:** Tenang, terang, tegas, dan fokus pada kerja nyata (mahasiswa/fresh graduate & klien UMKM).
-- **Dials (`antislop`):**
-  - `ENERGY`: **2** (percaya diri, kontras kuat antara putih bersih, hitam pekat `#0F1115`, dan satu aksen ungu `#7C3AED`).
-  - `RHYTHM`: **2** (konsisten dengan variasi komposisi per kebutuhan konten: hero terpusat, tab eksplorasi, perbandingan 2 kolom, alur 2 peran, FAQ accordion).
-  - `MOTION`: **1** (transisi hover/focus/tab yang halus; hormati `prefers-reduced-motion`).
+Registrasi dimulai dengan pilihan Freelancer atau Klien. Formulir Klien menampilkan nama organisasi. Gunakan panel dan tombol yang sama sepanjang alur, dengan fokus keyboard pada judul saat berpindah langkah.
+
+## Navigasi ruang kerja
+
+Gunakan satu sidebar kaca 260 px yang dapat diringkas menjadi 76 px. Kelompokkan tujuan menurut tugas tiap peran. Buka grup halaman aktif, tampilkan konektor submenu dan pertahankan pilihan ringkas selama sesi. Pada layar sempit gunakan drawer dengan tombol tutup dan Escape.
+
+## Rekrutmen
+
+Kelola Lowongan mencakup buat dan ubah. Direktori mencakup hasil dan detail lowongan. Pelamar mencakup daftar lowongan, seleksi dan profil kandidat. Pertahankan grup aktif pada rute turunan. Gunakan navigasi kaca, bidang baca solid dan pemilih status yang tetap terbaca dalam tema gelap. Pada layar sempit, buka detail dalam alur baca dengan tautan kembali ke daftar.
+
+## Talenta
+
+Cari Talenta dan Talenta Tersimpan memakai kartu profil dengan nama lengkap, keahlian dan tindakan yang sejajar. Profil publik dari akun Klien berada di grup Talenta. Undangan mencakup formulir, daftar terkirim, filter, penyuntingan pesan dan konfirmasi pembatalan. Jaga isi pesan dan catatan tetap terbaca pada permukaan solid.
+
+## Proyek, Keuangan, Peluang dan Pengaturan
+
+Semua halaman Klien dan Freelancer memakai `JobMateProyekShell`. Bungkus isi halaman dengan `jm-home jm-page` dan tambahkan `jm-narrow` untuk halaman rincian. Ambil warna dari token `ws-*` di `resources/css/workspace.css` (misalnya `text-ws-ink`, `bg-ws-paper`, `border-ws-edge`) supaya mode gelap dan dialog ikut menyesuaikan. Tabel digeser di dalam kartunya pada layar sempit. Tema dari sidebar dan Pengaturan Tampilan disimpan lewat `resources/js/lib/workspace-theme.ts`. Halaman Admin memakai kerangka yang sama; aturan khususnya ada di bagian 6.
+
+## Material dan hierarki
+
+Panel login menggunakan kaca berwarna dengan tepi terang di atas lanskap senja. Tombol masuk tetap satu kapsul. Gelombang cahaya mengalir sesaat saat interaksi, lalu mereda. Ikon dan teks tetap tajam.
+
+- Gunakan apple-web-design-science untuk komposisi. Latar biru es #DBEEF7 dengan cahaya sian, teks #142F40, aksi #105B80 dan panel kontras #103953. Gunakan kaca buram untuk navigasi dan panel login. Batasi pembiasan optik pada lensa sakelar tema. Tombol utama dan pemilih peran memantulkan cahaya tanpa mendistorsi tulisan. Saat transparansi dikurangi atau kontras ditingkatkan, gunakan permukaan solid dan matikan pembiasan. Bidang baca tetap hampir opak.
+- Pada desktop, sisakan ruang untuk sidebar 260 px dengan inset 12 px. Konten utama mengalir dan kolom informasi 288 px turun ke bawah pada layar sempit. Sediakan navigasi ringkas untuk ponsel dan fokus yang terlihat.
+- Gunakan emil-design-eng untuk transisi singkat, respons tekan dan preferensi pengurangan gerak. Pertahankan kontras tanpa backdrop-filter.
+- Gunakan break-ui untuk memeriksa nama panjang, data kosong, angka besar, lebar 320 px dan pembesaran teks. Jangan kirim data uji ke produksi.
+
+## Referensi lama untuk halaman yang belum dimigrasikan
 
 ## 2. Palet Warna (Terverifikasi WCAG AA ≥ 4.5:1)
 
@@ -60,7 +82,13 @@
 
 **Gerbang.** Periksa screenshot pada 1440 px dan sekitar 390 px; cek overflow, fokus terlihat, Tab/Enter/Escape, pemulihan fokus dari dialog, label, kontras, dan preferensi gerak. Gunakan data kosong dan konten panjang. Bandingkan output build dan lakukan pemeriksaan performa pada perangkat yang sama sebelum menambah efek atau dependensi. Budget pilot: tanpa dependensi runtime tambahan, tanpa permintaan gambar baru, satu bidang blur, dan CSS terbatas pada Admin.
 
-**Urutan migrasi.** Validasi dashboard dan satu alur verifikasi, lalu gunakan primitive yang sama pada antrean dan detail. Lanjutkan ke pengguna/konfigurasi, lalu analitik. Jangan mengubah kontrak data atau representasi dana dari desain Admin.
+**Kerangka bersama.** Semua halaman Admin memakai [app-layout.tsx](resources/js/layouts/app-layout.tsx), dan dashboard memakai [spatial-admin-shell.tsx](resources/js/layouts/spatial-admin-shell.tsx). Keduanya menumpang shell kaca yang sama dengan Klien dan Freelancer. Kaca hanya ada di sidebar, menu ponsel, dan panel sambutan dashboard. Tabel, angka, filter, dan formulir memakai `bg-ws-paper`. Warna memakai token `ws-*`; token `jm-surface`, `jm-panel`, dan turunannya tidak dipakai lagi di halaman Admin.
+
+**Navigasi.** Menu dikelompokkan menurut pekerjaan: Tinjauan, Keuangan, Platform, Pengaturan. Pengelompokan dibaca dari URL di [glass-nav.tsx](resources/js/components/glass-nav.tsx); menu baru dari `config/navigation/modulN.ts` yang tidak cocok dengan pola masuk ke Platform. Halaman rincian menampilkan jejak lokasi, bukan tautan kembali terpisah.
+
+**Aksi dan umpan balik.** Hasil aksi tampil sebagai toast karena halaman Admin mempertahankan posisi gulir. Tombol hapus di daftar memakai `tombolHapus` (garis, teks merah); merah penuh hanya di dialog konfirmasi. Jangan memakai `window.confirm`; gunakan [konfirmasi-dialog.tsx](resources/js/components/konfirmasi-dialog.tsx). Grafik tren mengisi hari tanpa data dengan nol.
+
+**Pemulihan akun.** Lupa kata sandi, kata sandi baru, konfirmasi kata sandi, dan verifikasi email memakai `AuthGlass` dan `AuthField`, sama dengan halaman Masuk.
 
 ## 7. Alur Freelancer Rafsanzani: Arctic Blue
 

@@ -1,3 +1,4 @@
+import { formatTanggal } from '@/components/modul2/format';
 import {
     dialog,
     kartu,
@@ -9,6 +10,7 @@ import {
     teksSekunder,
     tombolBahaya,
     tombolGaris,
+    tombolHapus,
 } from '@/components/modul6/theme';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -89,10 +91,10 @@ export default function ModerasiUlasan({ ulasan }: Props) {
                                         <Star className="size-4 fill-amber-500 text-amber-500" /> {u.rating} / 5
                                     </div>
                                     <p className="text-sm leading-relaxed">{u.komentar}</p>
-                                    <p className={`text-xs ${teksSekunder}`}>Dikirim {u.dikirim}</p>
+                                    <p className={`text-xs ${teksSekunder}`}>Dikirim {formatTanggal(u.dikirim)}</p>
                                 </div>
                                 <div className="flex items-start">
-                                    <Button variant="destructive" size="sm" className={tombolBahaya} onClick={() => setAkanDihapus(u)}>
+                                    <Button variant="outline" size="sm" className={tombolHapus} onClick={() => setAkanDihapus(u)}>
                                         <Trash2 className="size-4" /> Hapus
                                     </Button>
                                 </div>

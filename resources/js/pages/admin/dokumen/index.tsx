@@ -58,9 +58,9 @@ const KATEGORI = [
 ] as const;
 
 const kelasTombolUtama =
-    'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-jm-solid px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#003739] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jm-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+    'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-ws-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-ws-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-action focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
 const kelasTombolNetral =
-    'border-jm-line bg-jm-panel text-jm-ink hover:bg-jm-panel-muted inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jm-accent disabled:cursor-not-allowed';
+    'border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ws-action disabled:cursor-not-allowed';
 
 export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
     const { props } = usePage<SharedData & { errors?: Record<string, string> }>();
@@ -89,29 +89,28 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dokumen Verifikasi" />
 
-            <div className="bg-jm-surface text-jm-ink flex flex-col gap-6 p-4 md:p-6">
+            <div className="flex flex-col gap-7">
                 <header className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                        <FolderLock className="text-jm-accent size-6" aria-hidden="true" />
+                        <FolderLock className="text-ws-action size-6" aria-hidden="true" />
                         <h1 className="text-2xl font-bold tracking-tight">Dokumen Verifikasi</h1>
-                        <span className="bg-jm-solid rounded-lg px-2 py-0.5 text-xs font-semibold text-white">UC-10</span>
                     </div>
-                    <p className="text-jm-ink-soft max-w-3xl text-sm">
+                    <p className="text-ws-soft max-w-3xl text-sm">
                         Dokumen disimpan di disk privat dan hanya dapat diunduh lewat halaman ini. Dokumen invalid, kedaluwarsa, atau lewat masa
                         retensi dapat dihapus beserta berkas fisiknya.
                     </p>
                 </header>
 
-                <section aria-label="Ringkasan dokumen" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section aria-label="Ringkasan dokumen" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                     {KATEGORI.filter((item) => item.nilai !== null).map((item) => (
                         <Link
                             key={item.nilai}
                             href={item.nilai ? `/admin/dokumen?kategori=${item.nilai}` : '/admin/dokumen'}
-                            className={`border-jm-line bg-jm-panel hover:bg-jm-panel-muted focus-visible:ring-jm-accent rounded-2xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none ${
-                                kategoriAktif === item.nilai ? 'ring-jm-accent ring-2' : ''
+                            className={`border-ws-edge bg-ws-paper hover:bg-ws-tint focus-visible:ring-ws-action rounded-2xl border p-4 transition-colors focus-visible:ring-2 focus-visible:outline-none ${
+                                kategoriAktif === item.nilai ? 'ring-ws-action ring-2' : ''
                             }`}
                         >
-                            <p className="text-jm-ink-soft text-xs font-medium">{item.label}</p>
+                            <p className="text-ws-soft text-xs font-medium">{item.label}</p>
                             <p className="mt-1 text-2xl font-bold">{ringkasan[item.kunci]}</p>
                         </Link>
                     ))}
@@ -120,7 +119,7 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                 <nav
                     aria-label="Filter kategori dokumen"
                     role="tablist"
-                    className="border-jm-line bg-jm-panel flex flex-wrap gap-1 rounded-xl border p-1"
+                    className="border-ws-edge bg-ws-paper flex flex-wrap gap-1 rounded-3xl border p-1.5"
                 >
                     {KATEGORI.map((item) => {
                         const aktif = kategoriAktif === item.nilai;
@@ -132,12 +131,12 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                                 href={href}
                                 role="tab"
                                 aria-selected={aktif}
-                                className={`focus-visible:ring-jm-accent rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${
-                                    aktif ? 'bg-jm-solid text-white' : 'text-jm-ink-soft hover:bg-jm-panel-muted hover:text-jm-ink'
+                                className={`focus-visible:ring-ws-action rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none ${
+                                    aktif ? 'bg-ws-brand text-white' : 'text-ws-soft hover:bg-ws-tint hover:text-ws-ink'
                                 }`}
                             >
                                 {item.label}
-                                <span className={`ml-1.5 text-xs ${aktif ? 'text-white/80' : 'text-jm-ink-soft/70'}`}>{ringkasan[item.kunci]}</span>
+                                <span className={`ml-1.5 text-xs ${aktif ? 'text-white/80' : 'text-ws-soft'}`}>{ringkasan[item.kunci]}</span>
                             </Link>
                         );
                     })}
@@ -152,8 +151,8 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                     </div>
                 )}
 
-                <section className="border-jm-line bg-jm-panel overflow-hidden rounded-2xl border">
-                    <div className="border-jm-line text-jm-ink-soft flex items-center justify-between border-b px-4 py-3 text-xs">
+                <section className="border-ws-edge bg-ws-paper overflow-hidden rounded-2xl border">
+                    <div className="border-ws-edge text-ws-soft flex items-center justify-between gap-4 border-b px-6 py-3 text-xs">
                         <span>
                             {dokumen.from === null || dokumen.to === null
                                 ? 'Tidak ada dokumen'
@@ -163,14 +162,14 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
 
                     {rows.length === 0 ? (
                         <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
-                            <FileX2 className="text-jm-line size-10" aria-hidden="true" />
+                            <FileX2 className="text-ws-edge size-10" aria-hidden="true" />
                             <p className="font-semibold">Tidak ada dokumen pada kategori ini</p>
-                            <p className="text-jm-ink-soft max-w-sm text-sm">Pilih kategori lain untuk melihat dokumen yang tersedia.</p>
+                            <p className="text-ws-soft max-w-sm text-sm">Pilih kategori lain untuk melihat dokumen yang tersedia.</p>
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[900px] text-left text-sm">
-                                <thead className="bg-jm-panel-muted text-jm-ink-soft">
+                                <thead className="bg-ws-tint text-ws-soft">
                                     <tr>
                                         <th scope="col" className="px-4 py-3 font-medium">
                                             Jenis dokumen
@@ -192,29 +191,27 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-jm-line divide-y">
+                                <tbody className="divide-ws-edge divide-y">
                                     {rows.map((baris) => (
                                         <tr key={baris.id}>
                                             <td className="px-4 py-3">
                                                 <p className="font-semibold">{baris.jenis}</p>
-                                                {baris.nomor_pengajuan && (
-                                                    <p className="text-jm-ink-soft font-mono text-xs">{baris.nomor_pengajuan}</p>
-                                                )}
+                                                {baris.nomor_pengajuan && <p className="text-ws-soft font-mono text-xs">{baris.nomor_pengajuan}</p>}
                                             </td>
                                             <td className="px-4 py-3">
                                                 <p>{baris.pemilik ?? '-'}</p>
-                                                <p className="text-jm-ink-soft truncate text-xs">{baris.email}</p>
+                                                <p className="text-ws-soft truncate text-xs">{baris.email}</p>
                                             </td>
                                             <td className="px-4 py-3">
                                                 <p className="max-w-[220px] truncate text-xs">{baris.nama_berkas}</p>
-                                                <p className="text-jm-ink-soft text-xs">{formatUkuran(baris.ukuran_byte)}</p>
+                                                <p className="text-ws-soft text-xs">{formatUkuran(baris.ukuran_byte)}</p>
                                             </td>
-                                            <td className="text-jm-ink-soft px-4 py-3 text-xs">
+                                            <td className="text-ws-soft px-4 py-3 text-xs">
                                                 {baris.kedaluwarsa ? formatTanggal(baris.kedaluwarsa) : 'Tidak berlaku'}
                                             </td>
                                             <td className="px-4 py-3">
                                                 <StatusPill tone={toneUntukStatus(baris.kategori)}>{baris.label_status}</StatusPill>
-                                                <p className="text-jm-ink-soft mt-1 max-w-[220px] text-xs">{baris.alasan_status}</p>
+                                                <p className="text-ws-soft mt-1 max-w-[220px] text-xs">{baris.alasan_status}</p>
                                             </td>
                                             <td className="px-4 py-3">
                                                 <div className="flex items-center justify-end gap-2">
@@ -224,12 +221,12 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                                                             Unduh
                                                         </a>
                                                     ) : (
-                                                        <span className="text-jm-ink-soft text-xs">Berkas hilang</span>
+                                                        <span className="text-ws-soft text-xs">Berkas hilang</span>
                                                     )}
                                                     <button
                                                         type="button"
                                                         onClick={() => setTarget(baris)}
-                                                        className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-red-300 px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+                                                        className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-full border border-red-300 px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
                                                     >
                                                         <Trash2 className="size-3.5" aria-hidden="true" />
                                                         Hapus
@@ -246,12 +243,12 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                     {dokumen.last_page > 1 && (
                         <nav
                             aria-label="Halaman daftar dokumen"
-                            className="border-jm-line flex flex-wrap items-center justify-center gap-1 border-t p-3"
+                            className="border-ws-edge flex flex-wrap items-center justify-center gap-1 border-t p-3"
                         >
                             {dokumen.links.map((link, index) => {
                                 const label = index === 0 ? 'Sebelumnya' : index === dokumen.links.length - 1 ? 'Berikutnya' : link.label;
-                                const className = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:ring-jm-accent focus-visible:outline-none ${
-                                    link.active ? 'border-jm-solid bg-jm-solid text-white' : 'border-jm-line text-jm-ink hover:bg-jm-panel-muted'
+                                const className = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3 text-sm focus-visible:ring-2 focus-visible:ring-ws-action focus-visible:outline-none ${
+                                    link.active ? 'border-ws-brand bg-ws-brand text-white' : 'border-ws-edge text-ws-ink hover:bg-ws-tint'
                                 } ${link.url ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`;
 
                                 return link.url ? (
@@ -290,7 +287,7 @@ export default function DokumenIndex({ dokumen, ringkasan, filter }: Props) {
                                 <span className="font-semibold">{target.jenis}</span>
                                 <span className="text-muted-foreground"> · {target.nama_berkas}</span>
                             </p>
-                            <p className="text-jm-ink-soft text-xs">
+                            <p className="text-ws-soft text-xs">
                                 Pemilik: {target.pemilik ?? '-'} {target.nomor_pengajuan ? `(${target.nomor_pengajuan})` : ''}
                             </p>
                         </div>

@@ -1,4 +1,5 @@
 import JobMateProyekShell from '@/components/proyek/jobmate-proyek-shell';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertCircle,
@@ -214,8 +215,8 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
         switch (status) {
             case 'aktif':
                 return (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-2.5 py-0.5 text-[11px] font-semibold text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#0284C7] dark:bg-[#38BDF8]" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-2.5 py-0.5 text-[11px] font-semibold text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#105B80] dark:bg-[#38BDF8]" />
                         Aktif
                     </span>
                 );
@@ -244,10 +245,10 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
     };
 
     return (
-        <JobMateProyekShell activeNav="lowongan" themeVariant="arctic">
+        <JobMateProyekShell activeNav="lowongan" themeVariant="glass">
             <Head title="Kelola Lowongan - JobMate" />
 
-            <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 pt-6 pb-20 sm:px-8 lg:pr-12 lg:pl-16">
+            <div className="jm-recruit jm-manage">
                 <div className="flex flex-col gap-6">
                     {/* Header Section */}
                     <section className="flex flex-col justify-between gap-4 border-b border-[#D6E6F2] pb-6 sm:flex-row sm:items-center dark:border-slate-800/80">
@@ -264,14 +265,14 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                         <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
                             <Link
                                 href="/lowongan"
-                                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#CBDCEB] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
+                                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#CBDCEB] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300"
                             >
                                 <Search className="h-4 w-4 text-[#475569] dark:text-slate-400" aria-hidden="true" />
                                 <span>Lihat Direktori Publik</span>
                             </Link>
                             <Link
                                 href="/lowongan/buat"
-                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
+                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#105B80] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#09496D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#105B80] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
                             >
                                 <Plus className="h-4 w-4" aria-hidden="true" />
                                 <span>Buat Lowongan Baru</span>
@@ -281,10 +282,10 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
 
                     {/* KPI Metric Summary Cards */}
                     <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                        <div className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#0284C7]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50">
+                        <div className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#105B80]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-medium text-[#475569] dark:text-slate-400">Total Lowongan</span>
-                                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#BAE6FD] bg-[#E0F2FE] text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                     <Briefcase className="h-4 w-4" aria-hidden="true" />
                                 </span>
                             </div>
@@ -292,18 +293,18 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                             <span className="mt-1 text-xs text-[#475569] dark:text-slate-400">Semua riwayat draf &amp; terbit</span>
                         </div>
 
-                        <div className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#0284C7]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50">
+                        <div className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#105B80]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-medium text-[#475569] dark:text-slate-400">Sedang Aktif</span>
-                                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#BAE6FD] bg-[#E0F2FE] text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                                 </span>
                             </div>
-                            <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#0284C7] dark:text-[#38BDF8]">{stats.total_aktif}</div>
+                            <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#105B80] dark:text-[#38BDF8]">{stats.total_aktif}</div>
                             <span className="mt-1 text-xs text-[#475569] dark:text-slate-400">Dapat dilamar talenta</span>
                         </div>
 
-                        <div className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#0284C7]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50">
+                        <div className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#105B80]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-medium text-[#475569] dark:text-slate-400">Draf Disimpan</span>
                                 <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
@@ -314,7 +315,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                             <span className="mt-1 text-xs text-[#475569] dark:text-slate-400">Belum dipublikasikan</span>
                         </div>
 
-                        <div className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#0284C7]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50">
+                        <div className="flex flex-col justify-between rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#105B80]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-medium text-[#475569] dark:text-slate-400">Ditutup / Batal</span>
                                 <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] text-[#475569] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
@@ -346,8 +347,8 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                             onClick={() => handleStatusTabChange(tab.key)}
                                             className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                                                 isActive
-                                                    ? 'bg-[#0284C7] text-white dark:bg-[#0EA5E9] dark:text-slate-950'
-                                                    : 'border border-[#CBDCEB] bg-white text-[#475569] hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300'
+                                                    ? 'bg-[#105B80] text-white dark:bg-[#0EA5E9] dark:text-slate-950'
+                                                    : 'border border-[#CBDCEB] bg-white text-[#475569] hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300'
                                             }`}
                                         >
                                             <span>{tab.label}</span>
@@ -413,7 +414,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Cari judul atau kata kunci..."
                                     aria-label="Cari judul atau kata kunci lowongan"
-                                    className="w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] py-2.5 pr-4 pl-10 text-sm text-[#0F172A] placeholder-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-[#38BDF8]"
+                                    className="w-full rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] py-2.5 pr-4 pl-10 text-sm text-[#0F172A] placeholder-slate-400 transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-[#38BDF8]"
                                 />
                             </form>
 
@@ -427,7 +428,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                     value={selectedMode}
                                     onChange={(e) => handleModeChange(e.target.value)}
                                     aria-label="Filter berdasarkan mode lowongan"
-                                    className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
+                                    className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
                                 >
                                     <option value="">Semua Mode</option>
                                     <option value="Freelance">Freelance (Escrow)</option>
@@ -439,7 +440,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                     value={selectedSort}
                                     onChange={(e) => handleSortChange(e.target.value)}
                                     aria-label="Urutkan daftar lowongan"
-                                    className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#0284C7] focus:bg-white focus:ring-2 focus:ring-[#0284C7]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
+                                    className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#105B80] focus:bg-white focus:ring-2 focus:ring-[#105B80]/15 focus:outline-none dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-100 dark:focus:border-[#38BDF8]"
                                 >
                                     <option value="terbaru">Terbaru Dibuat</option>
                                     <option value="terlama">Terlama</option>
@@ -453,7 +454,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                     {/* Job List / Grid Container */}
                     {lowonganList.data.length === 0 ? (
                         <div className="rounded-2xl border border-[#D6E6F2] bg-white p-12 text-center shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:backdrop-blur-md">
-                            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
+                            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#BAE6FD] bg-[#E0F2FE] text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300">
                                 <Briefcase className="h-6 w-6" aria-hidden="true" />
                             </div>
                             <h3 className="text-base font-bold text-[#0F172A] dark:text-slate-100">Belum ada lowongan yang sesuai</h3>
@@ -471,14 +472,14 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                         setSelectedMode('');
                                         applyFilters({ q: '', status: '', mode: '' });
                                     }}
-                                    className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#CBDCEB] bg-white px-5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
+                                    className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#CBDCEB] bg-white px-5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
                                 >
                                     Reset Semua Filter
                                 </button>
                             ) : (
                                 <Link
                                     href="/lowongan/buat"
-                                    className="inline-flex items-center gap-2 rounded-full bg-[#0284C7] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
+                                    className="inline-flex items-center gap-2 rounded-full bg-[#105B80] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#09496D] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]"
                                 >
                                     <Plus className="h-4 w-4" aria-hidden="true" />
                                     <span>Buat Lowongan Pertama</span>
@@ -491,7 +492,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                 <article
                                     key={job.id}
                                     dusk={`lowongan-card-${job.id}`}
-                                    className={`flex justify-between gap-5 rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#0284C7]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50 ${
+                                    className={`flex justify-between gap-5 rounded-2xl border border-[#D6E6F2] bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors hover:border-[#105B80]/50 dark:border-slate-800/80 dark:bg-[#0C1427]/85 dark:shadow-[0_4px_24px_rgba(2,6,23,0.45)] dark:backdrop-blur-md dark:hover:border-sky-500/50 ${
                                         viewMode === 'grid' ? 'flex-col' : 'flex-col lg:flex-row lg:items-center'
                                     }`}
                                 >
@@ -501,7 +502,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                             <span
                                                 className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                                                     job.mode === 'Freelance'
-                                                        ? 'border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300'
+                                                        ? 'border-[#BAE6FD] bg-[#E0F2FE] text-[#09496D] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300'
                                                         : 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/50 dark:bg-indigo-950/50 dark:text-indigo-300'
                                                 }`}
                                             >
@@ -541,10 +542,10 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                                 </span>
                                             </div>
                                             <div className="flex items-center gap-1.5">
-                                                <Users className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                                                <Users className="h-3.5 w-3.5 text-[#105B80] dark:text-[#38BDF8]" aria-hidden="true" />
                                                 <Link
                                                     href={route('lamaran.pelamar.index', job.id)}
-                                                    className="font-semibold text-[#0369A1] hover:underline dark:text-sky-300"
+                                                    className="font-semibold text-[#09496D] hover:underline dark:text-sky-300"
                                                 >
                                                     {job.pelamar_count} Pelamar Terdaftar
                                                 </Link>
@@ -563,7 +564,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                             <Link
                                                 href={`/lowongan/${job.id}/edit`}
                                                 dusk={`btn-ubah-${job.id}`}
-                                                className="inline-flex items-center gap-1.5 rounded-full border border-[#0284C7] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0284C7] transition-colors hover:bg-[#F0F8FF] dark:border-[#38BDF8]/70 dark:bg-slate-900/80 dark:text-sky-300 dark:hover:bg-sky-950/60"
+                                                className="inline-flex items-center gap-1.5 rounded-full border border-[#105B80] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#105B80] transition-colors hover:bg-[#F0F8FF] dark:border-[#38BDF8]/70 dark:bg-slate-900/80 dark:text-sky-300 dark:hover:bg-sky-950/60"
                                                 title="Ubah detail lowongan (belum ada pelamar)"
                                             >
                                                 <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -587,7 +588,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                                 type="button"
                                                 dusk={`btn-gandakan-${job.id}`}
                                                 onClick={() => openConfirmModal('gandakan', job)}
-                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-3.5 py-1.5 text-xs font-semibold text-[#0369A1] transition-colors hover:bg-[#BAE6FD]/60 dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/60"
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-3.5 py-1.5 text-xs font-semibold text-[#09496D] transition-colors hover:bg-[#BAE6FD]/60 dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/60"
                                                 title="Salin lowongan menjadi draf baru tanpa pelamar/proyek"
                                             >
                                                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -601,7 +602,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                                 type="button"
                                                 dusk={`btn-tutup-${job.id}`}
                                                 onClick={() => openConfirmModal('tutup', job)}
-                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
                                                 title="Tutup pendaftaran lowongan ini"
                                             >
                                                 <Archive className="h-3.5 w-3.5" aria-hidden="true" />
@@ -615,7 +616,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                                 type="button"
                                                 dusk={`btn-batalkan-${job.id}`}
                                                 onClick={() => openConfirmModal('batalkan', job)}
-                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
+                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBDCEB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#475569] transition-colors hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-500/60 dark:hover:text-sky-300"
                                                 title="Batalkan lowongan kerja"
                                             >
                                                 <Ban className="h-3.5 w-3.5" aria-hidden="true" />
@@ -678,8 +679,8 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                             href={link.url}
                                             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                                                 link.active
-                                                    ? 'bg-[#0284C7] text-white dark:bg-[#0EA5E9] dark:text-slate-950'
-                                                    : 'border border-[#CBDCEB] bg-white text-[#0F172A] hover:border-[#0284C7] hover:bg-[#F0F8FF] hover:text-[#0284C7] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300'
+                                                    ? 'bg-[#105B80] text-white dark:bg-[#0EA5E9] dark:text-slate-950'
+                                                    : 'border border-[#CBDCEB] bg-white text-[#0F172A] hover:border-[#105B80] hover:bg-[#F0F8FF] hover:text-[#105B80] dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-950/50 dark:hover:text-sky-300'
                                             }`}
                                             dangerouslySetInnerHTML={{ __html: link.label }}
                                         />
@@ -693,22 +694,23 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
 
             {/* Modal Dialog Konfirmasi Aksi */}
             {modalAction && targetJob && (
-                <div
-                    role="dialog"
-                    aria-modal="true"
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#060B19]/65 p-4 backdrop-blur-xs"
+                <Dialog
+                    open
+                    onOpenChange={(open) => {
+                        if (!open && !isSubmitting) closeConfirmModal();
+                    }}
                 >
-                    <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#D6E6F2] bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-[#0C1427]">
+                    <DialogContent className="max-w-md" aria-describedby="deskripsi-aksi-lowongan">
                         <div className="flex items-center gap-3">
                             <div
                                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${
                                     modalAction === 'hapus'
                                         ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/50 dark:bg-rose-950/50 dark:text-rose-300'
                                         : modalAction === 'gandakan'
-                                          ? 'border-[#BAE6FD] bg-[#E0F2FE] text-[#0369A1] dark:border-sky-800/50 dark:bg-sky-950/60 dark:text-sky-300'
+                                          ? 'border-ws-edge bg-ws-tint text-ws-action'
                                           : modalAction === 'tutup'
                                             ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-300'
-                                            : 'border-[#DCE8F2] bg-[#F5FAFD] text-[#475569] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                                            : 'border-ws-edge bg-ws-tint text-ws-soft'
                                 }`}
                             >
                                 {modalAction === 'hapus' && <Trash2 className="h-5 w-5" aria-hidden="true" />}
@@ -717,30 +719,31 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                 {modalAction === 'batalkan' && <Ban className="h-5 w-5" aria-hidden="true" />}
                             </div>
                             <div className="min-w-0">
-                                <h3 className="text-base font-bold text-[#0F172A] dark:text-slate-100">
+                                <DialogTitle className="text-ws-ink text-lg leading-snug font-bold">
                                     {modalAction === 'hapus' && 'Konfirmasi Hapus Lowongan'}
                                     {modalAction === 'gandakan' && 'Gandakan ke Draf Baru'}
                                     {modalAction === 'tutup' && 'Konfirmasi Tutup Lowongan'}
                                     {modalAction === 'batalkan' && 'Batalkan Lowongan'}
-                                </h3>
-                                <p className="mt-0.5 truncate text-xs text-[#475569] dark:text-slate-400">
-                                    Lowongan: &ldquo;{targetJob.judul}&rdquo;
-                                </p>
+                                </DialogTitle>
+                                <p className="text-ws-soft mt-1 text-sm break-words">Lowongan: &ldquo;{targetJob.judul}&rdquo;</p>
                             </div>
                         </div>
 
-                        <div className="rounded-xl border border-[#DCE8F2] bg-[#F5FAFD] p-3.5 text-xs leading-relaxed text-[#475569] dark:border-slate-800 dark:bg-[#080E1E]/90 dark:text-slate-400">
+                        <div
+                            id="deskripsi-aksi-lowongan"
+                            className="border-ws-edge bg-ws-tint text-ws-soft rounded-xl border p-4 text-sm leading-relaxed"
+                        >
                             {modalAction === 'hapus' && (
                                 <span>
-                                    Lowongan ini akan dihapus secara <strong className="text-[#0F172A] dark:text-slate-100">Soft Delete</strong>.
-                                    Lowongan yang sudah menjadi proyek tidak dapat dihapus. Tindakan ini dicatat dalam log audit sistem.
+                                    Lowongan ini akan hilang dari daftar Anda dan dari pencarian talenta. Lowongan yang sudah menjadi proyek tidak
+                                    dapat dihapus.
                                 </span>
                             )}
                             {modalAction === 'gandakan' && (
                                 <span>
                                     Sistem akan menyalin informasi judul, deskripsi, kategori, mode, dan rentang anggaran ke{' '}
-                                    <strong className="text-[#0F172A] dark:text-slate-100">draf baru</strong>. Tenggat waktu akan dikosongkan dan data
-                                    pelamar/proyek sebelumnya tidak ikut disalin. Anda akan langsung diarahkan ke form edit draf baru.
+                                    <strong className="text-ws-ink">draf baru</strong>. Tenggat waktu akan dikosongkan dan data pelamar/proyek
+                                    sebelumnya tidak ikut disalin. Anda akan langsung diarahkan ke form edit draf baru.
                                 </span>
                             )}
                             {modalAction === 'tutup' && (
@@ -758,7 +761,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                         </div>
 
                         {modalAction === 'hapus' && targetJob.pelamar_count > 0 && !targetJob.is_menjadi_proyek && (
-                            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-700 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-300">
+                            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-300">
                                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                                 <span>
                                     Perhatian: Sudah terdapat <strong>{targetJob.pelamar_count} pelamar</strong> pada lowongan ini. Menghapus lowongan
@@ -773,7 +776,7 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                 dusk="modal-cancel-action"
                                 onClick={closeConfirmModal}
                                 disabled={isSubmitting}
-                                className="cursor-pointer rounded-full border border-[#CBDCEB] bg-white px-4 py-2 text-xs font-semibold text-[#475569] transition-colors hover:bg-[#F0F8FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                                className="border-ws-edge bg-ws-paper text-ws-ink hover:bg-ws-tint cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold transition-colors"
                             >
                                 Batal
                             </button>
@@ -782,17 +785,15 @@ export default function KelolaLowongan({ lowonganList, filters }: KelolaProps) {
                                 dusk="modal-confirm-action"
                                 onClick={executeModalAction}
                                 disabled={isSubmitting}
-                                className={`cursor-pointer rounded-full px-5 py-2 text-xs font-semibold text-white transition-colors disabled:opacity-50 ${
-                                    modalAction === 'hapus'
-                                        ? 'bg-rose-600 hover:bg-rose-700'
-                                        : 'bg-[#0284C7] hover:bg-[#0369A1] dark:bg-[#0EA5E9] dark:text-slate-950 dark:hover:bg-[#38BDF8]'
+                                className={`cursor-pointer rounded-full px-5 py-2 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
+                                    modalAction === 'hapus' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-ws-brand hover:bg-ws-brand-deep'
                                 }`}
                             >
                                 {isSubmitting ? 'Memproses...' : 'Ya, Lanjutkan'}
                             </button>
                         </div>
-                    </div>
-                </div>
+                    </DialogContent>
+                </Dialog>
             )}
         </JobMateProyekShell>
     );
