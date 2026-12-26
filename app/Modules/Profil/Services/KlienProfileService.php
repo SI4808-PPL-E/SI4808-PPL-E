@@ -83,7 +83,7 @@ class KlienProfileService
                     'kategori_nama' => $lowongan->kategori?->nama ?? 'Umum',
                     'anggaran_min' => $lowongan->anggaran_min !== null ? (float) $lowongan->anggaran_min : null,
                     'anggaran_maks' => $lowongan->anggaran_maks !== null ? (float) $lowongan->anggaran_maks : null,
-                    'tenggat' => $lowongan->tenggat?->translatedFormat('d M Y'),
+                    'tenggat' => $lowongan->tenggat?->locale('id')->translatedFormat('d M Y'),
                     'waktu_terbit_label' => $terbit ? $terbit->locale('id')->diffForHumans() : 'Baru diterbitkan',
                     'pelamar_count' => $pelamarCounts[$lowongan->id] ?? 0,
                 ];
@@ -113,7 +113,7 @@ class KlienProfileService
                 'judul' => $row->judul_lowongan ?: "Proyek #{$row->id}",
                 'harga_disepakati' => (float) ($row->harga_disepakati ?? 0),
                 'tgl_selesai' => $row->tgl_selesai
-                    ? Carbon::parse($row->tgl_selesai)->translatedFormat('d M Y')
+                    ? Carbon::parse($row->tgl_selesai)->locale('id')->translatedFormat('d M Y')
                     : null,
                 'freelancer_user_id' => $row->freelancer_user_id ? (int) $row->freelancer_user_id : null,
                 'freelancer_nama' => $row->freelancer_nama ?: 'Freelancer JobMate',
@@ -133,7 +133,7 @@ class KlienProfileService
                 'komentar' => $item->komentar,
                 'pemberi_id' => $item->pemberi?->id,
                 'pemberi_nama' => $item->pemberi?->name ?? 'Freelancer JobMate',
-                'tanggal' => $item->created_at?->translatedFormat('d M Y') ?? '',
+                'tanggal' => $item->created_at?->locale('id')->translatedFormat('d M Y') ?? '',
             ])
             ->values()
             ->all();
@@ -146,7 +146,7 @@ class KlienProfileService
                 'jenis' => $klienProfile->jenis ?: 'UMKM',
                 'alamat' => $klienProfile->alamat ?: 'Indonesia',
                 'nama_kontak' => $klienProfile->user?->name ?? 'Klien JobMate',
-                'bergabung_sejak' => $klienProfile->user?->created_at?->translatedFormat('M Y') ?? '',
+                'bergabung_sejak' => $klienProfile->user?->created_at?->locale('id')->translatedFormat('M Y') ?? '',
             ],
             'stats' => [
                 'total_lowongan' => (int) ($statsRow->total_lowongan ?? 0),

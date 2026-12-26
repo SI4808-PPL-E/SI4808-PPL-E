@@ -180,7 +180,7 @@ class LowonganService
                 'anggaran_min' => (float) $item->anggaran_min,
                 'anggaran_maks' => (float) $item->anggaran_maks,
                 'tenggat' => $item->tenggat?->format('Y-m-d'),
-                'tenggat_formatted' => $item->tenggat?->translatedFormat('d M Y') ?? '-',
+                'tenggat_formatted' => $item->tenggat?->locale('id')->translatedFormat('d M Y') ?? '-',
                 'waktu_terbit' => $item->waktu_terbit?->toIso8601String(),
                 'created_at' => $item->created_at?->toIso8601String(),
                 'kategori' => $item->kategori ? [
@@ -505,7 +505,7 @@ class LowonganService
                 'anggaran_min' => (float) $lowongan->anggaran_min,
                 'anggaran_maks' => (float) $lowongan->anggaran_maks,
                 'tenggat' => $lowongan->tenggat?->format('Y-m-d'),
-                'tenggat_formatted' => $lowongan->tenggat?->translatedFormat('d M Y') ?? '',
+                'tenggat_formatted' => $lowongan->tenggat?->locale('id')->translatedFormat('d M Y') ?? '',
                 'is_bookmarked' => in_array($lowongan->id, $bookmarkedIds, true),
                 'kategori' => $lowongan->kategori ? [
                     'id' => $lowongan->kategori->id,
@@ -568,7 +568,7 @@ class LowonganService
                 'id' => $item->id,
                 'lowongan_id' => $item->lowongan_id,
                 'catatan' => $item->catatan ?? '',
-                'disimpan_pada' => $item->created_at?->diffForHumans() ?? 'Baru saja',
+                'disimpan_pada' => $item->created_at?->locale('id')->diffForHumans() ?? 'Baru saja',
                 'created_at' => $item->created_at?->toIso8601String(),
                 'sudah_dilamar' => in_array($item->lowongan_id, $appliedLowonganIds, true),
                 'mendekati_tenggat' => $isDeadlineNear,
@@ -583,7 +583,7 @@ class LowonganService
                     'anggaran_min' => (float) $lowongan->anggaran_min,
                     'anggaran_maks' => (float) $lowongan->anggaran_maks,
                     'tenggat' => $lowongan->tenggat?->format('Y-m-d'),
-                    'tenggat_formatted' => $lowongan->tenggat?->translatedFormat('d M Y') ?? '',
+                    'tenggat_formatted' => $lowongan->tenggat?->locale('id')->translatedFormat('d M Y') ?? '',
                     'kategori' => $lowongan->kategori ? [
                         'id' => $lowongan->kategori->id,
                         'nama' => $lowongan->kategori->nama,

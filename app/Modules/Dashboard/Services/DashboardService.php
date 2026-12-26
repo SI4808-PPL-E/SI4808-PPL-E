@@ -221,7 +221,7 @@ class DashboardService
                         'anggaran_min' => $l->anggaran_min !== null ? (float) $l->anggaran_min : null,
                         'anggaran_max' => $l->anggaran_max !== null ? (float) $l->anggaran_max : null,
                         'pelamar_count' => (int) ($pelamarByLowongan[$l->id] ?? 0),
-                        'created_label' => $l->created_at?->diffForHumans() ?? 'Baru saja',
+                        'created_label' => $l->created_at?->locale('id')->diffForHumans() ?? 'Baru saja',
                     ])
                     ->values()
                     ->all();
@@ -405,7 +405,7 @@ class DashboardService
                     'rating' => (int) $review->rating,
                     'komentar' => $review->komentar,
                     'pemberi_nama' => $review->pemberi?->name ?? 'Freelancer JobMate',
-                    'tanggal' => $review->created_at?->format('d M Y') ?? '',
+                    'tanggal' => $review->created_at?->locale('id')->translatedFormat('d M Y') ?? '',
                 ];
             }
         }
@@ -436,7 +436,7 @@ class DashboardService
                     'kategori_nama' => $lowongan->kategori?->nama ?? 'Umum',
                     'anggaran_min' => $lowongan->anggaran_min !== null ? (float) $lowongan->anggaran_min : null,
                     'anggaran_maks' => $lowongan->anggaran_maks !== null ? (float) $lowongan->anggaran_maks : null,
-                    'tenggat' => $lowongan->tenggat?->format('d M Y'),
+                    'tenggat' => $lowongan->tenggat?->locale('id')->translatedFormat('d M Y'),
                     'waktu_terbit_label' => $terbit ? $terbit->locale('id')->diffForHumans() : 'Baru diterbitkan',
                     'klien_profile_id' => $kid,
                     'klien_nama' => $lowongan->klienProfile?->nama_organisasi ?: 'Klien JobMate',
@@ -479,8 +479,8 @@ class DashboardService
                 'isi' => $p->isi,
                 'banner_path' => $p->banner_path,
                 'target' => $p->target,
-                'tanggal_mulai' => $p->tanggal_mulai?->format('d M Y'),
-                'tanggal_selesai' => $p->tanggal_selesai?->format('d M Y'),
+                'tanggal_mulai' => $p->tanggal_mulai?->locale('id')->translatedFormat('d M Y'),
+                'tanggal_selesai' => $p->tanggal_selesai?->locale('id')->translatedFormat('d M Y'),
             ])
             ->toArray();
     }
@@ -537,7 +537,7 @@ class DashboardService
                         ?? $this->resolveTingkatFallback((int) ($item->freelancerProfile?->total_bulan_pengalaman ?? 0)),
                     'jalur' => $item->jalur?->value ?? (string) $item->jalur,
                     'dokumen_count' => (int) ($item->dokumen_count ?? 0),
-                    'waktu_masuk' => $item->created_at?->timezone('Asia/Jakarta')->format('d M Y, H:i').' WIB',
+                    'waktu_masuk' => $item->created_at?->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d M Y, H:i').' WIB',
                 ])
                 ->all();
         }
