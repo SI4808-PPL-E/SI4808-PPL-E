@@ -14,6 +14,8 @@
 | 2026-12-26/27 | Pengguna | Periksa apakah docs sudah representatif terhadap proyek asli | Folder `docs/` dan kode pada `develop` | Belum sepenuhnya; beberapa bagian tertinggal atau bertentangan | Pembandingan rute, tabel, status, dan aturan utama |
 | 2026-12-27 | Pengguna | Kerjakan docs dulu, M5-05 ditulis belum terdaftar, dan periksa setiap diagram | Hasil pemeriksaan sebelumnya | Ubah `docs/` saja; diagram proposal diperiksa tanpa diubah | Diff `docs/` dan bagian 7 log ini |
 | 2026-12-27 | Pengguna | "iya kerjakan perbaikan dulu" | Temuan menu Undangan tampil untuk Freelancer belum terverifikasi | Perbaiki sidebar, tanpa mengubah backend | `glass-nav.tsx` |
+| 2026-12-27 | Pengguna | Semua diagram harus dibuat dengan Visual Paradigm beserta berkas `.vpp` yang bisa diedit | Temuan audit diagram pada bagian 7 | 16 diagram dibuat ulang di Visual Paradigm | 3 berkas `.vpp` (disimpan lokal oleh PM) dan PNG `vp-*` |
+| 2026-12-27 | Pengguna | Pasang ke Proposal V02 yang sama, lalu perbarui versi `.md` | DOCX lebih baru daripada `.md` | DOCX diedit di tempat; `.md` dibuat ulang dari DOCX | Proposal V02 `.docx` dan `.md` |
 
 Jam tiap interaksi: Tidak terdokumentasi.
 
@@ -40,6 +42,8 @@ Jam tiap interaksi: Tidak terdokumentasi.
 
 ### Dokumentasi
 - `docs/00-aturan-pengembangan.md`, `docs/00-integrasi.md`, `docs/00-spesifikasi.md`, `docs/modul-1.md` s.d. `docs/modul-6.md`
+- `Proposal_Jobmate/Kelompok B_B Proposal PPL_V02.docx` dan `.md`: diagram diganti; alur rencana kerja menjadi Freelancer mengusulkan dan Klien menyetujui; termasuk suntingan proposal PM sebelumnya yang belum di-commit
+- `Proposal_Jobmate/media/vp-*.png`: 5 BPMN, 9 use case, 1 ERD, 1 class diagram
 
 ## 5. Cara Uji Manual
 ### Alur Normal (Happy Path)
@@ -55,10 +59,11 @@ Jam tiap interaksi: Tidak terdokumentasi.
 - `npm run build`: Berhasil; `tsc --noEmit`, ESLint, dan Prettier pada berkas yang berubah juga lolos
 - Perintah lain: migrasi ke SQLite sementara, lalu nama kolom tabel domain dibandingkan dengan `docs/modul-*.md`: tidak ada kolom kurang atau berlebih. Tipe data dan constraint tidak dibandingkan otomatis.
 - Kedua diagram Mermaid dirender di Chrome headless tanpa galat sintaks.
+- Proposal: DOCX dibuka di Word (90 halaman) dan halaman diagram diperiksa. Teks Bab 1 s.d. Bab 5 pada `.md` dibandingkan per kata dengan DOCX: 16.584 dari 16.585 kata cocok (selisih satu angka "1").
 
 ## 7. Catatan Sisa / Ketergantungan ke Modul Lain
 
-Hasil pemeriksaan diagram proposal (tidak diubah):
+Hasil pemeriksaan diagram proposal lama. Diagram pada tabel ini sudah diganti di Proposal V02 dengan versi Visual Paradigm:
 
 | Diagram | Selisih dengan kode |
 |---|---|
@@ -73,5 +78,5 @@ Hasil pemeriksaan diagram proposal (tidak diubah):
 - Sidebar `GlassNav` sempat menampilkan menu Undangan kepada Freelancer yang belum terverifikasi sejak redesign KE-42 (backend menolak dengan 403). Sudah diperbaiki pada perubahan ini.
 
 ## 8. Batasan dan Tindak Lanjut
-- **Batasan yang diketahui**: tidak setiap kalimat docs dicocokkan. Perubahan modul anggota lain belum ditinjau PIC masing-masing.
-- **Tindak lanjut / PIC / target**: PM menentukan tiket Jira untuk PBI-M5-05 dan pembaruan diagram proposal. Target: Belum ditentukan.
+- **Batasan yang diketahui**: teks class diagram kecil saat dicetak selebar satu halaman. Persetujuan dosen atas perubahan alur rencana kerja di proposal: Tidak terdokumentasi. tidak setiap kalimat docs dicocokkan. Perubahan modul anggota lain belum ditinjau PIC masing-masing.
+- **Tindak lanjut / PIC / target**: PM menentukan tiket Jira untuk PBI-M5-05. PM memasang hyperlink ke PNG diagram di DOCX. Target: Belum ditentukan.
