@@ -130,7 +130,7 @@ Status: Full CRUD (pada shortlist `talenta_tersimpan`)
 - **Integrasi Undangan Lowongan (`PBI-M4-02`)**: Pengiriman undangan langsung (*Invite to Job*) menjadi tanggung jawab **Modul 4 (`PBI-M4-02`, PIC: Dimas Chairul Anam)**. Kartu talenta dan daftar shortlist di Modul 3 cukup menyediakan tombol tautan/pemicu ke alur undangan milik Modul 4 setelah tersedia; jangan menduplikasi tabel atau logika undangan di Modul 3.
 - **2a Talenta sudah ada di shortlist**: toggle/simpan menangani secara idempoten tanpa duplikasi (`UNIQUE(klien_profile_id, freelancer_profile_id)`).
 - **4a Akun talenta dinonaktifkan Admin**: tandai status talenta tidak aktif di daftar shortlist Klien tanpa mematahkan halaman.
-- **Standar UI & Performa**: Wajib memakai `JobMateProyekShell` (navbar radial pojok kiri atas) dengan palet Closewise (`DESIGN.md`), bebas N+1 query, dan seluruh kolom FK wajib diberi index di migrasi PostgreSQL.
+- **Standar UI & Performa**: Wajib memakai `JobMateProyekShell` (sidebar kaca `GlassNav`) dengan tema Liquid Glass (`DESIGN.md`), bebas N+1 query, dan seluruh kolom FK wajib diberi index di migrasi PostgreSQL.
 
 ---
 

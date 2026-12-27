@@ -152,15 +152,15 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 - `ConfigurationService` menjadi pintu baca parameter, tingkat pengalaman, dan master data. Parameter lintas bisnis memakai `pengaturan_sistem`; rentang pengalaman dan kuota tetap pada `tingkat_pengalaman` karena keduanya melekat pada entitas tingkat. Pemisahan ini menghindari key-value untuk data relasional tanpa membiarkan modul konsumen membaca tabel konfigurasi secara acak.
 - Kuota tingkat menyimpan nilai aktif (`kuota_lamaran_harian`) dan perubahan tertunda (`kuota_berikutnya`, `berlaku_mulai`). Perubahan dijadwalkan pada 00.00 WIB hari berikutnya; service membandingkan timestamp efektif saat dibaca, jadi kebenaran nilai tidak bergantung pada scheduler berjalan tepat waktu. Baris tingkat dikunci saat perubahan, lalu nilai lama dan baru dicatat ke `log_aktivitas`.
 - Rentang pengalaman diperbarui langsung dan ditolak bila batasnya terbalik atau bertumpang tindih. Pemeriksaan dilakukan dalam transaksi sambil mengunci baris tingkat agar dua perubahan Admin bersamaan tidak membuat rentang yang saling bertabrakan.
-- Kontrak baca kuota untuk konsumen adalah `ConfigurationService::bacaKuotaLamaranHarian($tingkatId)`. Adapter Profil/Lamaran dan konsumen lintas modul tetap perlu diselaraskan oleh PM/PIC terkait; implementasi M2 ini tidak mengubah modul konsumen.
+- Kontrak baca kuota untuk konsumen adalah `ConfigurationService::bacaKuotaLamaranHarian($tingkatId)`. `LamaranService` memakai `kuotaLamaranHarianEfektif()` dari service yang sama.
 - KE-15 memisahkan keputusan Admin dari proses pengajuan: `Approved` mencatat peninjauan dokumen manual dan penetapan tingkat, bukan identity proofing formal. Log audit menyimpan perubahan penting agar keputusan dapat ditelusuri.
-- KE-25 menghitung agregat baca-saja dari data sumber dan menyimpan konfigurasi laporan milik Admin. Funnel adalah snapshot status pada saat dibaca, bukan histori status. Metrik escrow tidak direkayasa sebelum tersedia kontrak sumber K07 dari Modul 6.
+- KE-25 menghitung agregat baca-saja dari data sumber dan menyimpan konfigurasi laporan milik Admin. Funnel adalah snapshot status pada saat dibaca, bukan histori status. Sejak revisi 20 Desember 2026, perputaran escrow dihitung dari `invoice` Modul 6; aturannya ada di [modul-6.md](modul-6.md).
 - KE-29 menggunakan master skill dan tabel pivot agar keahlian dapat dicari tanpa menyimpan tag bebas pada profil. CV disimpan privat dan hanya path/metadata yang disimpan; Policy memeriksa pemilik, peran, dan status lamaran. Retensi CV tidak otomatis disamakan dengan retensi dokumen verifikasi karena kebijakan CV belum ditetapkan.
 
 ---
 
 ## PBI-M2-04 Analitik (UC-34) - Aktor: Admin
-- Admin memilih rentang periode dan filter -> sistem menampilkan grafik dan tabel agregat (jumlah pendaftar, hasil verifikasi, lowongan kerja, lamaran masuk, proyek berjalan/selesai, perputaran escrow simulasi) beserta tren data.
+- Admin memilih rentang periode dan filter -> sistem menampilkan grafik dan tabel agregat (jumlah pendaftar, hasil verifikasi, lowongan kerja, lamaran masuk, proyek berjalan/selesai, perputaran escrow simulasi) beserta tren data. Grafik tren digambar dengan SVG di halaman analitik, tanpa Recharts.
 - Fitur simpan konfigurasi laporan (nama laporan, filter yang dipilih, rentang periode); Admin dapat membuka, mengubah, dan menghapus laporan milik sendiri.
 - Fitur **Ekspor CSV** melalui *streamed response* (hemat memori).
 - **3a Tidak ada data pada periode**: tampilkan pesan data kosong (*empty state*).
@@ -186,7 +186,7 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 - **Hapus CV (Delete)**: wajib meminta dialog konfirmasi, mengosongkan `cv_path`, dan **menghapus berkas fisik dari disk privat**.
 - **Hak Akses Unduh CV (Controller + Policy)**: CV hanya boleh diakses oleh (1) Freelancer pemilik sendiri, (2) Admin, atau (3) Klien pemilik lowongan yang lamarannya berstatus `Dikirim`, `Under Review`, atau `Accepted`. Akses Klien berakhir untuk lamaran `Rejected`, `Ditarik`, atau `Ditutup`. Pengguna lain mendapat `403 Forbidden`.
 - **Audit Log**: Perubahan master skill, unggah/ganti/hapus CV, dan unduh CV dicatat di `log_aktivitas` (data lama & baru berupa metadata/jalur, tanpa isi berkas).
-- **Standar UI & Performa**: Komponen antarmuka Freelancer mengikuti palet Closewise (`DESIGN.md`) dan `JobMateProyekShell`; seluruh FK pada tabel pivot wajib diberi index di migrasi PostgreSQL.
+- **Standar UI & Performa**: Komponen antarmuka Freelancer mengikuti tema Liquid Glass (`DESIGN.md`) dan `JobMateProyekShell`; seluruh FK pada tabel pivot wajib diberi index di migrasi PostgreSQL.
 
 ---
 
@@ -199,6 +199,7 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 | `laporan_tersimpan` | id, admin_id (FK users), nama, filter (JSON), periode, timestamps |
 | `pengaturan_sistem` | id, kunci (unik), nilai, tipe, deskripsi, timestamps |
 | `log_aktivitas` | id, user_id (FK nullable), aksi, entitas_tipe, entitas_id, data_lama (JSONB nullable), data_baru (JSONB nullable), timestamps |
+| `private_file_deletions` | id, disk, file_path (unik), attempts, last_error (nullable), timestamps. Antrean hapus ulang berkas privat, dipakai bersama lewat `PrivateFileCleanupService` di Shared |
 | `tingkat_pengalaman` | id, nama, rentang_bulan_min, rentang_bulan_max, kuota_lamaran_harian (aktif), kuota_berikutnya (nullable), berlaku_mulai (nullable, timestamp zona waktu), timestamps |
 | `keahlian` | id, nama (unik), aktif (boolean), timestamps *(baru — PBI-M2-05)* |
 | `freelancer_keahlian` | id, freelancer_profile_id (FK, indexed), keahlian_id (FK, indexed), timestamps; `UNIQUE(freelancer_profile_id, keahlian_id)` *(baru — PBI-M2-05)* |
@@ -240,7 +241,7 @@ Validasi S1: persentase desimal 0–100; parameter hari bilangan bulat minimal 1
 - [x] Profil publik hanya menampilkan keahlian yang dipilih untuk publik, tanpa metadata atau berkas CV.
 - [x] Proposal V02, nomor Jira KE-29, PIC, dan kriteria perluasan telah diselaraskan PM.
 
-Kriteria fungsional M2 yang ditandai telah diimplementasikan dan diuji. Integrasi adapter kuota di Modul Profil/Lamaran dan sumber escrow K07 ditangani PM/PIC lintas modul; catatan interface dan alasan batas arsitektur tersedia di atas dan pada log PBI. DoD formal masih menunggu UAT anggota kedua, peer review/merge PR, serta demo Sprint Review. Diagnostic TypeScript di luar file Modul 2 merupakan temuan terdahulu dan belum divalidasi ulang pada perubahan ini.
+Kriteria fungsional M2 yang ditandai telah diimplementasikan dan diuji. Kuota H+1 sudah dipakai Modul 4 dan metrik escrow sudah membaca `invoice` Modul 6; catatan interface dan alasan batas arsitektur tersedia di atas dan pada log PBI. DoD formal masih menunggu UAT anggota kedua, peer review/merge PR, serta demo Sprint Review. Diagnostic TypeScript di luar file Modul 2 merupakan temuan terdahulu dan belum divalidasi ulang pada perubahan ini.
 
 ## Catatan PM untuk PIC (4 November 2026)
 
