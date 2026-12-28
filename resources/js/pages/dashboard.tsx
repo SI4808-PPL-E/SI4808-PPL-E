@@ -130,7 +130,7 @@ export default function Dashboard({ role, summary, pengumuman = [], lowongan_fee
                 />
             )}
 
-            {role === 'Klien' && <KlienDashboard userName={userName} klienSummary={klienSummary} />}
+            {role === 'Klien' && <KlienDashboard userName={userName} klienSummary={klienSummary} pengumuman={pengumuman} />}
 
             {role === 'Admin' && (
                 <Suspense
