@@ -100,6 +100,7 @@ membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
 | Kode | PBI | Fitur | PIC |
 |---|---|---|---|
 | KE-32 | PBI-M5-04 | Panduan Rencana Kerja dan Kriteria Penerimaan | Galih Hirpana |
+| Belum terdaftar | PBI-M5-05 | Tinjauan dan Penerimaan Hasil Milestone | Galih Hirpana |
 
 ### Tiket Teknis (di luar PBI Proposal V02)
 
@@ -113,7 +114,9 @@ membuat commit/PR untuk JobMate (Laravel 12, React, Inertia.js, Tailwind CSS).
 | KE-38 | P1: Pemeriksaan lokal Deptrac untuk batas SharedCore | Galih Hirpana |
 | KE-39 | P0: Runner k6 untuk QA lokal JobMate | Galih Hirpana |
 | KE-40 | P0: Smoke browser Dashboard dan Registrasi pada QA lokal | Galih Hirpana |
+| KE-41 | UAT hardening: alur escrow, dompet, milestone, dan undangan | Galih Hirpana |
 | KE-42 | Redesign UI Liquid Glass untuk Klien, Freelancer, dan Admin | Galih Hirpana |
+| KE-43 | Sinkronisasi dokumentasi docs dengan kode terkini | Galih Hirpana |
 
 ## 2. Aturan Git Commit Message dan Pull Request
 

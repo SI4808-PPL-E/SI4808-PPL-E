@@ -10,6 +10,7 @@ use App\Modules\Shared\Enums\StatusAkun;
 use App\Modules\Shared\Services\LogAktivitasService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class KelolaAkunService
@@ -85,6 +86,9 @@ class KelolaAkunService
             $target->update(['status' => $status]);
 
             if ($status === StatusAkun::NONAKTIF) {
+                // Cookie "Ingat saya" dapat membuat sesi baru, jadi tokennya ikut dicabut.
+                $target->setRememberToken(Str::random(60));
+                $target->save();
                 DB::table('sessions')->where('user_id', $target->id)->delete();
             }
 

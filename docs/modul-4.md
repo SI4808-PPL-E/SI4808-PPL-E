@@ -84,7 +84,7 @@ Status: Full CRUD
 - Sistem menghitung total lamaran yang telah diajukan pada **hari kalender berjalan berdasarkan zona waktu Indonesia Barat (WIB, 00:00 - 23:59 WIB)**.
 - **Aturan Ketat**: Lamaran yang berstatus `Ditarik` (*withdrawn*) **TETAP DIHITUNG** mengurangi jatah kuota harian.
 - Setiap pengiriman ulang adalah attempt baru dan dihitung sebagai satu pengiriman pada hari tersebut; menarik attempt tidak mengembalikan kuota.
-- Sistem membandingkan jumlah lamaran dengan kuota per tingkat dari service konfigurasi (`pengaturan_sistem`):
+- Sistem membandingkan jumlah lamaran dengan kuota per tingkat dari `ConfigurationService`, yang membaca tabel `tingkat_pengalaman` beserta perubahan kuota H+1:
   - Nilai usulan awal: *Pemula* = 10, *Menengah* = 5, *Lanjutan* = 2.
   - **DILARANG KERAS melakukan hardcode angka kuota di dalam kode program**.
 
@@ -159,7 +159,7 @@ Status: Full CRUD
 ### Alur Freelancer — Lihat dan Respons Undangan Masuk (`/undangan` atau tab di `/lamaran`):
 - **Read (Daftar Undangan Masuk)**:
   - Freelancer terverifikasi dapat membuka daftar melalui menu **Peluang → Undangan** atau rute `/undangan`.
-  - Visibilitas menu **Undangan** dan lencana terverifikasi di seluruh halaman Freelancer (`Dashboard`, `Profil`, `Lamaran`, serta halaman yang memakai `JobMateProyekShell` dan `DynamicIslandNav`) bersumber dari boolean `is_terverifikasi` yang dihitung backend lewat `FreelancerProfile::isTerverifikasi()` (`Approved`, `Verified`, `Terverifikasi`) dan dibagikan melalui props halaman serta `nav_counts`, tanpa pemeriksaan substring maupun hardcode `true` di frontend.
+  - Visibilitas menu **Undangan** dan lencana terverifikasi di seluruh halaman Freelancer (`Dashboard`, `Profil`, `Lamaran`, serta halaman yang memakai `JobMateProyekShell`) bersumber dari boolean `is_terverifikasi` yang dihitung backend lewat `FreelancerProfile::isTerverifikasi()` (`Approved`, `Verified`, `Terverifikasi`) dan dibagikan melalui props halaman serta `nav_counts`, tanpa pemeriksaan substring maupun hardcode `true` di frontend.
   - Freelancer terverifikasi melihat daftar undangan lowongan yang ditujukan kepadanya (status `Menunggu`, `Diterima`, `Ditolak`, `Dibatalkan`), menampilkan nama Klien/organisasi, judul & mode lowongan, anggaran/tenggat, pesan dari Klien, serta status lowongan (jika lowongan asal sudah ditutup/dibatalkan oleh Klien, tandai `Lowongan tidak aktif` dan nonaktifkan tombol Terima).
 - **Update (Terima atau Tolak Undangan)**:
   - **Terima Undangan**:
@@ -170,7 +170,7 @@ Status: Full CRUD
     - Freelancer menolak undangan dengan alasan singkat opsional (`alasan_tolak`, maks. 500 karakter).
     - Status berubah menjadi `Ditolak` (`waktu_respons = now()`) dan langsung terlihat oleh Klien di daftar undangan terkirim.
 - **Aturan Bebas Notifikasi (`AGENTS.md` #3)**: Tidak ada push notification/email/badge notifikasi real-time. Status undangan cukup terlihat langsung saat Klien/Freelancer membuka halaman undangan/lamaran masing-masing.
-- **Standar UI & Performa**: Wajib memakai `JobMateProyekShell` (navbar radial pojok kiri atas) dengan palet Closewise (`DESIGN.md`), bebas N+1 query, dan seluruh kolom FK wajib diberi index di migrasi PostgreSQL.
+- **Standar UI & Performa**: Wajib memakai `JobMateProyekShell` (sidebar kaca `GlassNav`) dengan tema Liquid Glass (`DESIGN.md`), bebas N+1 query, dan seluruh kolom FK wajib diberi index di migrasi PostgreSQL.
 
 ---
 
@@ -195,7 +195,7 @@ Status: Full CRUD
 
 ## Ketergantungan Lintas Modul
 - Status verifikasi dan tingkat pengalaman Freelancer dibaca dari **Modul 1** dan **Modul 2**.
-- Parameter kuota harian dan batas waktu kedaluwarsa konfirmasi dibaca dari `pengaturan_sistem` (**Modul 2 - PBI-M2-03**).
+- Kuota harian dibaca dari `tingkat_pengalaman`, sedangkan batas waktu konfirmasi dari `pengaturan_sistem`. Keduanya lewat `ConfigurationService` (**Modul 2 - PBI-M2-03**).
 - Pembuatan entitas `proyek` (**Modul 5**) dan `invoice` tagihan escrow (**Modul 6**) dipicu langsung saat Freelancer melakukan konfirmasi penerimaan di UC-19.
 - **Integrasi Cari Talenta (`PBI-M3-04`)**: Pemicu *Invite to Job* pada `PBI-M4-02` dapat dipanggil dari halaman profil publik Freelancer dan dari daftar hasil/shortlist talenta milik **Modul 3 (`PBI-M3-04`, Dawai)**.
 - **Aturan Bebas Notifikasi**: Perubahan status lamaran maupun undangan cukup tercermin langsung di antarmuka halaman terkait tanpa push notification/email.

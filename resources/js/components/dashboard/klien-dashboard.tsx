@@ -41,6 +41,15 @@ export interface KlienSummaryData {
     kategori_list?: KlienKategoriItem[];
 }
 
+export interface KlienPengumumanItem {
+    id: number;
+    judul: string;
+    isi: string;
+    target: string;
+    tanggal_mulai: string;
+    tanggal_selesai: string;
+}
+
 function getGreetingByHour(): string {
     const hour = new Date().getHours();
     if (hour < 11) return 'Selamat pagi';
@@ -66,7 +75,68 @@ const DEFAULT_KATEGORI: KlienKategoriItem[] = [
     { id: 3, nama: 'Data & Analitik' },
 ];
 
-export default function KlienDashboard({ userName, klienSummary }: { userName: string; klienSummary: KlienSummaryData | null }) {
+function PengumumanBanner({ pengumuman }: { pengumuman: KlienPengumumanItem[] }) {
+    const [aktifIdx, setAktifIdx] = useState(0);
+    const [ditutup, setDitutup] = useState(false);
+    const item = pengumuman[aktifIdx] ?? pengumuman[0];
+
+    if (ditutup || !item) return null;
+
+    return (
+        <section aria-label="Pengumuman" className="relative overflow-hidden rounded-2xl bg-[#103953] p-5 text-white sm:p-6">
+            <button
+                type="button"
+                onClick={() => setDitutup(true)}
+                aria-label="Tutup pengumuman"
+                className="absolute top-3.5 right-3.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+            >
+                <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                    close
+                </span>
+            </button>
+
+            <div className="flex flex-col gap-3 pr-8">
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="rounded-full bg-[#105B80] px-2.5 py-0.5 font-semibold text-white">
+                        {item.target === 'Semua' ? 'Pengumuman Resmi' : `Khusus ${item.target}`}
+                    </span>
+                    <span className="text-white/65">
+                        {item.tanggal_mulai} s.d. {item.tanggal_selesai}
+                    </span>
+                </div>
+                <div>
+                    <h2 className="text-lg leading-snug font-bold tracking-tight break-words sm:text-xl">{item.judul}</h2>
+                    <p className="mt-1 max-w-2xl text-xs leading-relaxed break-words whitespace-pre-line text-white/75 sm:text-sm">{item.isi}</p>
+                </div>
+
+                {pengumuman.length > 1 && (
+                    <div className="flex items-center gap-1.5" role="group" aria-label="Navigasi pengumuman">
+                        {pengumuman.map((p, idx) => (
+                            <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => setAktifIdx(idx)}
+                                aria-label={`Pengumuman ${idx + 1}`}
+                                aria-current={p.id === item.id}
+                                className={`h-1.5 cursor-pointer rounded-full transition-all ${p.id === item.id ? 'w-5 bg-white' : 'w-2 bg-white/30 hover:bg-white/50'}`}
+                            />
+                        ))}
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+}
+
+export default function KlienDashboard({
+    userName,
+    klienSummary,
+    pengumuman = [],
+}: {
+    userName: string;
+    klienSummary: KlienSummaryData | null;
+    pengumuman?: KlienPengumumanItem[];
+}) {
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
     const namaOrganisasi = klienSummary?.nama_organisasi && klienSummary.nama_organisasi !== '-' ? klienSummary.nama_organisasi : userName;
@@ -113,6 +183,8 @@ export default function KlienDashboard({ userName, klienSummary }: { userName: s
                             <span>Buat Lowongan</span>
                         </Link>
                     </section>
+
+                    <PengumumanBanner pengumuman={pengumuman} />
 
                     {/* Row 2: Langkah awal sebelum merekrut (Upwork 3-card readiness strip) */}
                     <section className="space-y-4">

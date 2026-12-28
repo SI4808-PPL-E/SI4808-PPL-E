@@ -11,8 +11,10 @@
 | PBI-M5-01 | KE-11 | Pengelolaan Milestone dan Task Proyek | Galih Hirpana | 1 | FR-M5-01; UC-20, UC-21 |
 | PBI-M5-03 | KE-21 | Diskusi Proyek | Galih Hirpana | 1 | FR-M5-03; UC-25 |
 | PBI-M5-02 | KE-20 | Bukti Kerja dan Konfirmasi Penyelesaian | Galih Hirpana | 2 | FR-M5-02; UC-22, UC-23; NFR-15 |
+| PBI-M5-04 | KE-32 | Panduan Rencana Kerja dan Kriteria Penerimaan | Galih Hirpana | Perluasan | Di luar Proposal V02 |
+| PBI-M5-05 | Belum terdaftar | Tinjauan dan Penerimaan Hasil Milestone | Galih Hirpana | Perluasan | Di luar Proposal V02 |
 
-> **Catatan Pembagian**: Modul 5 berfokus pada 3 PBI workspace proyek yang diampu oleh Galih. Untuk fitur Laporan Kendala, Sengketa & Pengembalian Dana (UC-31, UC-32) dikelompokkan ke dalam **PBI-M6-05 (KE-28)** di Modul 6 yang diampu oleh I Gede Satriya Pradnya Wiguna.
+> **Catatan Pembagian**: Modul 5 berisi 3 PBI proposal dan 2 PBI perluasan yang diampu oleh Galih. PBI perluasan tidak masuk hitungan 24 PBI proposal. Untuk fitur Laporan Kendala, Sengketa & Pengembalian Dana (UC-31, UC-32) dikelompokkan ke dalam **PBI-M6-05 (KE-28)** di Modul 6 yang diampu oleh I Gede Satriya Pradnya Wiguna.
 
 ---
 
@@ -28,6 +30,8 @@ Status: Full CRUD
 - Read: papan To-Do, In Progress, In Review, Perlu Perbaikan, Done (kolom dapat diciutkan/diperluas).
 - Update: Klien mengubah task; Freelancer memperbarui progres task (To-Do, In Progress, In Review, Done).
 - Delete: Klien menghapus task dengan konfirmasi.
+
+> Cakupan di atas mengikuti proposal. Perilaku yang berlaku sekarang, yaitu Freelancer mengusulkan dan Klien menyetujui, ada pada bagian UC-20 di bawah.
 
 ### PBI-M5-03 - Diskusi Proyek
 
@@ -54,10 +58,17 @@ Status: Partial CRUD (C, R, U)
 ---
 
 ## Siklus Status Proyek
-```
-Menunggu Pendanaan â”€â”€[Setoran Escrow]â”€â”€> Berjalan â”€â”€[Konfirmasi Selesai]â”€â”€> Selesai
-        â”‚                                   â”‚
-        â””â”€â”€â”€[Jatuh Tempo/Batal]             â””â”€â”€â”€[Sengketa/Refund]â”€â”€> Dihentikan / Dibatalkan
+```mermaid
+stateDiagram-v2
+    state "Menunggu Pendanaan" as menunggu
+    [*] --> menunggu: Freelancer mengonfirmasi lamaran
+    menunggu --> Berjalan: Klien menyetor escrow
+    menunggu --> Dibatalkan: Klien membatalkan atau batas setor lewat
+    Berjalan --> Selesai: Klien mengonfirmasi penyelesaian
+    Berjalan --> Dihentikan: Admin memutuskan Kembalikan Dana atau Bagi Dana
+    Selesai --> [*]
+    Dibatalkan --> [*]
+    Dihentikan --> [*]
 ```
 - **Aturan Ruang Kerja (Workspace)**: Workspace proyek **HANYA AKTIF** ketika proyek berstatus `Berjalan` (yaitu setelah Klien melunasi setoran escrow dan dana berstatus `Dana Ditahan`).
 
@@ -69,16 +80,19 @@ dapat memakainya tanpa bergantung pada model `Lamaran`.
 
 | Operasi | Status awal | Status akhir | Efek wajib |
 |---|---|---|---|
-| `bentukDariLamaran(int $lamaranId, int $klienProfileId, int $freelancerProfileId, string $hargaDisepakati)` | â€” | `Menunggu Pendanaan` | Membentuk proyek dari parameter primitif |
+| `bentukDariLamaran(int $lamaranId, int $klienProfileId, int $freelancerProfileId, string $hargaDisepakati)` | — | `Menunggu Pendanaan` | Membentuk proyek dari parameter primitif |
 | `aktifkan(Proyek)` | `Menunggu Pendanaan` | `Berjalan` | Mengisi `tgl_mulai` |
 | `batalkan(Proyek, string $alasan)` | `Menunggu Pendanaan` | `Dibatalkan` | Mengisi `dibatalkan_at` dan `alasan_batal` |
-| `hentikan(Proyek)` | `Berjalan` | `Dihentikan` | â€” |
+| `hentikan(Proyek)` | `Berjalan` | `Dihentikan` | — |
 
 Setiap operasi berjalan dalam `DB::transaction`, mengunci baris proyek dengan
 `lockForUpdate()`, dan mencatat perubahan status melalui
 `LogAktivitasService`. Transisi di luar tabel ditolak dengan exception; status
-tidak boleh diubah langsung di luar kontrak service. `konfirmasiSelesai`
-disediakan pada PBI-M5-02, bukan pada PR-1.
+tidak boleh diubah langsung di luar kontrak service.
+
+Transisi `Berjalan` ke `Selesai` berada di `PenyelesaianProyekService::konfirmasiSelesai(User $klien, Proyek $proyek)`
+(PBI-M5-02). Service ini mengunci proyek, tagihan, laporan kendala aktif, dan milestone, lalu memanggil
+`TagihanEscrowService::lepasDana()` dalam transaksi yang sama.
 
 ---
 
@@ -92,13 +106,14 @@ disediakan pada PBI-M5-02, bukan pada PR-1.
 - Freelancer menyusun **usulan milestone** (draf privat): judul task, alokasi bobot nominal, `deadline`, kriteria penerimaan, dan panduan bukti. Draf dapat dimulai dari templat Website atau Desain.
 - Freelancer **mengajukan** draf kepada Klien. Selama status `Diajukan`, draf tidak dapat diubah.
 - Klien pemilik **menyetujui** atau **meminta revisi disertai alasan**. Persetujuan membuat milestone `To-Do` dalam satu transaksi; meminta revisi mengembalikan status ke `Revisi` agar Freelancer memperbaiki usulan.
-- **Satu baris `milestone` = satu task** (bukan induk berisi sub-task). Sistem menampilkan seluruh task pada **Papan Progres** datar 3 kolom: `To-Do`, `Perlu Perbaikan`, `Done`.
+- **Satu baris `milestone` = satu task** (bukan induk berisi sub-task). Sistem menampilkan seluruh task pada **Papan Progres** datar 5 kolom: `To-Do`, `In Progress`, `In Review`, `Perlu Perbaikan`, `Done`.
 - Jumlah `bobot_nominal` seluruh task pada satu proyek **tidak boleh melebihi** `harga_disepakati` (tipe `NUMERIC(15,2)`). Penjumlahan dilakukan dalam transaksi dengan `lockForUpdate` pada baris proyek.
-- Setelah disetujui, Klien pemilik tetap boleh mengubah atau menghapus task sebagai jalur cadangan. Penghapusan meminta dialog konfirmasi dan dicatat di `log_aktivitas` (NFR-12).
+- Klien pemilik tetap boleh menambah, mengubah, atau menghapus task sebagai jalur cadangan. Penambahan manual ditolak selama usulan berstatus `Diajukan` atau `Revisi`. Penghapusan meminta dialog konfirmasi dan dicatat di `log_aktivitas` (NFR-12).
 - **1a Proyek belum didanai / bukan `Berjalan`**: workspace belum aktif, usulan dan aksi task ditolak sistem.
 
 ### UC-21 Pembaruan Progres Task (Aktor: Freelancer):
-- Freelancer dapat memperbarui task yang berstatus `To-Do` atau `Perlu Perbaikan` menjadi `Done` setelah menyelesaikan pekerjaan.
+- Freelancer memindahkan task ke `To-Do`, `In Progress`, `In Review`, atau `Done`. Task yang sudah `Done` tidak dapat dipindahkan lagi lewat papan.
+- `Perlu Perbaikan` hanya muncul dari permintaan perbaikan Klien. Selama permintaan itu belum dijawab dengan bukti pengganti, task tidak dapat ditandai `Done`.
 - Perubahan status task langsung tercermin pada papan progres dan terlihat oleh Klien.
 - **2a Proyek tidak aktif (berstatus Dibatalkan / Dihentikan)**: aksi pembaruan ditolak.
 
@@ -151,17 +166,19 @@ Perluasan PM di luar Proposal V02 untuk membantu menyusun milestone. Tiket Jira:
 - Freelancer pemilik proyek `Berjalan` bisa memulai dari template Website atau Desain, lalu meninjau hasil, batas lingkup, acuan, bobot, tenggat, kriteria penerimaan, dan panduan bukti.
 - Draf hanya terlihat oleh Freelancer pemilik. Ringkasan menampilkan total bobot dan sisa anggaran. Pengajuan memerlukan versi draf terbaru dan proyek tanpa milestone; persetujuan ulang tidak menggandakan milestone.
 - Setelah disetujui, peserta dapat melihat kriteria dan panduan bukti di workspace. Milestone dari rencana yang sudah memiliki bukti tidak bisa diedit. Tidak ada perubahan akses Admin.
-- Persetujuan hanya membuat milestone `To-Do`; tidak menandai proyek selesai, mengubah saldo, atau melepas escrow. Penerimaan hasil per milestone di luar scope.
+- Persetujuan hanya membuat milestone `To-Do`; tidak menandai proyek selesai, mengubah saldo, atau melepas escrow. Penerimaan hasil per milestone diatur pada PBI-M5-05.
 
 ## Skema Data Modul 5
 | Tabel | Keterangan Kolom |
 |---|---|
 | `proyek` | id, lamaran_id (unik 1:1, nullable, FK `RESTRICT` ke `lamaran.id`; target akhir `NOT NULL`), klien_profile_id (FK), freelancer_profile_id (FK), status (`Menunggu Pendanaan`/`Berjalan`/`Selesai`/`Dibatalkan`/`Dihentikan`), tgl_mulai, tgl_selesai, dibatalkan_at, alasan_batal, harga_disepakati (`NUMERIC(15,2)`), timestamps |
-| `milestone` | id, proyek_id (FK), judul, bobot_nominal (`NUMERIC(15,2)`), deadline, status (`To-Do`/`Perlu Perbaikan`/`Done`), timestamps |
-| `submission` | id, milestone_id (FK), file_path, tautan, catatan_freelancer, umpan_balik_klien, timestamps |
+| `rencana_kerja` | id, proyek_id (FK unik, 1:1), jenis, hasil_utama, batas_lingkup (nullable), acuan (nullable), status (`Draf`/`Diajukan`/`Revisi`/`Diterapkan`), catatan_revisi (nullable), item (json), diterapkan_pada (nullable), timestamps |
+| `milestone` | id, proyek_id (FK), judul, bobot_nominal (`NUMERIC(15,2)`), deadline, status (`To-Do`/`In Progress`/`In Review`/`Perlu Perbaikan`/`Done`), kriteria_penerimaan (nullable), panduan_bukti (nullable), timestamps |
+| `submission` | id, milestone_id (FK `RESTRICT`), file_path (nullable), tautan (nullable), catatan_freelancer (nullable), umpan_balik_klien (nullable), diterima_klien_pada (nullable), timestamps |
 | `diskusi_proyek` | id, proyek_id (FK), user_id (FK), parent_id (nullable; FK komposit bersama proyek_id), pesan, timestamps, deleted_at |
 
 **Relasi**:
+- `proyek` **1 : 0..1** `rencana_kerja`
 - `proyek` **1 : N** `milestone`
 - `proyek` **1 : N** `diskusi_proyek`
 - `milestone` **1 : N** `submission`
@@ -176,13 +193,15 @@ Perluasan PM di luar Proposal V02 untuk membantu menyusun milestone. Tiket Jira:
 
 ---
 
-## Usulan PBI-M5-05 Tinjauan dan Penerimaan Hasil Milestone (Perluasan Modul 5)
+## PBI-M5-05 - Tinjauan dan Penerimaan Hasil Milestone
+
+Perluasan Modul 5 di luar Proposal V02, sudah ada di kode. Tiket Jira: **belum terdaftar**.
 
 - Dialog bukti mempertemukan hasil, kriteria penerimaan, panduan bukti, dan kiriman terbaru. Satu konfirmasi mencakup teks kriteria yang tersimpan; untuk milestone lama tanpa kriteria tertulis, acuan tinjauan adalah hasil yang dijanjikan pada judul milestone.
 - Hanya Klien pemilik proyek `Berjalan` boleh menerima hasil atau meminta perbaikan atas kiriman terbaru. Satu kiriman hanya menerima satu keputusan; kiriman pengganti mulai sebagai `Menunggu tinjauan`. Peserta tetap dapat membaca hasil tinjauan sebelumnya.
 - Penerimaan menyimpan waktu pada kiriman dan mencatat aktor serta acuan tinjauan di audit. Permintaan perbaikan tetap menggunakan alasan dan transisi `Perlu Perbaikan` yang sudah ada di UC-23.
-- `Diterima Klien` adalah status tinjauan, bukan status task atau dana. Penerimaan tidak mengubah `Done`, harga, bobot, atau escrow. Syarat KE-20 dan dasar Bagi Dana tetap sama. Tidak ada perubahan akses Admin atau Modul 6.
-- Skenario nilai tambah: Klien non-teknis meninjau desain menu UMKM, menjelaskan kriteria yang belum terpenuhi, lalu menerima kiriman pengganti tanpa memindahkan dana. Nomor Jira belum didaftarkan.
+- `Diterima Klien` adalah status tinjauan, bukan status task atau dana. Penerimaan tidak mengubah `Done`, harga, bobot, atau escrow. Sejak revisi 20 Desember 2026, penerimaan bukti terbaru menjadi syarat konfirmasi penyelesaian (KE-20). Dasar Bagi Dana tetap milestone berstatus `Done`. Tidak ada perubahan akses Admin atau Modul 6.
+- Skenario nilai tambah: Klien non-teknis meninjau desain menu UMKM, menjelaskan kriteria yang belum terpenuhi, lalu menerima kiriman pengganti tanpa memindahkan dana.
 - Selama revisi terbaru belum dijawab dengan bukti pengganti, Freelancer tidak dapat menandai milestone Done melalui tombol atau papan progres. Setelah ada bukti, judul dan bobot milestone manual tidak boleh berubah.
 
 ---
