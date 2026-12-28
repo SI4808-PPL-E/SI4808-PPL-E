@@ -37,6 +37,7 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
         data,
         setData,
         put,
+        transform,
         processing,
         errors: fieldErrors,
     } = useForm({
@@ -88,7 +89,8 @@ export default function EditLowongan({ lowongan, kategori = [] }: EditProps) {
         e.preventDefault();
         if (isLocked) return;
 
-        setData('action', actionType);
+        // setData baru berlaku pada render berikutnya; transform memastikan aksi yang ditekan ikut terkirim.
+        transform((formValues) => ({ ...formValues, action: actionType }));
         put(`/lowongan/${lowongan.id}`);
     };
 

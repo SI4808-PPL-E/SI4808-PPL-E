@@ -51,10 +51,10 @@ Peramban -> Nginx + PHP-FPM -> Middleware (sesi, peran, CSRF) -> Form Request ->
 
 ## Pedoman Antarmuka
 - Responsif desktop dan seluler.
-- Warna aksen tosca, desain konsisten dengan shadcn/ui.
+- Tema Liquid Glass: latar biru es, aksi biru laut, kaca hanya untuk navigasi, bidang data solid. Aturan warna dan komponen ada di [DESIGN.md](../DESIGN.md).
 - Konfirmasi modal sebelum hapus data.
 - Pesan galat spesifik per kolom form (inline error feedback).
-- Ikuti Bab 4.6 Mockup untuk warna dan tipografi.
+- Bab 4.6 Mockup pada proposal masih memakai warna tosca. Untuk implementasi, ikuti DESIGN.md.
 
 ## Jadwal Sprint
 
@@ -63,13 +63,14 @@ Hanya **2 sprint pengembangan** (masing-masing 4 minggu). **Sprint 0 (5-18 Okt 2
 - **Sprint 1 (19 Okt - 15 Nov 2026)**: M1-01, M1-02, M2-01..03, M3-01, M3-03, M4-01, M4-03, M5-01, M5-03, M6-01..03 (14 PBI)
 - **Sprint 2 (16 Nov - 13 Des 2026)**: M1-03, M2-04, M2-05, M3-02, M3-04, M4-02, M4-04, M5-02, M6-04, M6-05 (10 PBI)
 - **Total**: 24 PBI
+- **Perluasan di luar 24 PBI**: M5-04 (KE-32) dan M5-05 (tiket belum terdaftar)
 
 ## Pembagian Tim & Branch Tetap (6 Orang)
 > **Aturan Dosen**: Setiap anggota tim memiliki **1 branch tetap** (bukan per PBI). Semua PBI anggota dikerjakan di branch tetap masing-masing, kemudian di-Pull Request ke `develop`.
 
 | Anggota | Branch Tetap | Peran / PIC Modul | PBI Tanggung Jawab |
 |---|---|---|---|
-| **Galih** | `feat/galih` | PM / Scrum Master | M5-01..03 |
+| **Galih** | `feat/galih` | PM / Scrum Master | M5-01..03, perluasan M5-04 dan M5-05 |
 | **Dawai** | `feat/dawai` | Developer | M3-01..04 |
 | **I Gede Satriya** | `feat/satriya` | Developer | M6-01..05 |
 | **M. Rafsanzani** | `feat/rafsan` | Developer | M1-01..03, M2-01 + Autentikasi dan Dashboard |

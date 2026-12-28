@@ -113,13 +113,13 @@ Status: Full CRUD
 
 | Tabel | Keterangan Isi Kolom |
 |---|---|
-| `users` | id, name, email (unik), password (ter-hash), role (admin/klien/freelancer), status (aktif/nonaktif), timestamps |
-| `klien_profiles` | id, user_id (FK), nama_organisasi, jenis_organisasi, alamat, timestamps |
-| `freelancer_profiles` | id, user_id (FK), bio, foto_path, status_verifikasi, total_bulan_pengalaman, tingkat_id (FK ke tingkat_pengalaman; tingkat_pengalaman_id hanya accessor baca), timestamps |
+| `users` | id, name, email (unik), password (ter-hash), role (`Admin`/`Klien`/`Freelancer`), status (`Aktif`/`Nonaktif`), timestamps |
+| `klien_profiles` | id, user_id (FK), nama_organisasi, jenis (nullable; `jenis_organisasi` hanya accessor baca), alamat (nullable), timestamps |
+| `freelancer_profiles` | id, user_id (FK), bio, foto_path, jalur_verifikasi (nullable), status_verifikasi, reviewed_at (nullable), cv_path dan cv_nama_asli (nullable, PBI-M2-05), total_bulan_pengalaman, tingkat_id (FK ke tingkat_pengalaman; tingkat_pengalaman_id hanya accessor baca), timestamps |
 | `riwayat_pendidikan` | id, freelancer_profile_id (FK), institusi, jurusan, tahun_lulus, jenis, timestamps |
 | `pengalaman_kerja` | id, freelancer_profile_id (FK), posisi, instansi, tanggal_mulai, tanggal_selesai, timestamps |
 | `portofolio` | id, freelancer_profile_id (FK), judul, deskripsi, file_path, tautan, timestamps |
-| `tingkat_pengalaman` | id, nama (Pemula/Menengah/Lanjutan), rentang_bulan_min, rentang_bulan_max, kuota_lamaran_harian |
+| `tingkat_pengalaman` | id, nama (Pemula/Menengah/Lanjutan), rentang_bulan_min, rentang_bulan_max, kuota_lamaran_harian, kuota_berikutnya (nullable), berlaku_mulai (nullable), timestamps |
 
 **Relasi**:
 - `freelancer_profiles` **1 : N** `riwayat_pendidikan`, `pengalaman_kerja`, `portofolio`

@@ -47,7 +47,8 @@ export default function GlassNav({
     toggle: () => void;
     admin?: boolean;
 }) {
-    const page = usePage();
+    const page = usePage<{ nav_counts?: { is_terverifikasi?: boolean } | null }>();
+    const terverifikasi = page.props.nav_counts?.is_terverifikasi === true;
     const path = page.url.split(/[?#]/)[0];
     const drawer = useRef<HTMLDialogElement>(null);
     const [compact, setCompact] = useState(() => {
@@ -93,7 +94,7 @@ export default function GlassNav({
                       ['Cari Lowongan', '/lowongan'],
                       ['Lowongan Tersimpan', '/lowongan/tersimpan'],
                       ['Lamaran Saya', '/lamaran'],
-                      ['Undangan', '/undangan'],
+                      ...(terverifikasi ? [['Undangan', '/undangan']] : []),
                   ]
                 : [
                       ['Kelola Lowongan', '/lowongan/kelola'],

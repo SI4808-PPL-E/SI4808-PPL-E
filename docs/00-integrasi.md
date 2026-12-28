@@ -4,6 +4,8 @@ Draf review PIC, 4 November 2026. Acuan awal: Proposal V01; acuan terkini: Propo
 
 Pembaruan terbatas 11 Desember 2026: fakta dan tiket Modul 2 diselaraskan dengan implementasi serta dokumentasi saat ini. Status modul lain tetap mengikuti snapshot sebelumnya dan belum divalidasi ulang.
 
+Pembaruan 27 Desember 2026: diagram, peta PBI, dan status K01, K04, serta K07 dicocokkan dengan kode pada `develop`. "Aktual" tetap berarti ada di kode, bukan persetujuan PIC.
+
 ## 1. Peta Seluruh PBI
 
 | PBI | Jira | PIC | Sprint | Ketergantungan / hasil lintas modul |
@@ -19,33 +21,41 @@ Pembaruan terbatas 11 Desember 2026: fakta dan tiket Modul 2 diselaraskan dengan
 | PBI-M3-01 | KE-8 | Ardhyarino Dawai Farabi | 1 | Master kategori dari M2; lowongan untuk M4; proyek membatasi penghapusan |
 | PBI-M3-03 | KE-17 | Ardhyarino Dawai Farabi | 1 | Master kategori dari M2; lowongan untuk M4; proyek membatasi penghapusan |
 | PBI-M3-02 | KE-16 | Ardhyarino Dawai Farabi | 2 | Master kategori dari M2; lowongan untuk M4; proyek membatasi penghapusan |
+| PBI-M3-04 | KE-30 | Ardhyarino Dawai Farabi | 2 | Skill dari M2; profil dan rating dari M1/M6; tautan undangan ke M4 |
 | PBI-M4-01 | KE-7 | Dimas Chairul Anam | 1 | Profil/verifikasi/kuota dari M1/M2; lowongan M3; konfirmasi memanggil M5/M6 |
 | PBI-M4-03 | KE-18 | Dimas Chairul Anam | 1 | Profil/verifikasi/kuota dari M1/M2; lowongan M3; konfirmasi memanggil M5/M6 |
+| PBI-M4-02 | KE-31 | Dimas Chairul Anam | 2 | Lowongan dan talenta dari M3; terima undangan mengarah ke formulir lamaran M4-01 |
 | PBI-M4-04 | KE-19 | Dimas Chairul Anam | 2 | Profil/verifikasi/kuota dari M1/M2; lowongan M3; konfirmasi memanggil M5/M6 |
 | PBI-M5-01 | KE-11 | Galih Hirpana | 1 | Proyek dari M4; pendanaan M6; penyelesaian memanggil pelepasan M6 |
 | PBI-M5-03 | KE-21 | Galih Hirpana | 1 | Proyek dari M4; pendanaan M6; penyelesaian memanggil pelepasan M6 |
 | PBI-M5-02 | KE-20 | Galih Hirpana | 2 | Proyek dari M4; pendanaan M6; penyelesaian memanggil pelepasan M6 |
+| PBI-M5-04 | KE-32 | Galih Hirpana | Perluasan | Usulan Freelancer yang disetujui Klien membentuk milestone M5-01 |
+| PBI-M5-05 | Belum terdaftar | Galih Hirpana | Perluasan | Penerimaan bukti menjadi syarat konfirmasi selesai M5-02 |
 | PBI-M6-01 | KE-9 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
 | PBI-M6-02 | KE-22 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
 | PBI-M6-03 | KE-23 | I Gede Satriya Pradnya Wiguna | 1 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
 | PBI-M6-04 | KE-27 | I Gede Satriya Pradnya Wiguna | 2 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
 | PBI-M6-05 | KE-28 | I Gede Satriya Pradnya Wiguna | 2 | Proyek M5; konfigurasi M2; dashboard/profil M1; kendala oleh Satriya |
 
-Baris M2-05 ditambahkan dalam pembaruan terbatas Modul 2. Perluasan M3-04/KE-30 dan M4-02/KE-31 belum divalidasi atau diperbarui pada perubahan ini; PIC masing-masing perlu menyelaraskannya.
+Baris M3-04, M4-02, M5-04, dan M5-05 ditambahkan pada 27 Desember 2026 berdasarkan kode. PIC masing-masing tetap perlu meninjaunya.
 
 Autentikasi/dashboard milik Rafsan adalah fondasi, bukan PBI. Dependensi penggunaan tidak selalu menghambat pengembangan: ulasan dapat diuji dengan fixture proyek Selesai yang valid.
 
 ```mermaid
 flowchart LR
- M2[Konfigurasi dan verifikasi] --> M1[Profil dan tingkat]
- M1 --> M4[Lamaran dan konfirmasi]
- M2 --> M4
- M3[Lowongan] --> M4
- M4 --> M5[Proyek dan workspace]
- M4 --> M6[Tagihan dan escrow]
- M6 --> M5
- M5 --> M6
- M6 --> R[Rating dan profil publik]
+ M2[M2 Konfigurasi, verifikasi, dan skill] -->|tingkat dan status verifikasi| M1[M1 Profil]
+ M2 -->|kategori dan skill| M3[M3 Lowongan dan talenta]
+ M2 -->|kuota dan batas konfirmasi| M4[M4 Lamaran dan undangan]
+ M2 -->|biaya layanan dan batas setor| M6[M6 Tagihan, dompet, dan kendala]
+ M1 -->|durasi pengalaman| M2
+ M1 -->|profil talenta| M3
+ M1 -->|profil pelamar| M4
+ M3 -->|lowongan dan pemicu undangan| M4
+ M4 -->|proyek baru| M5[M5 Proyek dan workspace]
+ M4 -->|tagihan baru| M6
+ M6 -->|setoran mengaktifkan, keputusan kendala menghentikan| M5
+ M5 -->|konfirmasi selesai melepas dana| M6
+ M6 -->|rata-rata rating| M1
 ```
 
 Panah menunjukkan pemakaian kontrak saat aplikasi berjalan; bukan urutan migrasi atau kewajiban menunggu seluruh modul selesai.
@@ -76,8 +86,10 @@ Namespace aktual:
 |---|---|---|
 | K04 | bentukDariLamaran(int $lamaranId, int $klienProfileId, int $freelancerProfileId, string $hargaDisepakati): Proyek | Aktual; dipanggil konfirmasi Freelance M4 untuk membuat proyek Menunggu Pendanaan. ID lamaran harus valid. |
 | K04 | aktifkan(Proyek): Proyek; batalkan(Proyek, string $alasan): Proyek; hentikan(Proyek): Proyek | Aktual; Menunggu Pendanaan -> Berjalan/Dibatalkan; Berjalan -> Dihentikan. Transisi tidak valid menghasilkan ValidationException. Dipanggil service escrow/kendala, bukan ubah status langsung. |
+| K04/K07 | PenyelesaianProyekService::konfirmasiSelesai(User $klien, Proyek $proyek): Proyek | Aktual; Berjalan -> Selesai dan pelepasan dana dalam satu transaksi. Ditolak bila ada kendala aktif, milestone belum Done, atau bukti terbaru belum diterima Klien. |
+| K07 | TagihanEscrowService: terbitkanUntukProyek(), setor(), batalkanOlehKlien(), lepasDana(), kembalikanDana(), bagiDana() | Aktual; nominal dihitung server memakai snapshot persentase pada invoice. |
 | K03 | kirim(?FreelancerProfile $profile, int $userId, array $data): Lamaran; tarik(Lamaran, int $userId): Lamaran | Aktual LamaranService; data kirim mengikuti Form Request aktual. Validasi akses tetap pada Policy/middleware; jangan menganggap service menerima setiap ID yang dikirim browser. |
-| K01 | ringkasanKuota(?FreelancerProfile $profile): array | Aktual LamaranService; hasil UI tetap `{terpakai:int,batas:?int,tersisa:?int,tingkat:?string}`. Saat ini service membaca `tingkat_pengalaman.kuota_lamaran_harian` langsung. ConfigurationService belum menyediakan pembacaan kuota efektif H+1; jangan mengklaim integrasi selesai atau mengganti payload UI tanpa review Dimas. |
+| K01 | ringkasanKuota(?FreelancerProfile $profile): array | Aktual LamaranService; hasil UI tetap `{terpakai:int,batas:?int,tersisa:?int,tingkat:?string}`. Batas dibaca lewat `ConfigurationService::kuotaLamaranHarianEfektif()`, termasuk perubahan H+1. Jangan mengganti payload UI tanpa review Dimas. |
 | K06 | catat(?int $userId, string $aksi, Model $entitas, ?array $dataLama = null, ?array $dataBaru = null): void | Aktual; tipe dan ID entitas berasal Model. Jangan menulis format audit berbeda di modul lain. |
 | K08 | rataRata(int $userId): array | Aktual UlasanService; hasil rata_rata nullable dan jumlah. Dipakai profil; tidak membuat algoritma rata-rata kedua di M1. |
 
@@ -85,7 +97,7 @@ Namespace aktual:
 
 `App\Modules\Konfigurasi\Services\ConfigurationService` menyediakan `baca()`/`bacaBanyak()`, `daftarTingkat()`, `validasiTingkat()`, dan pembacaan master dokumen serta keahlian. Keluaran biaya tetap desimal string; daftar dokumen membawa id, jalur, wajib, kelompok_alternatif, dan status aktif.
 
-Escrow: Satriya mengajukan interface penerbitan, setoran, pelepasan, pengembalian, dan pembentukan dompet. Usulan input berupa ID proyek/aktor serta nominal desimal yang dihitung server, hasil berupa identitas/status transaksi; nilai dari browser bukan otoritas nominal. Nama class/metode, field snapshot biaya, dan exception final perlu review PIC pemakai sebelum dicantumkan sebagai interface siap pakai.
+Escrow: interface penerbitan, setoran, pelepasan, pengembalian, dan pembagian dana sudah tersedia di `TagihanEscrowService` (lihat K07 di atas), sedangkan saldo ditangani `DompetService`. Nilai dari browser bukan otoritas nominal.
 
 ### Usulan signature konsumen Modul 4 (11 Desember 2026; belum disetujui penyedia)
 
@@ -99,7 +111,7 @@ Tujuan usulan ini adalah memberi PIC lain kontrak konkret agar pekerjaan provide
 ## 4. Transaksi dan Payload
 
 - Konfirmasi Freelance (Dimas) mengendalikan satu transaksi pembentukan proyek + penerbitan tagihan. Kegagalan salah satu harus membatalkan semuanya. Konfirmasi Karier tidak membuat keduanya.
-- Setoran/pembatalan (Satriya) mengendalikan perubahan invoice + transisi proyek. Konfirmasi selesai (Galih) mengendalikan validasi semua task Done + status Selesai + pelepasan dana. Kendala (Galih) mengendalikan keputusan + penghentian + refund melalui service keuangan Satriya.
+- Setoran/pembatalan (Satriya) mengendalikan perubahan invoice + transisi proyek. Konfirmasi selesai (Galih) mengendalikan validasi semua task Done + status Selesai + pelepasan dana. Kendala (Satriya) mengendalikan keputusan + penghentian + refund melalui service keuangan Satriya.
 - Usulan urutan lock bersama: proyek -> invoice -> dompet -> baris anak yang diperlukan, urut ID bila lebih dari satu. Provider tidak mengambil lock dalam urutan terbalik; finalisasi melalui review Galih/Satriya/Dimas. Nested DB::transaction memakai koneksi yang sama; transaksi luar menentukan commit keseluruhan.
 - Uji persaingan selesai/refund, setoran/pembatalan, serta pengulangan request. Satu tagihan tidak boleh dilepas/refund dua kali. Tidak menambah tabel idempotensi tanpa keputusan kebutuhan implementasi.
 - Nominal dihitung desimal; kuota memakai hari kalender WIB dan waktu efektif, batas setoran/konfirmasi 48 jam. Tidak memakai float atau hari kerja.
@@ -135,14 +147,14 @@ Kode LamaranService saat diperiksa menerima status verifikasi Approved, Verified
 
 `ulasan`: id bigint PK; proyek_id FK proyek.id CASCADE; pemberi_id dan penerima_id FK users.id CASCADE; rating integer (CHECK 1-5 pada PostgreSQL); komentar text; timestamps; deleted_at nullable. UNIQUE(proyek_id,pemberi_id) tetap berlaku pada ulasan yang dimoderasi. ID rating memakai users.id, bukan profile.id. Jangan mengganti kebijakan FK aktual melalui kontrak usulan.
 
-Nilai enum StatusProyek aktual persis: Menunggu Pendanaan, Berjalan, Selesai, Dibatalkan, Dihentikan. Jangan memakai status mockup Dalam Proses. ProyekService belum menyediakan konfirmasiSelesai; itu pekerjaan M5-02, bukan fitur yang sudah ada.
+Nilai enum StatusProyek aktual persis: Menunggu Pendanaan, Berjalan, Selesai, Dibatalkan, Dihentikan. Jangan memakai status mockup Dalam Proses. Konfirmasi selesai berada di PenyelesaianProyekService, bukan ProyekService.
 
 ### Daftar keputusan yang masih membutuhkan review PIC
 
 | Pokok | PIC | Bukti yang diperlukan sebelum disebut disepakati |
 |---|---|---|
-| Adapter K01/K02 ke konsumen dan kuota efektif H+1 | Noval, Rafsan, Dimas | Uji adapter, validasi dokumen dan WIB; migrasi serta uji efektif H+1 |
-| Interface invoice/dompet serta snapshot biaya | Satriya, Galih, Dimas | Signature provider, migration, uji rollback dan request ganda |
+| Adapter K01/K02 ke konsumen dan kuota efektif H+1 (sudah ada di kode) | Noval, Rafsan, Dimas | Uji adapter, validasi dokumen dan WIB; migrasi serta uji efektif H+1 |
+| Interface invoice/dompet serta snapshot biaya (sudah ada di kode) | Satriya, Galih, Dimas | Signature provider, migration, uji rollback dan request ganda |
 | FK proyek-lamaran dan penanganan proyek lama | Galih, Dimas | Pemetaan data valid, persetujuan penanganan data, migrasi PostgreSQL |
 | Urutan lock penyelesaian/refund | Galih, Satriya | Review transaksi dan tes konkurensi PostgreSQL |
 | Penyatuan nilai verifikasi | Noval, Rafsan, Dimas | Daftar data aktual, enum target, strategi kompatibilitas |

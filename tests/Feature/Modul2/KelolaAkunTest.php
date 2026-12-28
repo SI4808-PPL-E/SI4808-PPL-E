@@ -10,6 +10,7 @@ use App\Modules\Shared\Enums\StatusAkun;
 use App\Modules\Shared\Models\LogAktivitas;
 use App\Modules\Verifikasi\Services\KelolaAkunService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -116,6 +117,33 @@ class KelolaAkunTest extends TestCase
         $this->assertSame(StatusAkun::NONAKTIF->value, $log->data_baru['status']);
         $this->assertSame($alasan, $log->data_baru['alasan']);
         $this->assertSame($admin->id, $log->user_id);
+    }
+
+    public function test_cookie_ingat_saya_tidak_berlaku_setelah_akun_dinonaktifkan(): void
+    {
+        $target = User::factory()->create(['role' => Role::FREELANCER]);
+        $namaCookie = Auth::guard('web')->getRecallerName();
+
+        $cookie = $this->post(route('login'), [
+            'email' => $target->email,
+            'password' => 'password',
+            'remember' => true,
+        ])->assertRedirect()->getCookie($namaCookie)->getValue();
+
+        // Sesi lama hilang, sehingga hanya cookie "Ingat saya" yang tersisa.
+        $bukaDenganCookie = function () use ($namaCookie, $cookie) {
+            $this->flushSession();
+            Auth::forgetGuards();
+
+            return $this->withCookie($namaCookie, $cookie)->get(route('dashboard'));
+        };
+
+        $bukaDenganCookie()->assertOk();
+
+        app(KelolaAkunService::class)->ubahStatus($this->admin(), $target, StatusAkun::NONAKTIF, 'Pelanggaran syarat penggunaan.');
+
+        $bukaDenganCookie()->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     public function test_alasan_penonaktifan_wajib_diisi(): void
